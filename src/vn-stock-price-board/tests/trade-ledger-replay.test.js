@@ -14,7 +14,7 @@ const P = "web_tool.vn-stock-price-board.";
 function boot(store = new Map(), opt = {}) {
   const events = [];
   const localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => { if (opt.full) throw new Error("quota"); store.set(k, String(v)); } };
-  const ctx = vm.createContext({ localStorage, addEventListener: (n, f) => events.push(f) });
+  const ctx = vm.createContext({ SampleLedger: { on: false }, localStorage, addEventListener: (n, f) => events.push(f) });
   vm.runInContext([...PURE, "ui/watchlist-store.js", "ui/trade-ledger-store.js"].map(read).join("\n;\n")
     + "\n;globalThis.M = { Ledger, TradeInput, LedgerMerge, LedgerStore, WatchFile, PortfolioMath };", ctx);
   return { ...ctx.M, opt, store, storageEvent: () => events.forEach(f => f({ key: P + "ledger" })) };

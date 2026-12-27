@@ -15,18 +15,22 @@ function InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel,
     LinkIO.note(typeof okMsg === "function" ? okMsg(r) : okMsg, "good");
   }
   const unwrapJson = () => transform(t => FixLog.unwrapJsonLogs(t), "", r => T("✔ Đã rút gọn {n} dòng log JSON.", { n: I18n.num(r.count) }));
-  const mergeByTime = () => transform(t => FixArchive.sortBySendingTime(t), T("Các message đã đúng thứ tự thời gian SendingTime (52)."), T("✔ Đã gộp & sắp xếp message theo SendingTime (52)."));
+  const mergeByTime = () => LogMergeDialog($("src").value, text => {
+    LinkIO.keep(true);
+    open({ ...snapshot(), text });
+  });
   const fixAll910 = () => transform(t => FixCodec.rebuildAll(t, FixLog.extract(t).items), T("Không có message nào sai BodyLength (9) hoặc CheckSum (10)."), r => T("✔ Đã tính lại 9/10 cho {n} message.", { n: I18n.num(r.count) }));
 
   async function readFiles(files) {
     if (!files || !files.length) return;
     try {
       const r = await FixArchive.readFiles(files);
+      if (!r.fileCount && r.truncated) return LinkIO.note(T("Vượt giới hạn mở file 50 MB."), "bad");
       if (!r.fileCount) return LinkIO.note(T("✖ Không tìm thấy file log FIX hợp lệ nào."), "bad");
       LinkIO.keep(); open({ text: r.text, opts: {}, chain: null });
       const extra = r.truncated ? " " + T("(đã dừng ở giới hạn dung lượng)") : "";
       LinkIO.note(r.fileCount === 1 ? T("Đã mở {name}", { name: files[0].name }) + extra
-        : T("✔ Đã mở {n} file — bấm “⇅ Gộp giờ” nếu cần sắp xếp theo SendingTime (52).", { n: I18n.num(r.fileCount) }) + extra, "good");
+        : T("✔ Đã mở {n} file — bấm “⇅ Gộp giờ” để xem giờ từng nguồn.", { n: I18n.num(r.fileCount) }) + extra, "good");
     } catch (e) { LinkIO.note(T("✖ Không đọc được file: {msg}", { msg: e.message }), "bad"); }
   }
 

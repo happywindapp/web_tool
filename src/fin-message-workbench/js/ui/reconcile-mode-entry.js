@@ -176,6 +176,13 @@ const FinReconcileMode = (() => {
 
   const unmount = () => { mounted = false; };
 
-  FinApp.registerMode("reconcile", { label: "🔁 Đối soát", mount, unmount });
+  function refresh() {
+    const old = $("rcSearch"), at = old && document.activeElement === old ? old.selectionStart : -1;
+    render();
+    const nx = $("rcSearch");
+    if (at >= 0 && nx) { nx.focus(); nx.setSelectionRange(at, at); }
+  }
+
+  FinApp.registerMode("reconcile", { label: "🔁 Đối soát", mount, unmount, refresh });
   return { render };
 })();

@@ -5,17 +5,19 @@ const FinFolderReader = (() => {
   const matchFile = (name, tab, opts = {}) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name)) || (!!opts.includeZip && IS_ZIP.test(name));
   const tick = () => new Promise(r => setTimeout(r, 0));
 
+  // allow: the user's earlier answer for this folder (true/false), so a rescan does not ask again.
   function makeGuard(opts = {}) {
-    return { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    return { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, allow: opts.allow, asked: false, stopped: false };
   }
 
   function askSoft(g) {
     if (g.asked) return !g.stopped;
     g.asked = true;
-    const ok = confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", {
+    const ok = typeof g.allow === "boolean" ? g.allow : confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", {
       files: I18n.num(g.maxFiles),
       mb: I18n.num(Math.round(g.maxBytes / 1048576)),
     }));
+    g.allow = ok;
     if (!ok) g.stopped = true;
     return ok;
   }
@@ -49,18 +51,22 @@ const FinFolderReader = (() => {
     for (let i = 0; i < items.length && !guard.stopped; i += BATCH) {
       const slice = items.slice(i, i + BATCH);
       for (const it of slice) {
+        const hit = prevCache ? prevCache.get(it.rel) : null;
         if (!prevCache && files.length >= guard.maxFiles && !askSoft(guard)) break;
         try {
           const f = await it.getFile();
           totalBytes += f.size || 0;
           if (totalBytes > guard.maxBytes && !askSoft(guard)) break;
-          const hit = prevCache ? prevCache.get(it.rel) : null;
           const same = hit && hit.lastModified === f.lastModified && hit.size === f.size;
           const text = same ? hit.text : FinInput.decodeUtf8(await f.arrayBuffer());
           if (prevCache && !same) { if (hit) changed++; else added++; }
           nextCache.set(it.rel, { lastModified: f.lastModified, size: f.size, text });
           files.push({ name: it.rel, text, lastModified: f.lastModified, size: f.size });
-        } catch { failed.push(it.rel); }
+        } catch {
+          failed.push(it.rel);
+          // Locked while being written: keep the last good copy, or its messages would come back as new.
+          if (hit) { nextCache.set(it.rel, hit); files.push({ name: it.rel, text: hit.text, lastModified: hit.lastModified, size: hit.size }); }
+        }
       }
       if (onProgress) onProgress(T("Đang đọc thư mục “{name}”… ({done}/{total} file)", { name, done: I18n.num(Math.min(i + slice.length, items.length)), total: I18n.num(items.length) }));
       await tick();

@@ -14,12 +14,12 @@ const PortfolioDlg = (() => {
   const fail = (code, sym) => tell("bad", Portfolio.FAIL[code], { s: sym });
 
   function holdHtml() {
-    const sum = Portfolio.summary(quotes), all = LedgerStore.all(), today = QuoteModel.vnIso(), tone = Portfolio.tone, vnd = v => e(Portfolio.fmtVnd(v)), sg = v => e(Portfolio.fmtSignedVnd(v));
+    const sum = Portfolio.summary(quotes), known = Portfolio.priced(sum), all = LedgerStore.all(), today = QuoteModel.vnIso(), tone = Portfolio.tone, vnd = v => e(Portfolio.fmtVnd(v)), sg = v => e(Portfolio.fmtSignedVnd(v));
     const wait = s => { const a = PerfMath.shares(all, s, today); return Fmt.en(a.sellable) + a.pending.map(p => `<div class="muted">${e(T("+{q} về {d}", { q: Fmt.en(p.qty), d: TradeInput.dmy(p.date).slice(0, 5) }))}</div>`).join("")
       + (a.wait ? `<div class="muted ca-wait">${e(T("+{q} chờ về", { q: Fmt.en(a.wait) }))} <button data-ca="arrived" data-s="${e(s)}" title="${e(T("Bấm khi cổ phiếu thưởng / quyền mua đã vào tài khoản"))}">${e(T("đã về"))}</button></div>` : ""); };
     const rows = sum.items.map(it => `<tr data-sym="${e(it.sym)}"><td><b>${e(it.sym)}</b></td><td>${Fmt.en(it.qty)}</td><td>${wait(it.sym)}</td><td>${Fmt.price(it.avgCost)}</td>`
-      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${vnd(it.marketVnd)}</td><td class="${tone(it.pnlVnd)}"><b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})${CorpView.tag(it.sym)}</td>`
-      + `<td class="${tone(it.dayPnlVnd)}">${sg(it.dayPnlVnd)}</td><td>${Fmt.en(it.weight, 1)}%</td>`
+      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${it.hasQuote ? vnd(it.marketVnd) : "–"}</td><td class="${it.hasQuote ? tone(it.pnlVnd) : ""}">${it.hasQuote ? `<b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})` : "–"}${CorpView.tag(it.sym)}</td>`
+      + `<td class="${it.hasQuote ? tone(it.dayPnlVnd) : ""}">${it.hasQuote ? sg(it.dayPnlVnd) : "–"}</td><td>${Fmt.en(it.weight, 1)}%</td>`
       + `<td class="lg-acts"><button data-pf="edit" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-pf="trades" data-s="${e(it.sym)}" title="${e(T("Xem sổ lệnh của mã này"))}">📒</button>`
       + `<button data-pf="del" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
     const th = ["Mã", "SL CP", "Bán được", "Giá vốn", "Giá TT", "Giá trị", "Lãi / Lỗ", "Hôm nay", "Tỷ trọng"].map(h => `<th>${e(T(h))}</th>`).join("");
@@ -31,9 +31,9 @@ const PortfolioDlg = (() => {
       + `<label class="chk"><input type="checkbox" data-pf="netFee"${Portfolio.netFee() ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label></div>`
       + `<p class="muted pad">${e(T("Dữ liệu vị thế chỉ lưu trong trình duyệt này (và file Xuất danh mục JSON), KHÔNG đưa vào link chia sẻ."))}</p>`
       + CorpView.html()
-      + (sum.count ? `<div class="stats"><div><span>${e(T("Giá trị thị trường"))}</span><b>${vnd(sum.totalMarket)}</b></div><div><span>${e(T("Tổng giá vốn"))}</span><b>${vnd(sum.totalCost)}</b></div>`
-        + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${sg(sum.totalPnl)} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
-        + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${sg(sum.totalDayPnl)} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div></div>`
+      + (sum.count ? `<div class="stats"><div><span>${e(T("Giá trị thị trường"))}</span><b>${known ? vnd(sum.totalMarket) : "–"}</b></div><div><span>${e(T("Tổng giá vốn"))}</span><b>${vnd(sum.totalCost)}</b></div>`
+        + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span>${known ? `<b class="${tone(sum.totalPnl)}">${sg(sum.totalPnl)} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b>` : "<b>–</b>"}</div>`
+        + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span>${known ? `<b class="${tone(sum.totalDayPnl)}">${sg(sum.totalDayPnl)} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b>` : "<b>–</b>"}</div></div>` + Portfolio.noPriceHtml(sum)
         + `<div class="pad">${Portfolio.allocBar(sum)}</div>`
         + `<div class="fscroll"><table class="dtable num"><thead><tr>${th}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<div class="cbar"><button data-pf="syncWatch">${e(T("★ Thêm các mã đang nắm vào Danh mục"))}</button></div>`
@@ -45,10 +45,13 @@ const PortfolioDlg = (() => {
     const el = dlg().contains(document.activeElement) ? document.activeElement : null, top = dlg().scrollTop, inPanel = !!el?.closest(".ca-box"), listTop = dlg().querySelector(".ca-box ul")?.scrollTop || 0;
     const keep = el ? ["f", "h", "q", "i", "c", "ca", "pf", "lg", "v", "s", "id"].filter(k => el.dataset[k]).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : "";
     const tabs = VIEWS.map(([k, l]) => `<button role="tab" aria-selected="${k === view}" class="${k === view ? "on" : ""}" data-pf="view" data-v="${k}">${e(T(l))}</button>`).join("");
+    const st = LedgerStore.status();
     dlg().innerHTML = `<div class="dlg-head"><b>💼 ${e(T("Danh mục nắm giữ & Lãi/Lỗ"))}</b><button data-x="close" title="${e(T("Đóng (Esc)"))}">✕</button></div>`
       + `<div class="cbar"><div class="seg" role="tablist">${tabs}</div></div>`
+      + (SampleLedger.on ? `<p class="pad preview-note">🧪 ${e(T("Sổ mẫu để xem thử — thao tác ở đây không được lưu."))}</p>` : "")
       + `<p id="pfMsg" class="pad ${msg ? msg.cls : ""}" role="status"${msg ? "" : " hidden"}>${msg ? e(T(msg.key, msg.params)) : ""}</p>`
-      + (view === "ledger" ? LedgerView.html() : view === "perf" ? PerfView.html() : holdHtml());
+      + (st.locked ? `<p class="bad pad">${e(T(Portfolio.FAIL.locked))}</p>` : (st.unsaved ? `<p class="bad pad">${e(T(Portfolio.FAIL.storage))}</p>` : "") + (st.rejected ? `<p class="warn pad">${e(T("Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected }))}</p>` : ""))
+      + (st.locked ? "" : view === "ledger" ? LedgerView.html() : view === "perf" ? PerfView.html() : holdHtml());
     dlg().scrollTop = top;
     const list = dlg().querySelector(".ca-box ul");
     if (list) list.scrollTop = listTop;

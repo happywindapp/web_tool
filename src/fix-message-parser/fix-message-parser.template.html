@@ -12,6 +12,8 @@
 /* @include styles/fix-message-parser.css */
 /* @include styles/orders-mode.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
+#grid tr.log-copy { opacity: .6; }
+#dlg .log-source { overflow-wrap: anywhere; margin-block: .75em; }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
 <script>
@@ -74,7 +76,7 @@
   <label class="chk c3-opt" title="Xếp 3 panel thành 3 cột cạnh nhau: Dữ liệu FIX · Bảng message · Chi tiết message (màn hình rộng hơn 900px)"><input type="checkbox" id="cols3">▥ 3 cột</label>
   <label class="chk" title="Cho dòng dài xuống dòng vừa khung: ô Dữ liệu FIX và các ô trong Bảng message"><input type="checkbox" id="wrap">↵ Xuống dòng</label>
   <span class="sep"></span>
-  <button id="mergeTime" title="Gộp & sắp xếp lại toàn bộ message theo thứ tự thời gian SendingTime (tag 52) — hữu ích sau khi mở nhiều file IN/OUT">⇅ Gộp giờ</button>
+  <button id="mergeTime" title="Gộp mọi dòng theo giờ log hoặc SendingTime (52)">⇅ Gộp giờ</button>
   <button id="fixAll910" title="Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu">🔧 Sửa 9/10</button>
   <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
@@ -185,6 +187,9 @@
 // @include js/model/share-sensitive-scan.js
 // @include js/model/custom-dictionary-csv.js
 // @include js/model/fix-quickfix-xml-dict.js
+// @include ../one-editor/js/log/log-merge-timeline-pure.js
+// @include js/model/log-source-labels.js
+// @include js/model/log-source-merge.js
 // @include js/model/fix-archive-and-merge.js
 // @include js/model/fix-status-text.js
 // @include js/model/message-copies.js
@@ -203,6 +208,7 @@
 // @include js/samples/session-incident-samples.js
 // @include js/samples/demo-sample-registry.js
 // @include js/ui/dom-and-option-storage-helpers.js
+// @include js/ui/log-merge-dialog.js
 // @include js/ui/message-timeline-table.js
 // @include js/ui/tag-meaning-and-tooltip.js
 // @include js/ui/message-detail-pane.js

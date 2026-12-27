@@ -9,6 +9,7 @@ module.exports = function load() {
   for (const file of ["text-utils", "i18n-ui-language-vi-en"]) {
     vm.runInContext(read("../data-workbench/js/core/" + file + ".js"), ctx);
   }
+  vm.runInContext(read("../one-editor/js/log/log-merge-timeline-pure.js"), ctx);
   for (const [, file] of template.matchAll(/@include (js\/(?!ui\/|i18n\/)\S+\.js)/g)) {
     vm.runInContext(read(file), ctx, { filename: file });
   }

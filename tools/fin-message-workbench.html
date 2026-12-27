@@ -284,6 +284,7 @@
   .fd-sides { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
   .fd-side-card { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--gut); }
   .fd-side-info { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .fd-side-bad { flex:1 1 100%; color:var(--bad); font-size:calc(12.5px * var(--ui-k, 1)); overflow-wrap:anywhere; }
   .fd-side-btns { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
   .fd-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .fd-ig-wrap { display:inline-flex; align-items:center; gap:6px; font-size:calc(12.5px * var(--ui-k, 1)); }
@@ -461,13 +462,13 @@
     table.df-tbl td.df-c-a, table.df-tbl td.df-c-b { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:6px; align-items:start; }
     .df-side { display:inline-flex; justify-content:center; align-items:center; width:20px; height:20px; border-radius:4px; background:var(--gut); border:1px solid var(--line); font-size:calc(11px * var(--ui-k, 1)); font-weight:700; color:var(--muted); }
   }
-  /* Single-message explanation print sheet (Phase 08): hidden on screen, sole visible element on print/PDF (always white/black even in dark theme). */
+  /* Single-message explanation print sheet (Phase 08): hidden on screen, sole visible element when "In / PDF" sets html.print-msg (always white/black even in dark theme). */
   #printSheet { display:none; }
   @media print {
     @page { size:A4 portrait; margin:8mm 10mm; }
-    html, body { display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; margin:0 !important; padding:0 !important; background:#fff !important; color:#111 !important; color-scheme:light !important; }
-    body > *:not(#printSheet) { display:none !important; }
-    #printSheet { display:block !important; width:100%; background:#fff !important; color:#111 !important; font:8pt/1.22 "Segoe UI", Arial, sans-serif; }
+    html.print-msg, html.print-msg body { display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; margin:0 !important; padding:0 !important; background:#fff !important; color:#111 !important; color-scheme:light !important; }
+    html.print-msg body > *:not(#printSheet) { display:none !important; }
+    html.print-msg #printSheet { display:block !important; width:100%; background:#fff !important; color:#111 !important; font:8pt/1.22 "Segoe UI", Arial, sans-serif; }
     #printSheet * { color:#111 !important; box-shadow:none !important; }
     #printSheet .ps-head { border-bottom:1.5px solid #164e63; padding-bottom:3px; margin-bottom:5px; }
     #printSheet h1 { margin:0; font-size:11.5pt; line-height:1.25; }
@@ -1191,6 +1192,9 @@ I18n.add({
   "File A": "File A",
   "File B": "File B",
   "Mở xem": "Open",
+  "Không đọc được": "Unreadable",
+  "✖ {n} file không đọc được, kết quả so sánh thiếu: {names}": "✖ {n} unreadable file(s), the comparison is incomplete: {names}",
+  "{name} (vượt ngưỡng, chỉ đọc một phần)": "{name} (over the limit, only partly read)",
 });
 // English UI strings for Phase 06 (Reply from message & NAK edit-and-resend).
 I18n.add({
@@ -1316,6 +1320,7 @@ I18n.add({
   "Tự quét “{name}” đã dừng: mất quyền đọc thư mục.": "Stopped watching “{name}”: read permission lost.",
   "Tự quét “{name}” đã dừng sau 3 lần lỗi liên tiếp.": "Stopped watching “{name}” after 3 consecutive errors.",
   "Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.": "Watching “{name}” ({sec}s). Browsers may throttle hidden tabs.",
+  "⚠ Chỉ theo dõi phần đã đọc vì thư mục vượt ngưỡng — bấm Quét lại để chọn đọc hết.": "⚠ Only the part already read is watched because the folder is over the limit — press Rescan to read all of it.",
   "Đã tắt tự quét.": "Folder watch stopped.",
   "Tự quét tạm dừng khi chuyển tab — quay lại {tab} để chạy tiếp.": "Folder watch paused on tab switch — return to {tab} to resume.",
 });
@@ -9216,17 +9221,19 @@ const FinFolderReader = (() => {
   const matchFile = (name, tab, opts = {}) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name)) || (!!opts.includeZip && IS_ZIP.test(name));
   const tick = () => new Promise(r => setTimeout(r, 0));
 
+  // allow: the user's earlier answer for this folder (true/false), so a rescan does not ask again.
   function makeGuard(opts = {}) {
-    return { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    return { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, allow: opts.allow, asked: false, stopped: false };
   }
 
   function askSoft(g) {
     if (g.asked) return !g.stopped;
     g.asked = true;
-    const ok = confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", {
+    const ok = typeof g.allow === "boolean" ? g.allow : confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", {
       files: I18n.num(g.maxFiles),
       mb: I18n.num(Math.round(g.maxBytes / 1048576)),
     }));
+    g.allow = ok;
     if (!ok) g.stopped = true;
     return ok;
   }
@@ -9260,18 +9267,22 @@ const FinFolderReader = (() => {
     for (let i = 0; i < items.length && !guard.stopped; i += BATCH) {
       const slice = items.slice(i, i + BATCH);
       for (const it of slice) {
+        const hit = prevCache ? prevCache.get(it.rel) : null;
         if (!prevCache && files.length >= guard.maxFiles && !askSoft(guard)) break;
         try {
           const f = await it.getFile();
           totalBytes += f.size || 0;
           if (totalBytes > guard.maxBytes && !askSoft(guard)) break;
-          const hit = prevCache ? prevCache.get(it.rel) : null;
           const same = hit && hit.lastModified === f.lastModified && hit.size === f.size;
           const text = same ? hit.text : FinInput.decodeUtf8(await f.arrayBuffer());
           if (prevCache && !same) { if (hit) changed++; else added++; }
           nextCache.set(it.rel, { lastModified: f.lastModified, size: f.size, text });
           files.push({ name: it.rel, text, lastModified: f.lastModified, size: f.size });
-        } catch { failed.push(it.rel); }
+        } catch {
+          failed.push(it.rel);
+          // Locked while being written: keep the last good copy, or its messages would come back as new.
+          if (hit) { nextCache.set(it.rel, hit); files.push({ name: it.rel, text: hit.text, lastModified: hit.lastModified, size: hit.size }); }
+        }
       }
       if (onProgress) onProgress(T("Đang đọc thư mục “{name}”… ({done}/{total} file)", { name, done: I18n.num(Math.min(i + slice.length, items.length)), total: I18n.num(items.length) }));
       await tick();
@@ -9345,6 +9356,8 @@ const FinFolder = (() => {
     return m;
   };
 
+  const failedNote = failed => (failed.length ? " · " + T("✖ Không đọc được: {names}", { names: failed.slice(0, 3).join(", ") }) : "");
+
   function finishNote(name, res, isRescan, saved, split) {
     const finCount = split ? split.finEntries.length : res.files.length;
     let msg = isRescan
@@ -9353,7 +9366,7 @@ const FinFolder = (() => {
     if (split && split.csvItems.length) msg += " · " + T("Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).", { n: I18n.num(split.csvItems.length) });
     if (split && split.ignoredCsv) msg += " · " + T("Bỏ qua {n} file CSV không nhận ra header.", { n: I18n.num(split.ignoredCsv) });
     if (split && split.oversizedCsv.length) msg += " · " + T("File CSV vượt trần 5 MB: {names}", { names: split.oversizedCsv.slice(0, 3).join(", ") });
-    if (res.failed.length) msg += " · " + T("✖ Không đọc được: {names}", { names: res.failed.slice(0, 3).join(", ") });
+    msg += failedNote(res.failed);
     const hasWarn = split && (split.ignoredCsv || split.oversizedCsv.length);
     app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : hasWarn ? "warn" : "good");
   }
@@ -9364,7 +9377,9 @@ const FinFolder = (() => {
     const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan, quiet = !!opts.quiet;
     const prevSt = perTab.get(tab);
     const prevCache = isRescan && prevSt ? prevSt.cache : null;
-    const guard = FinFolderReader.makeGuard(opts);
+    // Auto-watch reuses either answer; a manual rescan asks again after "Huỷ" so the user can change their mind.
+    const cap = isRescan && prevSt && (quiet || prevSt.cap) ? prevSt.cap : undefined;
+    const guard = FinFolderReader.makeGuard({ ...opts, allow: cap });
     try {
       if (!quiet) app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
@@ -9373,15 +9388,16 @@ const FinFolder = (() => {
       guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
       const res = await FinFolderReader.readBatched(list, name, guard, prevCache, quiet ? {} : { onProgress: msg => app.note(msg) });
+      if (opts.canApply && !opts.canApply()) return { aborted: true };
       const fileTimes = buildFileTimes(res.files);
-      if (isRescan && !opts.forceReload && !res.added && !res.changed && !res.removed && !res.failed.length) {
-        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: prevSt ? prevSt.lastText : null, fileTimes });
+      if (isRescan && !opts.forceReload && !res.added && !res.changed && !res.removed) {
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: prevSt ? prevSt.lastText : null, fileTimes, cap: guard.allow });
         syncUi();
-        if (!quiet) app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
-        return { added: 0, changed: 0, removed: 0, failed: 0, total: res.files.length, fileTimes, joinedText: prevSt ? prevSt.lastText : null };
+        if (!quiet) app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }) + failedNote(res.failed), res.failed.length ? "bad" : undefined);
+        return { added: 0, changed: 0, removed: 0, failed: res.failed.length, failedNames: res.failed, total: res.files.length, fileTimes, joinedText: prevSt ? prevSt.lastText : null };
       }
       if (!res.files.length && !isRescan) {
-        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: "", fileTimes });
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: "", fileTimes, cap: guard.allow });
         if (!opts.skipRecent) await saveRecent(dirHandle);
         syncUi();
         if (!quiet) app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn");
@@ -9389,13 +9405,13 @@ const FinFolder = (() => {
       }
       const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
       const joinedText = split.finEntries.length ? FinInput.join(split.finEntries) : "";
-      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: joinedText, fileTimes });
+      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: joinedText, fileTimes, cap: guard.allow });
       if (!opts.skipRecent) await saveRecent(dirHandle);
-      const saved = app.onFolder(joinedText, { isRescan, quiet, tab, csvItems: split.csvItems });
+      const saved = app.onFolder(joinedText, { isRescan, quiet, tab, csvItems: split.csvItems, keep: !quiet || !!opts.forceReload });
       if (typeof FinFolderWatch !== "undefined") FinFolderWatch.onFolderOpened(tab, joinedText, fileTimes, isRescan);
       syncUi();
       if (!quiet) finishNote(name, res, isRescan, saved, split);
-      return { added: res.added, changed: res.changed, removed: res.removed, failed: res.failed.length, total: split.finEntries.length, csv: split.csvItems.length, fileTimes, joinedText };
+      return { added: res.added, changed: res.changed, removed: res.removed, failed: res.failed.length, failedNames: res.failed, total: split.finEntries.length, csv: split.csvItems.length, fileTimes, joinedText };
     } finally { busy = false; }
   }
 
@@ -9562,12 +9578,20 @@ const FinFolderWatch = (() => {
   // Per-tab runtime state (enabled/disabled is intentionally NOT persisted across page reloads).
   let enabled = false, watchTab = "", pausedReason = "", fails = 0;
   let timer = null, scanning = false, baseTitle = "";
-  let prevRawSet = null, newIndices = new Set(), alertIndices = [], deferredCount = 0;
+  let prevRawSet = null, newRaws = new Set(), alertRaws = new Set(), deferredRaws = new Set(), failedKey = "";
   let lastFolderText = null, lastFileTimes = null, titleAlertCount = 0, wasHidden = false;
   let app = null;
 
   const getSec = () => clampInterval(typeof FinStore !== "undefined" ? FinStore.get(SEC_KEY, DEFAULT_SEC) : DEFAULT_SEC);
   const setSec = v => { const s = clampInterval(v); if (typeof FinStore !== "undefined") FinStore.set(SEC_KEY, s); return s; };
+
+  // Badges and alerts are kept by raw text: indices shift whenever a file is inserted before them.
+  function indicesOf(raws) {
+    const out = [];
+    if (raws.size && app && app.tab() === watchTab) app.state().result.messages.forEach((m, i) => { if (raws.has(m.raw)) out.push(i); });
+    return out;
+  }
+  const resetMarks = () => { newRaws = new Set(); alertRaws = new Set(); deferredRaws = new Set(); failedKey = ""; clearTitleAlerts(); };
 
   function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null; } }
 
@@ -9585,17 +9609,17 @@ const FinFolderWatch = (() => {
     const bar = typeof $ === "function" ? $("watchBar") : null;
     if (!bar) return;
     const sameTab = app && app.tab() === watchTab;
-    const parts = [];
+    const parts = [], alerts = indicesOf(alertRaws);
     if (sameTab && enabled && pausedReason === "edit") {
       parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."))}`
         + ` <button type="button" data-wa="resume">${esc(T("Tiếp tục"))}</button></div>`);
     }
-    if (sameTab && alertIndices.length) {
-      const first = alertIndices[0];
-      parts.push(`<div class="watch-alert-bad"><button type="button" class="watch-jump" data-wa="jump" data-i="${first}">${esc(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(first + 1) }))}</button>`
+    if (alerts.length) {
+      const first = alerts[0];
+      parts.push(`<div class="watch-alert-bad"><button type="button" class="watch-jump" data-wa="jump" data-i="${first}">${esc(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alerts.length), first: I18n.num(first + 1) }))}</button>`
         + ` <button type="button" data-wa="seen">${esc(T("Đã xem"))}</button></div>`);
-    } else if (sameTab && deferredCount > 0) {
-      parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét phát hiện {n} điện lỗi trong file vừa đổi (< 2 giây) — chờ lần quét sau để xác nhận.", { n: I18n.num(deferredCount) }))}</div>`);
+    } else if (sameTab && deferredRaws.size) {
+      parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét phát hiện {n} điện lỗi trong file vừa đổi (< 2 giây) — chờ lần quét sau để xác nhận.", { n: I18n.num(deferredRaws.size) }))}</div>`);
     }
     bar.innerHTML = parts.join("");
     bar.hidden = !parts.length;
@@ -9616,17 +9640,17 @@ const FinFolderWatch = (() => {
     }
     if (secEl) secEl.value = String(getSec());
     if (newWrap && newCnt) {
-      const showNew = newIndices.size > 0 && tab === watchTab;
-      newWrap.hidden = !showNew;
-      newCnt.textContent = showNew ? T("{n} mới", { n: I18n.num(newIndices.size) }) : "";
+      const n = indicesOf(newRaws).length;
+      newWrap.hidden = !n;
+      newCnt.textContent = n ? T("{n} mới", { n: I18n.num(n) }) : "";
     }
     renderBar();
   }
 
+  // Deferred messages stay: their error has not been shown yet.
   function markSeen() {
-    newIndices = new Set();
-    alertIndices = [];
-    deferredCount = 0;
+    newRaws = new Set();
+    alertRaws = new Set();
     clearTitleAlerts();
     if (app) app.relist();
     syncUi();
@@ -9651,13 +9675,14 @@ const FinFolderWatch = (() => {
     if (!isRescan) {
       if (enabled && watchTab === tab) stop();
       prevRawSet = new Set(app ? app.state().result.messages.map(m => m.raw) : []);
-      newIndices = new Set();
-      alertIndices = [];
-      deferredCount = 0;
-      clearTitleAlerts();
+      resetMarks();
     }
     lastFolderText = joinedText;
     lastFileTimes = fileTimes || null;
+    if (isRescan && enabled && !scanning) {
+      absorb(true, "");
+      if (pausedReason === "edit") { pausedReason = ""; scheduleNext(0); }
+    }
     syncUi();
   }
 
@@ -9673,6 +9698,42 @@ const FinFolderWatch = (() => {
     syncUi();
   }
 
+  // Adds what the loaded messages bring to the unseen badges/alerts; only "Đã xem" (or the message leaving the folder) removes them.
+  function absorb(changed, name) {
+    if (!changed && !deferredRaws.size) return;
+    const { text, rows, result: { messages: msgs } } = app.state();
+    const found = diffNewIndices(prevRawSet, msgs), rawOf = i => msgs[i].raw;
+    const cls = classifyAlerts(found, msgs, rows, found.length ? mapMsgFiles(text, msgs) : null, lastFileTimes, Date.now(), SETTLE_MS);
+    const live = new Set(msgs.map(m => m.raw));
+    for (const set of [newRaws, alertRaws]) for (const r of set) if (!live.has(r)) set.delete(r);
+    if (!alertRaws.size) clearTitleAlerts();
+    const freshNew = found.filter(i => !deferredRaws.has(rawOf(i)));
+    const freshAlerts = cls.immediate.filter(i => !alertRaws.has(rawOf(i)));
+    freshNew.forEach(i => newRaws.add(rawOf(i)));
+    freshAlerts.forEach(i => alertRaws.add(rawOf(i)));
+    // Kept out of prevRawSet so the next scan re-evaluates them once settled (> 2s).
+    deferredRaws = new Set(cls.deferred.map(rawOf));
+    deferredRaws.forEach(r => live.delete(r));
+    prevRawSet = live;
+    if (freshAlerts.length) {
+      const all = indicesOf(alertRaws);
+      titleAlertCount += freshAlerts.length;
+      syncTitle();
+      app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(all.length), first: I18n.num(all[0] + 1) }), "bad");
+    } else if (name && freshNew.length) {
+      app.note(T("Tự quét “{name}”: +{n} điện mới.", { name, n: I18n.num(freshNew.length) }), "good");
+    }
+    if (changed) app.relist();
+  }
+
+  function pauseForEdit() {
+    pausedReason = "edit";
+    clearTimer();
+    app.note(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."), "warn");
+    syncUi();
+    return { paused: "edit" };
+  }
+
   async function scanOnce(opts = {}) {
     if (!enabled || scanning || !app) return null;
     const tab = app.tab();
@@ -9681,13 +9742,10 @@ const FinFolderWatch = (() => {
     if (!st || !st.handle) { stop(); return null; }
 
     // Pause before overwriting if the user edited the input box since the last folder load/rescan.
-    if (!opts.force && isEdited(app.state().text, lastFolderText)) {
-      pausedReason = "edit";
-      clearTimer();
-      app.note(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."), "warn");
-      syncUi();
-      return { paused: "edit" };
-    }
+    const textAtStart = app.state().text;
+    if (!opts.force && isEdited(textAtStart, lastFolderText)) return pauseForEdit();
+    // Checked again after the read: the user may have typed, changed tab or switched the watch off meanwhile.
+    const canApply = () => enabled && app.tab() === tab && app.state().text === textAtStart;
 
     scanning = true;
     const t0 = performance.now();
@@ -9696,7 +9754,7 @@ const FinFolderWatch = (() => {
         stop(T("Tự quét “{name}” đã dừng: mất quyền đọc thư mục.", { name: st.name }), "bad");
         return { stopped: "perm" };
       }
-      const res = await FinFolder.openHandle(st.handle, { rescan: true, skipRecent: true, quiet: true, forceReload: !!opts.force });
+      const res = await FinFolder.openHandle(st.handle, { rescan: true, skipRecent: true, quiet: true, forceReload: !!opts.force, canApply });
       const scanMs = performance.now() - t0;
       if (!res) {
         fails++;
@@ -9704,43 +9762,18 @@ const FinFolderWatch = (() => {
         else scheduleNext(scanMs);
         return { failed: true };
       }
+      if (res.aborted) return enabled && app.tab() === tab ? pauseForEdit() : res;
       fails = 0;
       lastFolderText = res.joinedText ?? lastFolderText;
       lastFileTimes = res.fileTimes || lastFileTimes;
 
-      const changed = res.added > 0 || res.changed > 0 || res.removed > 0;
-      const msgs = app.state().result.messages;
-      const rows = app.state().rows;
-      const foundNew = changed || deferredCount > 0 ? diffNewIndices(prevRawSet, msgs) : [];
-      if (changed) {
-        newIndices = new Set(foundNew);
-      }
-      const msgFiles = foundNew.length ? mapMsgFiles(app.state().text, msgs) : null;
-      const cls = foundNew.length ? classifyAlerts(foundNew, msgs, rows, msgFiles, lastFileTimes, Date.now(), SETTLE_MS) : { immediate: [], deferred: [] };
-      alertIndices = cls.immediate;
-      deferredCount = cls.deferred.length;
-      if (changed) {
-        // Keep deferred messages out of prevRawSet so the next scan re-evaluates them once settled (> 2s).
-        const nextSet = new Set(msgs.map(m => m.raw));
-        for (const i of cls.deferred) nextSet.delete(msgs[i].raw);
-        prevRawSet = nextSet;
-        if (alertIndices.length) {
-          titleAlertCount = alertIndices.length;
-          syncTitle();
-          app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(alertIndices[0] + 1) }), "bad");
-        } else if (newIndices.size) {
-          app.note(T("Tự quét “{name}”: +{n} điện mới.", { name: st.name, n: I18n.num(newIndices.size) }), "good");
-        }
-        app.relist();
-      } else if (deferredCount === 0 && alertIndices.length) {
-        titleAlertCount = alertIndices.length;
-        syncTitle();
-        app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(alertIndices[0] + 1) }), "bad");
-        prevRawSet = new Set(msgs.map(m => m.raw));
-      }
+      absorb(res.added > 0 || res.changed > 0 || res.removed > 0, st.name);
+      const failedNow = (res.failedNames || []).join("\n");
+      if (failedNow && failedNow !== failedKey) app.note(T("✖ Không đọc được: {names}", { names: res.failedNames.slice(0, 3).join(", ") }), "bad");
+      failedKey = failedNow;
       syncUi();
       scheduleNext(scanMs);
-      return { ...res, scanMs, newCount: newIndices.size, alerts: alertIndices.length, deferred: deferredCount };
+      return { ...res, scanMs, newCount: newRaws.size, alerts: alertRaws.size, deferred: deferredRaws.size };
     } catch {
       fails++;
       const scanMs = performance.now() - t0;
@@ -9761,12 +9794,10 @@ const FinFolderWatch = (() => {
     prevRawSet = new Set(msgs.map(m => m.raw));
     lastFolderText = st.lastText ?? app.state().text;
     lastFileTimes = st.fileTimes || null;
-    newIndices = new Set();
-    alertIndices = [];
-    deferredCount = 0;
-    clearTitleAlerts();
+    resetMarks();
     baseTitle = document.title.replace(/^\(\d+\)\s+/, "");
-    app.note(T("Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.", { name: st.name, sec: getSec() }));
+    app.note(T("Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.", { name: st.name, sec: getSec() })
+      + (st.cap === false ? " " + T("⚠ Chỉ theo dõi phần đã đọc vì thư mục vượt ngưỡng — bấm Quét lại để chọn đọc hết.") : ""), st.cap === false ? "warn" : undefined);
     syncUi();
     scheduleNext(0);
   }
@@ -9815,16 +9846,15 @@ const FinFolderWatch = (() => {
     syncUi();
   }
 
-  const isNewIndex = i => newIndices.has(i) && app && app.tab() === watchTab;
-  const getNewSet = () => (newIndices.size && app && app.tab() === watchTab ? newIndices : null);
+  const getNewSet = () => { const idx = indicesOf(newRaws); return idx.length ? new Set(idx) : null; };
 
   return {
     ALLOWED_SEC, DEFAULT_SEC, SETTLE_MS,
     clampInterval, nextDelayMs, isEdited, formatTitle,
     rawOccurrence, findSelectedIndex, diffNewIndices, mapMsgFiles, classifyAlerts,
     init, syncUi, onFolderOpened, onTabChange, toggle, start, stop, scanOnce, resumeFromEdit, markSeen,
-    isNewIndex, getNewSet,
-    state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newIndices.size, alertCount: alertIndices.length, deferredCount, intervalSec: getSec() }),
+    getNewSet,
+    state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newRaws.size, alertCount: alertRaws.size, deferredCount: deferredRaws.size, intervalSec: getSec() }),
   };
 })();
 // "Danh sách điện" table: fixed columns from FinRows rows (sortable by clicking headers), 🔗 chain button, ★ mine / ⚑ unsampled, scroll inside its own box.
@@ -10354,11 +10384,13 @@ const FinExplainMenu = (() => {
     renderPrintSheet(sheet, res.doc);
     if (prevTitle === null) prevTitle = document.title;
     document.title = res.doc.fileStem;
-    const restore = () => {
+    // The print rules only apply under this class, so the browser's own Ctrl+P still prints the page.
+    document.documentElement.classList.add("print-msg");
+    addEventListener("afterprint", () => {
       if (prevTitle !== null) { document.title = prevTitle; prevTitle = null; }
-      removeEventListener("afterprint", restore);
-    };
-    addEventListener("afterprint", restore);
+      document.documentElement.classList.remove("print-msg");
+      sheet.innerHTML = "";
+    }, { once: true });
     window.print();
   }
 
@@ -11079,8 +11111,8 @@ const FinApp = (() => {
     flush();
     const quiet = !!opts.quiet && tab === S.tab;
     const prevSel = quiet && typeof FinFolderWatch !== "undefined" ? FinFolderWatch.rawOccurrence(msgs(), S.sel) : null;
-    const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), rcPane = document.querySelector('.mode-pane[data-mode="reconcile"]');
-    const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, rT: rcPane ? rcPane.scrollTop : 0 } : null;
+    const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), modePane = quiet ? document.querySelector(`.mode-pane[data-mode="${S.mode}"]`) : null;
+    const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, mT: modePane ? modePane.scrollTop : 0 } : null;
     const tabChanged = tab !== S.tab;
     if (tabChanged) FinTabs.go(tab, true);
     if (text !== undefined && opts.keep) keep(tab);
@@ -11103,13 +11135,12 @@ const FinApp = (() => {
       parse();
     }
     if (tabChanged && typeof FinFolderWatch !== "undefined") FinFolderWatch.onTabChange(tab);
-    remount();
+    if (quiet) refreshMode(); else remount();
     if (scroll) {
       if (srcBox) srcBox.scrollTop = scroll.sT;
       if (gridBox) { gridBox.scrollTop = scroll.gT; gridBox.scrollLeft = scroll.gL; }
       if (detailBox) detailBox.scrollTop = scroll.dT;
-      const rcNow = document.querySelector('.mode-pane[data-mode="reconcile"]');
-      if (rcNow) rcNow.scrollTop = scroll.rT;
+      if (modePane) modePane.scrollTop = scroll.mT;
     }
     return saved;
   }
@@ -11118,6 +11149,12 @@ const FinApp = (() => {
   function remount() {
     const dm = S.mode !== "read" && modes.get(S.mode);
     if (dm && dm.mount) dm.mount({ el: dm.el, tools: dm.tools, tab: S.tab, app: FinApp });
+  }
+
+  // Background reload of the same tab: only modes that show the loaded data redraw, so a form being filled keeps its focus.
+  function refreshMode() {
+    const dm = S.mode !== "read" && modes.get(S.mode);
+    if (dm && dm.refresh) dm.refresh();
   }
 
   function restore() {
@@ -11170,7 +11207,7 @@ const FinApp = (() => {
   const missingMode = () => { if (S.pending) { note(T("✖ Không có chế độ “{mode}” — đang hiện chế độ Đọc.", { mode: S.pending.mode }), "bad"); S.pending = null; } };
   const restoreMode = (id, extra) => { const d = modes.get(id); if (d && d.restore && extra && Object.keys(extra).length) d.restore(extra); };
 
-  // def: { label (Vietnamese, shown through T), mount(ctx) on every show, unmount?() on every hide, snapshot?({mask}) → extra share fields, restore?(extra) }.
+  // def: { label (Vietnamese, shown through T), mount(ctx) on every show, unmount?() on every hide, refresh?() when the loaded data changes in the background, snapshot?({mask}) → extra share fields, restore?(extra) }.
   // ctx = { el: the mode's own <section>, tools: its toolbar slot, tab, app: FinApp } — both elements are created once and kept between shows.
   function registerMode(id, def) {
     if (id !== "read") {
@@ -11251,7 +11288,7 @@ const FinApp = (() => {
         if ((o.tab || S.tab) === "ccp" && typeof FinAttach !== "undefined" && Array.isArray(o.csvItems)) {
           FinAttach.set("ccp", o.csvItems);
         }
-        const ok = load(o.tab || S.tab, text, { keep: true, quiet: !!o.quiet });
+        const ok = load(o.tab || S.tab, text, { keep: o.keep !== false, quiet: !!o.quiet });
         if (!o.isRescan && !o.quiet && S.mode === "read") PhoneLayout.show(1);
         return ok;
       },
@@ -13178,7 +13215,7 @@ const FinStatsMode = (() => {
 
   const unmount = () => { mounted = false; };
 
-  FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount });
+  FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount, refresh: render });
   return { render };
 })();
 // Renders the Diff mode summary strip (filter chips, MT mismatch / identical banners) and responsive field-level diff table (desktop 4 cols, phone 1 col with stacked A/B).
@@ -13325,7 +13362,7 @@ const FinFolderDiffPanel = (() => {
   let rootEl = null, curTab = "bond", onOpenPair = null, busy = false;
 
   const stateOf = tab => {
-    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
+    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], failedA: [], failedB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
     return perTab.get(tab);
   };
   const st = () => stateOf(curTab);
@@ -13333,80 +13370,88 @@ const FinFolderDiffPanel = (() => {
   const hasFsa = () => typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
   const hasWebkit = () => typeof document !== "undefined" && "webkitdirectory" in document.createElement("input");
 
-  function recompute() {
-    const s = st();
+  function recompute(tab = curTab) {
+    const s = stateOf(tab);
     if (!s.filesA.length && !s.filesB.length) { s.result = null; return null; }
     s.result = FinSetDiff.compare(s.filesA, s.filesB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys });
     return s.result;
   }
 
+  // Readers return { files, failed }: a side missing files must never look like a clean comparison.
+  async function addZip(file, rel, out) {
+    try {
+      const z = await FinZip.extract(await file.arrayBuffer(), { includeCsv: false });
+      for (const e of z.files) out.files.push({ rel: `${rel}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
+      for (const n of z.errors) out.failed.push(`${rel}/${n}`);
+      if (z.truncated) out.failed.push(T("{name} (vượt ngưỡng, chỉ đọc một phần)", { name: rel }));
+    } catch { out.failed.push(rel); }
+  }
+
   async function readFromZip(file) {
-    const buf = await file.arrayBuffer();
-    const z = await FinZip.extract(buf, { includeCsv: false });
-    return z.files.map(e => ({ rel: `${file.name}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) }));
+    const out = { files: [], failed: [] };
+    await addZip(file, file.name, out);
+    return out;
   }
 
   async function readFromHandle(dirHandle) {
     const guard = FinFolderReader.makeGuard();
     const list = [];
     await FinFolderReader.walkHandle(dirHandle, "", list, guard, "", { includeZip: true });
+    let partial = guard.stopped;
     guard.stopped = false;
     list.sort((a, b) => a.rel.localeCompare(b.rel));
     const zipItems = list.filter(x => /\.zip$/i.test(x.rel));
     const finItems = list.filter(x => !/\.zip$/i.test(x.rel));
-    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress: msg => FinApp.note(msg) }) : { files: [] };
-    const out = res.files.map(f => ({ rel: f.name, text: f.text }));
-    if (typeof FinZip !== "undefined") {
-      for (const zItem of zipItems) {
-        try {
-          const z = await FinZip.extract(await (await zItem.getFile()).arrayBuffer(), { includeCsv: false });
-          for (const e of z.files) out.push({ rel: `${zItem.rel}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
-        } catch { /* skip unreadable zip */ }
-      }
+    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress: msg => FinApp.note(msg) }) : { files: [], failed: [] };
+    const out = { files: res.files.map(f => ({ rel: f.name, text: f.text })), failed: [...res.failed] };
+    partial = partial || guard.stopped;
+    if (partial) out.failed.push(T("{name} (vượt ngưỡng, chỉ đọc một phần)", { name: dirHandle.name || "folder" }));
+    for (const zItem of zipItems) {
+      let file;
+      try { file = await zItem.getFile(); } catch { out.failed.push(zItem.rel); continue; }
+      await addZip(file, zItem.rel, out);
     }
     return out;
   }
 
   async function readFromWebkit(fileList) {
+    const out = { name: T("thư mục"), files: [], failed: [] };
     const all = [...fileList].filter(f => FinFolderReader.matchFile(f.name, "", { includeZip: true }));
-    if (!all.length) return { name: "", files: [] };
-    const firstRel = all[0].webkitRelativePath || "";
-    const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
+    const firstRel = fileList[0].webkitRelativePath || "";
+    if (firstRel.includes("/")) out.name = firstRel.split("/")[0];
     const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
-    const out = [];
     for (const f of all.sort((a, b) => relOf(a).localeCompare(relOf(b)))) {
-      if (/\.zip$/i.test(f.name) && typeof FinZip !== "undefined") {
-        try {
-          const z = await FinZip.extract(await f.arrayBuffer(), { includeCsv: false });
-          for (const e of z.files) out.push({ rel: `${relOf(f)}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
-        } catch { /* skip bad zip */ }
-      } else {
-        out.push({ rel: relOf(f), text: FinInput.decodeUtf8(await f.arrayBuffer()) });
-      }
+      if (/\.zip$/i.test(f.name)) { await addZip(f, relOf(f), out); continue; }
+      try { out.files.push({ rel: relOf(f), text: FinInput.decodeUtf8(await f.arrayBuffer()) }); }
+      catch { out.failed.push(relOf(f)); }
     }
-    return { name, files: out };
+    return out;
   }
 
-  function applySide(side, name, files) {
-    const s = st();
+  // tab: the one the folder was picked for, which may no longer be on screen once reading ends.
+  function applySide(tab, side, name, { files, failed }) {
+    const s = stateOf(tab);
     const key = side === "a" ? "A" : "B";
     s["name" + key] = name;
     s["files" + key] = files;
+    s["failed" + key] = failed;
     s.lastScroll = 0;
-    const res = recompute();
-    render();
+    const res = recompute(tab);
+    if (tab === curTab) render();
     const count = res ? res.summary["total" + key] : 0;
-    if (!count) FinApp.note(T("Không thấy điện .fin nào trong “{name}”.", { name }), "warn");
-    else FinApp.note(T("Đã nạp {n} điện từ “{name}” vào bên {side}.", { n: I18n.num(count), name, side: key }), "good");
+    const bad = failed.length ? " · " + failedText(failed) : "";
+    if (!count) FinApp.note(T("Không thấy điện .fin nào trong “{name}”.", { name }) + bad, bad ? "bad" : "warn");
+    else FinApp.note(T("Đã nạp {n} điện từ “{name}” vào bên {side}.", { n: I18n.num(count), name, side: key }) + bad, bad ? "bad" : "good");
   }
+  const failedText = failed => T("✖ {n} file không đọc được, kết quả so sánh thiếu: {names}", { n: I18n.num(failed.length), names: failed.slice(0, 3).join(", ") + (failed.length > 3 ? "…" : "") });
 
   async function openHandle(side, dirHandle) {
     if (busy || !dirHandle) return null;
     busy = true;
+    const tab = curTab;
     try {
-      const files = await readFromHandle(dirHandle);
-      applySide(side, dirHandle.name || "folder", files);
-      return st().result;
+      applySide(tab, side, dirHandle.name || "folder", await readFromHandle(dirHandle));
+      return stateOf(tab).result;
     } finally { busy = false; }
   }
 
@@ -13427,7 +13472,8 @@ const FinFolderDiffPanel = (() => {
       return FinApp.note(T("Không có kết quả để xuất."), "bad");
     }
     const isMasked = $("maskShare").checked;
-    const sc = v => isMasked ? FinLink.scrub(v) : String(v ?? "");
+    // File names often carry accounts or references, so a masked export only gives the file's position in its side.
+    const pathOf = (key, rel) => (isMasked ? `${key} #${s["files" + key].findIndex(f => f.rel === rel) + 1}` : FinLink.scrub(rel));
     const head = [T("Trạng thái"), T("Cách ghép"), "MT", T("File A"), T("File B"), T("Field khác")];
     const body = [];
     for (const p of res.pairs) {
@@ -13440,17 +13486,23 @@ const FinFolderDiffPanel = (() => {
           same = d.summary.changed === 0;
           keys = [...new Set(d.rows.map(r => (r.section === "B4" ? (r.qual ? `${r.tag}::${r.qual}` : r.tag) : `${r.section}.${r.tag}`)))];
         } catch {
-          body.push(["skipped", T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, sc(p.a.rel), sc(p.b.rel), T("Bản đã che có số điện khác bản gốc — bỏ qua cặp này.")]);
+          body.push(["skipped", T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, pathOf("A", p.a.rel), pathOf("B", p.b.rel), T("Bản đã che có số điện khác bản gốc — bỏ qua cặp này.")]);
           continue;
         }
       }
-      body.push([same ? T("Giống") : T("Khác"), T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, sc(p.a.rel), sc(p.b.rel), keys.join(", ")]);
+      body.push([same ? T("Giống") : T("Khác"), T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, pathOf("A", p.a.rel), pathOf("B", p.b.rel), keys.join(", ")]);
     }
     if (s.filter === "all" || s.filter === "onlyA") {
-      for (const x of res.onlyA) body.push([T("Chỉ A"), "", x.mt, sc(x.rel), "", ""]);
+      for (const x of res.onlyA) body.push([T("Chỉ A"), "", x.mt, pathOf("A", x.rel), "", ""]);
     }
     if (s.filter === "all" || s.filter === "onlyB") {
-      for (const x of res.onlyB) body.push([T("Chỉ B"), "", x.mt, "", sc(x.rel), ""]);
+      for (const x of res.onlyB) body.push([T("Chỉ B"), "", x.mt, "", pathOf("B", x.rel), ""]);
+    }
+    if (s.filter === "all") {
+      for (const key of ["A", "B"]) s["failed" + key].forEach((rel, i) => {
+        const cell = isMasked ? `${key} ✖${i + 1}` : FinLink.scrub(rel);
+        body.push([T("Không đọc được"), "", "", key === "A" ? cell : "", key === "B" ? cell : "", ""]);
+      });
     }
     if (!body.length) return FinApp.note(T("Không có dòng nào để xuất."), "bad");
     Dom.download(FinRows.csv(head, body), `fin-folder-diff-${curTab}${isMasked ? "-masked" : ""}.csv`, "text/csv;charset=utf-8");
@@ -13465,10 +13517,11 @@ const FinFolderDiffPanel = (() => {
 
   function sideCard(side, label) {
     const s = st(), key = side === "a" ? "A" : "B";
-    const name = s["name" + key], fCount = s["files" + key].length, mCount = s.result ? s.result.summary["total" + key] : 0;
+    const failed = s["failed" + key], name = s["name" + key], fCount = s["files" + key].length, mCount = s.result ? s.result.summary["total" + key] : 0;
     const info = name ? `${esc(name)} — ${esc(T("{n} điện ({f} file)", { n: I18n.num(mCount), f: I18n.num(fCount) }))}` : esc(T("Chưa chọn"));
     return `<div class="fd-side-card">`
       + `<b>${esc(label)}</b><span class="fd-side-info muted">${info}</span>`
+      + (failed.length ? `<span class="fd-side-bad" title="${esc(failed.slice(0, 50).join("\n"))}">${esc(failedText(failed))}</span>` : "")
       + `<span class="fd-side-btns">`
       + `<button type="button" data-fd-pick="${side}">📁 ${esc(side === "a" ? T("Chọn thư mục A…") : T("Chọn thư mục B…"))}</button>`
       + `<label class="btn df-file" title="${esc(T("Mở file .zip chứa điện .fin"))}">🗜 ${esc(T("Chọn .zip"))}<input type="file" id="fdZip${key}" accept=".zip"></label>`
@@ -13514,7 +13567,7 @@ const FinFolderDiffPanel = (() => {
     } else {
       const sum = res.summary;
       const pct = sum.pairs ? Math.round((sum.same / sum.pairs) * 100) : 0;
-      const summaryLine = sum.pairs && sum.same === sum.pairs && !sum.onlyA && !sum.onlyB
+      const summaryLine = sum.pairs && sum.same === sum.pairs && !sum.onlyA && !sum.onlyB && !s.failedA.length && !s.failedB.length
         ? `<span class="df-note df-note-ok">✔ ${esc(T("Mọi cặp đều giống nhau (100%)."))}</span>`
         : sum.pairs
           ? `<span class="muted">${esc(T("Khớp {pct}% ({same}/{total} cặp giống nhau).", { pct, same: I18n.num(sum.same), total: I18n.num(sum.pairs) }))}</span>`
@@ -13554,16 +13607,14 @@ const FinFolderDiffPanel = (() => {
       const K = side.toUpperCase();
       const zipInp = $("fdZip" + K), dirInp = $("fdDir" + K);
       if (zipInp) zipInp.onchange = async e => {
-        const f = e.target.files[0]; e.target.value = "";
-        if (!f) return;
-        try { applySide(side, f.name, await readFromZip(f)); }
-        catch { FinApp.note(T("✖ Không đọc được: {names}", { names: f.name }), "bad"); }
+        const f = e.target.files[0], at = curTab; e.target.value = "";
+        if (f) applySide(at, side, f.name, await readFromZip(f));
       };
       if (dirInp) dirInp.onchange = async e => {
-        const fs = [...e.target.files]; e.target.value = "";
+        const fs = [...e.target.files], at = curTab; e.target.value = "";
         if (!fs.length) return;
         const r = await readFromWebkit(fs);
-        applySide(side, r.name, r.files);
+        applySide(at, side, r.name, r);
       };
     }
     const it = $("fdIgnoreTech"), ik = $("fdIgnoreKeys"), sw = $("fdSwap"), cs = $("fdCsv"), cl = $("fdClear");
@@ -13573,10 +13624,11 @@ const FinFolderDiffPanel = (() => {
       const s = st();
       [s.nameA, s.nameB] = [s.nameB, s.nameA];
       [s.filesA, s.filesB] = [s.filesB, s.filesA];
+      [s.failedA, s.failedB] = [s.failedB, s.failedA];
       recompute(); render();
     };
     if (cs) cs.onclick = exportCsv;
-    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
+    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.failedA = s.failedB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
 
     rootEl.onclick = e => {
       const k = e.target.closest("[data-fd-f]");
@@ -13601,6 +13653,7 @@ const FinFolderDiffPanel = (() => {
     const s = stateOf(tab);
     s.nameA = nameA; s.nameB = nameB;
     s.filesA = filesA || []; s.filesB = filesB || [];
+    s.failedA = []; s.failedB = [];
     s.filter = "all";
     recompute();
     if (rootEl) render();
@@ -13915,7 +13968,7 @@ const FinDiffMode = (() => {
     applyExtra(extra);
   }
 
-  FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, snapshot, restore });
+  FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, refresh: syncToolbarState, snapshot, restore });
   return { openPair, openPicker, setView, state: () => ({ tab: curTab, view, fromFolders, ...st() }) };
 })();
 // Opens a FinFlow Mermaid sequenceDiagram in Diagram Editor via its #pako: payload ({code, mermaid, autoSync, updateDiagram}), plus "Chép Mermaid".
@@ -14409,7 +14462,14 @@ const FinReconcileMode = (() => {
 
   const unmount = () => { mounted = false; };
 
-  FinApp.registerMode("reconcile", { label: "🔁 Đối soát", mount, unmount });
+  function refresh() {
+    const old = $("rcSearch"), at = old && document.activeElement === old ? old.selectionStart : -1;
+    render();
+    const nx = $("rcSearch");
+    if (at >= 0 && nx) { nx.focus(); nx.setSelectionRange(at, at); }
+  }
+
+  FinApp.registerMode("reconcile", { label: "🔁 Đối soát", mount, unmount, refresh });
   return { render };
 })();
 // Interactive Vietnamese ⇄ VSD Telex (?OO?) converter sub-tab inside Reference mode (zero network, live length & invalid-char checks).

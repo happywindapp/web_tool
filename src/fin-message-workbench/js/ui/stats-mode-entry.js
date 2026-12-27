@@ -159,6 +159,6 @@ const FinStatsMode = (() => {
 
   const unmount = () => { mounted = false; };
 
-  FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount });
+  FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount, refresh: render });
   return { render };
 })();

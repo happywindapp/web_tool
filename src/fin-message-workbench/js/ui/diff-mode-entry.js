@@ -304,6 +304,6 @@ const FinDiffMode = (() => {
     applyExtra(extra);
   }
 
-  FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, snapshot, restore });
+  FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, refresh: syncToolbarState, snapshot, restore });
   return { openPair, openPicker, setView, state: () => ({ tab: curTab, view, fromFolders, ...st() }) };
 })();

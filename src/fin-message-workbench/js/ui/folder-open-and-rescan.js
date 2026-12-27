@@ -61,6 +61,8 @@ const FinFolder = (() => {
     return m;
   };
 
+  const failedNote = failed => (failed.length ? " · " + T("✖ Không đọc được: {names}", { names: failed.slice(0, 3).join(", ") }) : "");
+
   function finishNote(name, res, isRescan, saved, split) {
     const finCount = split ? split.finEntries.length : res.files.length;
     let msg = isRescan
@@ -69,7 +71,7 @@ const FinFolder = (() => {
     if (split && split.csvItems.length) msg += " · " + T("Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).", { n: I18n.num(split.csvItems.length) });
     if (split && split.ignoredCsv) msg += " · " + T("Bỏ qua {n} file CSV không nhận ra header.", { n: I18n.num(split.ignoredCsv) });
     if (split && split.oversizedCsv.length) msg += " · " + T("File CSV vượt trần 5 MB: {names}", { names: split.oversizedCsv.slice(0, 3).join(", ") });
-    if (res.failed.length) msg += " · " + T("✖ Không đọc được: {names}", { names: res.failed.slice(0, 3).join(", ") });
+    msg += failedNote(res.failed);
     const hasWarn = split && (split.ignoredCsv || split.oversizedCsv.length);
     app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : hasWarn ? "warn" : "good");
   }
@@ -80,7 +82,9 @@ const FinFolder = (() => {
     const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan, quiet = !!opts.quiet;
     const prevSt = perTab.get(tab);
     const prevCache = isRescan && prevSt ? prevSt.cache : null;
-    const guard = FinFolderReader.makeGuard(opts);
+    // Auto-watch reuses either answer; a manual rescan asks again after "Huỷ" so the user can change their mind.
+    const cap = isRescan && prevSt && (quiet || prevSt.cap) ? prevSt.cap : undefined;
+    const guard = FinFolderReader.makeGuard({ ...opts, allow: cap });
     try {
       if (!quiet) app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
@@ -89,15 +93,16 @@ const FinFolder = (() => {
       guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
       const res = await FinFolderReader.readBatched(list, name, guard, prevCache, quiet ? {} : { onProgress: msg => app.note(msg) });
+      if (opts.canApply && !opts.canApply()) return { aborted: true };
       const fileTimes = buildFileTimes(res.files);
-      if (isRescan && !opts.forceReload && !res.added && !res.changed && !res.removed && !res.failed.length) {
-        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: prevSt ? prevSt.lastText : null, fileTimes });
+      if (isRescan && !opts.forceReload && !res.added && !res.changed && !res.removed) {
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: prevSt ? prevSt.lastText : null, fileTimes, cap: guard.allow });
         syncUi();
-        if (!quiet) app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
-        return { added: 0, changed: 0, removed: 0, failed: 0, total: res.files.length, fileTimes, joinedText: prevSt ? prevSt.lastText : null };
+        if (!quiet) app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }) + failedNote(res.failed), res.failed.length ? "bad" : undefined);
+        return { added: 0, changed: 0, removed: 0, failed: res.failed.length, failedNames: res.failed, total: res.files.length, fileTimes, joinedText: prevSt ? prevSt.lastText : null };
       }
       if (!res.files.length && !isRescan) {
-        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: "", fileTimes });
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: "", fileTimes, cap: guard.allow });
         if (!opts.skipRecent) await saveRecent(dirHandle);
         syncUi();
         if (!quiet) app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn");
@@ -105,13 +110,13 @@ const FinFolder = (() => {
       }
       const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
       const joinedText = split.finEntries.length ? FinInput.join(split.finEntries) : "";
-      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: joinedText, fileTimes });
+      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: joinedText, fileTimes, cap: guard.allow });
       if (!opts.skipRecent) await saveRecent(dirHandle);
-      const saved = app.onFolder(joinedText, { isRescan, quiet, tab, csvItems: split.csvItems });
+      const saved = app.onFolder(joinedText, { isRescan, quiet, tab, csvItems: split.csvItems, keep: !quiet || !!opts.forceReload });
       if (typeof FinFolderWatch !== "undefined") FinFolderWatch.onFolderOpened(tab, joinedText, fileTimes, isRescan);
       syncUi();
       if (!quiet) finishNote(name, res, isRescan, saved, split);
-      return { added: res.added, changed: res.changed, removed: res.removed, failed: res.failed.length, total: split.finEntries.length, csv: split.csvItems.length, fileTimes, joinedText };
+      return { added: res.added, changed: res.changed, removed: res.removed, failed: res.failed.length, failedNames: res.failed, total: split.finEntries.length, csv: split.csvItems.length, fileTimes, joinedText };
     } finally { busy = false; }
   }
 

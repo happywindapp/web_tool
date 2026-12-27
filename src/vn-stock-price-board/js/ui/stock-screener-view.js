@@ -123,7 +123,7 @@ const ScreenView = (() => {
     if (!el) return hit;
     const needScan = TechScreen.hasCriteria(st.tc) && !showTech && !techProg;
     el.innerHTML = (p ? `<p class="mk-progress">${e(T("Đang tải chỉ số toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
-      + (techProg ? `<p class="mk-progress">${e(T("Đang quét nến ngày {d}/{n} mã…", { d: techProg.done, n: techProg.total }))}</p>` : "")
+      + MarketView.partialNote() + (techProg ? `<p class="mk-progress">${e(T("Đang quét nến ngày {d}/{n} mã…", { d: techProg.done, n: techProg.total }))}</p>` : "")
       + (needScan ? `<p class="muted pad">${e(T("Đã đặt tiêu chí kỹ thuật — bấm “🔍 Quét kỹ thuật” để áp dụng."))}</p>` : "")
       + `<div class="cbar"><b>${e(T("{n} mã khớp", { n: hit.length }))}</b>${hit.length > MAX_ROWS ? ` <span class="muted">${e(T("(hiện {m} mã đầu)", { m: MAX_ROWS }))}</span>` : ""}`
       + `<button data-scr="addAll"${hit.length ? "" : " disabled"}>${e(T("★ Thêm tất cả vào danh mục"))}</button><button data-scr="csv"${hit.length ? "" : " disabled"}>⬇ CSV</button></div>`

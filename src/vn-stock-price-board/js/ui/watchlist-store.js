@@ -4,7 +4,9 @@ const Prefs = (() => {
   const get = (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } };
   const has = k => { try { return localStorage.getItem(P + k) != null; } catch { return false; } };
-  return { get, set, has };
+  if (!SampleLedger.on) return { get, set, has };
+  const mem = SampleLedger.prefs();
+  return { get: (k, d) => mem.has(k) ? structuredClone(mem.get(k)) : k === "theme" ? get(k, d) : d, set: (k, v) => { mem.set(k, structuredClone(v)); return true; }, has: k => mem.has(k) };
 })();
 
 const Watch = (() => {
@@ -12,7 +14,8 @@ const Watch = (() => {
   let list = WatchParse.clean(Prefs.get("watch", DEFAULT));
   let backup = Prefs.get("watchBackup", null);
   const listeners = [];
-  const changed = () => { Prefs.set("watch", list); listeners.forEach(f => f()); };
+  let saved = true;
+  const changed = () => { saved = Prefs.set("watch", list); listeners.forEach(f => f()); };
 
   const all = () => [...list];
   const has = s => list.includes(s);
@@ -41,5 +44,5 @@ const Watch = (() => {
     return true;
   }
 
-  return { all, has, add, remove, toggle, move, replace, undo, hasBackup: () => !!backup, onChange: f => listeners.push(f) };
+  return { all, has, add, remove, toggle, move, replace, undo, hasBackup: () => !!backup, saved: () => saved, onChange: f => listeners.push(f) };
 })();

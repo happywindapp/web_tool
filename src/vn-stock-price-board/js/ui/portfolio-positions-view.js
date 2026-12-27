@@ -78,22 +78,26 @@ const Portfolio = (() => {
       + (sec ? `<button type="button" class="pos-mode" data-pos="alloc">${e(allocMode === "sec" ? T("Theo mã") : T("Theo ngành"))}</button>` : "") + `</div>`;
   }
 
+  // Tickers without a price are valued at cost; when that is all of them, profit and today's change are unknown, not zero.
+  const priced = sum => sum.items.some(x => x.hasQuote);
+  const noPriceHtml = sum => { const list = sum.items.filter(x => !x.hasQuote).map(x => x.sym); return list.length ? `<p class="warn pad">${e(T("Chưa có giá của {list} nên các mã này đang tạm tính theo giá vốn.", { list: list.join(", ") }))}</p>` : ""; };
+
   function renderBanner(quotesMap) {
     const host = $("posBanner");
     if (!host) return;
     const onWatch = Board.state().tab === "watch" && count() > 0;
     host.hidden = !onWatch;
     if (!onWatch) { host.innerHTML = ""; return; }
-    const sum = summary(quotesMap), wait = CorpStore.count();
+    const sum = summary(quotesMap), wait = CorpStore.count(), known = priced(sum);
     host.innerHTML = `<div class="pos-sum">`
-      + `<div><span>${e(T("Giá trị thị trường"))}</span><b>${e(fmtVnd(sum.totalMarket))}</b></div>`
+      + `<div><span>${e(T("Giá trị thị trường"))}</span><b>${known ? e(fmtVnd(sum.totalMarket)) : "–"}</b></div>`
       + `<div><span>${e(T("Tổng giá vốn"))}</span><b>${e(fmtVnd(sum.totalCost))}</b></div>`
-      + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${e(fmtSignedVnd(sum.totalPnl))} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
-      + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${e(fmtSignedVnd(sum.totalDayPnl))} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div>`
+      + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span>${known ? `<b class="${tone(sum.totalPnl)}">${e(fmtSignedVnd(sum.totalPnl))} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b>` : "<b>–</b>"}</div>`
+      + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span>${known ? `<b class="${tone(sum.totalDayPnl)}">${e(fmtSignedVnd(sum.totalDayPnl))} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b>` : "<b>–</b>"}</div>`
       + `<div class="pos-acts"><label class="chk" title="${e(T("Trừ ước tính phí bán 0,15% + thuế bán 0,1%"))}"><input type="checkbox" data-pos="netFee"${netFee ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label>`
       + (wait ? `<button data-pos="events" class="ca-warn">⚠ ${e(T("{n} sự kiện quyền chờ xác nhận", { n: wait }))}</button>` : "")
       + `<button data-pos="open">💼 ${e(T("Quản lý vị thế"))}</button></div>`
-      + `</div>${allocBar(sum)}`;
+      + `</div>${Board.state().loading ? "" : noPriceHtml(sum)}${allocBar(sum)}`;
   }
 
   function inlineHtml(sym, q) {
@@ -154,5 +158,5 @@ const Portfolio = (() => {
     else if (st.rejected) Controls.say("warn", "Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected });
   }
 
-  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
+  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, priced, noPriceHtml, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
 })();

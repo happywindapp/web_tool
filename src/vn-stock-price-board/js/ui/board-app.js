@@ -66,6 +66,7 @@ const Board = (() => {
   async function tick() {
     clearTimeout(S.timer);
     const gen = S.gen, seq = ++S.seq;
+    if (!Universe.ready()) Controls.loadDirectory();
     try {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
       if (MarketTabs.own(S.tab)) S.syms = MarketTabs.symbols(S.tab);
@@ -229,6 +230,7 @@ const Board = (() => {
       if (S.syms.some(s => !S.quotes.has(s))) { BoardView.message(T("Đang tải danh sách mã…")); tick(); } else { S.missing = []; draw(); }
     } else renderDetail();
     Controls.status();
+    if (!Watch.saved()) Portfolio.sayFail("storage");
   }
 
   // Demo / share link / ?data=: { tab?, watch?, opts?, sort?, sym?, bad?, error? }.

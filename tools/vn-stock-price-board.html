@@ -444,8 +444,9 @@
   .tcard ul.checks { margin:2px 0 0; }
   table.outlook td { vertical-align:top; font-size:calc(12px * var(--ui-k, 1)); } table.outlook td:first-child { white-space:nowrap; }
   /* Group 1–3 new components: board summary, portfolio banner/inline, CW filter bar, Volume-by-Price, whale tape, Spotlight autocomplete, compare matrix, DnD. */
-  .board-pane { display:flex; flex-direction:column; }
-  .board-pane > .scroll { flex:1 1 0; min-height:0; }
+  .board-pane { display:flex; flex-direction:column; overflow-y:auto; }
+  .board-pane > * { flex-shrink:0; }
+  .board-pane > .scroll { flex:1 0 240px; }
   .bsum { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-left:6px; font-size:calc(12px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .cw-bar { padding:4px 12px; border-bottom:1px solid var(--line); background:var(--gut); }
 
@@ -501,6 +502,7 @@
     .pos-acts { margin-left:0; }
     dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"], dialog.tool-dlg[data-kind="calendar"] { width:100vw; }
   }
+.preview-bar.pos-banner, .preview-note { margin:0; background:color-mix(in srgb, var(--warn) 14%, var(--panel)); } .preview-bar:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
   /* 💼 dialog: trade form, ledger table, CSV import */
   .lg-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px 10px; align-items:end; padding:10px 12px 4px; }
   .lg-form.edit { background:color-mix(in srgb, var(--acc) 9%, transparent); }
@@ -755,6 +757,7 @@
 <main class="work pane-scroller">
   <section class="pane board-pane">
     <div class="bar"><b id="boardTitle">★ Danh mục</b><span id="count" class="muted"></span><span id="boardSummary" class="bsum" data-i18n-skip></span><span id="phase" class="badge"></span></div>
+    <div id="previewBar" class="pos-banner preview-bar" hidden><span>🧪 Đang xem thử sổ giao dịch mẫu. Dữ liệu của bạn không đổi, thao tác ở đây không được lưu.</span> <button id="previewExit" title="Tải lại trang với danh mục và sổ giao dịch của bạn">Thoát xem thử</button></div>
     <div id="posBanner" class="pos-banner" hidden data-i18n-skip></div>
     <div id="cwFilter" class="cbar cw-bar" hidden data-i18n-skip></div>
     <div class="scroll" id="boardBox"><table id="board" class="board"></table></div>
@@ -1939,6 +1942,20 @@ I18n.add({
   "Bật: cả màn hình, văn bản chép và bản in chỉ có %, không có số tiền của bạn": "On: the screen, the copied text and the printout show percentages only, never your amounts",
   "✔ Đã chép bản tóm tắt.": "✔ Recap copied.", "Trình duyệt không cho chép — hãy dùng In / lưu PDF.": "The browser blocked copying — use Print / save PDF.",
   "Nguồn: VPS, VNDirect (không chính thức). Không phải khuyến nghị đầu tư.": "Sources: VPS, VNDirect (unofficial). Not investment advice.",
+});
+// English strings of the ?demo=ledger preview.
+I18n.add({
+  "Sổ giao dịch mẫu (xem thử, không lưu)": "Sample trade ledger (preview, not saved)",
+  "🧪 Đang xem thử sổ giao dịch mẫu. Dữ liệu của bạn không đổi, thao tác ở đây không được lưu.": "🧪 You are previewing a sample trade ledger. Your own data is untouched and nothing you do here is saved.",
+  "Thoát xem thử": "Leave preview",
+  "Tải lại trang với danh mục và sổ giao dịch của bạn": "Reload the page with your own watchlist and trade ledger",
+  "Sổ mẫu để xem thử — thao tác ở đây không được lưu.": "Sample ledger for preview — nothing you do here is saved.",
+});
+// English strings for data that could not be loaded or saved.
+I18n.add({
+  "Không đọc được sổ giao dịch — tạm nghỉ": "The trade ledger cannot be read — paused",
+  "Không tải được phân ngành ICB từ VNDirect. Tool sẽ tự thử lại.": "Could not load ICB sectors from VNDirect. The tool will try again by itself.",
+  "Chưa tải được vốn hoá, P/E của một số mã: kết quả có thể thiếu mã hoặc chỉ gần đúng. Mở lại tab để tải lại.": "Market cap and P/E of some tickers did not load: results may miss tickers or be approximate. Reopen the tab to load them again.",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -5652,9 +5669,11 @@ const Universe = (() => {
   const load = () => pending ||= loadOnce().catch(e => { pending = null; throw e; });
   async function loadOnce() {
     const day = QuoteModel.vnDate();
-    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.day === day && Array.isArray(c.rows)) { fill(c.rows); return; } } catch { /* storage blocked */ }
+    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.day === day && Array.isArray(c.rows) && c.rows.length) { fill(c.rows); return; } } catch { /* storage blocked */ }
     const rows = await Feed.universe();
     fill(rows);
+    // An empty reply must not be cached as today's directory.
+    if (!map.size) throw new Error("empty symbol directory");
     const slim = rows.map(r => ({ stock_code: r.stock_code, name_vn: r.name_vn, name_en: r.name_en, post_to: r.post_to, type: r.type }));
     try { localStorage.setItem(KEY, JSON.stringify({ day, rows: slim })); } catch { /* quota / blocked → refetch next load */ }
   }
@@ -5848,7 +5867,7 @@ const IndexData = (() => {
       if (due(s.fat, 30 * 60e3)) {
         s.fat = Date.now();
         Finfo.foreigns(n, 1).then(r => { const x = r && r[0]; s.fx = x && Number.isFinite(+x.netVal) ? { net: +x.netVal, date: String(x.tradingDate || "") } : null; done(); })
-          .catch(err => console.warn("IndexData.refresh - get index foreign flow fail", n, err));
+          .catch(err => { s.fat = Date.now() - 29 * 60e3; console.warn("IndexData.refresh - get index foreign flow fail", n, err); });
       }
     }
   }
@@ -5959,7 +5978,7 @@ const AlertCtx = (() => {
 const Market = (() => {
   const KEY = "web_tool.vn-stock-price-board.market.", RATIOS = ["MARKETCAP", "PRICE_TO_EARNINGS", "PRICE_TO_BOOK", "ROAE_TR_AVG5Q", "DIVIDEND_YIELD"];
   const CHUNK = 100, PARALLEL = 6;
-  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {};
+  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {}, sectorsFailed = false;
   const listeners = [];
 
   const cacheGet = k => { try { const c = JSON.parse(localStorage.getItem(KEY + k) || "null"); return c && c.day === QuoteModel.vnDate() ? c.v : null; } catch { return null; } };
@@ -5988,8 +6007,9 @@ const Market = (() => {
           parent: String(r.higherLevelCode || ""), codes: String(r.codeList || "").split(",").filter(WatchParse.isSymbol) }));
         for (const s of levels[i + 1]) for (const c of s.codes) (of.get(c) || of.set(c, {}).get(c))[i + 1] = s.code;
       });
+      sectorsFailed = false;
       return (sectors = { levels, of });
-    })().catch(e => { sectorsP = null; throw e; });
+    })().catch(e => { sectorsP = null; sectorsFailed = true; throw e; });
   }
 
   const sectorName = (code, lang) => { for (const l of [1, 2, 3]) { const s = sectors?.levels[l].find(x => x.code === code); if (s) return lang === "en" && s.en ? s.en : s.vi; } return code; };
@@ -6043,7 +6063,7 @@ const Market = (() => {
     })().catch(e => { ratiosP = null; progress = null; throw e; }).finally(() => listeners.forEach(f => f()));
   }
 
-  return { allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, ratios: () => ratios, progress: () => progress,
+  return { allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, sectorsFailed: () => sectorsFailed, ratios: () => ratios, progress: () => progress,
     onChange: f => listeners.push(f) };
 })();
 // Daily candles of many tickers with a small worker pool, shared by the buy / sell ideas and the market breadth history.
@@ -6111,15 +6131,35 @@ const DEMOS = {
   materials: { label: "Thép · hoá chất", text: "HPG HSG NKG SMC VGS DGC DPM DCM GVR CSV" },
   energy: { label: "Dầu khí · điện", text: "GAS PLX PVS PVD BSR POW REE PC1 GEG NT2" },
   consumer: { label: "Bán lẻ · tiêu dùng · công nghệ", text: "MWG FRT DGW PNJ MSN SAB VNM FPT CMG CTR" },
+  ledger: { label: "Sổ giao dịch mẫu (xem thử, không lưu)", text: "FPT VCB HPG SSI VNM" },
   broken: { label: "Có mã sai (thử báo lỗi)", text: "VNM, fpt; HPG XYZ 12 VN-30 VCB NOTREAL1" },
 };
+// ?demo=ledger: an invented trade ledger shown in a preview where nothing is read from or written to the user's own data; a reload leaves it.
+const SampleLedger = (() => {
+  const on = location.hash.length < 2 && new URLSearchParams(location.search).get("demo") === "ledger";
+  // [ticker, date, type, shares, price]: past dates with the real closing price of that day, so rights events and the VNINDEX comparison make sense.
+  const TRADES = [
+    ["FPT", "2026-02-25", "BUY", 500, 89.1], ["HPG", "2026-04-08", "BUY", 2000, 28], ["VCB", "2026-06-08", "BUY", 500, 61.3],
+    ["SSI", "2026-08-03", "BUY", 1000, 24.55], ["HPG", "2026-08-03", "SELL", 1000, 22.55], ["FPT", "2026-10-01", "BUY", 500, 62.7],
+    ["VNM", "2026-11-27", "BUY", 1000, 52.5], ["VNM", "2026-12-24", "SELL", 500, 53.9],
+  ];
+  function entries(today) {
+    const row = ([sym, date, type, qty, price], i) => ({ id: "demo" + i, sym, date, type, qty, price, fee: Math.round(qty * price * 1.5), tax: type === "SELL" ? Math.round(qty * price) : 0 });
+    // The last session before today, so one purchase is still waiting for T+2.
+    return [...TRADES, ["VNM", TradingDays.toIso(TradingDays.addTradingDays(today, -1)), "BUY", 200, 53.2]].map(row);
+  }
+  const prefs = () => new Map([["ledger", { v: 1, entries: entries(QuoteModel.vnIso()) }], ["watch", WatchParse.parse(DEMOS.ledger.text).symbols]]);
+  return { on, entries, prefs };
+})();
 // ★ watchlist + board options in localStorage (prefixed per tool); every access survives blocked storage.
 const Prefs = (() => {
   const P = "web_tool.vn-stock-price-board.";
   const get = (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } };
   const has = k => { try { return localStorage.getItem(P + k) != null; } catch { return false; } };
-  return { get, set, has };
+  if (!SampleLedger.on) return { get, set, has };
+  const mem = SampleLedger.prefs();
+  return { get: (k, d) => mem.has(k) ? structuredClone(mem.get(k)) : k === "theme" ? get(k, d) : d, set: (k, v) => { mem.set(k, structuredClone(v)); return true; }, has: k => mem.has(k) };
 })();
 
 const Watch = (() => {
@@ -6127,7 +6167,8 @@ const Watch = (() => {
   let list = WatchParse.clean(Prefs.get("watch", DEFAULT));
   let backup = Prefs.get("watchBackup", null);
   const listeners = [];
-  const changed = () => { Prefs.set("watch", list); listeners.forEach(f => f()); };
+  let saved = true;
+  const changed = () => { saved = Prefs.set("watch", list); listeners.forEach(f => f()); };
 
   const all = () => [...list];
   const has = s => list.includes(s);
@@ -6156,7 +6197,7 @@ const Watch = (() => {
     return true;
   }
 
-  return { all, has, add, remove, toggle, move, replace, undo, hasBackup: () => !!backup, onChange: f => listeners.push(f) };
+  return { all, has, add, remove, toggle, move, replace, undo, hasBackup: () => !!backup, saved: () => saved, onChange: f => listeners.push(f) };
 })();
 // The last 100 fired alerts (localStorage "alertLog", newest first): the rule and the price at that moment, not the text, so the log follows the UI language.
 const AlertLog = (() => {
@@ -6214,7 +6255,7 @@ const Alerts = (() => {
     return r.hits;
   }
 
-  return { add, remove, symbols, check, all: () => list.slice(), onChange: f => listeners.push(f) };
+  return { add, remove, symbols, check, saved: () => !unsaved, all: () => list.slice(), onChange: f => listeners.push(f) };
 })();
 
 const Notes = (() => {
@@ -6231,12 +6272,12 @@ const Notes = (() => {
   addEventListener("storage", e => { if (e.key && e.key.endsWith(".notes")) all = clean(Prefs.get("notes", {})); });
 
   const get = sym => all[sym] || { text: "", target: null };
-  // Empty text + no target removes the entry.
+  // Empty text + no target removes the entry; false = kept in memory only.
   function set(sym, text, target) {
     const c = clean({ [sym]: { text, target } })[sym];
     all = clean(Prefs.get("notes", {}));
     if (c) all[sym] = c; else delete all[sym];
-    Prefs.set("notes", all);
+    return Prefs.set("notes", all);
   }
   // Board column support: copy the own target onto each quote object (quotes are rebuilt every poll).
   const decorate = quotes => { for (const q of quotes) q.target = all[q.sym]?.target ?? null; };
@@ -8611,10 +8652,12 @@ const MarketView = (() => {
       + `<div class="mk-top"><b class="down">${e(T("Top kéo giảm VNINDEX"))}</b>${side(imp.down, "down")}</div></div>`;
   }
 
+  const partialNote = () => Market.ratios()?.partial && !Market.progress() ? `<p class="warn pad">${e(T("Chưa tải được vốn hoá, P/E của một số mã: kết quả có thể thiếu mã hoặc chỉ gần đúng. Mở lại tab để tải lại."))}</p>` : "";
+
   function html(quotes, lang) {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;
     return (p ? `<p class="mk-progress">${e(T("Đang tải vốn hoá toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
-      + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
+      + partialNote() + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
       + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...Universe.floors().map(x => [x, x]), ["ALL", T("Tất cả")]], floor())}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
       + heatmapSvg(quotes, lang) + `<p class="muted pad">${e(T("Ô = vốn hoá (khi chưa có vốn hoá: giá trị giao dịch), màu = % thay đổi; bấm ô để xem chi tiết mã."))}</p>`
       + sectorsHtml(quotes, lang) + topsHtml(quotes);
@@ -8627,7 +8670,7 @@ const MarketView = (() => {
     return false;
   }
 
-  return { html, act };
+  return { partialNote, html, act };
 })();
 // "Bộ lọc" tab: whole-market fundamental + optional technical screener (RSI, MA, volume spike, crossover/breakout signals) with presets.
 const ScreenView = (() => {
@@ -8754,7 +8797,7 @@ const ScreenView = (() => {
     if (!el) return hit;
     const needScan = TechScreen.hasCriteria(st.tc) && !showTech && !techProg;
     el.innerHTML = (p ? `<p class="mk-progress">${e(T("Đang tải chỉ số toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
-      + (techProg ? `<p class="mk-progress">${e(T("Đang quét nến ngày {d}/{n} mã…", { d: techProg.done, n: techProg.total }))}</p>` : "")
+      + MarketView.partialNote() + (techProg ? `<p class="mk-progress">${e(T("Đang quét nến ngày {d}/{n} mã…", { d: techProg.done, n: techProg.total }))}</p>` : "")
       + (needScan ? `<p class="muted pad">${e(T("Đã đặt tiêu chí kỹ thuật — bấm “🔍 Quét kỹ thuật” để áp dụng."))}</p>` : "")
       + `<div class="cbar"><b>${e(T("{n} mã khớp", { n: hit.length }))}</b>${hit.length > MAX_ROWS ? ` <span class="muted">${e(T("(hiện {m} mã đầu)", { m: MAX_ROWS }))}</span>` : ""}`
       + `<button data-scr="addAll"${hit.length ? "" : " disabled"}>${e(T("★ Thêm tất cả vào danh mục"))}</button><button data-scr="csv"${hit.length ? "" : " disabled"}>⬇ CSV</button></div>`
@@ -8995,7 +9038,7 @@ const EarnView = (() => {
   // A saved sector only filters once the sector list is loaded and still has it.
   const sector = () => Market.sectorOrder(I18n.lang).has(opt.sector) ? opt.sector : "";
   const sectorOf = Market.sectorOf, sectorName = c => c ? Market.sectorName(c, I18n.lang) : "";
-  const floor = () => Universe.floors().includes(opt.ex) ? opt.ex : "";
+  const floor = () => Universe.ready() && Universe.floors().includes(opt.ex) ? opt.ex : "";
   const listed = sym => !Universe.ready() || Universe.has(sym), peOf = sym => { const v = Market.ratios()?.get(sym)?.pe; return v > 0 ? v : null; };
   // Everything but the sector filter → the sector table keeps showing all sectors.
   function base() {
@@ -9027,6 +9070,7 @@ const EarnView = (() => {
 
   function html(quotes) {
     const s = load(), all = base(), found = rows(), sum = Earnings.summary(found), qm = new Map(quotes.map(q => [q.sym, q]));
+    if (Market.sectorsFailed()) Market.sectorsLoad().then(() => listeners.forEach(f => f()), () => { /* tried again on the next redraw */ });
     const select = (k, name, items, cur) => `<select data-er="${k}" aria-label="${e(name)}">${items.map(([v, l]) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`).join("")}</select>`;
     const secs = [...Market.sectorOrder(I18n.lang).keys()].map(c => [c, sectorName(c)]);
     const bar = `<div class="dsec er-bar">${select("quarter", T("Quý báo cáo"), list().map(q => [q, Earnings.label(q)]), quarter)}${select("scope", T("Phạm vi mã"), SCOPES.map(([k, l]) => [k, T(l)]), opt.scope)}${select("ex", T("Sàn giao dịch"), [["", T("Mọi sàn")], ...Universe.floors().map(f => [f, f])], floor())}`
@@ -9037,7 +9081,7 @@ const EarnView = (() => {
     const text = [T("{q}: {n} mã đã có số liệu", { q: Earnings.label(quarter), n: Fmt.en(done) }), T("cùng quý năm trước có {n} mã", { n: Fmt.en(expect) })].join(" · ");
     const head = COLS.map(([k, l]) => k ? `<th aria-sort="${k !== opt.key ? "none" : opt.dir > 0 ? "ascending" : "descending"}"><button data-er="sort" data-v="${k}">${e(T(l))}${k === opt.key ? (opt.dir > 0 ? " ▲" : " ▼") : ""}</button></th>` : `<th>${e(T(l))}</th>`).join("");
     const total = `<div class="dsec"><b>${e(T("{n} mã khớp", { n: Fmt.en(found.length) }))}</b> <span>${e(T("LNST {v} tỷ", { v: bn(sum.profit) }))} ${change(sum)}</span>${sum.better === null ? "" : ` <span class="muted">${e(T("{p}% số mã tốt hơn cùng kỳ", { p: Fmt.en(sum.better, 0) }))}</span>`}</div>`;
-    return `<div class="market">${bar}${fail}<p class="muted pad">${e(text)}</p>${sectorTable(all)}${total}`
+    return `<div class="market">${bar}${fail}${MarketView.partialNote()}${Market.sectorsFailed() ? `<p class="bad pad">${e(T("Không tải được phân ngành ICB từ VNDirect. Tool sẽ tự thử lại."))}</p>` : ""}<p class="muted pad">${e(text)}</p>${sectorTable(all)}${total}`
       + (found.length ? `<div class="fscroll"><table class="dtable num er-table"><thead><tr>${head}</tr></thead><tbody>${found.slice(0, shown).map(r => row(r, qm.get(r.sym))).join("")}</tbody></table></div>` : `<p class="muted pad">${e(T("Không có mã nào khớp bộ lọc."))}</p>`)
       + (found.length > shown ? `<div class="cbar"><button data-er="more">${e(T("Xem thêm ({n})", { n: found.length - shown }))}</button></div>` : "")
       + `<p class="muted pad">${e(T("LNST = lợi nhuận sau thuế của công ty mẹ trong quý, so với cùng quý năm trước. Tổng và tăng trưởng của nhóm chỉ so các mã có đủ hai kỳ. Ngày cập nhật là ngày VNDirect nhập số liệu, có thể sau ngày công bố. Bấm mã để xem báo cáo tài chính."))}</p></div>`;
@@ -9144,7 +9188,7 @@ const StrengthView = (() => {
       scope: SCOPES.some(s => s[0] === o?.scope) ? o.scope : "all", abs: o?.abs === true, key, dir: o?.dir === 1 ? 1 : -1 };
   }
 
-  const floor = () => Universe.floors().includes(opt.ex) ? opt.ex : "";
+  const floor = () => Universe.ready() && Universe.floors().includes(opt.ex) ? opt.ex : "";
   const listed = sym => !Universe.ready() || Universe.has(sym);
   const sector = () => Market.sectorOrder(I18n.lang).has(opt.sector) ? opt.sector : "";
   // Without average values every ticker would fail the liquidity filter.
@@ -9182,7 +9226,7 @@ const StrengthView = (() => {
 
   function sectorsHtml(d, width) {
     if (d.failed.includes("1M") || d.failed.includes("3M")) return `<p class="muted pad">${e(T("Cần đủ kỳ 1 tháng và 3 tháng để xếp nhóm ngành."))}</p>`;
-    if (!Market.sectors()) return `<p class="mk-progress">${e(T("Đang tải phân ngành ICB…"))}</p>`;
+    if (!Market.sectors()) return Market.sectorsFailed() ? `<p class="bad pad">${e(T("Không tải được phân ngành ICB từ VNDirect. Tool sẽ tự thử lại."))}</p>` : `<p class="mk-progress">${e(T("Đang tải phân ngành ICB…"))}</p>`;
     const name = c => Market.sectorName(c, I18n.lang), pc = v => Fmt.signed(v, 1), list = RelStrength.sectors(d.list.filter(liquid(d)), Market.sectorOf);
     const label = k => T(GROUPS[k][0]), l1 = T("1 tháng so với VNINDEX"), l3 = T("3 tháng so với VNINDEX");
     const pts = list.map(s => ({ name: name(s.code), x: s.m3, y: s.m1, tip: [name(s.code), `${T("3 tháng")}: ${pc(s.m3)}`, `${T("1 tháng")}: ${pc(s.m1)}`, T("{n} mã", { n: s.n })].join("\n") }));
@@ -9478,7 +9522,7 @@ const AlertsUI = (() => {
     const done = wide ? Object.keys(a.fired).filter(s => AlertRule.firedOn(a, s) === day) : [];
     if (!wide && a.fired === day) return [T("Đã báo hôm nay"), "up"];
     const text = [done.length ? T("Đã báo hôm nay: {s}", { s: names(done) }) : "",
-      b?.key === "none" ? T("Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : ""].filter(Boolean);
+      b?.key === "none" ? T(LedgerStore.status().locked ? "Không đọc được sổ giao dịch — tạm nghỉ" : "Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : ""].filter(Boolean);
     return [text.join(" · ") || T("Đang chờ"), b && b.key !== "none" ? "warn" : done.length ? "up" : "muted"];
   }
 
@@ -9508,6 +9552,7 @@ const AlertsUI = (() => {
       + `<input type="number" id="alVal" step="any" placeholder="${e(T("Giá trị"))}"><button class="main" data-x="add">${e(T("Thêm"))}</button>${perm}`
       + `<label class="chk"><input type="checkbox" id="alSound"${soundOn ? " checked" : ""}>🔊 ${e(T("Âm thanh"))}</label>`
       + `<button type="button" data-x="testBeep" title="${e(T("Nghe thử âm báo"))}">🔊 ${e(T("Thử"))}</button></div><div id="alQuick">${quickPills(sym)}</div>`
+      + (Alerts.saved() ? "" : `<p class="bad pad">${e(T(Portfolio.FAIL.storage))}</p>`)
       + (rows ? `<table class="dtable al-list"><tbody>${rows}</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cảnh báo nào."))}</p>`)
       + logHtml() + help.map(h => `<p class="muted pad">${e(h)}</p>`).join("");
   }
@@ -9656,22 +9701,26 @@ const Portfolio = (() => {
       + (sec ? `<button type="button" class="pos-mode" data-pos="alloc">${e(allocMode === "sec" ? T("Theo mã") : T("Theo ngành"))}</button>` : "") + `</div>`;
   }
 
+  // Tickers without a price are valued at cost; when that is all of them, profit and today's change are unknown, not zero.
+  const priced = sum => sum.items.some(x => x.hasQuote);
+  const noPriceHtml = sum => { const list = sum.items.filter(x => !x.hasQuote).map(x => x.sym); return list.length ? `<p class="warn pad">${e(T("Chưa có giá của {list} nên các mã này đang tạm tính theo giá vốn.", { list: list.join(", ") }))}</p>` : ""; };
+
   function renderBanner(quotesMap) {
     const host = $("posBanner");
     if (!host) return;
     const onWatch = Board.state().tab === "watch" && count() > 0;
     host.hidden = !onWatch;
     if (!onWatch) { host.innerHTML = ""; return; }
-    const sum = summary(quotesMap), wait = CorpStore.count();
+    const sum = summary(quotesMap), wait = CorpStore.count(), known = priced(sum);
     host.innerHTML = `<div class="pos-sum">`
-      + `<div><span>${e(T("Giá trị thị trường"))}</span><b>${e(fmtVnd(sum.totalMarket))}</b></div>`
+      + `<div><span>${e(T("Giá trị thị trường"))}</span><b>${known ? e(fmtVnd(sum.totalMarket)) : "–"}</b></div>`
       + `<div><span>${e(T("Tổng giá vốn"))}</span><b>${e(fmtVnd(sum.totalCost))}</b></div>`
-      + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${e(fmtSignedVnd(sum.totalPnl))} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
-      + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${e(fmtSignedVnd(sum.totalDayPnl))} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div>`
+      + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span>${known ? `<b class="${tone(sum.totalPnl)}">${e(fmtSignedVnd(sum.totalPnl))} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b>` : "<b>–</b>"}</div>`
+      + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span>${known ? `<b class="${tone(sum.totalDayPnl)}">${e(fmtSignedVnd(sum.totalDayPnl))} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b>` : "<b>–</b>"}</div>`
       + `<div class="pos-acts"><label class="chk" title="${e(T("Trừ ước tính phí bán 0,15% + thuế bán 0,1%"))}"><input type="checkbox" data-pos="netFee"${netFee ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label>`
       + (wait ? `<button data-pos="events" class="ca-warn">⚠ ${e(T("{n} sự kiện quyền chờ xác nhận", { n: wait }))}</button>` : "")
       + `<button data-pos="open">💼 ${e(T("Quản lý vị thế"))}</button></div>`
-      + `</div>${allocBar(sum)}`;
+      + `</div>${Board.state().loading ? "" : noPriceHtml(sum)}${allocBar(sum)}`;
   }
 
   function inlineHtml(sym, q) {
@@ -9732,7 +9781,7 @@ const Portfolio = (() => {
     else if (st.rejected) Controls.say("warn", "Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected });
   }
 
-  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
+  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, priced, noPriceHtml, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
 })();
 // "Sổ lệnh" tab of the 💼 dialog: add / edit / delete trades with undo, filters, CSV export; hands over to LedgerImport for CSV import.
 const LedgerView = (() => {
@@ -10023,13 +10072,13 @@ const PerfView = (() => {
   function html() {
     const entries = LedgerStore.all(), rep = LedgerStore.replay();
     if (!entries.length) return `<p class="muted pad">${e(T("Sổ chưa có lệnh nào. Ghi lệnh ở mục Sổ lệnh để xem hiệu suất."))}</p>`;
-    const r = PerfMath.results(entries, rep), open = Portfolio.summary(PortfolioDlg.quotes), noPrice = open.items.filter(x => !x.hasQuote).map(x => x.sym);
+    const r = PerfMath.results(entries, rep), open = Portfolio.summary(PortfolioDlg.quotes), known = !open.count || Portfolio.priced(open);
     const na = "<b>–</b>", month = m => `${m.slice(5)}/${m.slice(0, 4)}`;
-    return `<div class="stats">${stat(T("Lãi / Lỗ đã chốt"), signed(r.realized), T("Tiền bán sau phí và thuế trừ giá vốn bình quân (gồm phí mua)"))}${stat(T("Lãi / Lỗ tạm tính"), signed(open.totalPnl))}`
-      + `${stat(T("Cổ tức tiền đã nhận"), signed(r.dividends), T("Sau thuế 5%; không trừ vào giá vốn"))}${stat(T("Tổng lãi / lỗ"), signed(r.realized + r.dividends + open.totalPnl))}`
+    return `<div class="stats">${stat(T("Lãi / Lỗ đã chốt"), signed(r.realized), T("Tiền bán sau phí và thuế trừ giá vốn bình quân (gồm phí mua)"))}${stat(T("Lãi / Lỗ tạm tính"), known ? signed(open.totalPnl) : na)}`
+      + `${stat(T("Cổ tức tiền đã nhận"), signed(r.dividends), T("Sau thuế 5%; không trừ vào giá vốn"))}${stat(T("Tổng lãi / lỗ"), known ? signed(r.realized + r.dividends + open.totalPnl) : na)}`
       + `${stat(T("Tỷ lệ lệnh bán có lãi"), r.winRate == null ? na : `<b>${Fmt.en(r.winRate, 0)}% (${r.wins}/${r.sells})</b>`)}${stat(T("Phí + thuế đã trả"), `<b>${e(Portfolio.fmtVnd(r.fees + r.taxes))}</b>`)}`
       + `${stat(T("Lãi TB mỗi lệnh có lãi"), r.avgWin == null ? na : signed(r.avgWin))}${stat(T("Lỗ TB mỗi lệnh lỗ"), r.avgLoss == null ? na : signed(r.avgLoss))}</div>`
-      + (noPrice.length ? `<p class="warn pad">${e(T("Chưa có giá của {list} nên các mã này đang tạm tính theo giá vốn.", { list: noPrice.join(", ") }))}</p>` : "")
+      + Portfolio.noPriceHtml(open)
       + indexHtml(entries, rep)
       + (r.syms.length ? `<div class="dsec"><b>${e(T("Theo mã"))}</b></div>` + table(["Mã", "Đã chốt", "Cổ tức", "Lệnh bán", "Có lãi", "Còn giữ"], r.syms.map(s => `<tr data-sym="${e(s.sym)}"><td><b>${e(s.sym)}</b></td><td>${signed(s.realized)}</td><td>${s.dividends ? signed(s.dividends) : "–"}</td><td>${s.sells}</td><td>${s.wins}</td><td>${Fmt.en(s.qty)}</td></tr>`)) : "")
       + (r.months.length ? `<div class="dsec"><b>${e(T("Theo tháng"))}</b></div>` + table(["Tháng", "Đã chốt", "Cổ tức", "Lệnh bán"], r.months.map(m => `<tr><td>${month(m.month)}</td><td>${signed(m.realized)}</td><td>${m.dividends ? signed(m.dividends) : "–"}</td><td>${m.sells}</td></tr>`)) : "");
@@ -10142,7 +10191,7 @@ const CorpView = (() => {
       LedgerView.draftFrom({ type: ev.kind, sym: ev.sym, date: dmy(ev.date), qty: qty || "", price: ev.kind === CASH ? ev.value || "" : ev.price / 1000 || "", link: { type: ev.kind, sym: ev.sym, id: CorpAction.entryId(ev), ...CorpAction.link(ev, held), wait: CorpAction.waits(ev, today()) } });
       PortfolioDlg.show("ledger"); $("toolDlg").querySelector("[data-f=qty]")?.focus(); return;
     }
-    else if (a === "skip" && it) PortfolioDlg.tell(CorpStore.skip(id) ? "muted" : "warn", "Đã bỏ qua 1 sự kiện của {s}.", { s: it.ev.sym });
+    else if (a === "skip" && it) { if (CorpStore.skip(id)) PortfolioDlg.tell("muted", "Đã bỏ qua 1 sự kiện của {s}.", { s: it.ev.sym }); else PortfolioDlg.fail("storage"); }
     else if (a === "unskip") CorpStore.unskip();
     else if (a === "redo" && c) commit(es => CorpAction.redo(es, c.ev, today()), c.ev.sym, "✔ Đã tính lại {t} của {s}.", { t: T(NAME[c.ev.type]), s: c.ev.sym });
     else if (a === "keep" && c) commit(es => CorpAction.accept(es, c.ev, c.entry.id), c.ev.sym, "✔ Giữ nguyên số đã ghi.");
@@ -10184,12 +10233,12 @@ const PortfolioDlg = (() => {
   const fail = (code, sym) => tell("bad", Portfolio.FAIL[code], { s: sym });
 
   function holdHtml() {
-    const sum = Portfolio.summary(quotes), all = LedgerStore.all(), today = QuoteModel.vnIso(), tone = Portfolio.tone, vnd = v => e(Portfolio.fmtVnd(v)), sg = v => e(Portfolio.fmtSignedVnd(v));
+    const sum = Portfolio.summary(quotes), known = Portfolio.priced(sum), all = LedgerStore.all(), today = QuoteModel.vnIso(), tone = Portfolio.tone, vnd = v => e(Portfolio.fmtVnd(v)), sg = v => e(Portfolio.fmtSignedVnd(v));
     const wait = s => { const a = PerfMath.shares(all, s, today); return Fmt.en(a.sellable) + a.pending.map(p => `<div class="muted">${e(T("+{q} về {d}", { q: Fmt.en(p.qty), d: TradeInput.dmy(p.date).slice(0, 5) }))}</div>`).join("")
       + (a.wait ? `<div class="muted ca-wait">${e(T("+{q} chờ về", { q: Fmt.en(a.wait) }))} <button data-ca="arrived" data-s="${e(s)}" title="${e(T("Bấm khi cổ phiếu thưởng / quyền mua đã vào tài khoản"))}">${e(T("đã về"))}</button></div>` : ""); };
     const rows = sum.items.map(it => `<tr data-sym="${e(it.sym)}"><td><b>${e(it.sym)}</b></td><td>${Fmt.en(it.qty)}</td><td>${wait(it.sym)}</td><td>${Fmt.price(it.avgCost)}</td>`
-      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${vnd(it.marketVnd)}</td><td class="${tone(it.pnlVnd)}"><b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})${CorpView.tag(it.sym)}</td>`
-      + `<td class="${tone(it.dayPnlVnd)}">${sg(it.dayPnlVnd)}</td><td>${Fmt.en(it.weight, 1)}%</td>`
+      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${it.hasQuote ? vnd(it.marketVnd) : "–"}</td><td class="${it.hasQuote ? tone(it.pnlVnd) : ""}">${it.hasQuote ? `<b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})` : "–"}${CorpView.tag(it.sym)}</td>`
+      + `<td class="${it.hasQuote ? tone(it.dayPnlVnd) : ""}">${it.hasQuote ? sg(it.dayPnlVnd) : "–"}</td><td>${Fmt.en(it.weight, 1)}%</td>`
       + `<td class="lg-acts"><button data-pf="edit" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-pf="trades" data-s="${e(it.sym)}" title="${e(T("Xem sổ lệnh của mã này"))}">📒</button>`
       + `<button data-pf="del" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
     const th = ["Mã", "SL CP", "Bán được", "Giá vốn", "Giá TT", "Giá trị", "Lãi / Lỗ", "Hôm nay", "Tỷ trọng"].map(h => `<th>${e(T(h))}</th>`).join("");
@@ -10201,9 +10250,9 @@ const PortfolioDlg = (() => {
       + `<label class="chk"><input type="checkbox" data-pf="netFee"${Portfolio.netFee() ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label></div>`
       + `<p class="muted pad">${e(T("Dữ liệu vị thế chỉ lưu trong trình duyệt này (và file Xuất danh mục JSON), KHÔNG đưa vào link chia sẻ."))}</p>`
       + CorpView.html()
-      + (sum.count ? `<div class="stats"><div><span>${e(T("Giá trị thị trường"))}</span><b>${vnd(sum.totalMarket)}</b></div><div><span>${e(T("Tổng giá vốn"))}</span><b>${vnd(sum.totalCost)}</b></div>`
-        + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${sg(sum.totalPnl)} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
-        + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${sg(sum.totalDayPnl)} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div></div>`
+      + (sum.count ? `<div class="stats"><div><span>${e(T("Giá trị thị trường"))}</span><b>${known ? vnd(sum.totalMarket) : "–"}</b></div><div><span>${e(T("Tổng giá vốn"))}</span><b>${vnd(sum.totalCost)}</b></div>`
+        + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span>${known ? `<b class="${tone(sum.totalPnl)}">${sg(sum.totalPnl)} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b>` : "<b>–</b>"}</div>`
+        + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span>${known ? `<b class="${tone(sum.totalDayPnl)}">${sg(sum.totalDayPnl)} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b>` : "<b>–</b>"}</div></div>` + Portfolio.noPriceHtml(sum)
         + `<div class="pad">${Portfolio.allocBar(sum)}</div>`
         + `<div class="fscroll"><table class="dtable num"><thead><tr>${th}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<div class="cbar"><button data-pf="syncWatch">${e(T("★ Thêm các mã đang nắm vào Danh mục"))}</button></div>`
@@ -10215,10 +10264,13 @@ const PortfolioDlg = (() => {
     const el = dlg().contains(document.activeElement) ? document.activeElement : null, top = dlg().scrollTop, inPanel = !!el?.closest(".ca-box"), listTop = dlg().querySelector(".ca-box ul")?.scrollTop || 0;
     const keep = el ? ["f", "h", "q", "i", "c", "ca", "pf", "lg", "v", "s", "id"].filter(k => el.dataset[k]).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : "";
     const tabs = VIEWS.map(([k, l]) => `<button role="tab" aria-selected="${k === view}" class="${k === view ? "on" : ""}" data-pf="view" data-v="${k}">${e(T(l))}</button>`).join("");
+    const st = LedgerStore.status();
     dlg().innerHTML = `<div class="dlg-head"><b>💼 ${e(T("Danh mục nắm giữ & Lãi/Lỗ"))}</b><button data-x="close" title="${e(T("Đóng (Esc)"))}">✕</button></div>`
       + `<div class="cbar"><div class="seg" role="tablist">${tabs}</div></div>`
+      + (SampleLedger.on ? `<p class="pad preview-note">🧪 ${e(T("Sổ mẫu để xem thử — thao tác ở đây không được lưu."))}</p>` : "")
       + `<p id="pfMsg" class="pad ${msg ? msg.cls : ""}" role="status"${msg ? "" : " hidden"}>${msg ? e(T(msg.key, msg.params)) : ""}</p>`
-      + (view === "ledger" ? LedgerView.html() : view === "perf" ? PerfView.html() : holdHtml());
+      + (st.locked ? `<p class="bad pad">${e(T(Portfolio.FAIL.locked))}</p>` : (st.unsaved ? `<p class="bad pad">${e(T(Portfolio.FAIL.storage))}</p>` : "") + (st.rejected ? `<p class="warn pad">${e(T("Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected }))}</p>` : ""))
+      + (st.locked ? "" : view === "ledger" ? LedgerView.html() : view === "perf" ? PerfView.html() : holdHtml());
     dlg().scrollTop = top;
     const list = dlg().querySelector(".ca-box ul");
     if (list) list.scrollTop = listTop;
@@ -10789,8 +10841,8 @@ const WatchIO = (() => {
     // Free text can contain ordinary words that look like tickers → keep only listed tickers once the directory is loaded.
     if (Universe.ready()) { r.bad = r.bad.concat(r.symbols.filter(x => !Universe.has(x))); r.symbols = r.symbols.filter(x => Universe.has(x)); }
     if (!r.symbols.length && !r.ledger.length) { Controls.say("bad", "File không có mã chứng khoán nào."); return; }
-    let notes = 0, alerts = 0;
-    for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { Notes.set(sym, String(n.text || ""), +n.target); notes++; }
+    let notes = 0, alerts = 0, saved = true;
+    for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { saved = Notes.set(sym, String(n.text || ""), +n.target) && saved; notes++; }
     const have = new Set(Alerts.all().map(a => `${a.sym}|${a.type}|${a.value}`));
     for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value, a.since)) alerts++;
     const led = importLedger(r);
@@ -10799,6 +10851,7 @@ const WatchIO = (() => {
     Board.setBad(r.bad);
     Board.setTab("watch");
     if (led.fail) { Portfolio.sayFail(led.fail, T("các mã trong file")); return; }
+    if (!saved || !Alerts.saved() || !Watch.saved()) { Portfolio.sayFail("storage"); return; }
     if (led.rejected) { Controls.say("warn", "Đã nhập {n} mã từ {f}, nhưng bỏ qua {r} dòng sổ giao dịch không hợp lệ.", { n: r.symbols.length, f: name, r: led.rejected }); return; }
     Controls.say("good", "✔ Đã nhập {n} mã từ {f} ({x} ghi chú, {a} cảnh báo, {p} vị thế).", { n: r.symbols.length, f: name, x: notes, a: alerts, p: led.pos });
   }
@@ -10910,7 +10963,7 @@ const DetailTabs = (() => {
     $("dFinance").addEventListener("click", e => { const b = e.target.closest("button[data-act]"), r = b && FinView.act(b); if (r === "reload") load("finance", true); else if (r === "render") render("finance"); });
     $("dRatios").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if (b && data.overview && OverviewExtra.act(b)) render("overview"); });
     $("dValuation").addEventListener("click", e => {
-      if (e.target.closest('[data-act="saveNote"]')) { Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render("valuation"); Board.draw(true); Controls.say("good", "✔ Đã lưu ghi chú."); return; }
+      if (e.target.closest('[data-act="saveNote"]')) { const saved = Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render("valuation"); Board.draw(true); Controls.say(saved ? "good" : "bad", saved ? "✔ Đã lưu ghi chú." : Portfolio.FAIL.storage); return; }
       const tr = e.target.closest("tr[data-sym]"); if (tr && tr.dataset.sym !== sym) Board.select(tr.dataset.sym, false);
     });
     $("dValuation").addEventListener("change", e => { const el = e.target.closest('input[data-act="dcf"]'); if (el && ValTab.edit(data.valuation, el)) render("valuation"); });
@@ -11039,6 +11092,7 @@ const Board = (() => {
   async function tick() {
     clearTimeout(S.timer);
     const gen = S.gen, seq = ++S.seq;
+    if (!Universe.ready()) Controls.loadDirectory();
     try {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
       if (MarketTabs.own(S.tab)) S.syms = MarketTabs.symbols(S.tab);
@@ -11202,6 +11256,7 @@ const Board = (() => {
       if (S.syms.some(s => !S.quotes.has(s))) { BoardView.message(T("Đang tải danh sách mã…")); tick(); } else { S.missing = []; draw(); }
     } else renderDetail();
     Controls.status();
+    if (!Watch.saved()) Portfolio.sayFail("storage");
   }
 
   // Demo / share link / ?data=: { tab?, watch?, opts?, sort?, sym?, bad?, error? }.
@@ -11424,8 +11479,16 @@ const Controls = (() => {
       if (e.key === "/") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); }
     });
-    addEventListener("hashchange", async () => { if (location.hash) Board.applyIncoming(await ShareDemo.readIncoming(Board.TAB_IDS)); });
+    addEventListener("hashchange", async () => { if (SampleLedger.on && location.hash.length > 1) location.reload(); else if (location.hash) Board.applyIncoming(await ShareDemo.readIncoming(Board.TAB_IDS)); });
     I18n.onChange(() => { buildTabs(); IndexStrip.render(); Board.draw(true); status(); });
+  }
+
+  // Called at start and again by each poll until it succeeds.
+  let directoryBusy = false;
+  function loadDirectory() {
+    if (directoryBusy) return;
+    directoryBusy = true;
+    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e)).finally(() => { directoryBusy = false; });
   }
 
   async function start() {
@@ -11452,12 +11515,17 @@ const Controls = (() => {
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
-    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e));
+    loadDirectory();
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);
+    if (SampleLedger.on) {
+      $("previewBar").hidden = false;
+      $("previewExit").onclick = () => location.reload();
+      PortfolioDlg.open({ view: "hold" });
+    }
   }
 
-  return { start, say, status, tabChanged, count, writeOpts, phaseLabel: () => T(PHASE[QuoteModel.phase()]) };
+  return { start, loadDirectory, say, status, tabChanged, count, writeOpts, phaseLabel: () => T(PHASE[QuoteModel.phase()]) };
 })();
 Controls.start();
 </script>

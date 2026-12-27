@@ -76,12 +76,20 @@ const FinFolderWatch = (() => {
   // Per-tab runtime state (enabled/disabled is intentionally NOT persisted across page reloads).
   let enabled = false, watchTab = "", pausedReason = "", fails = 0;
   let timer = null, scanning = false, baseTitle = "";
-  let prevRawSet = null, newIndices = new Set(), alertIndices = [], deferredCount = 0;
+  let prevRawSet = null, newRaws = new Set(), alertRaws = new Set(), deferredRaws = new Set(), failedKey = "";
   let lastFolderText = null, lastFileTimes = null, titleAlertCount = 0, wasHidden = false;
   let app = null;
 
   const getSec = () => clampInterval(typeof FinStore !== "undefined" ? FinStore.get(SEC_KEY, DEFAULT_SEC) : DEFAULT_SEC);
   const setSec = v => { const s = clampInterval(v); if (typeof FinStore !== "undefined") FinStore.set(SEC_KEY, s); return s; };
+
+  // Badges and alerts are kept by raw text: indices shift whenever a file is inserted before them.
+  function indicesOf(raws) {
+    const out = [];
+    if (raws.size && app && app.tab() === watchTab) app.state().result.messages.forEach((m, i) => { if (raws.has(m.raw)) out.push(i); });
+    return out;
+  }
+  const resetMarks = () => { newRaws = new Set(); alertRaws = new Set(); deferredRaws = new Set(); failedKey = ""; clearTitleAlerts(); };
 
   function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null; } }
 
@@ -99,17 +107,17 @@ const FinFolderWatch = (() => {
     const bar = typeof $ === "function" ? $("watchBar") : null;
     if (!bar) return;
     const sameTab = app && app.tab() === watchTab;
-    const parts = [];
+    const parts = [], alerts = indicesOf(alertRaws);
     if (sameTab && enabled && pausedReason === "edit") {
       parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."))}`
         + ` <button type="button" data-wa="resume">${esc(T("Tiếp tục"))}</button></div>`);
     }
-    if (sameTab && alertIndices.length) {
-      const first = alertIndices[0];
-      parts.push(`<div class="watch-alert-bad"><button type="button" class="watch-jump" data-wa="jump" data-i="${first}">${esc(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(first + 1) }))}</button>`
+    if (alerts.length) {
+      const first = alerts[0];
+      parts.push(`<div class="watch-alert-bad"><button type="button" class="watch-jump" data-wa="jump" data-i="${first}">${esc(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alerts.length), first: I18n.num(first + 1) }))}</button>`
         + ` <button type="button" data-wa="seen">${esc(T("Đã xem"))}</button></div>`);
-    } else if (sameTab && deferredCount > 0) {
-      parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét phát hiện {n} điện lỗi trong file vừa đổi (< 2 giây) — chờ lần quét sau để xác nhận.", { n: I18n.num(deferredCount) }))}</div>`);
+    } else if (sameTab && deferredRaws.size) {
+      parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét phát hiện {n} điện lỗi trong file vừa đổi (< 2 giây) — chờ lần quét sau để xác nhận.", { n: I18n.num(deferredRaws.size) }))}</div>`);
     }
     bar.innerHTML = parts.join("");
     bar.hidden = !parts.length;
@@ -130,17 +138,17 @@ const FinFolderWatch = (() => {
     }
     if (secEl) secEl.value = String(getSec());
     if (newWrap && newCnt) {
-      const showNew = newIndices.size > 0 && tab === watchTab;
-      newWrap.hidden = !showNew;
-      newCnt.textContent = showNew ? T("{n} mới", { n: I18n.num(newIndices.size) }) : "";
+      const n = indicesOf(newRaws).length;
+      newWrap.hidden = !n;
+      newCnt.textContent = n ? T("{n} mới", { n: I18n.num(n) }) : "";
     }
     renderBar();
   }
 
+  // Deferred messages stay: their error has not been shown yet.
   function markSeen() {
-    newIndices = new Set();
-    alertIndices = [];
-    deferredCount = 0;
+    newRaws = new Set();
+    alertRaws = new Set();
     clearTitleAlerts();
     if (app) app.relist();
     syncUi();
@@ -165,13 +173,14 @@ const FinFolderWatch = (() => {
     if (!isRescan) {
       if (enabled && watchTab === tab) stop();
       prevRawSet = new Set(app ? app.state().result.messages.map(m => m.raw) : []);
-      newIndices = new Set();
-      alertIndices = [];
-      deferredCount = 0;
-      clearTitleAlerts();
+      resetMarks();
     }
     lastFolderText = joinedText;
     lastFileTimes = fileTimes || null;
+    if (isRescan && enabled && !scanning) {
+      absorb(true, "");
+      if (pausedReason === "edit") { pausedReason = ""; scheduleNext(0); }
+    }
     syncUi();
   }
 
@@ -187,6 +196,42 @@ const FinFolderWatch = (() => {
     syncUi();
   }
 
+  // Adds what the loaded messages bring to the unseen badges/alerts; only "Đã xem" (or the message leaving the folder) removes them.
+  function absorb(changed, name) {
+    if (!changed && !deferredRaws.size) return;
+    const { text, rows, result: { messages: msgs } } = app.state();
+    const found = diffNewIndices(prevRawSet, msgs), rawOf = i => msgs[i].raw;
+    const cls = classifyAlerts(found, msgs, rows, found.length ? mapMsgFiles(text, msgs) : null, lastFileTimes, Date.now(), SETTLE_MS);
+    const live = new Set(msgs.map(m => m.raw));
+    for (const set of [newRaws, alertRaws]) for (const r of set) if (!live.has(r)) set.delete(r);
+    if (!alertRaws.size) clearTitleAlerts();
+    const freshNew = found.filter(i => !deferredRaws.has(rawOf(i)));
+    const freshAlerts = cls.immediate.filter(i => !alertRaws.has(rawOf(i)));
+    freshNew.forEach(i => newRaws.add(rawOf(i)));
+    freshAlerts.forEach(i => alertRaws.add(rawOf(i)));
+    // Kept out of prevRawSet so the next scan re-evaluates them once settled (> 2s).
+    deferredRaws = new Set(cls.deferred.map(rawOf));
+    deferredRaws.forEach(r => live.delete(r));
+    prevRawSet = live;
+    if (freshAlerts.length) {
+      const all = indicesOf(alertRaws);
+      titleAlertCount += freshAlerts.length;
+      syncTitle();
+      app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(all.length), first: I18n.num(all[0] + 1) }), "bad");
+    } else if (name && freshNew.length) {
+      app.note(T("Tự quét “{name}”: +{n} điện mới.", { name, n: I18n.num(freshNew.length) }), "good");
+    }
+    if (changed) app.relist();
+  }
+
+  function pauseForEdit() {
+    pausedReason = "edit";
+    clearTimer();
+    app.note(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."), "warn");
+    syncUi();
+    return { paused: "edit" };
+  }
+
   async function scanOnce(opts = {}) {
     if (!enabled || scanning || !app) return null;
     const tab = app.tab();
@@ -195,13 +240,10 @@ const FinFolderWatch = (() => {
     if (!st || !st.handle) { stop(); return null; }
 
     // Pause before overwriting if the user edited the input box since the last folder load/rescan.
-    if (!opts.force && isEdited(app.state().text, lastFolderText)) {
-      pausedReason = "edit";
-      clearTimer();
-      app.note(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."), "warn");
-      syncUi();
-      return { paused: "edit" };
-    }
+    const textAtStart = app.state().text;
+    if (!opts.force && isEdited(textAtStart, lastFolderText)) return pauseForEdit();
+    // Checked again after the read: the user may have typed, changed tab or switched the watch off meanwhile.
+    const canApply = () => enabled && app.tab() === tab && app.state().text === textAtStart;
 
     scanning = true;
     const t0 = performance.now();
@@ -210,7 +252,7 @@ const FinFolderWatch = (() => {
         stop(T("Tự quét “{name}” đã dừng: mất quyền đọc thư mục.", { name: st.name }), "bad");
         return { stopped: "perm" };
       }
-      const res = await FinFolder.openHandle(st.handle, { rescan: true, skipRecent: true, quiet: true, forceReload: !!opts.force });
+      const res = await FinFolder.openHandle(st.handle, { rescan: true, skipRecent: true, quiet: true, forceReload: !!opts.force, canApply });
       const scanMs = performance.now() - t0;
       if (!res) {
         fails++;
@@ -218,43 +260,18 @@ const FinFolderWatch = (() => {
         else scheduleNext(scanMs);
         return { failed: true };
       }
+      if (res.aborted) return enabled && app.tab() === tab ? pauseForEdit() : res;
       fails = 0;
       lastFolderText = res.joinedText ?? lastFolderText;
       lastFileTimes = res.fileTimes || lastFileTimes;
 
-      const changed = res.added > 0 || res.changed > 0 || res.removed > 0;
-      const msgs = app.state().result.messages;
-      const rows = app.state().rows;
-      const foundNew = changed || deferredCount > 0 ? diffNewIndices(prevRawSet, msgs) : [];
-      if (changed) {
-        newIndices = new Set(foundNew);
-      }
-      const msgFiles = foundNew.length ? mapMsgFiles(app.state().text, msgs) : null;
-      const cls = foundNew.length ? classifyAlerts(foundNew, msgs, rows, msgFiles, lastFileTimes, Date.now(), SETTLE_MS) : { immediate: [], deferred: [] };
-      alertIndices = cls.immediate;
-      deferredCount = cls.deferred.length;
-      if (changed) {
-        // Keep deferred messages out of prevRawSet so the next scan re-evaluates them once settled (> 2s).
-        const nextSet = new Set(msgs.map(m => m.raw));
-        for (const i of cls.deferred) nextSet.delete(msgs[i].raw);
-        prevRawSet = nextSet;
-        if (alertIndices.length) {
-          titleAlertCount = alertIndices.length;
-          syncTitle();
-          app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(alertIndices[0] + 1) }), "bad");
-        } else if (newIndices.size) {
-          app.note(T("Tự quét “{name}”: +{n} điện mới.", { name: st.name, n: I18n.num(newIndices.size) }), "good");
-        }
-        app.relist();
-      } else if (deferredCount === 0 && alertIndices.length) {
-        titleAlertCount = alertIndices.length;
-        syncTitle();
-        app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(alertIndices[0] + 1) }), "bad");
-        prevRawSet = new Set(msgs.map(m => m.raw));
-      }
+      absorb(res.added > 0 || res.changed > 0 || res.removed > 0, st.name);
+      const failedNow = (res.failedNames || []).join("\n");
+      if (failedNow && failedNow !== failedKey) app.note(T("✖ Không đọc được: {names}", { names: res.failedNames.slice(0, 3).join(", ") }), "bad");
+      failedKey = failedNow;
       syncUi();
       scheduleNext(scanMs);
-      return { ...res, scanMs, newCount: newIndices.size, alerts: alertIndices.length, deferred: deferredCount };
+      return { ...res, scanMs, newCount: newRaws.size, alerts: alertRaws.size, deferred: deferredRaws.size };
     } catch {
       fails++;
       const scanMs = performance.now() - t0;
@@ -275,12 +292,10 @@ const FinFolderWatch = (() => {
     prevRawSet = new Set(msgs.map(m => m.raw));
     lastFolderText = st.lastText ?? app.state().text;
     lastFileTimes = st.fileTimes || null;
-    newIndices = new Set();
-    alertIndices = [];
-    deferredCount = 0;
-    clearTitleAlerts();
+    resetMarks();
     baseTitle = document.title.replace(/^\(\d+\)\s+/, "");
-    app.note(T("Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.", { name: st.name, sec: getSec() }));
+    app.note(T("Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.", { name: st.name, sec: getSec() })
+      + (st.cap === false ? " " + T("⚠ Chỉ theo dõi phần đã đọc vì thư mục vượt ngưỡng — bấm Quét lại để chọn đọc hết.") : ""), st.cap === false ? "warn" : undefined);
     syncUi();
     scheduleNext(0);
   }
@@ -329,15 +344,14 @@ const FinFolderWatch = (() => {
     syncUi();
   }
 
-  const isNewIndex = i => newIndices.has(i) && app && app.tab() === watchTab;
-  const getNewSet = () => (newIndices.size && app && app.tab() === watchTab ? newIndices : null);
+  const getNewSet = () => { const idx = indicesOf(newRaws); return idx.length ? new Set(idx) : null; };
 
   return {
     ALLOWED_SEC, DEFAULT_SEC, SETTLE_MS,
     clampInterval, nextDelayMs, isEdited, formatTitle,
     rawOccurrence, findSelectedIndex, diffNewIndices, mapMsgFiles, classifyAlerts,
     init, syncUi, onFolderOpened, onTabChange, toggle, start, stop, scanOnce, resumeFromEdit, markSeen,
-    isNewIndex, getNewSet,
-    state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newIndices.size, alertCount: alertIndices.length, deferredCount, intervalSec: getSec() }),
+    getNewSet,
+    state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newRaws.size, alertCount: alertRaws.size, deferredCount: deferredRaws.size, intervalSec: getSec() }),
   };
 })();

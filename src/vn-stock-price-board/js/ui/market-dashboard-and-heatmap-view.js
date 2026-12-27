@@ -88,10 +88,12 @@ const MarketView = (() => {
       + `<div class="mk-top"><b class="down">${e(T("Top kéo giảm VNINDEX"))}</b>${side(imp.down, "down")}</div></div>`;
   }
 
+  const partialNote = () => Market.ratios()?.partial && !Market.progress() ? `<p class="warn pad">${e(T("Chưa tải được vốn hoá, P/E của một số mã: kết quả có thể thiếu mã hoặc chỉ gần đúng. Mở lại tab để tải lại."))}</p>` : "";
+
   function html(quotes, lang) {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;
     return (p ? `<p class="mk-progress">${e(T("Đang tải vốn hoá toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
-      + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
+      + partialNote() + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
       + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...Universe.floors().map(x => [x, x]), ["ALL", T("Tất cả")]], floor())}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
       + heatmapSvg(quotes, lang) + `<p class="muted pad">${e(T("Ô = vốn hoá (khi chưa có vốn hoá: giá trị giao dịch), màu = % thay đổi; bấm ô để xem chi tiết mã."))}</p>`
       + sectorsHtml(quotes, lang) + topsHtml(quotes);
@@ -104,5 +106,5 @@ const MarketView = (() => {
     return false;
   }
 
-  return { html, act };
+  return { partialNote, html, act };
 })();

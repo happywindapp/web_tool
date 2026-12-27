@@ -69,7 +69,7 @@ const AlertsUI = (() => {
     const done = wide ? Object.keys(a.fired).filter(s => AlertRule.firedOn(a, s) === day) : [];
     if (!wide && a.fired === day) return [T("Đã báo hôm nay"), "up"];
     const text = [done.length ? T("Đã báo hôm nay: {s}", { s: names(done) }) : "",
-      b?.key === "none" ? T("Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : ""].filter(Boolean);
+      b?.key === "none" ? T(LedgerStore.status().locked ? "Không đọc được sổ giao dịch — tạm nghỉ" : "Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : ""].filter(Boolean);
     return [text.join(" · ") || T("Đang chờ"), b && b.key !== "none" ? "warn" : done.length ? "up" : "muted"];
   }
 
@@ -99,6 +99,7 @@ const AlertsUI = (() => {
       + `<input type="number" id="alVal" step="any" placeholder="${e(T("Giá trị"))}"><button class="main" data-x="add">${e(T("Thêm"))}</button>${perm}`
       + `<label class="chk"><input type="checkbox" id="alSound"${soundOn ? " checked" : ""}>🔊 ${e(T("Âm thanh"))}</label>`
       + `<button type="button" data-x="testBeep" title="${e(T("Nghe thử âm báo"))}">🔊 ${e(T("Thử"))}</button></div><div id="alQuick">${quickPills(sym)}</div>`
+      + (Alerts.saved() ? "" : `<p class="bad pad">${e(T(Portfolio.FAIL.storage))}</p>`)
       + (rows ? `<table class="dtable al-list"><tbody>${rows}</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cảnh báo nào."))}</p>`)
       + logHtml() + help.map(h => `<p class="muted pad">${e(h)}</p>`).join("");
   }

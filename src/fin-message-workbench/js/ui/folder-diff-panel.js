@@ -11,7 +11,7 @@ const FinFolderDiffPanel = (() => {
   let rootEl = null, curTab = "bond", onOpenPair = null, busy = false;
 
   const stateOf = tab => {
-    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
+    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], failedA: [], failedB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
     return perTab.get(tab);
   };
   const st = () => stateOf(curTab);
@@ -19,80 +19,88 @@ const FinFolderDiffPanel = (() => {
   const hasFsa = () => typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
   const hasWebkit = () => typeof document !== "undefined" && "webkitdirectory" in document.createElement("input");
 
-  function recompute() {
-    const s = st();
+  function recompute(tab = curTab) {
+    const s = stateOf(tab);
     if (!s.filesA.length && !s.filesB.length) { s.result = null; return null; }
     s.result = FinSetDiff.compare(s.filesA, s.filesB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys });
     return s.result;
   }
 
+  // Readers return { files, failed }: a side missing files must never look like a clean comparison.
+  async function addZip(file, rel, out) {
+    try {
+      const z = await FinZip.extract(await file.arrayBuffer(), { includeCsv: false });
+      for (const e of z.files) out.files.push({ rel: `${rel}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
+      for (const n of z.errors) out.failed.push(`${rel}/${n}`);
+      if (z.truncated) out.failed.push(T("{name} (vượt ngưỡng, chỉ đọc một phần)", { name: rel }));
+    } catch { out.failed.push(rel); }
+  }
+
   async function readFromZip(file) {
-    const buf = await file.arrayBuffer();
-    const z = await FinZip.extract(buf, { includeCsv: false });
-    return z.files.map(e => ({ rel: `${file.name}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) }));
+    const out = { files: [], failed: [] };
+    await addZip(file, file.name, out);
+    return out;
   }
 
   async function readFromHandle(dirHandle) {
     const guard = FinFolderReader.makeGuard();
     const list = [];
     await FinFolderReader.walkHandle(dirHandle, "", list, guard, "", { includeZip: true });
+    let partial = guard.stopped;
     guard.stopped = false;
     list.sort((a, b) => a.rel.localeCompare(b.rel));
     const zipItems = list.filter(x => /\.zip$/i.test(x.rel));
     const finItems = list.filter(x => !/\.zip$/i.test(x.rel));
-    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress: msg => FinApp.note(msg) }) : { files: [] };
-    const out = res.files.map(f => ({ rel: f.name, text: f.text }));
-    if (typeof FinZip !== "undefined") {
-      for (const zItem of zipItems) {
-        try {
-          const z = await FinZip.extract(await (await zItem.getFile()).arrayBuffer(), { includeCsv: false });
-          for (const e of z.files) out.push({ rel: `${zItem.rel}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
-        } catch { /* skip unreadable zip */ }
-      }
+    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress: msg => FinApp.note(msg) }) : { files: [], failed: [] };
+    const out = { files: res.files.map(f => ({ rel: f.name, text: f.text })), failed: [...res.failed] };
+    partial = partial || guard.stopped;
+    if (partial) out.failed.push(T("{name} (vượt ngưỡng, chỉ đọc một phần)", { name: dirHandle.name || "folder" }));
+    for (const zItem of zipItems) {
+      let file;
+      try { file = await zItem.getFile(); } catch { out.failed.push(zItem.rel); continue; }
+      await addZip(file, zItem.rel, out);
     }
     return out;
   }
 
   async function readFromWebkit(fileList) {
+    const out = { name: T("thư mục"), files: [], failed: [] };
     const all = [...fileList].filter(f => FinFolderReader.matchFile(f.name, "", { includeZip: true }));
-    if (!all.length) return { name: "", files: [] };
-    const firstRel = all[0].webkitRelativePath || "";
-    const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
+    const firstRel = fileList[0].webkitRelativePath || "";
+    if (firstRel.includes("/")) out.name = firstRel.split("/")[0];
     const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
-    const out = [];
     for (const f of all.sort((a, b) => relOf(a).localeCompare(relOf(b)))) {
-      if (/\.zip$/i.test(f.name) && typeof FinZip !== "undefined") {
-        try {
-          const z = await FinZip.extract(await f.arrayBuffer(), { includeCsv: false });
-          for (const e of z.files) out.push({ rel: `${relOf(f)}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
-        } catch { /* skip bad zip */ }
-      } else {
-        out.push({ rel: relOf(f), text: FinInput.decodeUtf8(await f.arrayBuffer()) });
-      }
+      if (/\.zip$/i.test(f.name)) { await addZip(f, relOf(f), out); continue; }
+      try { out.files.push({ rel: relOf(f), text: FinInput.decodeUtf8(await f.arrayBuffer()) }); }
+      catch { out.failed.push(relOf(f)); }
     }
-    return { name, files: out };
+    return out;
   }
 
-  function applySide(side, name, files) {
-    const s = st();
+  // tab: the one the folder was picked for, which may no longer be on screen once reading ends.
+  function applySide(tab, side, name, { files, failed }) {
+    const s = stateOf(tab);
     const key = side === "a" ? "A" : "B";
     s["name" + key] = name;
     s["files" + key] = files;
+    s["failed" + key] = failed;
     s.lastScroll = 0;
-    const res = recompute();
-    render();
+    const res = recompute(tab);
+    if (tab === curTab) render();
     const count = res ? res.summary["total" + key] : 0;
-    if (!count) FinApp.note(T("Không thấy điện .fin nào trong “{name}”.", { name }), "warn");
-    else FinApp.note(T("Đã nạp {n} điện từ “{name}” vào bên {side}.", { n: I18n.num(count), name, side: key }), "good");
+    const bad = failed.length ? " · " + failedText(failed) : "";
+    if (!count) FinApp.note(T("Không thấy điện .fin nào trong “{name}”.", { name }) + bad, bad ? "bad" : "warn");
+    else FinApp.note(T("Đã nạp {n} điện từ “{name}” vào bên {side}.", { n: I18n.num(count), name, side: key }) + bad, bad ? "bad" : "good");
   }
+  const failedText = failed => T("✖ {n} file không đọc được, kết quả so sánh thiếu: {names}", { n: I18n.num(failed.length), names: failed.slice(0, 3).join(", ") + (failed.length > 3 ? "…" : "") });
 
   async function openHandle(side, dirHandle) {
     if (busy || !dirHandle) return null;
     busy = true;
+    const tab = curTab;
     try {
-      const files = await readFromHandle(dirHandle);
-      applySide(side, dirHandle.name || "folder", files);
-      return st().result;
+      applySide(tab, side, dirHandle.name || "folder", await readFromHandle(dirHandle));
+      return stateOf(tab).result;
     } finally { busy = false; }
   }
 
@@ -113,7 +121,8 @@ const FinFolderDiffPanel = (() => {
       return FinApp.note(T("Không có kết quả để xuất."), "bad");
     }
     const isMasked = $("maskShare").checked;
-    const sc = v => isMasked ? FinLink.scrub(v) : String(v ?? "");
+    // File names often carry accounts or references, so a masked export only gives the file's position in its side.
+    const pathOf = (key, rel) => (isMasked ? `${key} #${s["files" + key].findIndex(f => f.rel === rel) + 1}` : FinLink.scrub(rel));
     const head = [T("Trạng thái"), T("Cách ghép"), "MT", T("File A"), T("File B"), T("Field khác")];
     const body = [];
     for (const p of res.pairs) {
@@ -126,17 +135,23 @@ const FinFolderDiffPanel = (() => {
           same = d.summary.changed === 0;
           keys = [...new Set(d.rows.map(r => (r.section === "B4" ? (r.qual ? `${r.tag}::${r.qual}` : r.tag) : `${r.section}.${r.tag}`)))];
         } catch {
-          body.push(["skipped", T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, sc(p.a.rel), sc(p.b.rel), T("Bản đã che có số điện khác bản gốc — bỏ qua cặp này.")]);
+          body.push(["skipped", T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, pathOf("A", p.a.rel), pathOf("B", p.b.rel), T("Bản đã che có số điện khác bản gốc — bỏ qua cặp này.")]);
           continue;
         }
       }
-      body.push([same ? T("Giống") : T("Khác"), T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, sc(p.a.rel), sc(p.b.rel), keys.join(", ")]);
+      body.push([same ? T("Giống") : T("Khác"), T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, pathOf("A", p.a.rel), pathOf("B", p.b.rel), keys.join(", ")]);
     }
     if (s.filter === "all" || s.filter === "onlyA") {
-      for (const x of res.onlyA) body.push([T("Chỉ A"), "", x.mt, sc(x.rel), "", ""]);
+      for (const x of res.onlyA) body.push([T("Chỉ A"), "", x.mt, pathOf("A", x.rel), "", ""]);
     }
     if (s.filter === "all" || s.filter === "onlyB") {
-      for (const x of res.onlyB) body.push([T("Chỉ B"), "", x.mt, "", sc(x.rel), ""]);
+      for (const x of res.onlyB) body.push([T("Chỉ B"), "", x.mt, "", pathOf("B", x.rel), ""]);
+    }
+    if (s.filter === "all") {
+      for (const key of ["A", "B"]) s["failed" + key].forEach((rel, i) => {
+        const cell = isMasked ? `${key} ✖${i + 1}` : FinLink.scrub(rel);
+        body.push([T("Không đọc được"), "", "", key === "A" ? cell : "", key === "B" ? cell : "", ""]);
+      });
     }
     if (!body.length) return FinApp.note(T("Không có dòng nào để xuất."), "bad");
     Dom.download(FinRows.csv(head, body), `fin-folder-diff-${curTab}${isMasked ? "-masked" : ""}.csv`, "text/csv;charset=utf-8");
@@ -151,10 +166,11 @@ const FinFolderDiffPanel = (() => {
 
   function sideCard(side, label) {
     const s = st(), key = side === "a" ? "A" : "B";
-    const name = s["name" + key], fCount = s["files" + key].length, mCount = s.result ? s.result.summary["total" + key] : 0;
+    const failed = s["failed" + key], name = s["name" + key], fCount = s["files" + key].length, mCount = s.result ? s.result.summary["total" + key] : 0;
     const info = name ? `${esc(name)} — ${esc(T("{n} điện ({f} file)", { n: I18n.num(mCount), f: I18n.num(fCount) }))}` : esc(T("Chưa chọn"));
     return `<div class="fd-side-card">`
       + `<b>${esc(label)}</b><span class="fd-side-info muted">${info}</span>`
+      + (failed.length ? `<span class="fd-side-bad" title="${esc(failed.slice(0, 50).join("\n"))}">${esc(failedText(failed))}</span>` : "")
       + `<span class="fd-side-btns">`
       + `<button type="button" data-fd-pick="${side}">📁 ${esc(side === "a" ? T("Chọn thư mục A…") : T("Chọn thư mục B…"))}</button>`
       + `<label class="btn df-file" title="${esc(T("Mở file .zip chứa điện .fin"))}">🗜 ${esc(T("Chọn .zip"))}<input type="file" id="fdZip${key}" accept=".zip"></label>`
@@ -200,7 +216,7 @@ const FinFolderDiffPanel = (() => {
     } else {
       const sum = res.summary;
       const pct = sum.pairs ? Math.round((sum.same / sum.pairs) * 100) : 0;
-      const summaryLine = sum.pairs && sum.same === sum.pairs && !sum.onlyA && !sum.onlyB
+      const summaryLine = sum.pairs && sum.same === sum.pairs && !sum.onlyA && !sum.onlyB && !s.failedA.length && !s.failedB.length
         ? `<span class="df-note df-note-ok">✔ ${esc(T("Mọi cặp đều giống nhau (100%)."))}</span>`
         : sum.pairs
           ? `<span class="muted">${esc(T("Khớp {pct}% ({same}/{total} cặp giống nhau).", { pct, same: I18n.num(sum.same), total: I18n.num(sum.pairs) }))}</span>`
@@ -240,16 +256,14 @@ const FinFolderDiffPanel = (() => {
       const K = side.toUpperCase();
       const zipInp = $("fdZip" + K), dirInp = $("fdDir" + K);
       if (zipInp) zipInp.onchange = async e => {
-        const f = e.target.files[0]; e.target.value = "";
-        if (!f) return;
-        try { applySide(side, f.name, await readFromZip(f)); }
-        catch { FinApp.note(T("✖ Không đọc được: {names}", { names: f.name }), "bad"); }
+        const f = e.target.files[0], at = curTab; e.target.value = "";
+        if (f) applySide(at, side, f.name, await readFromZip(f));
       };
       if (dirInp) dirInp.onchange = async e => {
-        const fs = [...e.target.files]; e.target.value = "";
+        const fs = [...e.target.files], at = curTab; e.target.value = "";
         if (!fs.length) return;
         const r = await readFromWebkit(fs);
-        applySide(side, r.name, r.files);
+        applySide(at, side, r.name, r);
       };
     }
     const it = $("fdIgnoreTech"), ik = $("fdIgnoreKeys"), sw = $("fdSwap"), cs = $("fdCsv"), cl = $("fdClear");
@@ -259,10 +273,11 @@ const FinFolderDiffPanel = (() => {
       const s = st();
       [s.nameA, s.nameB] = [s.nameB, s.nameA];
       [s.filesA, s.filesB] = [s.filesB, s.filesA];
+      [s.failedA, s.failedB] = [s.failedB, s.failedA];
       recompute(); render();
     };
     if (cs) cs.onclick = exportCsv;
-    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
+    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.failedA = s.failedB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
 
     rootEl.onclick = e => {
       const k = e.target.closest("[data-fd-f]");
@@ -287,6 +302,7 @@ const FinFolderDiffPanel = (() => {
     const s = stateOf(tab);
     s.nameA = nameA; s.nameB = nameB;
     s.filesA = filesA || []; s.filesB = filesB || [];
+    s.failedA = []; s.failedB = [];
     s.filter = "all";
     recompute();
     if (rootEl) render();

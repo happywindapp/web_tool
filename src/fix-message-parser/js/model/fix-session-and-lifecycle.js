@@ -90,15 +90,16 @@ const FixSession = (() => {
   }
 
   // Per-message delta (ms) from the previous message in the same order chain, plus aggregate RTT stats.
-  function latencies(msgs, chain, dict = detectDict(msgs), copyOf) {
+  function latencies(msgs, chain, dict = detectDict(msgs), copyOf = FixCopies.find(msgs)) {
     const deltas = new Array(msgs.length).fill(null);
     const lastByRoot = new Map(), times = [];
     msgs.forEach((m, i) => {
       const r = chain.root[i], t = FixTime.ms(m.get("52"));
       times.push(t);
-      if (t === null) return;
-      if (lastByRoot.has(r)) deltas[i] = t - lastByRoot.get(r);
-      lastByRoot.set(r, t);
+      if (copyOf[i] >= 0 || (t === null && !Number.isFinite(m.logTime))) return;
+      const prev = lastByRoot.get(r);
+      if (prev !== undefined) deltas[i] = FixLatency.elapsed(msgs[prev], m, times[prev], t)?.ms ?? null;
+      lastByRoot.set(r, i);
     });
     return { deltas, times, ...FixLatency.pair(msgs, { dict, copyOf }) };
   }

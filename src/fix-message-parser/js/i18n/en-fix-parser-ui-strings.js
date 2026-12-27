@@ -223,7 +223,6 @@ I18n.add({
   "Sai CheckSum (10)": "Wrong CheckSum (10)",
   "Sai BodyLength (9)": "Wrong BodyLength (9)",
   "Cắt mất tag 10": "Truncate tag 10",
-  "Thêm Side=9 sai enum": "Append invalid Side=9",
   "Danh sách tag": "Tag list",
   "Đang sửa bản sao của message #{n}": "Editing a copy of message #{n}",
   "Thêm tag": "Add tag",

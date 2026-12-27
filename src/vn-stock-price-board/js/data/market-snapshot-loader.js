@@ -2,7 +2,7 @@
 const Market = (() => {
   const KEY = "web_tool.vn-stock-price-board.market.", RATIOS = ["MARKETCAP", "PRICE_TO_EARNINGS", "PRICE_TO_BOOK", "ROAE_TR_AVG5Q", "DIVIDEND_YIELD"];
   const CHUNK = 100, PARALLEL = 6;
-  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {};
+  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {}, sectorsFailed = false;
   const listeners = [];
 
   const cacheGet = k => { try { const c = JSON.parse(localStorage.getItem(KEY + k) || "null"); return c && c.day === QuoteModel.vnDate() ? c.v : null; } catch { return null; } };
@@ -31,8 +31,9 @@ const Market = (() => {
           parent: String(r.higherLevelCode || ""), codes: String(r.codeList || "").split(",").filter(WatchParse.isSymbol) }));
         for (const s of levels[i + 1]) for (const c of s.codes) (of.get(c) || of.set(c, {}).get(c))[i + 1] = s.code;
       });
+      sectorsFailed = false;
       return (sectors = { levels, of });
-    })().catch(e => { sectorsP = null; throw e; });
+    })().catch(e => { sectorsP = null; sectorsFailed = true; throw e; });
   }
 
   const sectorName = (code, lang) => { for (const l of [1, 2, 3]) { const s = sectors?.levels[l].find(x => x.code === code); if (s) return lang === "en" && s.en ? s.en : s.vi; } return code; };
@@ -86,6 +87,6 @@ const Market = (() => {
     })().catch(e => { ratiosP = null; progress = null; throw e; }).finally(() => listeners.forEach(f => f()));
   }
 
-  return { allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, ratios: () => ratios, progress: () => progress,
+  return { allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, sectorsFailed: () => sectorsFailed, ratios: () => ratios, progress: () => progress,
     onChange: f => listeners.push(f) };
 })();

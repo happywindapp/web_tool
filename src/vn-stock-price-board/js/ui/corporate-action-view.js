@@ -103,7 +103,7 @@ const CorpView = (() => {
       LedgerView.draftFrom({ type: ev.kind, sym: ev.sym, date: dmy(ev.date), qty: qty || "", price: ev.kind === CASH ? ev.value || "" : ev.price / 1000 || "", link: { type: ev.kind, sym: ev.sym, id: CorpAction.entryId(ev), ...CorpAction.link(ev, held), wait: CorpAction.waits(ev, today()) } });
       PortfolioDlg.show("ledger"); $("toolDlg").querySelector("[data-f=qty]")?.focus(); return;
     }
-    else if (a === "skip" && it) PortfolioDlg.tell(CorpStore.skip(id) ? "muted" : "warn", "Đã bỏ qua 1 sự kiện của {s}.", { s: it.ev.sym });
+    else if (a === "skip" && it) { if (CorpStore.skip(id)) PortfolioDlg.tell("muted", "Đã bỏ qua 1 sự kiện của {s}.", { s: it.ev.sym }); else PortfolioDlg.fail("storage"); }
     else if (a === "unskip") CorpStore.unskip();
     else if (a === "redo" && c) commit(es => CorpAction.redo(es, c.ev, today()), c.ev.sym, "✔ Đã tính lại {t} của {s}.", { t: T(NAME[c.ev.type]), s: c.ev.sym });
     else if (a === "keep" && c) commit(es => CorpAction.accept(es, c.ev, c.entry.id), c.ev.sym, "✔ Giữ nguyên số đã ghi.");

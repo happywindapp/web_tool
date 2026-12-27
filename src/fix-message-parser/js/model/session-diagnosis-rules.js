@@ -3,6 +3,9 @@ const FixDoctor = (() => {
   const side = dir => ({ dir, groups: new Map(), gaps: [], long: [], beats: 0, tests: new Map(), resends: new Map(), logons: [], sent: [], cursor: 0 });
   function check({ msgs, copyOf = FixCopies.find(msgs), dict, latency = FixLatency.pair(msgs, { dict, copyOf }),
     events }) {
+    const outbound = new Map();
+    for (const m of msgs) if (m.source && /\b(OUT|outgoing|sent)\b|->|>>/i.test(m.prefix)) outbound.set(m.source, m.get("49"));
+    let compared = false;
     const directions = new Map(), findings = [], notChecked = [];
     const venue = dict.dialect === "venue" && FixVenue.idOf(msgs);
     let end = -Infinity, hasLogon = false, has369 = false, missing = false, incomplete = false;
@@ -52,6 +55,12 @@ const FixDoctor = (() => {
         directions.set(reverse, s.peer);
       }
       const peer = s.peer, seq = m.get("34"), replay = m.get("43") === "Y";
+      const inbound = /\b(IN|incoming|received)\b|<-|<</i.test(m.prefix) || outbound.get(m.source) === to;
+      if (inbound && Number.isFinite(m.logUtc) && t !== null) {
+        compared = true;
+        const ms = Math.round(m.logUtc - t);
+        if (Math.abs(m.logUtc - t) >= 1000) add("clock-skew", i, "52", "Giờ nhận trừ giờ gửi (52) là {ms} ms.", { ms }, s);
+      }
       s.active = true;
       if (type === "A") {
         hasLogon = true;
@@ -131,7 +140,7 @@ const FixDoctor = (() => {
     for (const e of events || []) if (e.code === "seq-reset") add(e.code, e.i, e.tag, e.key, e.params);
     for (const p of latency.negative || []) if (p.ms >= 1000)
       add("clock-skew", p.response, "52", "Phản hồi sớm hơn yêu cầu #{n} ít nhất {ms} ms.", { n: p.request + 1, ms: p.ms });
-    if (!latency.skewed && !latency.pairs.length) notChecked.push({ key: "Không kiểm lệch đồng hồ vì không ghép được yêu cầu và phản hồi có giờ gửi." });
+    if (!compared && !latency.skewed && !latency.pairs.length) notChecked.push({ key: "Không kiểm lệch đồng hồ vì không ghép được yêu cầu và phản hồi có giờ gửi." });
     if (!has369) notChecked.push({ key: "Không kiểm tiến độ xử lý vì cần Server Sàn và tag 369 hợp lệ." });
     if (missing) notChecked.push({ key: "Bỏ qua message thiếu 49 hoặc 56 vì không xác định được chiều gửi." });
     if (incomplete) notChecked.push({ key: "Thiếu 34 hoặc 52 nên không kiểm đầy đủ số thứ tự và thời gian." });

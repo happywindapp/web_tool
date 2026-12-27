@@ -227,6 +227,8 @@ Xuất (tải xuống / .txt / in / Copy as HTML) không có phím — mở qua 
 
 ## 7. Module & luồng
 
+FIX Parser dùng chung `js/log/log-merge-timeline-pure.js` qua `@include`. One Editor không truyền `multiSource` vào `message-timeline-table.js` nên bảng FIX vẫn giữ các cột cũ và cách hiển thị cũ.
+
 `bootOneEditor()` (`js/core/app-boot.js`, cùng `Prefs` / `Toolbar` / `wireOneEditor`) → `Views` (≤ 4 `EditorView`, mỗi tab giữ `EditorState` riêng) ↔ `Docs` (document store, phát sự kiện) → `HotExit` (IndexedDB; luật ghi `NoteSync`, áp vào tab + báo cửa sổ khác `WindowSync`) · `TabStrip` · `StatusBar` · `Explorer` (+ `ExplorerDisk`, `RecentFiles`, `Pinned`, `DiskSync`, `GitStatus` / `TortoiseCmd` — `js/workbench/explorer-git-status-overlay.js`, `explorer-tortoisegit-copy-commands.js`; thuần: `js/core/git-handle-fs-adapter.js`, `git-status-matrix-model.js`, test `tests/git-status-overlay.test.js` dựng repo tạm bằng git CLI; vendor `scripts/vendor-one-editor-isomorphic-git.ps1`) · `SideBar` (Find in files).
 `Commands` (`js/core/command-registry.js`) nhận đăng ký từ `js/workbench/command-list*.js`, `js/notepadpp/command-list-notepadpp.js`, `js/preview/command-list-preview.js`.
 Tô màu token: `TokenStyles` (`js/notepadpp/token-style-highlights.js` — StateField mark 6 màu, `Prec.low` để mark là span ngoài cùng, không bị màu cú pháp / log cắt) · `EditorMenu` (`js/notepadpp/editor-context-menu-token-styles.js` — menu chuột phải editor + nút 🖍, dùng `TabMenu.show` / `entry`; chạm giữ trên touch và `Shift`+chuột phải giữ menu trình duyệt) · CSS `styles/token-style-highlights-and-editor-menu.css` (`--npp-s1…6`). Bộ phím: `KeyProfiles` (`js/editor/keymap-profiles.js`, mặc định `notepadpp`).

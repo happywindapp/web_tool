@@ -13,7 +13,7 @@ const StrengthView = (() => {
       scope: SCOPES.some(s => s[0] === o?.scope) ? o.scope : "all", abs: o?.abs === true, key, dir: o?.dir === 1 ? 1 : -1 };
   }
 
-  const floor = () => Universe.floors().includes(opt.ex) ? opt.ex : "";
+  const floor = () => Universe.ready() && Universe.floors().includes(opt.ex) ? opt.ex : "";
   const listed = sym => !Universe.ready() || Universe.has(sym);
   const sector = () => Market.sectorOrder(I18n.lang).has(opt.sector) ? opt.sector : "";
   // Without average values every ticker would fail the liquidity filter.
@@ -51,7 +51,7 @@ const StrengthView = (() => {
 
   function sectorsHtml(d, width) {
     if (d.failed.includes("1M") || d.failed.includes("3M")) return `<p class="muted pad">${e(T("Cần đủ kỳ 1 tháng và 3 tháng để xếp nhóm ngành."))}</p>`;
-    if (!Market.sectors()) return `<p class="mk-progress">${e(T("Đang tải phân ngành ICB…"))}</p>`;
+    if (!Market.sectors()) return Market.sectorsFailed() ? `<p class="bad pad">${e(T("Không tải được phân ngành ICB từ VNDirect. Tool sẽ tự thử lại."))}</p>` : `<p class="mk-progress">${e(T("Đang tải phân ngành ICB…"))}</p>`;
     const name = c => Market.sectorName(c, I18n.lang), pc = v => Fmt.signed(v, 1), list = RelStrength.sectors(d.list.filter(liquid(d)), Market.sectorOf);
     const label = k => T(GROUPS[k][0]), l1 = T("1 tháng so với VNINDEX"), l3 = T("3 tháng so với VNINDEX");
     const pts = list.map(s => ({ name: name(s.code), x: s.m3, y: s.m1, tip: [name(s.code), `${T("3 tháng")}: ${pc(s.m3)}`, `${T("1 tháng")}: ${pc(s.m1)}`, T("{n} mã", { n: s.n })].join("\n") }));

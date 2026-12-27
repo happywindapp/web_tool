@@ -96,8 +96,8 @@ const FinApp = (() => {
     flush();
     const quiet = !!opts.quiet && tab === S.tab;
     const prevSel = quiet && typeof FinFolderWatch !== "undefined" ? FinFolderWatch.rawOccurrence(msgs(), S.sel) : null;
-    const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), rcPane = document.querySelector('.mode-pane[data-mode="reconcile"]');
-    const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, rT: rcPane ? rcPane.scrollTop : 0 } : null;
+    const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), modePane = quiet ? document.querySelector(`.mode-pane[data-mode="${S.mode}"]`) : null;
+    const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, mT: modePane ? modePane.scrollTop : 0 } : null;
     const tabChanged = tab !== S.tab;
     if (tabChanged) FinTabs.go(tab, true);
     if (text !== undefined && opts.keep) keep(tab);
@@ -120,13 +120,12 @@ const FinApp = (() => {
       parse();
     }
     if (tabChanged && typeof FinFolderWatch !== "undefined") FinFolderWatch.onTabChange(tab);
-    remount();
+    if (quiet) refreshMode(); else remount();
     if (scroll) {
       if (srcBox) srcBox.scrollTop = scroll.sT;
       if (gridBox) { gridBox.scrollTop = scroll.gT; gridBox.scrollLeft = scroll.gL; }
       if (detailBox) detailBox.scrollTop = scroll.dT;
-      const rcNow = document.querySelector('.mode-pane[data-mode="reconcile"]');
-      if (rcNow) rcNow.scrollTop = scroll.rT;
+      if (modePane) modePane.scrollTop = scroll.mT;
     }
     return saved;
   }
@@ -135,6 +134,12 @@ const FinApp = (() => {
   function remount() {
     const dm = S.mode !== "read" && modes.get(S.mode);
     if (dm && dm.mount) dm.mount({ el: dm.el, tools: dm.tools, tab: S.tab, app: FinApp });
+  }
+
+  // Background reload of the same tab: only modes that show the loaded data redraw, so a form being filled keeps its focus.
+  function refreshMode() {
+    const dm = S.mode !== "read" && modes.get(S.mode);
+    if (dm && dm.refresh) dm.refresh();
   }
 
   function restore() {
@@ -187,7 +192,7 @@ const FinApp = (() => {
   const missingMode = () => { if (S.pending) { note(T("✖ Không có chế độ “{mode}” — đang hiện chế độ Đọc.", { mode: S.pending.mode }), "bad"); S.pending = null; } };
   const restoreMode = (id, extra) => { const d = modes.get(id); if (d && d.restore && extra && Object.keys(extra).length) d.restore(extra); };
 
-  // def: { label (Vietnamese, shown through T), mount(ctx) on every show, unmount?() on every hide, snapshot?({mask}) → extra share fields, restore?(extra) }.
+  // def: { label (Vietnamese, shown through T), mount(ctx) on every show, unmount?() on every hide, refresh?() when the loaded data changes in the background, snapshot?({mask}) → extra share fields, restore?(extra) }.
   // ctx = { el: the mode's own <section>, tools: its toolbar slot, tab, app: FinApp } — both elements are created once and kept between shows.
   function registerMode(id, def) {
     if (id !== "read") {
@@ -268,7 +273,7 @@ const FinApp = (() => {
         if ((o.tab || S.tab) === "ccp" && typeof FinAttach !== "undefined" && Array.isArray(o.csvItems)) {
           FinAttach.set("ccp", o.csvItems);
         }
-        const ok = load(o.tab || S.tab, text, { keep: true, quiet: !!o.quiet });
+        const ok = load(o.tab || S.tab, text, { keep: o.keep !== false, quiet: !!o.quiet });
         if (!o.isRescan && !o.quiet && S.mode === "read") PhoneLayout.show(1);
         return ok;
       },

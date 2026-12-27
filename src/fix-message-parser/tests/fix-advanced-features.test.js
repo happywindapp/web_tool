@@ -14,6 +14,7 @@ const FILES = [
   "js/dictionary/fix-dictionary.js", "js/dictionary/tag-explanation-lookup.js",
   "js/parser/fix-wire-codec.js", "js/parser/fix-log-extractor.js", "js/parser/fix-cross-field-validator.js", "js/parser/fix-message-validator.js",
   "js/model/order-chain-linker.js", "js/model/fix-timestamp-time-zone-format.js", "js/model/custom-dictionary-csv.js",
+  "../one-editor/js/log/log-merge-timeline-pure.js", "js/model/log-source-labels.js", "js/model/log-source-merge.js",
   "js/model/fix-quickfix-xml-dict.js", "js/model/fix-archive-and-merge.js",
   "js/model/venue-dialect-detection.js", "js/model/fix-status-text.js", "js/model/message-copies.js",
   "js/model/request-response-latency.js", "js/model/fix-session-and-lifecycle.js",
@@ -22,7 +23,7 @@ const FILES = [
   "js/samples/venue-trade-report-and-quote-samples.js", "js/samples/fix44-order-and-broken-message-samples.js",
 ];
 const code = FILES.map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n")
-  + "\n;globalThis.M = { FixKnow, FixDict, FixCodec, FixLog, FixCrossCheck, FixCheck, FixChain, FixTime, FixCustom, FixXmlDict, FixArchive, FixSession, FixOrders, FixMermaid, FixQuery, FixDiff, VenueSamples, StdSamples };";
+  + "\n;globalThis.M = { LogSources, FixKnow, FixDict, FixCodec, FixLog, FixCrossCheck, FixCheck, FixChain, FixTime, FixCustom, FixXmlDict, FixArchive, FixSession, FixOrders, FixMermaid, FixQuery, FixDiff, VenueSamples, StdSamples };";
 const ctx = vm.createContext({ TextEncoder, TextDecoder, DataView, Uint8Array, console });
 vm.runInContext(code, ctx);
 const M = ctx.M;
@@ -89,9 +90,9 @@ test("QuickFIX XML dictionary: converts XML fields + enums into FixCustom CSV", 
 test("archive: sorts interleaved IN/OUT logs chronologically by tag 52 and reads Store ZIP", async () => {
   const m2 = pipe(M.FixCodec.build([["35", "8"], ["34", 1], ["49", "EX"], ["52", "20261028-02:00:01.050"], ["56", "F1"]]));
   const m1 = pipe(M.FixCodec.build([["35", "D"], ["34", 1], ["49", "F1"], ["52", "20261028-02:00:01.010"], ["56", "EX"]]));
-  const merged = M.FixArchive.sortBySendingTime(`IN ${m2}\nOUT ${m1}`);
-  assert.equal(merged.moved, true);
-  assert.equal(JSON.stringify(parse(merged.text).map(m => m.type)), JSON.stringify(["D", "8"]));
+  const merged = M.LogSources.merge(M.LogSources.prepare(`IN ${m2}\nOUT ${m1}`));
+  assert.notEqual(merged, `IN ${m2}\nOUT ${m1}`);
+  assert.equal(JSON.stringify(parse(merged).map(m => m.type)), JSON.stringify(["D", "8"]));
 
   // Build a minimal valid Store ZIP with 1 .log entry in pure bytes.
   const name = Buffer.from("sample.log"), data = Buffer.from(m1);

@@ -93,7 +93,7 @@ const DetailTabs = (() => {
     $("dFinance").addEventListener("click", e => { const b = e.target.closest("button[data-act]"), r = b && FinView.act(b); if (r === "reload") load("finance", true); else if (r === "render") render("finance"); });
     $("dRatios").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if (b && data.overview && OverviewExtra.act(b)) render("overview"); });
     $("dValuation").addEventListener("click", e => {
-      if (e.target.closest('[data-act="saveNote"]')) { Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render("valuation"); Board.draw(true); Controls.say("good", "✔ Đã lưu ghi chú."); return; }
+      if (e.target.closest('[data-act="saveNote"]')) { const saved = Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render("valuation"); Board.draw(true); Controls.say(saved ? "good" : "bad", saved ? "✔ Đã lưu ghi chú." : Portfolio.FAIL.storage); return; }
       const tr = e.target.closest("tr[data-sym]"); if (tr && tr.dataset.sym !== sym) Board.select(tr.dataset.sym, false);
     });
     $("dValuation").addEventListener("change", e => { const el = e.target.closest('input[data-act="dcf"]'); if (el && ValTab.edit(data.valuation, el)) render("valuation"); });

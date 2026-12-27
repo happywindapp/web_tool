@@ -11,6 +11,12 @@ const FixLatency = (() => {
     };
   }
 
+  function elapsed(a, b, start, end) {
+    if (a.source && a.source === b.source && Number.isFinite(a.logTime) && Number.isFinite(b.logTime))
+      return { ms: b.logTime - a.logTime, log: true };
+    return start === null || end === null ? null : { ms: end - start };
+  }
+
   function pair(msgs, { copyOf = FixCopies.find(msgs), dict }) {
     const venue = dict.dialect === "venue" ? FixVenue.idOf(msgs) : "";
     const pending = new Map(), echoes = new Map(), pairs = [], waitPeer = [];
@@ -19,7 +25,7 @@ const FixLatency = (() => {
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0) return;
       const from = m.get("49"), to = m.get("56"), time = FixTime.ms(m.get("52"));
-      if (!from || !to || time === null) return;
+      if (!from || !to || (time === null && !Number.isFinite(m.logTime))) return;
       const key = (tag, id, reverse = false) => id && JSON.stringify(reverse ? [to, from, tag, id] : [from, to, tag, id]);
       const cl = m.get("11"), refs = [m.get("41"), m.get("526")].filter(Boolean);
       if (m.type === "8" && from === venue) {
@@ -27,7 +33,8 @@ const FixLatency = (() => {
           const k = key("548", ref), echo = echoes.get(k);
           if (!echo) continue;
           const filled = FixStatus.isFill(dict, m);
-          if (filled && time >= echo.time) waitPeer.push({ echo: echo.i, fill: i, ms: time - echo.time });
+          const span = elapsed(msgs[echo.i], m, echo.time, time);
+          if (filled && span && span.ms >= 0) waitPeer.push({ echo: echo.i, fill: i, ...span });
           if (filled || m.get("150") === "4") echoes.delete(k);
         }
       }
@@ -38,8 +45,8 @@ const FixLatency = (() => {
       const req = keys.map(k => pending.get(k)).find(Boolean);
       if (req) {
         for (const k of req.keys) if (pending.get(k) === req) pending.delete(k);
-        if (time < req.time) negative.push({ request: req.i, response: i, ms: req.time - time });
-        else pairs.push({ request: req.i, response: i, ms: time - req.time });
+        const span = elapsed(msgs[req.i], m, req.time, time);
+        if (span) (span.ms < 0 ? negative : pairs).push({ request: req.i, response: i, ...span, ms: Math.abs(span.ms) });
         if (from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
         return;
       }
@@ -52,5 +59,5 @@ const FixLatency = (() => {
     return { pairs, waitPeer, negative, skewed: negative.length, stats: summarize(pairs) };
   }
 
-  return { pair, requests };
+  return { elapsed, pair, requests };
 })();

@@ -34,6 +34,7 @@ thanh chỉ số, tab sàn/rổ, danh mục ★, pane chi tiết (sổ lệnh, c
 - **Tab** (`?tab=`): `watch` (★ Danh mục) · `VN30` · `VN100` · `hose` · `hnx` · `HNX30` · `upcom` · `ETF` · `CW` · `PS` (Phái sinh) · `market` · `screener` · `flows` (Dòng tiền) · `earnings` (Mùa BCTC) · `strength` (Sức mạnh) + rổ khác `VNMID VNSML VNDIAMOND VNFINLEAD VNX50`.
 - **Ngoại lệ có chủ đích với checklist "Dữ liệu mẫu"**: tool **không** có dropdown `Samples` trên toolbar (user yêu cầu bỏ 2026-11-14, toolbar dành cho danh mục / lọc); dữ liệu mẫu chỉ còn qua `?demo=<key>` — đừng thêm lại dropdown.
 - **`?demo=`**: `banks` · `brokers` · `realestate` · `materials` · `energy` · `consumer` · `broken` (có token sai `12`, `VN-30` + mã không tồn tại `XYZ`, `NOTREAL1` ⇒ footer báo lỗi). Mẫu thay danh mục, giữ bản cũ cho `↶ Khôi phục danh mục trước`.
+- **`?demo=ledger`** (xem thử sổ giao dịch, mở thẳng hộp 💼): `SampleLedger.on` ⇒ `Prefs` chạy trên bộ nhớ, chỉ đọc `theme` từ `localStorage` và không ghi gì; có thanh báo + nút **Thoát xem thử** (tải lại trang là về dữ liệu của người dùng). Giá mua / bán mẫu là giá đóng cửa thật của ngày đó để sự kiện quyền và so với VNINDEX có nghĩa; dòng cuối luôn là phiên liền trước để thấy "chờ về". Module mới cần lưu dữ liệu cá nhân phải đi qua `Prefs`, không gọi thẳng `localStorage`.
 - **Link chia sẻ** `#pako:` payload `{ tab, watch: [mã], opts: { rate, unit, hl, fr, compact, tg, pos }, sort: { key, dir }, sym, chart: { range, interval, type, scale, volume, compare, ind: [{ id, p }], layout: 1|2|4, cells: [{ sym, interval }] ×3 }, dtab, fin: { kind, period } }` (**không** kèm dữ liệu vị thế/cảnh báo/nét vẽ); `?data=VNM,FPT` = danh mục thô (đi lên server, chỉ dùng cho dữ liệu ngắn).
   Payload không tin cậy: mã phải khớp `^[A-Z0-9]{3,10}$` (tối đa 300), tab/sort/option chỉ nhận giá trị đã biết. Link hỏng ⇒ báo lỗi, giữ danh mục.
 - **localStorage** (`web_tool.vn-stock-price-board.*`): `watch`, `watchBackup`, `lists`, `opts`, `tab`, `theme`, `universe`, `chart`, `dtab`, `fin`, `scr`, `alerts`, `alertSound`, `alertLog` (100 lần báo gần nhất), `notes`, `ledger` (sổ giao dịch), `tradeFee` (phí % gõ gần nhất, mặc định 0,15), `corpEvents` (sự kiện quyền đã tải trong ngày), `corpSkip` (id sự kiện đã bỏ qua), `cal` (phạm vi, số ngày, loại sự kiện đang tắt của 📅), `ixvYears` (khoảng xem định giá VNINDEX), `positions` (chỉ còn là bản lưu của phiên bản cũ), `posNetFee`, `posAlloc`, `drawings`, `market.*`, `flowDays`, `flowFloor`, `flowMode` (net / pt), `ptMin` (GT thoả thuận tối thiểu, tỷ), `earn` (bộ lọc và cột sắp xếp của tab Mùa BCTC), `strength` (mục đang mở, bộ lọc, cột sắp xếp của tab Sức mạnh), `breadth` (kết quả độ rộng VN100 gần nhất, ~10 KB), `corrPeriod`. **CSV**: `bang-gia-<tab>-<yyyymmdd>.csv` (EN `price-board-…`), UTF-8 BOM, cột = cột đang hiện.
@@ -267,6 +268,12 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 - **⬆ Nhập**: JSON của tool (khôi phục cả ghi chú + cảnh báo, bỏ cảnh báo trùng) · mảng JSON mã · TXT (mọi token) · CSV/TSV nhiều dòng (chỉ cột đầu, vd file ⬇ CSV của bảng giá).
   Mã không có trong danh bạ VPS bị chuyển sang "Bỏ qua", tối đa 300 mã; nhập = thay danh mục (↶ Khôi phục được).
 
+### Khi tải hoặc lưu bị lỗi
+
+- **Thiếu giá**: mã đang nắm chưa có giá thì nêu tên và ghi "tạm tính theo giá vốn"; không mã nào có giá thì lãi/lỗ và giá trị hiện "–", không hiện 0 hay một khoản lỗ phí.
+- **Sổ không đọc được** (`locked`): cả 3 mục của 💼 chỉ hiện lý do, không hiện "chưa có lệnh". **Không lưu được** (đầy bộ nhớ): cảnh báo, ghi chú, danh mục, bỏ qua sự kiện quyền đều báo `Portfolio.FAIL.storage`.
+- **Danh bạ mã** (`Universe`) lỗi hoặc rỗng: không lưu cache, mỗi lần poll thử lại (`Controls.loadDirectory`); chưa có danh bạ thì tạm bỏ lọc sàn. **Phân ngành** lỗi: báo và tự thử lại. **Vốn hoá, P/E thiếu một phần** (`ratios().partial`): ghi chú ở Thị trường, Bộ lọc, Mùa BCTC.
+
 ## 5. Data model
 
 `QuoteModel.quote(row)` ⇒ `{ sym, ex, type, ceil, floor, ref, bids[3], asks[3] ({p, v}), last, lastVol, chg, pct, totVol, open, high, low, avg, fBuy, fSell, room, cw }`
@@ -300,6 +307,8 @@ Test: `node --test src/vn-stock-price-board/tests/*.test.js` (model + phủ từ
 
 ## 7. Giới hạn
 
+- File ~1,1 MB. Đo 2026-12-27, CPU 4×: tương tác được sau ~1,2–1,6 s; sổ 1.000 lệnh tính trong ~4 ms, kết quả được giữ lại tới khi sổ đổi.
+- Khung bảng giá cuộn cả thanh 💼 khi màn thấp; bảng luôn cao ít nhất 240px (trước đó về 0 ở 360×740 khi nắm từ 5 mã).
 - API **không chính thức**: VPS đổi định dạng/chặn CORS là tool trống (báo "Mất kết nối tới VPS"). Không có SLA, có thể trễ vài giây.
 - Không gzip: HOSE ~390 KB/lần poll, UPCOM ~850 KB, lịch sử khớp 1 mã thanh khoản cao tới ~3,5 MB.
 - Sparkline chỉ số chỉ có điểm từ lúc mở trang (feed không có lịch sử chỉ số trong ngày); mở sau giờ ⇒ đường thẳng TC → đóng cửa.

@@ -19,6 +19,16 @@ test("safe FIX sharing is searchable in both languages", () => {
   }
 });
 
+test("the stock board's newer screens are found first, in both languages", () => {
+  const top = { "sổ giao dịch cổ phiếu": "ledger", "stock trade ledger": "ledger", "giao dịch thoả thuận cổ phiếu": "?tab=flows", "put-through trades": "?tab=flows", "mùa báo cáo tài chính": "?tab=earnings", "earnings season": "?tab=earnings",
+    "sức mạnh giá cổ phiếu": "?tab=strength", "relative strength stocks": "?tab=strength", "tóm tắt phiên giao dịch": "Tóm tắt phiên", "session recap": "Tóm tắt phiên", "P/E VNINDEX": "?tab=market", "lịch cổ tức": "Xem lịch cổ tức", "adjust holdings dividends": "Điều chỉnh vị thế" };
+  for (const [q, want] of Object.entries(top)) {
+    const hit = find(q)[0];
+    assert.equal(hit?.tool, "vn-stock-price-board", q);
+    assert.ok([hit.go, hit.demo].includes(want) || hit.vi.startsWith(want), `${q} → ${hit.vi}`);
+  }
+});
+
 // What ?tab= / ?mode= / ?panel= accept, from each tool's source.
 const TABS = {
   "data-workbench": () => ["format", "convert", "csv", "diff", "code"],

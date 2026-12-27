@@ -32,8 +32,8 @@ const WatchIO = (() => {
     // Free text can contain ordinary words that look like tickers → keep only listed tickers once the directory is loaded.
     if (Universe.ready()) { r.bad = r.bad.concat(r.symbols.filter(x => !Universe.has(x))); r.symbols = r.symbols.filter(x => Universe.has(x)); }
     if (!r.symbols.length && !r.ledger.length) { Controls.say("bad", "File không có mã chứng khoán nào."); return; }
-    let notes = 0, alerts = 0;
-    for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { Notes.set(sym, String(n.text || ""), +n.target); notes++; }
+    let notes = 0, alerts = 0, saved = true;
+    for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { saved = Notes.set(sym, String(n.text || ""), +n.target) && saved; notes++; }
     const have = new Set(Alerts.all().map(a => `${a.sym}|${a.type}|${a.value}`));
     for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value, a.since)) alerts++;
     const led = importLedger(r);
@@ -42,6 +42,7 @@ const WatchIO = (() => {
     Board.setBad(r.bad);
     Board.setTab("watch");
     if (led.fail) { Portfolio.sayFail(led.fail, T("các mã trong file")); return; }
+    if (!saved || !Alerts.saved() || !Watch.saved()) { Portfolio.sayFail("storage"); return; }
     if (led.rejected) { Controls.say("warn", "Đã nhập {n} mã từ {f}, nhưng bỏ qua {r} dòng sổ giao dịch không hợp lệ.", { n: r.symbols.length, f: name, r: led.rejected }); return; }
     Controls.say("good", "✔ Đã nhập {n} mã từ {f} ({x} ghi chú, {a} cảnh báo, {p} vị thế).", { n: r.symbols.length, f: name, x: notes, a: alerts, p: led.pos });
   }

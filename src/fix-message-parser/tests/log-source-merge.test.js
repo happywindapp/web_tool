@@ -1,0 +1,120 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const run = require("./load-fix-parser-modules")();
+const { LogLabels, LogSources, FixArchive, FixLog, FixDict, FixCheck, FixSession, FixChain, FixDoctor, DEMOS } =
+  run("({LogLabels, LogSources, FixArchive, FixLog, FixDict, FixCheck, FixSession, FixChain, FixDoctor, DEMOS})");
+const dict = FixDict.get("fix44");
+const parse = text => {
+  const msgs = FixLog.extract(text).items.map(it => FixCheck.analyse(it, dict));
+  LogSources.attach(text, msgs);
+  return msgs;
+};
+const label = (...texts) => LogLabels.label(texts.map((text, i) => ({ name: "dir/" + i + ".log", text })));
+const merge = text => LogSources.merge(LogSources.prepare(text));
+const demo = DEMOS.text("two-logs");
+const lines = text => text.split("\n");
+function intact(before, after) {
+  assert.equal(lines(before).length, lines(after).length);
+  assert.deepEqual(lines(before).sort(), lines(after).sort());
+}
+
+test("two-logs: both custom timestamps precede 52, UTC+7 and UTC interleave without loss", () => {
+  const { sources } = LogSources.prepare(demo);
+  assert.deepEqual(Array.from(sources, s => [s.fmt, s.zone]), [["yyyy/MM/dd HH:mm:ss.SSSSSS", 7], ["yyyyMMdd-HH:mm:ss.SSS", 0]]);
+  const text = merge(demo);
+  intact(demo, text);
+  assert.equal(lines(text).length, 13);
+  assert.equal(merge(text), text);
+  assert.match(lines(text)[4], /order created/);
+  assert.equal(parse(text).map(m => m.source).join(), "S1,S1,S1,S2,S1,S2,S1,S2,S2,S2");
+  assert.equal(parse(lines(text).slice(2).join("\n"))[0].sourceName, "S1");
+});
+
+test("bcgd + ttdt retain all six non-FIX lines including both filenames", () => {
+  const before = label(DEMOS.text("bcgd"), DEMOS.text("ttdt")), after = merge(before);
+  intact(before, after);
+  assert.equal(FixLog.extract(before).skipped, 6);
+  assert.equal(FixLog.extract(after).skipped, 6);
+  assert.equal(LogSources.prepare(before).sources[0].zone, 7);
+});
+
+test("copies are visible but excluded from totals, sequence and RTT", () => {
+  const msgs = parse(merge(demo)), unique = parse(lines(DEMOS.text("order")).slice(0, 7).join("\n"));
+  const stats = ms => FixSession.latencies(ms, FixChain.link(ms), dict);
+  assert.equal(FixSession.diagnose(msgs).copyOf.filter(i => i >= 0).length, 3);
+  assert.equal(FixSession.diagnose(msgs).events.length, 0);
+  assert.deepEqual(FixSession.totals(msgs, msgs.keys(), dict), FixSession.totals(unique, unique.keys(), dict));
+  assert.deepEqual(stats(msgs).stats, stats(unique).stats);
+  assert.ok(stats(msgs).pairs.some(p => p.log));
+});
+
+test("single file unchanged, multiple messages use original line even without prefix", async () => {
+  const m = lines(DEMOS.text("order"))[0], text = m + m + "\n\n";
+  const file = { name: "dir/a.log", arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+  assert.equal((await FixArchive.readFiles([file])).text, text);
+  assert.equal(parse(text)[0].source, undefined);
+  const multi = (await FixArchive.readFiles([file, file])).text;
+  assert.ok(!multi.includes("dir/"));
+  assert.equal(parse(multi).map(m => m.source).join(), "S1,S1,S2,S2");
+  intact(multi, merge(multi));
+});
+
+test("untimed last, blank lines and continuations kept, stable ties across 257 sources", () => {
+  const text = label("unknown\n  \n", ...Array.from({length: 256}, (_, i) => "09:00:00 " + i + "\ntrace\n09:00:00 end"));
+  const result = merge(text);
+  intact(text, result);
+  assert.ok(result.endsWith("[S257] 09:00:00 end\n[S1] unknown\n[S1]   \n[S1] "));
+  assert.ok(LogSources.prepare(text).sources[1].assumed);
+});
+
+test("manual zones survive text roundtrip, nearest date and incoming skew at 1s", () => {
+  const [out, reply] = lines(DEMOS.text("order"));
+  const data = LogSources.prepare(label("09:15:00.900 OUT " + out + "\n09:15:00.950 IN " + reply, "trace"));
+  assert.equal(data.sources[0].zone, null);
+  data.sources[0].zone = 7;
+  const text = LogSources.merge(data);
+  assert.match(text, /\/\/ TZ S1 = \+7/);
+  assert.equal(merge(text), text);
+  const msgs = parse(text);
+  assert.equal(msgs[1].logUtc, Date.UTC(2026, 9, 28, 2, 15, 0, 950));
+  const skew = FixDoctor.check({ msgs, dict }).findings.find(f => f.code === "clock-skew");
+  assert.equal(skew.issues.length, 1);
+  assert.equal(skew.issues[0].i, 1);
+});
+
+test("RTT uses a single log clock, otherwise tag 52", () => {
+  const [a,b] = lines(DEMOS.text("order")).slice(2,4);
+  const stats = text => { const ms = parse(text); return FixSession.latencies(ms, FixChain.link(ms), dict).stats; };
+  const x = "10:00:00.000 " + a, y = "10:00:00.211 " + b;
+  assert.equal(stats(label(x + "\n" + y, "trace")).avg, 211);
+  assert.equal(stats(label(x,y)).avg, stats(a + "\n" + b).avg);
+});
+
+test("epoch, duplicate basenames and date rollover at UTC+7", () => {
+  const message = lines(DEMOS.text("order"))[0].replace("02:14:59.900", "17:00:00.000");
+  const input = LogLabels.label([
+    { name: "a/day.log", text: Array(5).fill("00:00:00 OUT " + message).join("\n") },
+    { name: "b/day.log", text: "1793206800000 IN " + message },
+  ]);
+  const data = LogSources.prepare(input);
+  assert.equal(data.sources[0].zone, 7);
+  assert.equal(data.sources[1].fmt, "epoch");
+  const ms = parse(input);
+  assert.notEqual(ms[0].sourceName, ms[5].sourceName);
+  assert.equal(ms[0].logUtc, Date.UTC(2026,9,28,17));
+});
+
+test("a clock 130 seconds fast still detects UTC+7", () => {
+  const fast = DEMOS.text("bcgd").replace(/^2026-10-28 [\d:.]+/gm, t =>
+    new Date(Date.parse(t.replace(" ", "T") + "Z") + 130000).toISOString().slice(0, 23).replace("T", " "));
+  const s = LogSources.prepare(fast).sources[0];
+  assert.deepEqual([s.zone, s.skew], [7, 130000]);
+});
+
+test("timestamps past the first sample, stable continuations and fallback to 52", () => {
+  const text = label("intro\n".repeat(401) + "20261028-02:15:00.000 start\ntrace", lines(DEMOS.text("order"))[0]);
+  const result = merge(text);
+  intact(text, result);
+  assert.match(lines(result)[2], /^\[S2\]/);
+  assert.match(result, /start\n\[S1\] trace$/);
+});

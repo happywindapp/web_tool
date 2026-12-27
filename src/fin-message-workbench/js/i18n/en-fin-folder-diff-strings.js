@@ -39,4 +39,7 @@ I18n.add({
   "File A": "File A",
   "File B": "File B",
   "Mở xem": "Open",
+  "Không đọc được": "Unreadable",
+  "✖ {n} file không đọc được, kết quả so sánh thiếu: {names}": "✖ {n} unreadable file(s), the comparison is incomplete: {names}",
+  "{name} (vượt ngưỡng, chỉ đọc một phần)": "{name} (over the limit, only partly read)",
 });

@@ -19,6 +19,7 @@ I18n.add({
   "Tự quét “{name}” đã dừng: mất quyền đọc thư mục.": "Stopped watching “{name}”: read permission lost.",
   "Tự quét “{name}” đã dừng sau 3 lần lỗi liên tiếp.": "Stopped watching “{name}” after 3 consecutive errors.",
   "Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.": "Watching “{name}” ({sec}s). Browsers may throttle hidden tabs.",
+  "⚠ Chỉ theo dõi phần đã đọc vì thư mục vượt ngưỡng — bấm Quét lại để chọn đọc hết.": "⚠ Only the part already read is watched because the folder is over the limit — press Rescan to read all of it.",
   "Đã tắt tự quét.": "Folder watch stopped.",
   "Tự quét tạm dừng khi chuyển tab — quay lại {tab} để chạy tiếp.": "Folder watch paused on tab switch — return to {tab} to resume.",
 });

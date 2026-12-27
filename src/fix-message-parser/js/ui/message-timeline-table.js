@@ -33,6 +33,7 @@ const Timeline = (() => {
     const d = ctx.dict;
     switch (id) {
       case "n": return String(i + 1);
+      case "source": return m.sourceName || "";
       case "time": return FixTime.short(m.get("52"), ctx.tz);
       case "dt": return ctx.deltas && ctx.deltas[i] !== null && ctx.deltas[i] !== undefined ? FixTime.delta(ctx.deltas[i]) : "";
       case "dir": return m.get("49") || m.get("56") ? `${m.get("49")} → ${m.get("56")}` : "";
@@ -64,6 +65,7 @@ const Timeline = (() => {
 
   function columns(ctx) {
     const list = [...COLS.slice(0, -1), ...ctx.cols.map(t => ({ id: t, label: `${FixDict.name(ctx.dict, t) || t} (${t})`, extra: true })), COLS[COLS.length - 1]];
+    if (ctx.multiSource) list.splice(1, 0, { id: "source", label: "Nguồn" });
     if (!ctx.layout) return list;
     const at = id => { const k = ctx.layout.indexOf(id); return k < 0 ? 1e6 + list.findIndex(c => c.id === id) : k; };
     return list.sort((a, b) => at(a.id) - at(b.id));
@@ -109,13 +111,14 @@ const Timeline = (() => {
     const slice = vis.slice(0, limit);
     const rows = slice.map(i => {
       const m = msgs[i], lv = msgLevel(m, i, ctx);
-      const cls = [i === sel ? "sel" : "", ADMIN.has(m.type) || BROADCAST.has(m.type) ? "admin" : "", ctx.inbound(m) ? "in" : "", Notes.get(i) ? "noted" : ""].join(" ").trim();
+      const copy = ctx.multiSource && ctx.copyOf?.[i] >= 0;
+      const cls = [copy ? "log-copy" : "", i === sel ? "sel" : "", ADMIN.has(m.type) || BROADCAST.has(m.type) ? "admin" : "", ctx.inbound(m) ? "in" : "", Notes.get(i) ? "noted" : ""].join(" ").trim();
       const tcls = REJECT.has(m.type) ? "t-rej" : m.type === "8" ? "t-er" : "t-app";
       return `<tr data-i="${i}" class="${cls}">${cols.map(c => {
         const v = cell(c.id, m, i, ctx);
         const k = c.id === "lv" ? `lv-${lv}` : c.id === "type" ? tcls : c.id === "dir" ? "dir" : c.id === "dt" ? "dt-col" : "";
         const tip = c.id === "time" ? FixTime.full(m.get("52"), ctx.tz) || v : c.id === "type" ? purpose(ctx.dict, m) || v : v;
-        return `<td class="${k}" data-col="${esc(c.id)}" title="${esc(tip)}">${c.id === "n" ? numCell(i) : esc(v)}</td>`;
+        return `<td class="${k}" data-col="${esc(c.id)}" title="${esc(copy ? T("Lặp lại message #{n}", { n: ctx.copyOf[i] + 1 }) : tip)}">${c.id === "n" ? numCell(i) : esc(v)}</td>`;
       }).join("")}</tr>`;
     }).join("");
     const rem = vis.length - slice.length;

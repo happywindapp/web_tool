@@ -54,11 +54,13 @@ const FinExplainMenu = (() => {
     renderPrintSheet(sheet, res.doc);
     if (prevTitle === null) prevTitle = document.title;
     document.title = res.doc.fileStem;
-    const restore = () => {
+    // The print rules only apply under this class, so the browser's own Ctrl+P still prints the page.
+    document.documentElement.classList.add("print-msg");
+    addEventListener("afterprint", () => {
       if (prevTitle !== null) { document.title = prevTitle; prevTitle = null; }
-      removeEventListener("afterprint", restore);
-    };
-    addEventListener("afterprint", restore);
+      document.documentElement.classList.remove("print-msg");
+      sheet.innerHTML = "";
+    }, { once: true });
     window.print();
   }
 

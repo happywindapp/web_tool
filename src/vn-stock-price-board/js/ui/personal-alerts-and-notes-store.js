@@ -40,7 +40,7 @@ const Alerts = (() => {
     return r.hits;
   }
 
-  return { add, remove, symbols, check, all: () => list.slice(), onChange: f => listeners.push(f) };
+  return { add, remove, symbols, check, saved: () => !unsaved, all: () => list.slice(), onChange: f => listeners.push(f) };
 })();
 
 const Notes = (() => {
@@ -57,12 +57,12 @@ const Notes = (() => {
   addEventListener("storage", e => { if (e.key && e.key.endsWith(".notes")) all = clean(Prefs.get("notes", {})); });
 
   const get = sym => all[sym] || { text: "", target: null };
-  // Empty text + no target removes the entry.
+  // Empty text + no target removes the entry; false = kept in memory only.
   function set(sym, text, target) {
     const c = clean({ [sym]: { text, target } })[sym];
     all = clean(Prefs.get("notes", {}));
     if (c) all[sym] = c; else delete all[sym];
-    Prefs.set("notes", all);
+    return Prefs.set("notes", all);
   }
   // Board column support: copy the own target onto each quote object (quotes are rebuilt every poll).
   const decorate = quotes => { for (const q of quotes) q.target = all[q.sym]?.target ?? null; };

@@ -16,7 +16,7 @@ const IndexData = (() => {
       if (due(s.fat, 30 * 60e3)) {
         s.fat = Date.now();
         Finfo.foreigns(n, 1).then(r => { const x = r && r[0]; s.fx = x && Number.isFinite(+x.netVal) ? { net: +x.netVal, date: String(x.tradingDate || "") } : null; done(); })
-          .catch(err => console.warn("IndexData.refresh - get index foreign flow fail", n, err));
+          .catch(err => { s.fat = Date.now() - 29 * 60e3; console.warn("IndexData.refresh - get index foreign flow fail", n, err); });
       }
     }
   }

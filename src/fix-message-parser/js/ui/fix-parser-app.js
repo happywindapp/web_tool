@@ -28,7 +28,7 @@ const FixApp = (() => {
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
   const ctx = () => ({
     dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), sort: S.sort, limit: S.limit,
-    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.byMsg,
+    multiSource: S.multiSource, copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.byMsg,
     inbound: m => !!S.us && m.get("49") !== S.us,
   });
   const venueName = () => S.venueId || T("Server Sàn");
@@ -39,6 +39,7 @@ const FixApp = (() => {
     S.dialect = want === "auto" ? (ex.items.some(FixVenue.isVenue) ? "venue" : "fix44") : want;
     S.dict = FixDict.get(S.dialect);
     S.msgs = ex.items.map(it => FixCheck.analyse(it, S.dict));
+    S.multiSource = LogSources.attach(text, S.msgs);
     S.skipped = ex.skipped;
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);

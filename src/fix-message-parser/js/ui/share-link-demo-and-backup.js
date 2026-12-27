@@ -14,9 +14,9 @@ const LinkIO = (() => {
     } catch { /* some browsers refuse replaceState on file:// */ }
   }
 
-  function keep() {
+  function keep(force = false) {
     const s = app.snapshot();
-    if (s.text.trim() && !DEMOS.isSample(s.text)) { backup = s; syncUndo(); }
+    if (s.text.trim() && (force === true || !DEMOS.isSample(s.text))) { backup = s; syncUndo(); }
   }
 
   function restore() {

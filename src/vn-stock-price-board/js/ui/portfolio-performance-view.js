@@ -33,13 +33,13 @@ const PerfView = (() => {
   function html() {
     const entries = LedgerStore.all(), rep = LedgerStore.replay();
     if (!entries.length) return `<p class="muted pad">${e(T("Sổ chưa có lệnh nào. Ghi lệnh ở mục Sổ lệnh để xem hiệu suất."))}</p>`;
-    const r = PerfMath.results(entries, rep), open = Portfolio.summary(PortfolioDlg.quotes), noPrice = open.items.filter(x => !x.hasQuote).map(x => x.sym);
+    const r = PerfMath.results(entries, rep), open = Portfolio.summary(PortfolioDlg.quotes), known = !open.count || Portfolio.priced(open);
     const na = "<b>–</b>", month = m => `${m.slice(5)}/${m.slice(0, 4)}`;
-    return `<div class="stats">${stat(T("Lãi / Lỗ đã chốt"), signed(r.realized), T("Tiền bán sau phí và thuế trừ giá vốn bình quân (gồm phí mua)"))}${stat(T("Lãi / Lỗ tạm tính"), signed(open.totalPnl))}`
-      + `${stat(T("Cổ tức tiền đã nhận"), signed(r.dividends), T("Sau thuế 5%; không trừ vào giá vốn"))}${stat(T("Tổng lãi / lỗ"), signed(r.realized + r.dividends + open.totalPnl))}`
+    return `<div class="stats">${stat(T("Lãi / Lỗ đã chốt"), signed(r.realized), T("Tiền bán sau phí và thuế trừ giá vốn bình quân (gồm phí mua)"))}${stat(T("Lãi / Lỗ tạm tính"), known ? signed(open.totalPnl) : na)}`
+      + `${stat(T("Cổ tức tiền đã nhận"), signed(r.dividends), T("Sau thuế 5%; không trừ vào giá vốn"))}${stat(T("Tổng lãi / lỗ"), known ? signed(r.realized + r.dividends + open.totalPnl) : na)}`
       + `${stat(T("Tỷ lệ lệnh bán có lãi"), r.winRate == null ? na : `<b>${Fmt.en(r.winRate, 0)}% (${r.wins}/${r.sells})</b>`)}${stat(T("Phí + thuế đã trả"), `<b>${e(Portfolio.fmtVnd(r.fees + r.taxes))}</b>`)}`
       + `${stat(T("Lãi TB mỗi lệnh có lãi"), r.avgWin == null ? na : signed(r.avgWin))}${stat(T("Lỗ TB mỗi lệnh lỗ"), r.avgLoss == null ? na : signed(r.avgLoss))}</div>`
-      + (noPrice.length ? `<p class="warn pad">${e(T("Chưa có giá của {list} nên các mã này đang tạm tính theo giá vốn.", { list: noPrice.join(", ") }))}</p>` : "")
+      + Portfolio.noPriceHtml(open)
       + indexHtml(entries, rep)
       + (r.syms.length ? `<div class="dsec"><b>${e(T("Theo mã"))}</b></div>` + table(["Mã", "Đã chốt", "Cổ tức", "Lệnh bán", "Có lãi", "Còn giữ"], r.syms.map(s => `<tr data-sym="${e(s.sym)}"><td><b>${e(s.sym)}</b></td><td>${signed(s.realized)}</td><td>${s.dividends ? signed(s.dividends) : "–"}</td><td>${s.sells}</td><td>${s.wins}</td><td>${Fmt.en(s.qty)}</td></tr>`)) : "")
       + (r.months.length ? `<div class="dsec"><b>${e(T("Theo tháng"))}</b></div>` + table(["Tháng", "Đã chốt", "Cổ tức", "Lệnh bán"], r.months.map(m => `<tr><td>${month(m.month)}</td><td>${signed(m.realized)}</td><td>${m.dividends ? signed(m.dividends) : "–"}</td><td>${m.sells}</td></tr>`)) : "");

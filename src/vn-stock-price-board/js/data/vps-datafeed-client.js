@@ -53,9 +53,11 @@ const Universe = (() => {
   const load = () => pending ||= loadOnce().catch(e => { pending = null; throw e; });
   async function loadOnce() {
     const day = QuoteModel.vnDate();
-    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.day === day && Array.isArray(c.rows)) { fill(c.rows); return; } } catch { /* storage blocked */ }
+    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.day === day && Array.isArray(c.rows) && c.rows.length) { fill(c.rows); return; } } catch { /* storage blocked */ }
     const rows = await Feed.universe();
     fill(rows);
+    // An empty reply must not be cached as today's directory.
+    if (!map.size) throw new Error("empty symbol directory");
     const slim = rows.map(r => ({ stock_code: r.stock_code, name_vn: r.name_vn, name_en: r.name_en, post_to: r.post_to, type: r.type }));
     try { localStorage.setItem(KEY, JSON.stringify({ day, rows: slim })); } catch { /* quota / blocked → refetch next load */ }
   }

@@ -169,8 +169,16 @@ const Controls = (() => {
       if (e.key === "/") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); }
     });
-    addEventListener("hashchange", async () => { if (location.hash) Board.applyIncoming(await ShareDemo.readIncoming(Board.TAB_IDS)); });
+    addEventListener("hashchange", async () => { if (SampleLedger.on && location.hash.length > 1) location.reload(); else if (location.hash) Board.applyIncoming(await ShareDemo.readIncoming(Board.TAB_IDS)); });
     I18n.onChange(() => { buildTabs(); IndexStrip.render(); Board.draw(true); status(); });
+  }
+
+  // Called at start and again by each poll until it succeeds.
+  let directoryBusy = false;
+  function loadDirectory() {
+    if (directoryBusy) return;
+    directoryBusy = true;
+    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e)).finally(() => { directoryBusy = false; });
   }
 
   async function start() {
@@ -197,10 +205,15 @@ const Controls = (() => {
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
-    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e));
+    loadDirectory();
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);
+    if (SampleLedger.on) {
+      $("previewBar").hidden = false;
+      $("previewExit").onclick = () => location.reload();
+      PortfolioDlg.open({ view: "hold" });
+    }
   }
 
-  return { start, say, status, tabChanged, count, writeOpts, phaseLabel: () => T(PHASE[QuoteModel.phase()]) };
+  return { start, loadDirectory, say, status, tabChanged, count, writeOpts, phaseLabel: () => T(PHASE[QuoteModel.phase()]) };
 })();

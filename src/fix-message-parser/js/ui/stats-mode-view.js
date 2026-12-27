@@ -36,11 +36,18 @@ const FixStatsView = (() => {
     return "﻿" + lines.join("\r\n");
   }
 
+  function clocks(rep) {
+    if (!rep.msgs.some(m => m.source)) return "";
+    const log = rep.lat.pairs.filter(p => p.log).length;
+    return T("RTT theo giờ log: {log} cặp · theo tag 52: {fix} cặp", { log, fix: rep.lat.pairs.length - log });
+  }
+
   function exportMd(rep) {
     const num = I18n.num, e = rep.msgs.filter(m => m.level === "error").length, w = rep.msgs.filter(m => m.level === "warn").length;
     const out = [`### FIX Stats (${num(rep.msgs.length)} messages · ${e} errors · ${w} warnings · ${rep.sess.events.length} session issues)`];
     if (rep.lat.stats.count) {
       const s = rep.lat.stats;
+      if (clocks(rep)) out.push("- " + clocks(rep));
       out.push(`- RTT (${s.count} pairs): min ${FixTime.delta(s.min)} · avg ${FixTime.delta(s.avg)} · p95 ${FixTime.delta(s.p95)} · max ${FixTime.delta(s.max)}`);
     }
     if (rep.lat.skewed) out.push("- " + T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed }));
@@ -104,7 +111,7 @@ const FixStatsView = (() => {
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo phiên"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo vòng đời"))}</span><b class="${lifecycle.length ? "lv-warn" : "lv-ok"}">${num(lifecycle.length)}</b></div>` +
-          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b>${rep.lat.skewed ? esc(T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed })) : ""}</div>` +
+          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b>${esc(clocks(rep))}${rep.lat.skewed ? esc(T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed })) : ""}</div>` +
         `</div>` +
         `<span class="sep"></span>` +
         `<button id="stCsv">⬇ CSV</button><button id="stMd">📋 ${esc(T("Chép Markdown"))}</button>` +

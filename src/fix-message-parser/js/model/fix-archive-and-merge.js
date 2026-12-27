@@ -1,4 +1,4 @@
-// Multi-file, ZIP (Store + Deflate) & GZIP reader (zero dependencies, ZIP-bomb guards) + chronological log merger by tag 52 (SendingTime).
+// Multi-file, ZIP (Store + Deflate) & GZIP reader (zero dependencies, ZIP-bomb guards).
 const FixArchive = (() => {
   const MAX_FILES = 5000;
   const MAX_BYTES = 50 * 1024 * 1024;
@@ -87,51 +87,31 @@ const FixArchive = (() => {
   async function readFiles(fileList) {
     const dec = new TextDecoder("utf-8", { fatal: false });
     const parts = [], errors = [];
-    let fileCount = 0, skipped = 0, truncated = false;
-    for (const f of [...fileList]) {
+    let skipped = 0, truncated = false, bytes = 0;
+    function append(name, raw) {
+      if (parts.length >= MAX_FILES || bytes + raw.byteLength > MAX_BYTES) { truncated = true; return; }
+      parts.push({ name, text: dec.decode(raw).replace(/^\uFEFF/, "") });
+      bytes += raw.byteLength;
+    }
+    for (const f of fileList) {
       const buf = await f.arrayBuffer();
       if (isZip(buf) || /\.zip$/i.test(f.name)) {
         const z = await extractZip(buf);
-        skipped += z.skipped; truncated = truncated || z.truncated; errors.push(...z.errors);
+        skipped += z.skipped; errors.push(...z.errors);
         for (const entry of z.files) {
-          parts.push({ name: `${f.name}/${entry.name}`, text: dec.decode(entry.bytes).replace(/^﻿/, "") });
-          fileCount++;
+          append(entry.name, entry.bytes);
+          if (truncated) break;
         }
+        truncated ||= z.truncated;
       } else if (isGzip(buf) || /\.gz$/i.test(f.name)) {
-        try {
-          const raw = await decompress(new Uint8Array(buf), "gzip");
-          parts.push({ name: f.name.replace(/\.gz$/i, ""), text: dec.decode(raw).replace(/^﻿/, "") });
-          fileCount++;
-        } catch { errors.push(f.name); }
-      } else {
-        parts.push({ name: f.name, text: dec.decode(buf).replace(/^﻿/, "") });
-        fileCount++;
-      }
+        try { append(f.name.replace(/\.gz$/i, ""), await decompress(new Uint8Array(buf), "gzip")); }
+        catch { errors.push(f.name); }
+      } else append(f.name, buf);
+      if (truncated) break;
     }
-    const text = parts.length === 1 ? parts[0].text : parts.map(p => `// ${p.name}\n${p.text.replace(/\s+$/, "")}`).join("\n");
-    return { text, fileCount, skipped, truncated, errors };
+    const text = parts.length === 1 ? parts[0].text : LogLabels.label(parts);
+    return { text, fileCount: parts.length, skipped, truncated, errors };
   }
 
-  // Sorts extracted FIX messages chronologically by SendingTime (52), keeping non-FIX comments dropped or preserved cleanly.
-  function sortBySendingTime(text) {
-    const ex = FixLog.extract(text);
-    if (ex.items.length < 2) return { text, moved: false };
-    const decorated = ex.items.map((it, idx) => {
-      const fields = it.delim ? FixCodec.split(it.raw, it.delim) : [];
-      const f52 = fields.find(f => f.tag === "52");
-      const ms = f52 ? FixTime.ms(f52.value) : null;
-      return { it, idx, ms };
-    });
-    const sorted = [...decorated].sort((a, b) => {
-      if (a.ms !== null && b.ms !== null && a.ms !== b.ms) return a.ms - b.ms;
-      if (a.ms !== null && b.ms === null) return -1;
-      if (a.ms === null && b.ms !== null) return 1;
-      return a.idx - b.idx;
-    });
-    const moved = sorted.some((x, i) => x.idx !== i);
-    const out = sorted.map(x => (x.it.prefix ? x.it.prefix + " " : "") + x.it.raw).join("\n");
-    return { text: out, moved };
-  }
-
-  return { isZip, isGzip, extractZip, readFiles, sortBySendingTime, MAX_FILES, MAX_BYTES };
+  return { isZip, isGzip, extractZip, readFiles, MAX_FILES, MAX_BYTES };
 })();

@@ -369,6 +369,8 @@
     .filters > * { flex:none; }
     #split { display:none; }
   }
+#grid tr.log-copy { opacity: .6; }
+#dlg .log-source { overflow-wrap: anywhere; margin-block: .75em; }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
 <script>
@@ -431,7 +433,7 @@
   <label class="chk c3-opt" title="Xếp 3 panel thành 3 cột cạnh nhau: Dữ liệu FIX · Bảng message · Chi tiết message (màn hình rộng hơn 900px)"><input type="checkbox" id="cols3">▥ 3 cột</label>
   <label class="chk" title="Cho dòng dài xuống dòng vừa khung: ô Dữ liệu FIX và các ô trong Bảng message"><input type="checkbox" id="wrap">↵ Xuống dòng</label>
   <span class="sep"></span>
-  <button id="mergeTime" title="Gộp & sắp xếp lại toàn bộ message theo thứ tự thời gian SendingTime (tag 52) — hữu ích sau khi mở nhiều file IN/OUT">⇅ Gộp giờ</button>
+  <button id="mergeTime" title="Gộp mọi dòng theo giờ log hoặc SendingTime (52)">⇅ Gộp giờ</button>
   <button id="fixAll910" title="Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu">🔧 Sửa 9/10</button>
   <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
@@ -801,7 +803,6 @@ I18n.add({
   "Sai CheckSum (10)": "Wrong CheckSum (10)",
   "Sai BodyLength (9)": "Wrong BodyLength (9)",
   "Cắt mất tag 10": "Truncate tag 10",
-  "Thêm Side=9 sai enum": "Append invalid Side=9",
   "Danh sách tag": "Tag list",
   "Đang sửa bản sao của message #{n}": "Editing a copy of message #{n}",
   "Thêm tag": "Add tag",
@@ -916,6 +917,25 @@ I18n.add({
   "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });
 I18n.add({
+  "Vượt giới hạn mở file 50 MB.": "File exceeds the 50 MB limit.",
+  "Nguồn": "Source",
+  "Lặp lại message #{n}": "Copy of message #{n}",
+  "Gộp log gateway và OMS": "Merge gateway and OMS logs",
+  "Gộp mọi dòng theo giờ log hoặc SendingTime (52)": "Merge all lines by log time or SendingTime (52)",
+  "✔ Đã mở {n} file — bấm “⇅ Gộp giờ” để xem giờ từng nguồn.": "✔ Opened {n} files — click Merge by time to review source clocks.",
+  "Giờ nhận trừ giờ gửi (52) là {ms} ms.": "Receive time minus SendingTime (52) is {ms} ms.",
+  "RTT theo giờ log: {log} cặp · theo tag 52: {fix} cặp": "RTT by log time: {log} pairs · by tag 52: {fix} pairs",
+  "Log lớn hơn 20 MB. Gộp có thể làm tab tạm ngừng phản hồi. Tiếp tục?": "Log exceeds 20 MB. Merging may briefly freeze this tab. Continue?",
+  "Dữ liệu": "Data",
+  "{n} dòng": "{n} lines",
+  "Không đọc được giờ, xếp cuối": "No readable time, placed last",
+  "Chưa đủ 5 message, hãy chọn múi giờ": "Fewer than 5 messages, choose a time zone",
+  "Đã chỉnh tay": "Manual",
+  "Tự nhận": "Detected",
+  "Lệch {ms} ms": "Offset {ms} ms",
+  "Không có ngày ở tag 52, giả định cùng ngày.": "No date in tag 52, assuming the same day.",
+  "Gộp log theo giờ": "Merge logs by time",
+  "Gộp": "Merge",
   "Chia sẻ an toàn": "Share safely",
   "Lưu phân tích": "Save analysis",
   "Dữ liệu còn mật khẩu chưa che (554 hoặc 925).": "The data contains unmasked passwords (554 or 925).",
@@ -6581,7 +6601,317 @@ const FixXmlDict = (() => {
 
   return { isXml, toCsv };
 })();
-// Multi-file, ZIP (Store + Deflate) & GZIP reader (zero dependencies, ZIP-bomb guards) + chronological log merger by tag 52 (SendingTime).
+// Log merge, pure (node test; also runs inside the merge worker as "(" + logMergePureFactory + ")()"): timestamps per line, untimed lines glued to the line before, k sources sorted by time, id / regex filter with linked ids, histogram.
+function logMergePureFactory() {
+  // Auto formats, tried on a sample: the first with the most hits wins (a log prefix beats the FIX 52= inside the same line).
+  const AUTO = [
+    { id: "iso", re: /(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:[.,](\d{1,9}))?(Z|[+-]\d{2}:?\d{2})?/, head: 120, map: [1, 2, 3, 4, 5, 6, 7, 8] },
+    { id: "dmy", re: /\b(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2}):(\d{2})(?:[.,](\d{1,9}))?/, head: 120, map: [3, 2, 1, 4, 5, 6, 7, 0] },
+    { id: "epoch", re: /^\[?(\d{13})(?!\d)/, head: 20, epoch: true },
+    { id: "fix", re: /(?:^|[\x01|^\s])52=(\d{4})(\d{2})(\d{2})-(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?/, head: 0, map: [1, 2, 3, 4, 5, 6, 7, 0] },
+    { id: "time", re: /(?:^|[\s[])(\d{2}):(\d{2}):(\d{2})(?:[.,](\d{1,9}))?(?!\d)/, head: 80, map: [0, 0, 0, 1, 2, 3, 4, 0] },
+  ];
+  const ERR = /\b(?:FATAL|CRITICAL|SEVERE|ERROR|ERR)\b/, WARN = /\b(?:WARN|WARNING)\b/;
+  const ID_HEAD = String.raw`(?:^|[\x01|^\s{,;("'])(?:11|41|37|[Cc]lOrdI[Dd]|OrigClOrdI[Dd]|[Oo]rder_?[Ii][Dd]|[Rr]equest_?[Ii][Dd])["']?\s*[=:]\s*["']?`;
+  const ID_RE = new RegExp(ID_HEAD + "([\\w.:-]{3,64})", "g");
+  const SIZES = [1000, 5000, 10000, 30000, 60000, 300000, 900000, 3600000, 21600000, 86400000];
+  const MAX_BUCKETS = 600, MAX_BUCKETS_S = 3600, DAY = 86400000;
+
+  // "yyyy-MM-dd HH:mm:ss.SSS" style → { re, map }; "epoch" / "epoch-s" → epoch ms / s anywhere at the line start. Throws on a format without a time.
+  function compile(fmt) {
+    if (fmt === "epoch" || fmt === "epoch-s") return { id: fmt, re: fmt === "epoch" ? /^\[?(\d{13})(?!\d)/ : /^\[?(\d{10})(?![\d])/, head: 20, epoch: true, sec: fmt === "epoch-s" };
+    const map = [0, 0, 0, 0, 0, 0, 0, 0], KEY = { yyyy: 0, MM: 1, dd: 2, HH: 3, mm: 4, ss: 5 };
+    let src = "", g = 0;
+    for (const t of fmt.match(/yyyy|MM|dd|HH|mm|ss|S+|[\s\S]/g) || []) {
+      if (t in KEY) { map[KEY[t]] = ++g; src += t === "yyyy" ? "(\\d{4})" : "(\\d{2})"; }
+      else if (t[0] === "S" && t.length > 0 && /^S+$/.test(t)) { map[6] = ++g; src += "(\\d{1," + Math.max(t.length, 9) + "})"; }
+      else src += t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+    if (!map[3] || !map[4]) throw new Error("format needs HH and mm");
+    return { id: "custom", re: new RegExp(src), head: 0, map };
+  }
+
+  // One pattern + line → epoch ms (UTC-naive unless the stamp has a zone) or NaN; day0: date for time-only stamps.
+  function stamp(p, line, day0) {
+    const m = p.re.exec(p.head ? line.slice(0, p.head) : line);
+    if (!m) return NaN;
+    if (p.epoch) return +m[1] * (p.sec ? 1000 : 1);
+    const v = k => p.map[k] ? m[p.map[k]] : undefined, frac = v(6) ? +("0." + v(6)) * 1000 : 0;
+    // An impossible stamp (US mm/dd read as dd/mm, 25:00) is no stamp: Date.UTC would roll it into another month.
+    if (v(0) && (+v(1) < 1 || +v(1) > 12 || +v(2) < 1 || +v(2) > 31) || +v(3) > 23 || +v(4) > 59 || +(v(5) || 0) > 59) return NaN;
+    const base = v(0) ? Date.UTC(+v(0), +v(1) - 1, +v(2)) : day0;
+    let ms = base + ((+v(3) * 60 + +v(4)) * 60 + +(v(5) || 0)) * 1000 + frac;
+    const z = v(7);
+    if (z && z !== "Z") { const s = z[0] === "-" ? -1 : 1, d = z.slice(1).replace(":", ""); ms -= s * (+d.slice(0, 2) * 60 + +d.slice(2, 4)) * 60000; }
+    return ms;
+  }
+
+  function detect(lines) {
+    const sample = [];
+    for (let i = 0; i < lines.length && sample.length < 400; i++) if (lines[i].trim()) sample.push(lines[i]);
+    let best = null, top = 0;
+    for (const p of AUTO) { let n = 0; for (const l of sample) if (!isNaN(stamp(p, l, 0))) n++; if (n > top) { best = p; top = n; } }
+    return best;
+  }
+
+  // "+7h" / "-150ms" / "2s" / "-90" (seconds) → ms; NaN when unreadable.
+  function offset(s) {
+    const m = /^\s*([+-]?\d+(?:\.\d+)?)\s*(ms|s|m|min|h)?\s*$/.exec(String(s || "0"));
+    return m ? +m[1] * ({ ms: 1, s: 1000, m: 60000, min: 60000, h: 3600000 }[m[2] || "s"]) : NaN;
+  }
+
+  const level = l => { const h = l.length > 300 ? l.slice(0, 300) : l; return ERR.test(h) ? 2 : WARN.test(h) ? 1 : 0; };
+
+  // text + { fmt: "" (auto) | "@iso" … (one AUTO format) | custom, off ms, day0 } → { lines, ts (group stamp per line), head (1 = group start), lvl, fmt, hits }.
+  function parseSource(text, o = {}) {
+    const lines = text.split(/\r?\n/);
+    if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+    const p = !o.fmt ? detect(lines) : o.fmt[0] === "@" ? AUTO.find(x => "@" + x.id === o.fmt) || detect(lines) : compile(o.fmt), n = lines.length, ts = new Float64Array(n), head = new Uint8Array(n), lvl = new Uint8Array(n), off = o.off || 0;
+    const dateless = !!p && !p.epoch && !p.map[0];
+    let cur = NaN, curLvl = 0, hits = 0, firstAt = -1, prev = NaN, days = 0, rolls = 0;
+    for (let i = 0; i < n; i++) {
+      let t = p ? stamp(p, lines[i], o.day0 || 0) : NaN;
+      // Time-only logs: a jump back of more than 12 h is the next day.
+      if (dateless && !isNaN(t)) { if (t + days < prev - DAY / 2) { days += DAY; rolls++; } t += days; prev = t; }
+      if (!isNaN(t)) { cur = t + off; curLvl = level(lines[i]); head[i] = 1; hits++; if (firstAt < 0) firstAt = i; }
+      ts[i] = cur; lvl[i] = curLvl;
+    }
+    // Lines before the first stamp ride with it.
+    if (firstAt > 0) { head[0] = 1; head[firstAt] = 0; for (let i = 0; i < firstAt; i++) { ts[i] = ts[firstAt]; lvl[i] = lvl[firstAt]; } }
+    if (firstAt < 0 && n) head[0] = 1;
+    return { lines, ts, head, lvl, fmt: p ? p.id : "", hits, dateless, rolls };
+  }
+
+  // Sources → merged order of groups (stable: time, then source, then line). → { gSrc, gStart, gEnd, gTs, gLvl } in time order.
+  function merge(srcs) {
+    let count = 0;
+    for (const s of srcs) for (let i = 0; i < s.lines.length; i++) count += s.head[i];
+    const gSrc = new Uint8Array(count), gStart = new Uint32Array(count), gEnd = new Uint32Array(count), gTs = new Float64Array(count), gLvl = new Uint8Array(count);
+    let g = 0;
+    srcs.forEach((s, k) => {
+      for (let i = 0; i < s.lines.length; i++) {
+        if (!s.head[i]) continue;
+        if (g) gEnd[g - 1] = gSrc[g - 1] === k ? i : gEnd[g - 1];
+        gSrc[g] = k; gStart[g] = i; gEnd[g] = s.lines.length; gTs[g] = isNaN(s.ts[i]) ? -Infinity : s.ts[i]; gLvl[g] = s.lvl[i]; g++;
+      }
+    });
+    const order = new Uint32Array(count).map((_, i) => i);
+    order.sort((a, b) => gTs[a] - gTs[b] || gSrc[a] - gSrc[b] || gStart[a] - gStart[b]);
+    const pick = arr => { const out = new arr.constructor(count); for (let i = 0; i < count; i++) out[i] = arr[order[i]]; return out; };
+    return { gSrc: pick(gSrc), gStart: pick(gStart), gEnd: pick(gEnd), gTs: pick(gTs), gLvl: pick(gLvl) };
+  }
+
+  // Texts + { fmt, off } → parsed sources in one order; time-only sources take the day of the earliest dated one. → { srcs, m, day0 }
+  function open(sources) {
+    let srcs = sources.map(s => parseSource(s.text, { fmt: s.fmt, off: s.off })), day = Infinity;
+    srcs.forEach(s => { if (!s.dateless) for (let i = 0; i < s.ts.length; i++) if (isFinite(s.ts[i])) { day = Math.min(day, s.ts[i]); break; } });
+    const day0 = isFinite(day) ? Math.floor(day / DAY) * DAY : 0;
+    if (isFinite(day)) srcs = srcs.map((s, k) => s.dateless && s.hits ? parseSource(sources[k].text, { fmt: sources[k].fmt, off: sources[k].off, day0 }) : s);
+    return { srcs, m: merge(srcs), day0 };
+  }
+
+  const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Groups whose lines match q (text / regex, case); link: ids found in those lines (ClOrdID 11 / 41, orderId, requestId…) pull in their other lines, 2 rounds. → Uint8Array keep per group.
+  function filter(srcs, m, f) {
+    const n = m.gSrc.length, keep = new Uint8Array(n);
+    if (!f || !f.q) return keep.fill(1);
+    const re = f.regex ? new RegExp(f.q, f.cs ? "" : "i") : new RegExp(escape(f.q), f.cs ? "" : "i");
+    const groupText = g => srcs[m.gSrc[g]].lines.slice(m.gStart[g], m.gEnd[g]).join("\n");
+    const test = r => { let hit = 0; for (let g = 0; g < n; g++) if (!keep[g] && r.test(groupText(g))) { keep[g] = 1; hit++; } return hit; };
+    test(re);
+    for (let round = 0; f.link && round < 2; round++) {
+      const ids = new Set();
+      for (let g = 0; g < n && ids.size < 200; g++) if (keep[g]) for (const x of groupText(g).matchAll(ID_RE)) if (x[1].toUpperCase() !== "NONE") ids.add(x[1]);
+      if (!ids.size || !test(new RegExp(ID_HEAD + "(?:" + [...ids].map(escape).join("|") + ")(?![\\w.:-])"))) break;
+    }
+    return keep;
+  }
+
+  // Kept groups → histogram: bucket size from the unit ("s" / "m" / auto) so ≤ 600 buckets; each bucket: count, errors, warnings, first group index.
+  function histogram(m, keep, unit) {
+    let lo = Infinity, hi = -Infinity;
+    for (let g = 0; g < m.gTs.length; g++) if (keep[g] && isFinite(m.gTs[g])) { lo = Math.min(lo, m.gTs[g]); hi = Math.max(hi, m.gTs[g]); }
+    if (!isFinite(lo)) return { size: 0, t0: 0, n: new Uint32Array(0), err: new Uint32Array(0), warn: new Uint32Array(0), first: new Int32Array(0) };
+    // "s" allows finer, more buckets; any range (a stray 9999-12-31 stamp) is capped by a wider bucket.
+    const max = unit === "s" ? MAX_BUCKETS_S : MAX_BUCKETS, sizes = SIZES.filter(s => unit === "m" ? s >= 60000 : true);
+    const size = Math.max(sizes.find(s => (hi - lo) / s < max) || SIZES[SIZES.length - 1], Math.ceil((hi - lo + 1) / (max - 1)));
+    const t0 = Math.floor(lo / size) * size, len = Math.floor((hi - t0) / size) + 1;
+    const n = new Uint32Array(len), err = new Uint32Array(len), warn = new Uint32Array(len), first = new Int32Array(len).fill(-1);
+    for (let g = 0; g < m.gTs.length; g++) {
+      if (!keep[g] || !isFinite(m.gTs[g])) continue;
+      const b = Math.floor((m.gTs[g] - t0) / size);
+      n[b]++; if (m.gLvl[g] === 2) err[b]++; else if (m.gLvl[g] === 1) warn[b]++;
+      if (first[b] < 0) first[b] = g;
+    }
+    return { size, t0, n, err, warn, first };
+  }
+
+  return { compile, stamp, detect, offset, level, parseSource, open, merge, filter, histogram, AUTO, SIZES, MAX_BUCKETS, MAX_BUCKETS_S };
+}
+const LogMerge = logMergePureFactory();
+const LogLabels = (() => {
+  const marker = /^\[(S\d+)\] ?/;
+  const header = /^\/\/ (S\d+) = (.*)$/;
+  const zone = /^\/\/ TZ (S\d+) = ([+-]?\d+(?:\.\d+)?)$/;
+  const offset = h => (h >= 0 ? "+" : "") + h;
+  function label(parts) {
+    const names = [], rows = [];
+    parts.forEach(({ name, text }, i) => {
+      const id = "S" + (i + 1);
+      names.push("// " + id + " = " + name.split(/[\\/]/).pop().replace(/[\r\n]/g, " "));
+      for (const line of text.split(/\r\n?|\n/)) rows.push("[" + id + "] " + line);
+    });
+    return names.concat(rows).join("\n");
+  }
+
+  function read(text) {
+    const sources = new Map(), headers = [], zones = new Map();
+    function source(id) {
+      if (!sources.has(id)) sources.set(id, { id, name: id, lines: [], numbers: [] });
+      return sources.get(id);
+    }
+    let body = false;
+    for (const [i, line] of text.split(/\r\n?|\n/).entries()) {
+      const h = !body && header.exec(line), z = !body && zone.exec(line);
+      if (h && !sources.has(h[1])) {
+        source(h[1]).name = h[2] || h[1];
+        headers.push(line);
+      } else if (z && !zones.has(z[1]) && Math.abs(+z[2]) <= 14) {
+        zones.set(z[1], +z[2]);
+      } else {
+        body = true;
+        const m = marker.exec(line), s = source(m ? m[1] : "");
+        s.lines.push(m ? line.slice(m[0].length) : line);
+        s.numbers.push(i + 1);
+      }
+    }
+    return { headers, zones, sources: [...sources.values()] };
+  }
+  return { label, read, offset };
+})();
+const LogSources = (() => {
+  const day = 86400000, hour = 3600000;
+  const custom = ["yyyy/MM/dd HH:mm:ss.SSSSSS", "yyyyMMdd-HH:mm:ss.SSS"].map(fmt => ({ fmt, pattern: LogMerge.compile(fmt) }));
+  const median = a => {
+    a.sort((x, y) => x - y);
+    return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
+  };
+
+  function inspect(s, byLine, zones) {
+    const sent = s.numbers.map(n => byLine.get(n)?.sent ?? null);
+    const prefixes = s.lines.map((line, i) => byLine.get(s.numbers[i])?.prefix ?? line);
+    const hit = custom.find(c => prefixes.some(p => Number.isFinite(LogMerge.stamp(c.pattern, p, 0))));
+    let pattern = hit?.pattern;
+    for (let i = 0; !pattern && i < prefixes.length; i += 400) pattern = LogMerge.detect(prefixes.slice(i, i + 400));
+    const times = prefixes.map(p => pattern ? LogMerge.stamp(pattern, p, 0) : NaN);
+    const dateless = pattern?.id === "time";
+    const anchors = [];
+    if (dateless) {
+      const parsed = LogMerge.parseSource(prefixes.join("\n"), { fmt: "@time" });
+      const raw = times.slice();
+      const days = times.map((t, i) => Number.isFinite(t) ? Math.floor(parsed.ts[i] / day) : 0);
+      sent.forEach((t, i) => { if (t !== null) anchors.push(i); });
+      let k = 0;
+      times.forEach((t, i) => {
+        if (!anchors.length) { times[i] += days[i] * day; return; }
+        while (k + 1 < anchors.length && Math.abs(anchors[k + 1] - i) < Math.abs(anchors[k] - i)) k++;
+        const j = anchors[k];
+        const anchor = Number.isFinite(raw[j]) ? raw[j] : t;
+        const local = sent[j] + (zones.get(s.id) || 0) * hour;
+        times[i] += day * (Math.round((local - anchor) / day) + days[i] - days[j]);
+      });
+    }
+    const diffs = [];
+    times.forEach((t, i) => {
+      if (Number.isFinite(t) && sent[i] !== null) diffs.push(t - sent[i]);
+    });
+    const hasLog = times.some(Number.isFinite), timed = hasLog || sent.some(t => t !== null);
+    const fixed = pattern?.epoch || (pattern?.id === "iso" && prefixes.some(p => pattern.re.exec(p)?.[8]));
+    const center = diffs.length ? median(diffs) : null;
+    const estimate = Math.round(center / 900000) / 4;
+    const guess = fixed ? 0 : diffs.length >= 5 && Math.abs(estimate) <= 14 ? estimate : null;
+    const zone = zones.get(s.id) ?? guess;
+    const skew = zone !== null && center !== null ? center - zone * hour : null;
+    const fmt = hasLog ? hit?.fmt || pattern.id : timed ? "52" : "";
+    return { ...s, sent, times, timed, hasLog, fmt, guess, zone, skew, assumed: dateless && !anchors.length };
+  }
+
+  function prepare(text, msgs) {
+    const byLine = new Map();
+    for (const m of msgs || FixLog.extract(text).items) {
+      if (byLine.has(m.line)) continue;
+      const sent = m.get ? m.get("52") : m.delim && FixCodec.split(m.raw, m.delim).find(f => f.tag === "52")?.value;
+      byLine.set(m.line, { prefix: m.prefix.replace(/^\[S\d+\] ?/, ""), sent: FixTime.ms(sent) });
+    }
+    const data = LogLabels.read(text);
+    const seen = new Set(), duplicate = new Set();
+    for (const s of data.sources) {
+      if (seen.has(s.name)) duplicate.add(s.name);
+      seen.add(s.name);
+    }
+    for (const s of data.sources) if (duplicate.has(s.name)) s.name = s.id + " · " + s.name;
+    data.sources = data.sources.map(s => inspect(s, byLine, data.zones));
+    return data;
+  }
+
+  function attach(text, msgs) {
+    if (!/^\[S\d+\]|^\/\/ S\d+ = /m.test(text)) return false;
+    const { sources } = prepare(text, msgs), rows = new Map();
+    if (sources.filter(s => s.id).length < 2) return false;
+    for (const s of sources) {
+      s.numbers.forEach((n, i) => rows.set(n, { s, i }));
+    }
+    for (const m of msgs) {
+      const row = rows.get(m.line);
+      if (!row || !row.s.id) continue;
+      const { s, i } = row;
+      m.source = s.id;
+      m.sourceName = s.name;
+      if (Number.isFinite(s.times[i])) {
+        m.logTime = s.times[i];
+        if (s.zone !== null) m.logUtc = m.logTime - s.zone * hour;
+      }
+    }
+    return true;
+  }
+
+  function merge(data) {
+    const out = [...data.headers], zones = new Map(data.zones);
+    const groups = [], ts = [], tail = [];
+    const dated = data.sources.find(s => s.timed && !s.assumed);
+    const base = dated && dated.times.map((t, i) => Number.isFinite(t) ? t - dated.zone * hour : dated.sent[i]).find(Number.isFinite);
+    for (let s of data.sources) {
+      if (s.id && s.zone !== null && (zones.has(s.id) || s.zone !== s.guess)) {
+        zones.set(s.id, s.zone);
+        if (s.fmt === "time") {
+          const corrected = s.sent.map((t, i) => t !== null && Number.isFinite(s.times[i]) ? Math.round((t + s.zone * hour - s.times[i]) / day) : null);
+          const shift = corrected.find(v => v !== null);
+          if (shift) s = { ...s, times: s.times.map(t => t + shift * day) };
+        }
+      }
+      const prefix = s.id ? "[" + s.id + "] " : "";
+      let group = [], started = false;
+      s.lines.forEach((line, i) => {
+        const t = Number.isFinite(s.times[i]) ? s.times[i] - s.zone * hour + (s.assumed && base ? Math.floor(base / day) * day : 0) : s.sent[i];
+        if (t !== null) {
+          if (started) group = [];
+          started = true;
+          groups.push(group);
+          ts.push(t);
+        }
+        group.push(prefix + line);
+      });
+      if (!s.timed) for (const line of group) tail.push(line);
+    }
+    for (const [id, h] of zones) out.push("// TZ " + id + " = " + LogLabels.offset(h));
+    // Flatten groups in source order because LogMerge stores source indices in a byte.
+    const order = LogMerge.merge([{ lines: groups, ts, head: new Uint8Array(ts.length).fill(1), lvl: [] }]);
+    for (const i of order.gStart) for (const line of groups[i]) out.push(line);
+    return out.concat(tail).join("\n");
+  }
+  return { prepare, attach, merge };
+})();
+// Multi-file, ZIP (Store + Deflate) & GZIP reader (zero dependencies, ZIP-bomb guards).
 const FixArchive = (() => {
   const MAX_FILES = 5000;
   const MAX_BYTES = 50 * 1024 * 1024;
@@ -6670,53 +7000,33 @@ const FixArchive = (() => {
   async function readFiles(fileList) {
     const dec = new TextDecoder("utf-8", { fatal: false });
     const parts = [], errors = [];
-    let fileCount = 0, skipped = 0, truncated = false;
-    for (const f of [...fileList]) {
+    let skipped = 0, truncated = false, bytes = 0;
+    function append(name, raw) {
+      if (parts.length >= MAX_FILES || bytes + raw.byteLength > MAX_BYTES) { truncated = true; return; }
+      parts.push({ name, text: dec.decode(raw).replace(/^\uFEFF/, "") });
+      bytes += raw.byteLength;
+    }
+    for (const f of fileList) {
       const buf = await f.arrayBuffer();
       if (isZip(buf) || /\.zip$/i.test(f.name)) {
         const z = await extractZip(buf);
-        skipped += z.skipped; truncated = truncated || z.truncated; errors.push(...z.errors);
+        skipped += z.skipped; errors.push(...z.errors);
         for (const entry of z.files) {
-          parts.push({ name: `${f.name}/${entry.name}`, text: dec.decode(entry.bytes).replace(/^﻿/, "") });
-          fileCount++;
+          append(entry.name, entry.bytes);
+          if (truncated) break;
         }
+        truncated ||= z.truncated;
       } else if (isGzip(buf) || /\.gz$/i.test(f.name)) {
-        try {
-          const raw = await decompress(new Uint8Array(buf), "gzip");
-          parts.push({ name: f.name.replace(/\.gz$/i, ""), text: dec.decode(raw).replace(/^﻿/, "") });
-          fileCount++;
-        } catch { errors.push(f.name); }
-      } else {
-        parts.push({ name: f.name, text: dec.decode(buf).replace(/^﻿/, "") });
-        fileCount++;
-      }
+        try { append(f.name.replace(/\.gz$/i, ""), await decompress(new Uint8Array(buf), "gzip")); }
+        catch { errors.push(f.name); }
+      } else append(f.name, buf);
+      if (truncated) break;
     }
-    const text = parts.length === 1 ? parts[0].text : parts.map(p => `// ${p.name}\n${p.text.replace(/\s+$/, "")}`).join("\n");
-    return { text, fileCount, skipped, truncated, errors };
+    const text = parts.length === 1 ? parts[0].text : LogLabels.label(parts);
+    return { text, fileCount: parts.length, skipped, truncated, errors };
   }
 
-  // Sorts extracted FIX messages chronologically by SendingTime (52), keeping non-FIX comments dropped or preserved cleanly.
-  function sortBySendingTime(text) {
-    const ex = FixLog.extract(text);
-    if (ex.items.length < 2) return { text, moved: false };
-    const decorated = ex.items.map((it, idx) => {
-      const fields = it.delim ? FixCodec.split(it.raw, it.delim) : [];
-      const f52 = fields.find(f => f.tag === "52");
-      const ms = f52 ? FixTime.ms(f52.value) : null;
-      return { it, idx, ms };
-    });
-    const sorted = [...decorated].sort((a, b) => {
-      if (a.ms !== null && b.ms !== null && a.ms !== b.ms) return a.ms - b.ms;
-      if (a.ms !== null && b.ms === null) return -1;
-      if (a.ms === null && b.ms !== null) return 1;
-      return a.idx - b.idx;
-    });
-    const moved = sorted.some((x, i) => x.idx !== i);
-    const out = sorted.map(x => (x.it.prefix ? x.it.prefix + " " : "") + x.it.raw).join("\n");
-    return { text: out, moved };
-  }
-
-  return { isZip, isGzip, extractZip, readFiles, sortBySendingTime, MAX_FILES, MAX_BYTES };
+  return { isZip, isGzip, extractZip, readFiles, MAX_FILES, MAX_BYTES };
 })();
 const FixStatus = (() => {
   const NUM = /^-?(\d+\.?\d*|\.\d+)$/;
@@ -6761,6 +7071,12 @@ const FixLatency = (() => {
     };
   }
 
+  function elapsed(a, b, start, end) {
+    if (a.source && a.source === b.source && Number.isFinite(a.logTime) && Number.isFinite(b.logTime))
+      return { ms: b.logTime - a.logTime, log: true };
+    return start === null || end === null ? null : { ms: end - start };
+  }
+
   function pair(msgs, { copyOf = FixCopies.find(msgs), dict }) {
     const venue = dict.dialect === "venue" ? FixVenue.idOf(msgs) : "";
     const pending = new Map(), echoes = new Map(), pairs = [], waitPeer = [];
@@ -6769,7 +7085,7 @@ const FixLatency = (() => {
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0) return;
       const from = m.get("49"), to = m.get("56"), time = FixTime.ms(m.get("52"));
-      if (!from || !to || time === null) return;
+      if (!from || !to || (time === null && !Number.isFinite(m.logTime))) return;
       const key = (tag, id, reverse = false) => id && JSON.stringify(reverse ? [to, from, tag, id] : [from, to, tag, id]);
       const cl = m.get("11"), refs = [m.get("41"), m.get("526")].filter(Boolean);
       if (m.type === "8" && from === venue) {
@@ -6777,7 +7093,8 @@ const FixLatency = (() => {
           const k = key("548", ref), echo = echoes.get(k);
           if (!echo) continue;
           const filled = FixStatus.isFill(dict, m);
-          if (filled && time >= echo.time) waitPeer.push({ echo: echo.i, fill: i, ms: time - echo.time });
+          const span = elapsed(msgs[echo.i], m, echo.time, time);
+          if (filled && span && span.ms >= 0) waitPeer.push({ echo: echo.i, fill: i, ...span });
           if (filled || m.get("150") === "4") echoes.delete(k);
         }
       }
@@ -6788,8 +7105,8 @@ const FixLatency = (() => {
       const req = keys.map(k => pending.get(k)).find(Boolean);
       if (req) {
         for (const k of req.keys) if (pending.get(k) === req) pending.delete(k);
-        if (time < req.time) negative.push({ request: req.i, response: i, ms: req.time - time });
-        else pairs.push({ request: req.i, response: i, ms: time - req.time });
+        const span = elapsed(msgs[req.i], m, req.time, time);
+        if (span) (span.ms < 0 ? negative : pairs).push({ request: req.i, response: i, ...span, ms: Math.abs(span.ms) });
         if (from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
         return;
       }
@@ -6802,7 +7119,7 @@ const FixLatency = (() => {
     return { pairs, waitPeer, negative, skewed: negative.length, stats: summarize(pairs) };
   }
 
-  return { pair, requests };
+  return { elapsed, pair, requests };
 })();
 // Session diagnostics (SeqNum gaps/dups, duplicate ClOrdID, admin/reject counts), chain RTT latencies, and Buy/Sell totals.
 const FixSession = (() => {
@@ -6896,15 +7213,16 @@ const FixSession = (() => {
   }
 
   // Per-message delta (ms) from the previous message in the same order chain, plus aggregate RTT stats.
-  function latencies(msgs, chain, dict = detectDict(msgs), copyOf) {
+  function latencies(msgs, chain, dict = detectDict(msgs), copyOf = FixCopies.find(msgs)) {
     const deltas = new Array(msgs.length).fill(null);
     const lastByRoot = new Map(), times = [];
     msgs.forEach((m, i) => {
       const r = chain.root[i], t = FixTime.ms(m.get("52"));
       times.push(t);
-      if (t === null) return;
-      if (lastByRoot.has(r)) deltas[i] = t - lastByRoot.get(r);
-      lastByRoot.set(r, t);
+      if (copyOf[i] >= 0 || (t === null && !Number.isFinite(m.logTime))) return;
+      const prev = lastByRoot.get(r);
+      if (prev !== undefined) deltas[i] = FixLatency.elapsed(msgs[prev], m, times[prev], t)?.ms ?? null;
+      lastByRoot.set(r, i);
     });
     return { deltas, times, ...FixLatency.pair(msgs, { dict, copyOf }) };
   }
@@ -6940,6 +7258,9 @@ const FixDoctor = (() => {
   const side = dir => ({ dir, groups: new Map(), gaps: [], long: [], beats: 0, tests: new Map(), resends: new Map(), logons: [], sent: [], cursor: 0 });
   function check({ msgs, copyOf = FixCopies.find(msgs), dict, latency = FixLatency.pair(msgs, { dict, copyOf }),
     events }) {
+    const outbound = new Map();
+    for (const m of msgs) if (m.source && /\b(OUT|outgoing|sent)\b|->|>>/i.test(m.prefix)) outbound.set(m.source, m.get("49"));
+    let compared = false;
     const directions = new Map(), findings = [], notChecked = [];
     const venue = dict.dialect === "venue" && FixVenue.idOf(msgs);
     let end = -Infinity, hasLogon = false, has369 = false, missing = false, incomplete = false;
@@ -6989,6 +7310,12 @@ const FixDoctor = (() => {
         directions.set(reverse, s.peer);
       }
       const peer = s.peer, seq = m.get("34"), replay = m.get("43") === "Y";
+      const inbound = /\b(IN|incoming|received)\b|<-|<</i.test(m.prefix) || outbound.get(m.source) === to;
+      if (inbound && Number.isFinite(m.logUtc) && t !== null) {
+        compared = true;
+        const ms = Math.round(m.logUtc - t);
+        if (Math.abs(m.logUtc - t) >= 1000) add("clock-skew", i, "52", "Giờ nhận trừ giờ gửi (52) là {ms} ms.", { ms }, s);
+      }
       s.active = true;
       if (type === "A") {
         hasLogon = true;
@@ -7068,7 +7395,7 @@ const FixDoctor = (() => {
     for (const e of events || []) if (e.code === "seq-reset") add(e.code, e.i, e.tag, e.key, e.params);
     for (const p of latency.negative || []) if (p.ms >= 1000)
       add("clock-skew", p.response, "52", "Phản hồi sớm hơn yêu cầu #{n} ít nhất {ms} ms.", { n: p.request + 1, ms: p.ms });
-    if (!latency.skewed && !latency.pairs.length) notChecked.push({ key: "Không kiểm lệch đồng hồ vì không ghép được yêu cầu và phản hồi có giờ gửi." });
+    if (!compared && !latency.skewed && !latency.pairs.length) notChecked.push({ key: "Không kiểm lệch đồng hồ vì không ghép được yêu cầu và phản hồi có giờ gửi." });
     if (!has369) notChecked.push({ key: "Không kiểm tiến độ xử lý vì cần Server Sàn và tag 369 hợp lệ." });
     if (missing) notChecked.push({ key: "Bỏ qua message thiếu 49 hoặc 56 vì không xác định được chiều gửi." });
     if (incomplete) notChecked.push({ key: "Thiếu 34 hoặc 52 nên không kiểm đầy đủ số thứ tự và thời gian." });
@@ -7847,7 +8174,22 @@ function sessionIncidents() {
 }
 // Sample picker + ?demo=<key>: names are translated, contents are fixed fake data in English; text is built once on first use.
 const DEMOS = (() => {
+  function twoLogs() {
+    const messages = StdSamples.orderLifecycle().split("\n").slice(0, 7);
+    const rows = (start, local) => messages.slice(start, start + 5).map(m => {
+      const utc = FixTime.ms(/52=([^\x01]+)/.exec(m)[1]);
+      const stamp = new Date(utc + (local ? 25200000 : 5)).toISOString();
+      const time = local ? stamp.slice(0, 23).replace(/-/g, "/").replace("T", " ") + "000"
+        : stamp.slice(0, 23).replace(/-/g, "").replace("T", "-");
+      return time + (m.includes("49=BROKER01") ? " OUT " : " IN ") + m;
+    });
+    return LogLabels.label([
+      { name: "gateway.log", text: rows(0, true).join("\n") },
+      { name: "oms.log", text: ["20261028-02:15:00.110 INFO order created", ...rows(2, false)].join("\n") },
+    ]);
+  }
   const list = {
+    "two-logs": { name: "Gộp log gateway và OMS", make: twoLogs },
     bcgd: { name: "Server Sàn BCGD — vòng đời báo cáo giao dịch (log)", make: () => VenueSamples.lifecycle() },
     "bcgd-day": { name: "Server Sàn BCGD — 14 báo cáo giao dịch trong ngày", make: () => VenueSamples.tradingDay() },
     ttdt: { name: "Server Sàn ĐTTTT — chào giá, huỷ, chấp nhận", make: () => VenueSamples.quotes() },
@@ -7914,6 +8256,39 @@ const Store = (() => {
   const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } };
   return { get, set };
 })();
+function LogMergeDialog(text, apply) {
+  if (new Blob([text]).size > 20 * 1024 * 1024 && !confirm(T("Log lớn hơn 20 MB. Gộp có thể làm tab tạm ngừng phản hồi. Tiếp tục?"))) return;
+  const data = LogSources.prepare(text), dlg = $("dlg"), esc = Dom.esc;
+  const summary = s => (s.name || T("Dữ liệu")) + " · " + T("{n} dòng", { n: s.lines.length }) + " · " +
+    (s.timed ? s.fmt : T("Không đọc được giờ, xếp cuối"));
+  const rows = data.sources.map((s, i) => {
+    let info = "";
+    if (s.hasLog) {
+      const hint = s.zone === null ? T("Chưa đủ 5 message, hãy chọn múi giờ") :
+        data.zones.has(s.id) ? T("Đã chỉnh tay") : T("Tự nhận");
+      info = '<br><label>' + esc(hint) + ' · UTC <input required type="number" min="-14" max="14" step="0.25" data-zone="' +
+        i + '" value="' + (s.zone ?? "") + '"></label>';
+      if (s.skew !== null) info += " · " + esc(T("Lệch {ms} ms", { ms: Math.round(s.skew) }));
+      if (s.assumed) info += "<br>" + esc(T("Không có ngày ở tag 52, giả định cùng ngày."));
+    }
+    return '<div class="log-source"><b>' + esc(summary(s)) + "</b>" + info + "</div>";
+  });
+  dlg.innerHTML = "<form><h3>" + esc(T("Gộp log theo giờ")) + "</h3>" + rows.join("") +
+    '<div class="row"><button class="main" type="submit">' + esc(T("Gộp")) +
+    '</button><button type="button">' + esc(T("Huỷ")) + "</button></div></form>";
+  dlg.querySelector("button[type=button]").onclick = () => dlg.close();
+  const form = dlg.querySelector("form");
+  dlg.addEventListener("close", () => form.remove(), { once: true });
+  form.onsubmit = e => {
+    e.preventDefault();
+    for (const input of dlg.querySelectorAll("[data-zone]")) data.sources[input.dataset.zone].zone = input.valueAsNumber;
+    const result = LogSources.merge(data);
+    dlg.close();
+    if (result !== text) apply(result);
+    LinkIO.note(data.sources.map(s => summary(s) + (s.hasLog ? " UTC" + LogLabels.offset(s.zone) : "")).join(" · "), "good");
+  };
+  dlg.showModal();
+}
 // Message timeline: enhanced query filtering (FixQuery), column sort, chunked pagination for large logs, Δt latency column, session issue indicators, CSV export.
 const Timeline = (() => {
   const PAGE_SIZE = 500;
@@ -7949,6 +8324,7 @@ const Timeline = (() => {
     const d = ctx.dict;
     switch (id) {
       case "n": return String(i + 1);
+      case "source": return m.sourceName || "";
       case "time": return FixTime.short(m.get("52"), ctx.tz);
       case "dt": return ctx.deltas && ctx.deltas[i] !== null && ctx.deltas[i] !== undefined ? FixTime.delta(ctx.deltas[i]) : "";
       case "dir": return m.get("49") || m.get("56") ? `${m.get("49")} → ${m.get("56")}` : "";
@@ -7980,6 +8356,7 @@ const Timeline = (() => {
 
   function columns(ctx) {
     const list = [...COLS.slice(0, -1), ...ctx.cols.map(t => ({ id: t, label: `${FixDict.name(ctx.dict, t) || t} (${t})`, extra: true })), COLS[COLS.length - 1]];
+    if (ctx.multiSource) list.splice(1, 0, { id: "source", label: "Nguồn" });
     if (!ctx.layout) return list;
     const at = id => { const k = ctx.layout.indexOf(id); return k < 0 ? 1e6 + list.findIndex(c => c.id === id) : k; };
     return list.sort((a, b) => at(a.id) - at(b.id));
@@ -8025,13 +8402,14 @@ const Timeline = (() => {
     const slice = vis.slice(0, limit);
     const rows = slice.map(i => {
       const m = msgs[i], lv = msgLevel(m, i, ctx);
-      const cls = [i === sel ? "sel" : "", ADMIN.has(m.type) || BROADCAST.has(m.type) ? "admin" : "", ctx.inbound(m) ? "in" : "", Notes.get(i) ? "noted" : ""].join(" ").trim();
+      const copy = ctx.multiSource && ctx.copyOf?.[i] >= 0;
+      const cls = [copy ? "log-copy" : "", i === sel ? "sel" : "", ADMIN.has(m.type) || BROADCAST.has(m.type) ? "admin" : "", ctx.inbound(m) ? "in" : "", Notes.get(i) ? "noted" : ""].join(" ").trim();
       const tcls = REJECT.has(m.type) ? "t-rej" : m.type === "8" ? "t-er" : "t-app";
       return `<tr data-i="${i}" class="${cls}">${cols.map(c => {
         const v = cell(c.id, m, i, ctx);
         const k = c.id === "lv" ? `lv-${lv}` : c.id === "type" ? tcls : c.id === "dir" ? "dir" : c.id === "dt" ? "dt-col" : "";
         const tip = c.id === "time" ? FixTime.full(m.get("52"), ctx.tz) || v : c.id === "type" ? purpose(ctx.dict, m) || v : v;
-        return `<td class="${k}" data-col="${esc(c.id)}" title="${esc(tip)}">${c.id === "n" ? numCell(i) : esc(v)}</td>`;
+        return `<td class="${k}" data-col="${esc(c.id)}" title="${esc(copy ? T("Lặp lại message #{n}", { n: ctx.copyOf[i] + 1 }) : tip)}">${c.id === "n" ? numCell(i) : esc(v)}</td>`;
       }).join("")}</tr>`;
     }).join("");
     const rem = vis.length - slice.length;
@@ -8325,9 +8703,9 @@ const LinkIO = (() => {
     } catch { /* some browsers refuse replaceState on file:// */ }
   }
 
-  function keep() {
+  function keep(force = false) {
     const s = app.snapshot();
-    if (s.text.trim() && !DEMOS.isSample(s.text)) { backup = s; syncUndo(); }
+    if (s.text.trim() && (force === true || !DEMOS.isSample(s.text))) { backup = s; syncUndo(); }
   }
 
   function restore() {
@@ -9301,11 +9679,18 @@ const FixStatsView = (() => {
     return "﻿" + lines.join("\r\n");
   }
 
+  function clocks(rep) {
+    if (!rep.msgs.some(m => m.source)) return "";
+    const log = rep.lat.pairs.filter(p => p.log).length;
+    return T("RTT theo giờ log: {log} cặp · theo tag 52: {fix} cặp", { log, fix: rep.lat.pairs.length - log });
+  }
+
   function exportMd(rep) {
     const num = I18n.num, e = rep.msgs.filter(m => m.level === "error").length, w = rep.msgs.filter(m => m.level === "warn").length;
     const out = [`### FIX Stats (${num(rep.msgs.length)} messages · ${e} errors · ${w} warnings · ${rep.sess.events.length} session issues)`];
     if (rep.lat.stats.count) {
       const s = rep.lat.stats;
+      if (clocks(rep)) out.push("- " + clocks(rep));
       out.push(`- RTT (${s.count} pairs): min ${FixTime.delta(s.min)} · avg ${FixTime.delta(s.avg)} · p95 ${FixTime.delta(s.p95)} · max ${FixTime.delta(s.max)}`);
     }
     if (rep.lat.skewed) out.push("- " + T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed }));
@@ -9369,7 +9754,7 @@ const FixStatsView = (() => {
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo phiên"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo vòng đời"))}</span><b class="${lifecycle.length ? "lv-warn" : "lv-ok"}">${num(lifecycle.length)}</b></div>` +
-          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b>${rep.lat.skewed ? esc(T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed })) : ""}</div>` +
+          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b>${esc(clocks(rep))}${rep.lat.skewed ? esc(T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed })) : ""}</div>` +
         `</div>` +
         `<span class="sep"></span>` +
         `<button id="stCsv">⬇ CSV</button><button id="stMd">📋 ${esc(T("Chép Markdown"))}</button>` +
@@ -9749,18 +10134,22 @@ function InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel,
     LinkIO.note(typeof okMsg === "function" ? okMsg(r) : okMsg, "good");
   }
   const unwrapJson = () => transform(t => FixLog.unwrapJsonLogs(t), "", r => T("✔ Đã rút gọn {n} dòng log JSON.", { n: I18n.num(r.count) }));
-  const mergeByTime = () => transform(t => FixArchive.sortBySendingTime(t), T("Các message đã đúng thứ tự thời gian SendingTime (52)."), T("✔ Đã gộp & sắp xếp message theo SendingTime (52)."));
+  const mergeByTime = () => LogMergeDialog($("src").value, text => {
+    LinkIO.keep(true);
+    open({ ...snapshot(), text });
+  });
   const fixAll910 = () => transform(t => FixCodec.rebuildAll(t, FixLog.extract(t).items), T("Không có message nào sai BodyLength (9) hoặc CheckSum (10)."), r => T("✔ Đã tính lại 9/10 cho {n} message.", { n: I18n.num(r.count) }));
 
   async function readFiles(files) {
     if (!files || !files.length) return;
     try {
       const r = await FixArchive.readFiles(files);
+      if (!r.fileCount && r.truncated) return LinkIO.note(T("Vượt giới hạn mở file 50 MB."), "bad");
       if (!r.fileCount) return LinkIO.note(T("✖ Không tìm thấy file log FIX hợp lệ nào."), "bad");
       LinkIO.keep(); open({ text: r.text, opts: {}, chain: null });
       const extra = r.truncated ? " " + T("(đã dừng ở giới hạn dung lượng)") : "";
       LinkIO.note(r.fileCount === 1 ? T("Đã mở {name}", { name: files[0].name }) + extra
-        : T("✔ Đã mở {n} file — bấm “⇅ Gộp giờ” nếu cần sắp xếp theo SendingTime (52).", { n: I18n.num(r.fileCount) }) + extra, "good");
+        : T("✔ Đã mở {n} file — bấm “⇅ Gộp giờ” để xem giờ từng nguồn.", { n: I18n.num(r.fileCount) }) + extra, "good");
     } catch (e) { LinkIO.note(T("✖ Không đọc được file: {msg}", { msg: e.message }), "bad"); }
   }
 
@@ -9824,7 +10213,7 @@ const FixApp = (() => {
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
   const ctx = () => ({
     dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), sort: S.sort, limit: S.limit,
-    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.byMsg,
+    multiSource: S.multiSource, copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.byMsg,
     inbound: m => !!S.us && m.get("49") !== S.us,
   });
   const venueName = () => S.venueId || T("Server Sàn");
@@ -9835,6 +10224,7 @@ const FixApp = (() => {
     S.dialect = want === "auto" ? (ex.items.some(FixVenue.isVenue) ? "venue" : "fix44") : want;
     S.dict = FixDict.get(S.dialect);
     S.msgs = ex.items.map(it => FixCheck.analyse(it, S.dict));
+    S.multiSource = LogSources.attach(text, S.msgs);
     S.skipped = ex.skipped;
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);

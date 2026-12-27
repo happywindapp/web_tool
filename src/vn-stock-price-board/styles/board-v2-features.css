@@ -1,6 +1,7 @@
   /* Group 1–3 new components: board summary, portfolio banner/inline, CW filter bar, Volume-by-Price, whale tape, Spotlight autocomplete, compare matrix, DnD. */
-  .board-pane { display:flex; flex-direction:column; }
-  .board-pane > .scroll { flex:1 1 0; min-height:0; }
+  .board-pane { display:flex; flex-direction:column; overflow-y:auto; }
+  .board-pane > * { flex-shrink:0; }
+  .board-pane > .scroll { flex:1 0 240px; }
   .bsum { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-left:6px; font-size:calc(12px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .cw-bar { padding:4px 12px; border-bottom:1px solid var(--line); background:var(--gut); }
 
@@ -56,3 +57,4 @@
     .pos-acts { margin-left:0; }
     dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"], dialog.tool-dlg[data-kind="calendar"] { width:100vw; }
   }
+.preview-bar.pos-banner, .preview-note { margin:0; background:color-mix(in srgb, var(--warn) 14%, var(--panel)); } .preview-bar:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }

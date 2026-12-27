@@ -26,7 +26,7 @@ const EarnView = (() => {
   // A saved sector only filters once the sector list is loaded and still has it.
   const sector = () => Market.sectorOrder(I18n.lang).has(opt.sector) ? opt.sector : "";
   const sectorOf = Market.sectorOf, sectorName = c => c ? Market.sectorName(c, I18n.lang) : "";
-  const floor = () => Universe.floors().includes(opt.ex) ? opt.ex : "";
+  const floor = () => Universe.ready() && Universe.floors().includes(opt.ex) ? opt.ex : "";
   const listed = sym => !Universe.ready() || Universe.has(sym), peOf = sym => { const v = Market.ratios()?.get(sym)?.pe; return v > 0 ? v : null; };
   // Everything but the sector filter → the sector table keeps showing all sectors.
   function base() {
@@ -58,6 +58,7 @@ const EarnView = (() => {
 
   function html(quotes) {
     const s = load(), all = base(), found = rows(), sum = Earnings.summary(found), qm = new Map(quotes.map(q => [q.sym, q]));
+    if (Market.sectorsFailed()) Market.sectorsLoad().then(() => listeners.forEach(f => f()), () => { /* tried again on the next redraw */ });
     const select = (k, name, items, cur) => `<select data-er="${k}" aria-label="${e(name)}">${items.map(([v, l]) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`).join("")}</select>`;
     const secs = [...Market.sectorOrder(I18n.lang).keys()].map(c => [c, sectorName(c)]);
     const bar = `<div class="dsec er-bar">${select("quarter", T("Quý báo cáo"), list().map(q => [q, Earnings.label(q)]), quarter)}${select("scope", T("Phạm vi mã"), SCOPES.map(([k, l]) => [k, T(l)]), opt.scope)}${select("ex", T("Sàn giao dịch"), [["", T("Mọi sàn")], ...Universe.floors().map(f => [f, f])], floor())}`
@@ -68,7 +69,7 @@ const EarnView = (() => {
     const text = [T("{q}: {n} mã đã có số liệu", { q: Earnings.label(quarter), n: Fmt.en(done) }), T("cùng quý năm trước có {n} mã", { n: Fmt.en(expect) })].join(" · ");
     const head = COLS.map(([k, l]) => k ? `<th aria-sort="${k !== opt.key ? "none" : opt.dir > 0 ? "ascending" : "descending"}"><button data-er="sort" data-v="${k}">${e(T(l))}${k === opt.key ? (opt.dir > 0 ? " ▲" : " ▼") : ""}</button></th>` : `<th>${e(T(l))}</th>`).join("");
     const total = `<div class="dsec"><b>${e(T("{n} mã khớp", { n: Fmt.en(found.length) }))}</b> <span>${e(T("LNST {v} tỷ", { v: bn(sum.profit) }))} ${change(sum)}</span>${sum.better === null ? "" : ` <span class="muted">${e(T("{p}% số mã tốt hơn cùng kỳ", { p: Fmt.en(sum.better, 0) }))}</span>`}</div>`;
-    return `<div class="market">${bar}${fail}<p class="muted pad">${e(text)}</p>${sectorTable(all)}${total}`
+    return `<div class="market">${bar}${fail}${MarketView.partialNote()}${Market.sectorsFailed() ? `<p class="bad pad">${e(T("Không tải được phân ngành ICB từ VNDirect. Tool sẽ tự thử lại."))}</p>` : ""}<p class="muted pad">${e(text)}</p>${sectorTable(all)}${total}`
       + (found.length ? `<div class="fscroll"><table class="dtable num er-table"><thead><tr>${head}</tr></thead><tbody>${found.slice(0, shown).map(r => row(r, qm.get(r.sym))).join("")}</tbody></table></div>` : `<p class="muted pad">${e(T("Không có mã nào khớp bộ lọc."))}</p>`)
       + (found.length > shown ? `<div class="cbar"><button data-er="more">${e(T("Xem thêm ({n})", { n: found.length - shown }))}</button></div>` : "")
       + `<p class="muted pad">${e(T("LNST = lợi nhuận sau thuế của công ty mẹ trong quý, so với cùng quý năm trước. Tổng và tăng trưởng của nhóm chỉ so các mã có đủ hai kỳ. Ngày cập nhật là ngày VNDirect nhập số liệu, có thể sau ngày công bố. Bấm mã để xem báo cáo tài chính."))}</p></div>`;
