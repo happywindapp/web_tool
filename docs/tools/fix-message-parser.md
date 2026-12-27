@@ -132,7 +132,7 @@ lọc theo cột + khoảng giờ, từ điển riêng (CSV), chuỗi lệnh + c
 
 ### Kiểm vòng đời lệnh (`?demo=order-bad&mode=stats`)
 
-`FixOrderRules.check` duyệt từng chuỗi theo thứ tự log, bỏ bản lặp và bản gửi lại (`43=Y` hoặc `97=Y`) của message đã có. Bản gửi lại không có bản gốc trong log vẫn cập nhật trạng thái nhưng không tự gây cảnh báo; nếu bù đủ phần thiếu thì cảnh báo `cum-jump` trước đó được rút lại. `150=G/H` gửi lại đến sau ER mới hơn rút lại `cum-down` và `after-end` do nó gây ra. Bản gửi lại là đến muộn khi `34` nhỏ hơn ER cuối và `122` không mới hơn (thiếu `122` thì cùng ngày `52`), nên `34` bắt đầu lại không bị nhầm. Mọi phát hiện ở mức `warn`.
+`FixOrderRules.check` duyệt từng chuỗi theo thứ tự log, bỏ bản lặp và bản gửi lại (`43=Y` hoặc `97=Y`) của message đã có. Bản gửi lại không có bản gốc trong log vẫn cập nhật trạng thái nhưng không tự gây cảnh báo; nếu bù đủ phần thiếu thì cảnh báo `cum-jump` trước đó được rút lại. `150=G/H` gửi lại đến sau ER mới hơn rút lại `cum-down` và `after-end` do nó gây ra. `150=5` đến muộn vẫn xác nhận yêu cầu sửa, cập nhật số lượng đặt và rút lại `overfill` không còn đúng. Bản gửi lại là đến muộn khi `34` nhỏ hơn ER cuối và `122` không mới hơn (thiếu `122` thì cùng ngày `52`), nên `34` bắt đầu lại không bị nhầm. Mọi phát hiện ở mức `warn`.
 
 | Luật | Điều kiện |
 |---|---|
@@ -159,7 +159,7 @@ Thống kê đếm riêng từng luật, hiện nút nhảy cho 100 cảnh báo 
   CompID `49 56 50 57 115 128` · số hiệu lệnh `11 41 37 17 526 548 551 117 131 171 693` · Text `58` + tag tự nhập + tag `sensitive` của từ điển riêng. Mặc định: tài khoản + đăng nhập.
 - Đăng nhập và Text ⇒ `*`; nhóm còn lại ⇒ **bí danh cùng độ dài, nhất quán** (giữ ≤ 4 ký tự đầu + `X…` + số thứ tự: `001C000101` → `001CXXXXX1`) nên cùng giá trị ở mọi tag
   ⇒ cùng bí danh, chuỗi lệnh vẫn nối như trước. Bí danh áp cả lên dòng log thường (vd "Created session …").
-- Khi chia sẻ, giá trị dưới 4 ký tự chỉ được thay trong chữ tự do khi đứng riêng thành một từ, riêng số thì bỏ qua ngày, giờ và số tag; danh sách cột giữ nguyên, số ngắn trong bộ lọc chỉ che ở cột nhạy cảm và `58`.
+- Khi chia sẻ, giá trị dưới 4 ký tự chỉ được thay trong chữ tự do khi đứng riêng thành một từ, riêng số thì bỏ qua ngày, giờ và số tag; danh sách cột giữ nguyên, số ngắn trong bộ lọc chỉ che ở cột nhạy cảm và `58`; giá trị ngắn khác được giữ khi chính cột đó còn hiện giá trị này trong log chia sẻ (vd `39 = A`).
 - Message đang hợp lệ ⇒ tính lại `9/10`; message vốn lỗi giữ nguyên lỗi. Có `↶ Khôi phục bản trước` (trừ khi đang là dữ liệu mẫu).
 
 ### Tính năng nâng cao (tương đương bản Pro của targetcompid)

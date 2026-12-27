@@ -1,8 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const run = require("./load-fix-parser-modules")();
-const { FixOrders, FixOrderExport, FixSession, FixChain, FixLog, FixCheck, FixDict, DEMOS } =
-  run("({ FixOrders, FixOrderExport, FixSession, FixChain, FixLog, FixCheck, FixDict, DEMOS })");
+const { FixOrders, FixOrderRules, FixOrderExport, FixSession, FixChain, FixLog, FixCheck, FixDict, DEMOS } =
+  run("({ FixOrders, FixOrderRules, FixOrderExport, FixSession, FixChain, FixLog, FixCheck, FixDict, DEMOS })");
 
 function input(text, venue) {
   const dict = FixDict.get(venue ? "venue" : "fix44");
@@ -112,6 +112,35 @@ test("A resent ER after a sequence reset is current, not late", () => {
   }
   const old = input([...log, er(4000, "20261027-04:10:00", 0, 0, "43=Y|122=20261027-02:30:00|")].join("\n"));
   assert.equal(FixOrders.build(old)[0].status, "partial");
+});
+
+test("A correction present twice (two sources, or resent) still counts once in the totals", () => {
+  const er = (seq, id, exec, qty, more = "") => "35=8|34=" + seq + "|49=X|56=B|" + more + "52=20261028-02:00:0" + seq + "|11=X|37=O|17=" + id + "|150=" + exec + "|39=1|14=" + qty + "|151=0|32=" + qty + "|31=10|54=1|";
+  const order = "35=D|34=1|49=B|56=X|52=20261028-02:00:00|11=X|38=1000|54=1|", fill = er(1, "E1", "F", 1000), fix = er(2, "E2", "G", 900, "19=E1|");
+  const resent = fix.replace("56=B|", "56=B|43=Y|122=20261028-02:00:02|");
+  const bust = er(3, "E3", "H", 0, "19=E1|");
+  const total = (...log) => { const d = input(log.join("\n")), t = FixSession.totals(d.msgs, d.msgs.keys(), d.dict); return [t.mode, t.buyQty, t.buyVal]; };
+  for (const log of [[order, fill, fix, fix], [order, fill, fix, resent], [order, fill, fix, order, fill, fix]]) assert.deepEqual(total(...log), ["fills", 900, 9000]);
+  for (const log of [[order, fill, fix, bust, fix], [order, fill, fix, bust, resent, bust]]) assert.deepEqual(total(...log), ["orders", 1000, 0]);
+});
+
+test("An amend accept that arrives resent settles the request and quantities", () => {
+  const at = s => "52=20261028-02:00:0" + s + "|", late = s => "43=Y|122=20261028-02:00:0" + s + "|";
+  const order = "35=D|34=1|49=B|56=X|" + at(0) + "11=A|38=1000|44=10|54=1|";
+  const amend = (seq, id, qty) => "35=G|34=" + seq + "|49=B|56=X|" + at(seq) + "11=" + id + "|41=A|38=" + qty + "|44=" + qty / 100 + "|54=1|";
+  const accept = (seq, id, more = "") => "35=8|34=" + seq + "|49=X|56=B|" + more + at(more ? 9 : seq) + "11=" + id + "|41=A|37=O|17=E" + seq + "|150=5|39=0|14=0|151=2000|54=1|";
+  const er = (exec, cum) => "35=8|34=8|49=X|56=B|" + at(8) + "11=B|37=O|17=E8|150=" + exec + "|39=" + (cum ? 1 : 0) + "|14=" + cum + "|151=9|" + (cum ? "32=" + cum + "|31=10|" : "") + "54=1|";
+  const check = (log, expected) => {
+    const d = input(log.join("\n")), r = FixOrders.build(d)[0];
+    assert.deepEqual([r.request, r.orderQty, r.price, r.cumQty], expected);
+    assert.equal(FixOrderRules.check(d).length, 0);
+  };
+  const first = [order, amend(2, "B", 2000)];
+  for (const [exec, cum] of [["F", 100], ["I", 0], ["F", 1500]]) check([...first, er(exec, cum), accept(3, "B", late(3))], ["", 2000, 20, cum]);
+  const both = [...first, amend(4, "C", 3000)];
+  check([...both, accept(5, "C"), accept(3, "B", late(3))], ["", 3000, 30, 0]);
+  check([...both, accept(5, "C"), accept(3, "B", late(3)), "35=8|34=6|49=X|56=B|" + at(6) + "11=C|37=O|17=E6|150=F|39=1|14=2500|151=500|32=2500|31=10|54=1|"], ["", 3000, 30, 2500]);
+  check([...both, er("I", 0), accept(3, "B", late(3))], ["pending", 2000, 20, 0]);
 });
 
 test("Resent messages (43/97=Y) never count twice or roll an order back", () => {

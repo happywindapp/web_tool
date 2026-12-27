@@ -12,6 +12,8 @@ I18n.add({
   "Chưa cập nhật được giá của các mã ngoài bảng, đang dùng giá tải lần trước. Tool sẽ tự thử lại.": "Prices of tickers outside the board could not be updated, so the last loaded ones are shown. The tool will try again by itself.",
   "Chưa đủ lịch sử giá để tính ({s})": "Not enough price history to calculate ({s})",
   "Đã tạm dừng cập nhật, cảnh báo vẫn kiểm mỗi 60s": "Refresh paused, alerts are still checked every 60s",
+  "Chưa quét: không có mã nào đạt điều kiện cơ bản ở trên. Nới điều kiện hoặc chọn phạm vi khác.": "Not scanned: no ticker meets the fundamental criteria above. Loosen them or choose another scope.",
+  "Chưa quét được vì đang chờ vốn hoá, P/E. Đợi tải xong rồi bấm lại, hoặc chọn phạm vi khác.": "Cannot scan yet: market cap and P/E are still loading. Press again when they are ready, or choose another scope.",
   "Tết Dương lịch": "New Year's Day", "Tết Nguyên Đán": "Lunar New Year (Tet)", "Giỗ Tổ Hùng Vương": "Hung Kings' Commemoration", "Giải phóng miền Nam": "Reunification Day",
   "Quốc tế Lao động": "International Labour Day", "Quốc khánh": "National Day", "Ngày Văn hóa Việt Nam": "Vietnamese Culture Day", "Thương binh Liệt sĩ": "War Invalids and Martyrs' Day",
 });

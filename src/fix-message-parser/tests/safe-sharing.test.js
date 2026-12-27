@@ -79,6 +79,14 @@ test("short names are masked next to = and in the filters of any column", () => 
   assert.deepEqual(Array.from(copy.filters, f => f.v), ["**", "**", "**", "11"]);
 });
 
+test("a filter keeps a short value its own column shows in the shared log", () => {
+  const p = { text: "35=8|553=ab|1=A|39=A|11=xy|", notes: {},
+    filters: [{ col: "39", op: "eq", v: "A" }, { col: "39", op: "neq", v: "ab" }, { col: "11", op: "eq", v: "A" }, { col: "1", op: "eq", v: "A" }, { col: "553", op: "eq", v: "ab" }] };
+  const copy = ShareScan.maskPayload(p, ShareScan.scan(p));
+  assert.equal(copy.text, "35=8|553=**|1=*|39=A|11=xy|");
+  assert.deepEqual(Array.from(copy.filters, f => f.v), ["A", "**", "*", "*", "**"]);
+});
+
 test("local save masks only passwords and their copies", () => {
   const p = { text: "35=A|1=FAKE001|553=Trader|554=OldFake|925=NewFake|", opts: { q: "NewFake" } };
   const copy = ShareScan.maskPayload(p, ShareScan.scan(p), true);

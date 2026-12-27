@@ -28,7 +28,7 @@ const ScreenView = (() => {
     const sk = allKeys.includes(raw?.sort?.key) ? raw.sort.key : "mcap";
     return { c, tc: cleanTc(raw?.tc), sort: { key: sk, dir: raw?.sort?.dir === 1 ? 1 : -1 } };
   };
-  let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0, techFailed = 0, listFailed = false;
+  let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0, techFailed = 0, listFailed = false, scanEmpty = false;
   const e = s => Dom.esc(s ?? "");
   const save = () => Prefs.set("scr", st);
   const scopes = () => SCOPES.filter(x => x[0] !== "HNX30" || Universe.floors().includes("HNX"));
@@ -66,7 +66,7 @@ const ScreenView = (() => {
     const my = ++techSeq, today = QuoteModel.vnDate();
     if (techDay !== today) { techMap = new Map(); techDay = today; }
     let syms = [];
-    techFailed = 0; listFailed = false;
+    techFailed = 0; listFailed = false; scanEmpty = false;
     if (st.tc.scope === "watch") syms = Watch.all();
     else if (st.tc.scope === "fund") {
       const sec = Market.sectors(), r = Market.ratios();
@@ -74,6 +74,7 @@ const ScreenView = (() => {
       syms = base.sort((a, b) => (b.value || 0) - (a.value || 0)).slice(0, 200).map(x => x.sym);
     } else syms = await Feed.list(st.tc.scope).catch(err => { console.warn("ScreenView.scanTech - get basket fail", err); listFailed = true; return []; });
     if (my !== techSeq) return;
+    if (!syms.length && !listFailed) { scanEmpty = true; results(); return; }
     syms = syms.slice(0, 200);
     const need = syms.filter(s => !techMap.has(s));
     techProg = { done: syms.length - need.length, total: syms.length };
@@ -111,6 +112,8 @@ const ScreenView = (() => {
       return { ...row, ex: Universe.floorOf(q), tech: t, rsi: t?.rsi ?? null, volRatio: t?.volRatio ?? null, sigText: t?.signals?.slice(0, 2).map(s => T(TechScreen.SIG_LABELS[s.kind])).join(", ") || "" };
     });
     let hit = Mkt.screen(base, st.c);
+    const nothing = !scanEmpty ? "" : st.tc.scope === "watch" ? (Watch.all().length ? "" : T("Danh mục trống."))
+      : st.tc.scope !== "fund" || hit.length ? "" : r || Market.ratiosFailed() ? T("Chưa quét: không có mã nào đạt điều kiện cơ bản ở trên. Nới điều kiện hoặc chọn phạm vi khác.") : T("Chưa quét được vì đang chờ vốn hoá, P/E. Đợi tải xong rồi bấm lại, hoặc chọn phạm vi khác.");
     if (TechScreen.hasCriteria(st.tc) && showTech) hit = TechScreen.filter(hit, st.tc);
     const { key, dir } = st.sort, val = x => x[key] ?? (dir > 0 ? Infinity : -Infinity);
     hit.sort((a, b) => (key === "sym" || key === "ex" || key === "sigText" ? String(a[key] || "").localeCompare(String(b[key] || "")) : val(a) - val(b)) * dir);
@@ -131,7 +134,7 @@ const ScreenView = (() => {
     el.innerHTML = (p ? `<p class="mk-progress">${e(T("Đang tải chỉ số toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
       + MarketView.partialNote() + (techProg ? `<p class="mk-progress">${e(T("Đang quét nến ngày {d}/{n} mã…", { d: techProg.done, n: techProg.total }))}</p>` : "")
       + (listFailed ? `<p class="bad pad">${e(T("Không tải được danh sách mã cần quét. Bấm “🔍 Quét kỹ thuật” để thử lại."))}</p>` : techFailed && !techProg ? `<p class="warn pad">${e(T("Không tải được nến của {n} mã nên các mã này chưa được lọc. Bấm “🔍 Quét kỹ thuật” để thử lại.", { n: techFailed }))}</p>` : "")
-      + (needScan ? `<p class="muted pad">${e(T("Đã đặt tiêu chí kỹ thuật — bấm “🔍 Quét kỹ thuật” để áp dụng."))}</p>` : "")
+      + (nothing ? `<p class="warn pad">${e(nothing)}</p>` : needScan ? `<p class="muted pad">${e(T("Đã đặt tiêu chí kỹ thuật — bấm “🔍 Quét kỹ thuật” để áp dụng."))}</p>` : "")
       + `<div class="cbar"><b>${e(T("{n} mã khớp", { n: hit.length }))}</b>${hit.length > MAX_ROWS ? ` <span class="muted">${e(T("(hiện {m} mã đầu)", { m: MAX_ROWS }))}</span>` : ""}`
       + `<button data-scr="addAll"${hit.length ? "" : " disabled"}>${e(T("★ Thêm tất cả vào danh mục"))}</button><button data-scr="csv"${hit.length ? "" : " disabled"}>⬇ CSV</button></div>`
       + `<div class="fscroll"><table class="dtable num scr">${`<thead><tr>${head}</tr></thead>`}<tbody>${body}</tbody></table></div>`;

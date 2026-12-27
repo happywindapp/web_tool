@@ -124,6 +124,15 @@ test("right-aligned log levels keep their timestamps", () => {
   assert.deepEqual(Array.from(source.times, Number.isFinite), [true, true, true, false]);
 });
 
+test("quoted CSV rows and any indented log level keep their timestamps", () => {
+  const rows = [1, 2, 3].map(n => '"2026-10-28 09:15:0' + n + '","OUT","text"');
+  const timed = text => Array.from(LogSources.prepare(label(text, "x")).sources[0].times, Number.isFinite);
+  assert.deepEqual(timed(["# exported 2026-10-28 10:00:00", ...rows].join("\n")), [true, true, true, true]);
+  assert.deepEqual(timed([...rows, '"2026-10-28 09:15:04","ERR","body', '2026-10-28 09:00:00 inner"'].join("\n")).slice(0, 4), [true, true, true, true]);
+  const levels = ["info", "INFORMATION", "Warning", "err", "CRITICAL", "severe", "verbose"];
+  assert.ok(timed(["error 2026-10-28 09:15:00 a", ...levels.map(l => " " + l + " 2026-10-28 09:15:01 b")].join("\n")).every(Boolean));
+});
+
 test("unwrapping JSON logs keeps the source label and the log time", () => {
   const json = k => JSON.stringify({ timestamp: "2026-10-28T02:15:0" + k + "Z", direction: "OUT", msg: lines(DEMOS.text("order"))[k] });
   const { text, count } = FixLog.unwrapJsonLogs(label(json(1), json(2)));

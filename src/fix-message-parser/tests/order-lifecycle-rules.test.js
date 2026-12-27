@@ -81,6 +81,19 @@ test("a bust that arrives resent explains the decrease it caused and leaves the 
   assert.deepEqual(codes(er(1, "4", 4, 0, 0), er(3, "F", 1, 50, 50), bust), ["after-end"]);
 });
 
+test("late corrections and amend accepts withdraw the cum-jump and overfill they explain", () => {
+  const er = (n, exec, cum, last, more = "", id = "A") => "35=8|34=" + n + "|" + more + "11=" + id + "|150=" + exec + "|39=1|17=E" + n + "|14=" + cum + "|32=" + last + "|52=20261220-01:00:0" + n;
+  const jump = [er(1, "F", 500, 500), er(3, "F", 500, 200)];
+  assert.deepEqual(codes(...jump), ["cum-jump"]);
+  assert.deepEqual(codes(...jump, er(2, "G", 300, 300, "43=Y|19=E1|")), []);
+  const amend = (id, qty) => "35=G|11=" + id + "|41=A|38=" + qty;
+  const log = ["35=D|11=A|38=100", er(1, "F", 100, 100), amend("B", 200), er(3, "F", 200, 100, "41=A|", "B"), amend("C", 300), er(4, "5", 200, 0, "41=B|", "C")];
+  assert.deepEqual(codes(...log), ["overfill"]);
+  const late = er(2, "5", 100, 0, "43=Y|41=A|", "B");
+  assert.deepEqual(codes(...log, late), []);
+  assert.deepEqual(codes(...log, late, er(5, "F", 400, 200, "41=B|", "C")), ["overfill"]);
+});
+
 test("after-end: Done for day (39=3) only ends the order for that day", () => {
   const done = "35=8|11=A|150=3|39=3|14=0|52=20261220-08:00:00";
   assert.deepEqual(codes(done, fill), ["after-end"]);

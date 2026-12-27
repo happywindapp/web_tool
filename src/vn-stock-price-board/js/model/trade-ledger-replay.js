@@ -77,10 +77,10 @@ const Ledger = (() => {
     return left;
   }
 
-  // Shares bought on one day → { SYM: { qty, value (thousand đồng) } }; T+2 keeps them all in the holding that day.
+  // Shares bought on one day → { SYM: { qty, value (thousand đồng) } }; T+2 keeps them all in the holding that day. An opening balance is shares held before.
   function boughtOn(entries, day) {
     const out = {};
-    for (const e of entries) if (day && e.date === day && (e.type === "BUY" || e.type === "OPEN")) { const s = out[e.sym] ||= { qty: 0, value: 0 }; s.qty += e.qty; s.value += e.qty * e.price; }
+    for (const e of entries) if (day && e.date === day && e.type === "BUY") { const s = out[e.sym] ||= { qty: 0, value: 0 }; s.qty += e.qty; s.value += e.qty * e.price; }
     return out;
   }
 

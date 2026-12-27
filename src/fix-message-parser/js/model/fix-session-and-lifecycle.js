@@ -109,8 +109,8 @@ const FixSession = (() => {
     const fillRows = [], orderRows = [], replaced = new Map();
     const execKey = (m, tag) => JSON.stringify(["49", "56", "37", tag].map(t => m.get(t)));
     const correction = m => dict.dialect !== "venue" && m.type === "8" && ["G", "H"].includes(m.get("150"));
-    for (const m of msgs) {
-      if (!correction(m) || !m.get("19")) continue;
+    for (const [i, m] of msgs.entries()) {
+      if (repeats[i] >= 0 || !correction(m) || !m.get("19")) continue;
       const key = execKey(m, "19"), entry = replaced.get(key) ?? { seen: new Map() };
       if (!FixCopies.isLate(m, entry.seen)) entry.m = m;
       replaced.set(key, entry);

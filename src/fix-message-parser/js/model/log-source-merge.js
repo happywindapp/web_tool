@@ -7,7 +7,7 @@ const LogSources = (() => {
   };
 
   // JSON properties and indented text belong to the record above; their dates are data, not the log clock.
-  const continued = line => /^\s*"|^\s+(?!(?:TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|FATAL)\b)[^\s\d[]/.test(line);
+  const continued = line => /^\s*"[^"]*"\s*:|^\s+(?!(?:TRACE|VERBOSE|DEBUG|INFO|INFORMATION|NOTICE|WARN|WARNING|ERR|ERROR|SEVERE|CRITICAL|FATAL)\b)[^\s\d[]/i.test(line);
 
   // The stamp that starts first on a line wins it, so a FIX time quoted inside a log text does not outvote the log's own clock.
   function choose(prefixes) {

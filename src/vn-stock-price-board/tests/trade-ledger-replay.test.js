@@ -204,7 +204,7 @@ test("day P&L: shares bought in the session gain from their buy price, older one
   const es = [row("BUY", "2026-01-05", 100, 10), row("BUY", "2026-01-06", 200, 53), row("BUY", "2026-01-06", 100, 50), row("SELL", "2026-01-06", 100, 53)];
   assert.deepEqual(plain(Ledger.boughtOn(es, "2026-01-06")), { AAA: { qty: 300, value: 15600 } });
   assert.deepEqual(plain(Ledger.boughtOn(es, "2026-01-07")), {});
-  assert.deepEqual(plain(Ledger.boughtOn([row("OPEN", null, 100, 10)], null)), {});
+  assert.deepEqual(plain(Ledger.boughtOn([row("OPEN", "2026-01-06", 100, 10)], "2026-01-06")), {}, "an opening balance was held before");
   const q = { ref: 50, last: 52 }, ev = x => PortfolioMath.evalOne({ qty: 1000, avgCost: 53, ...x }, q, {});
   assert.equal(ev({ fresh: { qty: 1000, value: 53000 } }).dayPnlVnd, -1000000);
   assert.equal(ev({}).dayPnlVnd, 2000000);

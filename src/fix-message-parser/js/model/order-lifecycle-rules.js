@@ -26,7 +26,7 @@ const FixOrderRules = (() => {
       const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
       if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) return;
       const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
-      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), seen: new Map(), undone: [], qty: null, cum: null });
+      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), seen: new Map(), undone: [], over: [], applied: null, qty: null, cum: null });
       const s = groups.get(root), request = s.requests.get(cl);
       const warn = (code, tag, params) => {
         if (disabled.has(code) || replay) return null;
@@ -73,7 +73,17 @@ const FixOrderRules = (() => {
       if (s.endDay && day !== s.endDay) s.end = s.endDay = null;
       const approval = venue && exec === "5" && ord === "A";
       const denied = venue && ["9", "10", "C", "4"].includes(ord);
-      if (exec === "5" && !approval && !denied && ord !== "8") s.qty = num(request?.get("38")) ?? num(m.get("38")) ?? s.qty;
+      const withdraw = issue => { if (issues.includes(issue)) issues.splice(issues.indexOf(issue), 1); };
+      if (exec === "5" && !approval && !denied && ord !== "8") {
+        const requested = replay && s.applied ? [...s.requests.values()] : null;
+        const qty = num(request?.get("38")) ?? num(m.get("38")) ?? s.qty;
+        if (!requested || requested.indexOf(request) >= requested.indexOf(s.applied)) {
+          s.qty = qty;
+          s.applied = request;
+        }
+        // An amend accept that arrives late explains the overfill it allowed.
+        if (replay) s.over.filter(x => x.params.cum <= qty).forEach(withdraw);
+      }
       if (!approval && !denied) s.qty ??= num(m.get("38"));
       const fill = FixStatus.isFill(dict, m);
       let duplicate = false;
@@ -86,7 +96,6 @@ const FixOrderRules = (() => {
         } else s.fills.set(key, i);
       }
       const correction = ["G", "H"].includes(exec);
-      const withdraw = issue => { if (issues.includes(issue)) issues.splice(issues.indexOf(issue), 1); };
       if (late && correction) {
         // A bust or correction that arrives late explains the earlier decrease and the activity after a full fill.
         s.undone.forEach(withdraw);
@@ -110,9 +119,11 @@ const FixOrderRules = (() => {
           else if (fill && !duplicate && Math.abs(from + last - cum) > Number.EPSILON * Math.max(cum, from + last)) {
             const issue = warn("cum-jump", "14", { from, to: cum, last });
             if (issue && cum > from + last) s.gap = { issue, left: cum - from - last };
+            else s.undone.push(issue);
           }
         }
-        if (s.qty !== null && cum > s.qty) warn("overfill", "14", { cum, qty: s.qty });
+        const over = s.qty !== null && cum > s.qty && warn("overfill", "14", { cum, qty: s.qty });
+        if (over) s.over.push(over);
         s.cum = cum;
       }
       if (late || approval || denied || ["D", "I"].includes(exec)) return;

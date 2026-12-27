@@ -46,7 +46,7 @@ const FixOrders = (() => {
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
       const fills = new Map(), newer = new Map(), seen = new Map(), requests = new Map(), byId = new Map();
-      let reported = 0, latest = null, corrected = false, change = null, start = null, end = null;
+      let applied = null, reported = 0, latest = null, corrected = false, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
         const time = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
@@ -114,6 +114,15 @@ const FixOrders = (() => {
           }
           corrected = true;
         }
+        if (target && exec === "5" && ord !== "A") {
+          const requested = FixCopies.isReplay(m) && applied ? [...byId.values()] : null;
+          if (!requested || requested.indexOf(target) >= requested.indexOf(applied)) {
+            row.orderQty = num(target.get("38")) ?? row.orderQty;
+            row.price = price(target) ?? row.price;
+            applied = target;
+          }
+          if (matches) row.request = "";
+        }
         if (late || (FixCopies.isReplay(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported)))) {
           if (fill && id && !fills.has(id)) fills.set(id, { qty: num(m.get("32")), px: num(m.get("31")) });
           continue;
@@ -121,11 +130,6 @@ const FixOrders = (() => {
         if (exec === "5" && ord === "A") {
           if (matches) row.request = "approval";
           continue;
-        }
-        if (target && exec === "5") {
-          row.orderQty = num(target.get("38")) ?? row.orderQty;
-          row.price = price(target) ?? row.price;
-          if (matches) row.request = "";
         }
         if (fill && id && fills.has(id)) continue;
         const status = venue ? exchange.get(exec) : standard.get(ord);

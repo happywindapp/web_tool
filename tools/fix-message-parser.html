@@ -6489,8 +6489,9 @@ const ShareScan = (() => {
     const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
     const only = keep => FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4 || keep(value))));
     const replace = FixMask.replacer(aliases), long = only(() => false), words = only(value => /\D/.test(value));
-    // A short number in another column is that column's own value, e.g. Side 54 = 1.
-    const value = (col, v) => sharing.tags.has(col) || col === "58" ? aliases.get(v) ?? replace(v) : words(v);
+    // A short number, or a short value the shared log still shows in that column, is the column's own, e.g. 39 = A.
+    const shown = (col, v) => v && v.length < 4 && result.items.some(it => FixCodec.split(it.raw, it.delim).some(f => f.tag === col && f.value === v));
+    const value = (col, v) => sharing.tags.has(col) || col === "58" ? aliases.get(v) ?? replace(v) : shown(col, v) ? v : words(v);
     const copy = { ...payload, text };
     if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: long(payload.opts.cols) };
     if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: long(f.col), v: value(f.col, f.v), v2: value(f.col, f.v2) }));
@@ -6819,7 +6820,7 @@ const LogSources = (() => {
   };
 
   // JSON properties and indented text belong to the record above; their dates are data, not the log clock.
-  const continued = line => /^\s*"|^\s+(?!(?:TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|FATAL)\b)[^\s\d[]/.test(line);
+  const continued = line => /^\s*"[^"]*"\s*:|^\s+(?!(?:TRACE|VERBOSE|DEBUG|INFO|INFORMATION|NOTICE|WARN|WARNING|ERR|ERROR|SEVERE|CRITICAL|FATAL)\b)[^\s\d[]/i.test(line);
 
   // The stamp that starts first on a line wins it, so a FIX time quoted inside a log text does not outvote the log's own clock.
   function choose(prefixes) {
@@ -7298,8 +7299,8 @@ const FixSession = (() => {
     const fillRows = [], orderRows = [], replaced = new Map();
     const execKey = (m, tag) => JSON.stringify(["49", "56", "37", tag].map(t => m.get(t)));
     const correction = m => dict.dialect !== "venue" && m.type === "8" && ["G", "H"].includes(m.get("150"));
-    for (const m of msgs) {
-      if (!correction(m) || !m.get("19")) continue;
+    for (const [i, m] of msgs.entries()) {
+      if (repeats[i] >= 0 || !correction(m) || !m.get("19")) continue;
       const key = execKey(m, "19"), entry = replaced.get(key) ?? { seen: new Map() };
       if (!FixCopies.isLate(m, entry.seen)) entry.m = m;
       replaced.set(key, entry);
@@ -7516,7 +7517,7 @@ const FixOrderRules = (() => {
       const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
       if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) return;
       const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
-      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), seen: new Map(), undone: [], qty: null, cum: null });
+      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), seen: new Map(), undone: [], over: [], applied: null, qty: null, cum: null });
       const s = groups.get(root), request = s.requests.get(cl);
       const warn = (code, tag, params) => {
         if (disabled.has(code) || replay) return null;
@@ -7563,7 +7564,17 @@ const FixOrderRules = (() => {
       if (s.endDay && day !== s.endDay) s.end = s.endDay = null;
       const approval = venue && exec === "5" && ord === "A";
       const denied = venue && ["9", "10", "C", "4"].includes(ord);
-      if (exec === "5" && !approval && !denied && ord !== "8") s.qty = num(request?.get("38")) ?? num(m.get("38")) ?? s.qty;
+      const withdraw = issue => { if (issues.includes(issue)) issues.splice(issues.indexOf(issue), 1); };
+      if (exec === "5" && !approval && !denied && ord !== "8") {
+        const requested = replay && s.applied ? [...s.requests.values()] : null;
+        const qty = num(request?.get("38")) ?? num(m.get("38")) ?? s.qty;
+        if (!requested || requested.indexOf(request) >= requested.indexOf(s.applied)) {
+          s.qty = qty;
+          s.applied = request;
+        }
+        // An amend accept that arrives late explains the overfill it allowed.
+        if (replay) s.over.filter(x => x.params.cum <= qty).forEach(withdraw);
+      }
       if (!approval && !denied) s.qty ??= num(m.get("38"));
       const fill = FixStatus.isFill(dict, m);
       let duplicate = false;
@@ -7576,7 +7587,6 @@ const FixOrderRules = (() => {
         } else s.fills.set(key, i);
       }
       const correction = ["G", "H"].includes(exec);
-      const withdraw = issue => { if (issues.includes(issue)) issues.splice(issues.indexOf(issue), 1); };
       if (late && correction) {
         // A bust or correction that arrives late explains the earlier decrease and the activity after a full fill.
         s.undone.forEach(withdraw);
@@ -7600,9 +7610,11 @@ const FixOrderRules = (() => {
           else if (fill && !duplicate && Math.abs(from + last - cum) > Number.EPSILON * Math.max(cum, from + last)) {
             const issue = warn("cum-jump", "14", { from, to: cum, last });
             if (issue && cum > from + last) s.gap = { issue, left: cum - from - last };
+            else s.undone.push(issue);
           }
         }
-        if (s.qty !== null && cum > s.qty) warn("overfill", "14", { cum, qty: s.qty });
+        const over = s.qty !== null && cum > s.qty && warn("overfill", "14", { cum, qty: s.qty });
+        if (over) s.over.push(over);
         s.cum = cum;
       }
       if (late || approval || denied || ["D", "I"].includes(exec)) return;
@@ -7671,7 +7683,7 @@ const FixOrders = (() => {
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
       const fills = new Map(), newer = new Map(), seen = new Map(), requests = new Map(), byId = new Map();
-      let reported = 0, latest = null, corrected = false, change = null, start = null, end = null;
+      let applied = null, reported = 0, latest = null, corrected = false, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
         const time = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
@@ -7739,6 +7751,15 @@ const FixOrders = (() => {
           }
           corrected = true;
         }
+        if (target && exec === "5" && ord !== "A") {
+          const requested = FixCopies.isReplay(m) && applied ? [...byId.values()] : null;
+          if (!requested || requested.indexOf(target) >= requested.indexOf(applied)) {
+            row.orderQty = num(target.get("38")) ?? row.orderQty;
+            row.price = price(target) ?? row.price;
+            applied = target;
+          }
+          if (matches) row.request = "";
+        }
         if (late || (FixCopies.isReplay(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported)))) {
           if (fill && id && !fills.has(id)) fills.set(id, { qty: num(m.get("32")), px: num(m.get("31")) });
           continue;
@@ -7746,11 +7767,6 @@ const FixOrders = (() => {
         if (exec === "5" && ord === "A") {
           if (matches) row.request = "approval";
           continue;
-        }
-        if (target && exec === "5") {
-          row.orderQty = num(target.get("38")) ?? row.orderQty;
-          row.price = price(target) ?? row.price;
-          if (matches) row.request = "";
         }
         if (fill && id && fills.has(id)) continue;
         const status = venue ? exchange.get(exec) : standard.get(ord);
