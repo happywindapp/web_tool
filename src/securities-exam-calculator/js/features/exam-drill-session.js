@@ -168,6 +168,34 @@ const DrillSession = (() => {
     return out;
   }
 
+  function finalizeMatchOptions(cands, correctText, ask, refPrice, book, tgt, rng) {
+    const picked = shuffle(cands, rng).slice(0, 3);
+    const seenFinal = new Set([correctText, ...picked.map(x => x.text)]);
+    // Fallback fillers respecting unit/rounding so every match question always has 4 unique options.
+    if (picked.length < 3) {
+      const step = ask === "price" ? PriceRule.tick(refPrice, book.exch) / book.unit : 500;
+      for (const k of shuffle([-2, -1, 1, 2, 3, -3, 4], rng)) {
+        if (picked.length >= 3) break;
+        const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * step;
+        if (v < 0 || (ask === "price" && v <= 0)) continue;
+        const text = DrillOptions.fmtValue(tgt, v);
+        if (seenFinal.has(text)) continue;
+        seenFinal.add(text);
+        picked.push({ text, value: v, why: "" });
+      }
+      for (let k = 1; picked.length < 3 && k <= 20; k++) {
+        const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * 100;
+        const text = DrillOptions.fmtValue(tgt, v);
+        if (!seenFinal.has(text)) { seenFinal.add(text); picked.push({ text, value: v, why: "" }); }
+      }
+    }
+    const options = shuffle([{ text: correctText, value: tgt.v, why: "", correct: true }, ...picked], rng);
+    return {
+      options: options.map(({ text, value, why }) => ({ text, value, why })),
+      answer: options.findIndex(o => o.correct),
+    };
+  }
+
   function buildMatchDistractors(book, ev, ask, orderId, tgt, rng) {
     const r = ev.callResult;
     const correctText = DrillOptions.fmtValue(tgt);
@@ -230,33 +258,7 @@ const DrillSession = (() => {
       if (tgt.v > 0) push(0, "{v} là khi lệnh không được phân bổ do xếp sau về giá/thời gian.");
     }
 
-    const picked = shuffle(cands, rng).slice(0, 3);
-    const seenFinal = new Set([correctText, ...picked.map(x => x.text)]);
-    // Fallback fillers respecting unit/rounding so every match question always has 4 unique options.
-    if (picked.length < 3) {
-      const step = ask === "price" ? PriceRule.tick(r.price, book.exch) / book.unit : 500;
-      const order = shuffle([-2, -1, 1, 2, 3, -3, 4], rng);
-      for (const k of order) {
-        if (picked.length >= 3) break;
-        const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * step;
-        if (v < 0 || (ask === "price" && v <= 0)) continue;
-        const text = DrillOptions.fmtValue(tgt, v);
-        if (seenFinal.has(text)) continue;
-        seenFinal.add(text);
-        picked.push({ text, value: v, why: "" });
-      }
-      for (let k = 1; picked.length < 3 && k <= 20; k++) {
-        const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * 100;
-        const text = DrillOptions.fmtValue(tgt, v);
-        if (!seenFinal.has(text)) { seenFinal.add(text); picked.push({ text, value: v, why: "" }); }
-      }
-    }
-
-    const options = shuffle([{ text: correctText, value: tgt.v, why: "", correct: true }, ...picked], rng);
-    return {
-      options: options.map(({ text, value, why }) => ({ text, value, why })),
-      answer: options.findIndex(o => o.correct),
-    };
+    return finalizeMatchOptions(cands, correctText, ask, r.price, book, tgt, rng);
   }
 
   function buildContDistractors(book, ev, ask, tgt, rng) {
@@ -293,28 +295,7 @@ const DrillSession = (() => {
       push((cr.last + tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
       push((cr.last - tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
     }
-    const picked = shuffle(cands, rng).slice(0, 3);
-    const seenFinal = new Set([correctText, ...picked.map(x => x.text)]);
-    const step = ask === "price" ? PriceRule.tick(cr.last, book.exch) / book.unit : 500;
-    for (const k of shuffle([-2, -1, 1, 2, 3, -3, 4], rng)) {
-      if (picked.length >= 3) break;
-      const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * step;
-      if (v < 0 || (ask === "price" && v <= 0)) continue;
-      const text = DrillOptions.fmtValue(tgt, v);
-      if (seenFinal.has(text)) continue;
-      seenFinal.add(text);
-      picked.push({ text, value: v, why: "" });
-    }
-    for (let k = 1; picked.length < 3 && k <= 20; k++) {
-      const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * 100;
-      const text = DrillOptions.fmtValue(tgt, v);
-      if (!seenFinal.has(text)) { seenFinal.add(text); picked.push({ text, value: v, why: "" }); }
-    }
-    const options = shuffle([{ text: correctText, value: tgt.v, why: "", correct: true }, ...picked], rng);
-    return {
-      options: options.map(({ text, value, why }) => ({ text, value, why })),
-      answer: options.findIndex(o => o.correct),
-    };
+    return finalizeMatchOptions(cands, correctText, ask, cr.last, book, tgt, rng);
   }
 
   function buildMatchItem(mode, rng = Math.random, preferredAsk = null, bookMode = "call") {

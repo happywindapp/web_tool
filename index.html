@@ -308,12 +308,12 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
     <div class="card-body">
       <p>Giải bài tính toán thi chứng chỉ hành nghề chứng khoán, có lời giải từng bước.</p>
       <ul class="topics">
-        <li>Giá ATO/ATC · khớp lệnh · trần sàn</li>
-        <li>Ký quỹ · trái phiếu</li>
-        <li>Định giá cổ phiếu · rủi ro</li>
-        <li>Phân tích kỹ thuật</li>
+        <li>Khớp lệnh ATO/ATC · quy chế giáo trình &amp; KRX</li>
+        <li>Bảng công thức 184 dạng (in A4)</li>
+        <li>Luyện đề trắc nghiệm · bài sổ lệnh</li>
+        <li>Lịch ôn dạng hay sai · sao lưu chung</li>
       </ul>
-      <div class="chips"><span>ATO/ATC</span><span>Khớp lệnh</span><span>Ký quỹ</span><span>YTM</span><span>Duration</span><span>Gordon</span><span>CAPM</span></div>
+      <div class="chips"><span>ATO/ATC</span><span>KRX</span><span>184 công thức</span><span>Luyện đề</span><span>Ôn hôm nay</span><span>YTM</span><span>CAPM</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -506,10 +506,13 @@ const HOME_EN = {
   "Xem kết quả ngay khi gõ": "Live preview as you type",
   "So sánh 2 file · dịch văn bản": "Compare 2 files · translate text", "Gộp, tách, nén, ký, khoá PDF": "Merge, split, compress, sign, lock PDFs", "Đọc log SQL · gom mẫu log · lịch sử Git": "Read SQL logs · group log patterns · Git history", "Đối soát 2 bảng · dashboard · kiểm thử API": "Reconcile 2 tables · dashboards · API tests",
   "Giải bài tính toán thi chứng chỉ hành nghề chứng khoán, có lời giải từng bước.": "Solve the calculation questions of the Vietnamese securities practising-certificate exams, step by step.",
-  "Giá ATO/ATC · khớp lệnh · trần sàn": "ATO/ATC price · order matching · ceiling/floor",
-  "Ký quỹ · trái phiếu": "Margin · bonds",
-  "Định giá cổ phiếu · rủi ro": "Stock valuation · risk",
-  "Phân tích kỹ thuật": "Technical analysis",
+  "Khớp lệnh ATO/ATC · quy chế giáo trình & KRX": "ATO/ATC matching · textbook & KRX rules",
+  "Bảng công thức 184 dạng (in A4)": "184-formula cheat sheet (A4 print)",
+  "Luyện đề trắc nghiệm · bài sổ lệnh": "Multiple-choice drills · order books",
+  "Lịch ôn dạng hay sai · sao lưu chung": "Review schedule · shared backup",
+  "184 công thức": "184 formulas",
+  "Luyện đề": "Exam drill",
+  "Ôn hôm nay": "Review today",
   "Gộp log nhiều nguồn theo giờ": "Merge logs from multiple sources by time",
   "Đọc FIX, xem bảng lệnh, kiểm tra vòng đời lệnh, khám phiên và chia sẻ an toàn.": "Read FIX, view orders, check order lifecycles, diagnose sessions and share safely.",
   "Báo chỗ thiếu hoặc sai": "Flags what is missing or wrong",
@@ -669,7 +672,7 @@ const TOOL_CARDS = {
   "crypto-market-board": { cat: "fin", net: "on", kw: "bitcoin btc eth defi whale futures coin", demo: "majors" },
   "vietnamese-lunar-calendar": { cat: "util", net: "part", kw: "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", demo: "tet" },
   "one-editor": { cat: "dev", net: "part", kw: "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky log sql git history blame symbol definition template mau doi soat reconcile sinh du lieu trace latency p95 dashboard bieu do chart ghi chu lien ket backlink wiki api test postman openapi har execution plan sqlplan explain so schema alter phep cua toi javascript function script custom huong dan guide co gi moi", demo: "markdown" },
-  "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc ky quy trai phieu dinh gia", demo: "ato-hose" },
+  "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc krx ky quy trai phieu dinh gia bang cong thuc formula luyen de trac nghiem drill lich on hom nay review", demo: "ato-hose" },
   "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message gop log nhieu nguon merge logs", demo: "bcgd" },
   "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
@@ -804,6 +807,9 @@ const FEATURES_OTHER = {
   "securities-exam-calculator": [
     ["?tab=match", "Khớp lệnh định kỳ ATO, ATC từ sổ lệnh", "Match an ATO or ATC auction from an order book", "gia khop du mua du ban phan bo auction", "ato-hose"],
     ["?tab=match", "Khớp lệnh liên tục LO, MP, MTL, MOK, MAK", "Match continuous orders: LO, MP, MTL, MOK, MAK", "lenh thi truong gioi han market order"],
+    ["?tab=match&demo=krx-price-gap", "So sánh khớp lệnh theo quy chế giáo trình và KRX", "Compare order matching under textbook and KRX rules", "krx hose hnx ato atc mtl quy che 2025", "krx-price-gap"],
+    ["", "Xem và in bảng công thức 184 dạng bài chứng khoán", "View and print the 184-formula securities cheat sheet", "bang cong thuc cheat sheet in pdf a4 formula", ""],
+    ["?review=1", "Luyện đề trắc nghiệm và ôn lại dạng bài đến hạn", "Take multiple-choice drills and review due topics", "luyen de trac nghiem mcq on hom nay lich on lap lai ngat quang review schedule", ""],
   ],
 };
 // GENERATED by scripts/build-home-feature-catalog.js from the One Editor guide and both calculators - do not edit. Same row format as feature-list-other-tools.js.
@@ -1931,6 +1937,8 @@ const TradingDays = (() => {
 })();
 // Pure VPS datafeed → board model. Prices in thousand VND; volumes stay in the feed's unit (10 shares; 1 contract / 1 bond).
 const QuoteModel = (() => {
+  // The feed can leave CWUnderlying empty; the code names it: CACB2515 → ACB.
+  const cwBase = sym => /^C([A-Z0-9]{3})\d{4}$/.exec(sym)?.[1] || "";
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   const cents = x => Math.round(x * 100);
   const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM", DVX: "PS", HCX: "HNX" };
@@ -1956,7 +1964,7 @@ const QuoteModel = (() => {
       last, lastVol: num(r.lastVolume), chg, pct: last && ref ? chg / ref * 100 : 0,
       totVol, val: isFut ? 0 : totVol * px / (isBond ? 1e6 : 1e5), open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
       fBuy, fSell, fNet: fBuy - fSell, room: num(r.fRoom),
-      cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || ""), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
+      cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || cwBase(r.sym)), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
         ratio: String(r.CWExerciseRatio || ""), maturity: String(r.CWMaturityDate || ""), lastTrade: String(r.CWLastTradingDate || "") } : null,
       // VN30 index futures (getpsalldatalsnapshot): open interest in contracts, maturity "dd/mm/yyyy"; basis is filled in by the poll.
       fut: r.sType === "D" ? { oi: num(r.oi), mature: String(r.matureDate || ""), basis: NaN } : null,
@@ -2031,7 +2039,7 @@ const QuoteModel = (() => {
   }
   const isLive = p => p === "ato" || p === "open" || p === "atc" || p === "plo";
 
-  return { quote, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
+  return { quote, cwBase, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
 })();
 // Pure: what matters today on the Vietnamese exchange and calendar, always in Vietnam time (UTC+7) whatever the computer's time zone.
 const TodayFacts = (() => {

@@ -125,5 +125,8 @@ const FEATURES_OTHER = {
   "securities-exam-calculator": [
     ["?tab=match", "Khớp lệnh định kỳ ATO, ATC từ sổ lệnh", "Match an ATO or ATC auction from an order book", "gia khop du mua du ban phan bo auction", "ato-hose"],
     ["?tab=match", "Khớp lệnh liên tục LO, MP, MTL, MOK, MAK", "Match continuous orders: LO, MP, MTL, MOK, MAK", "lenh thi truong gioi han market order"],
+    ["?tab=match&demo=krx-price-gap", "So sánh khớp lệnh theo quy chế giáo trình và KRX", "Compare order matching under textbook and KRX rules", "krx hose hnx ato atc mtl quy che 2025", "krx-price-gap"],
+    ["", "Xem và in bảng công thức 184 dạng bài chứng khoán", "View and print the 184-formula securities cheat sheet", "bang cong thuc cheat sheet in pdf a4 formula", ""],
+    ["?review=1", "Luyện đề trắc nghiệm và ôn lại dạng bài đến hạn", "Take multiple-choice drills and review due topics", "luyen de trac nghiem mcq on hom nay lich on lap lai ngat quang review schedule", ""],
   ],
 };

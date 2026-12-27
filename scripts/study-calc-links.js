@@ -200,8 +200,7 @@ function cmdAuto(env) {
           if (x.text != null || !Number.isFinite(x.v) || x.v === 0 || Boolean(x.pct) !== ansOpt.pct) continue;
           const pick = QuestionLink.matchOption(x.v, x.pct, q.options);
           if (pick !== q.answer) continue;
-          const candVal = x.pct ? x.v : x.v;
-          if (nums.some(n => n.pct === Boolean(x.pct) && Math.abs(n.v - candVal) < 1e-9)) continue;
+          if (nums.some(n => n.pct === Boolean(x.pct) && Math.abs(n.v - x.v) < 1e-9)) continue;
           const finalLink = ri === 0 ? [top1.id, { ...vals, ...c }] : [top1.id, { ...vals, ...c }, ri];
           if (!verifyLink(key, finalLink, env).ok) continue;
           hit = { link: finalLink, label: x.label, value: x.v, pct: Boolean(x.pct), fmtVal: x.pct ? Num.pct(x.v, 4) : Num.fmt(x.v, 4) };

@@ -72,3 +72,7 @@ Sửa spec (thêm, bỏ, đổi tên phép tính) ⇒ chạy `node scripts/build
 
 - Không tự làm tròn giá điều chỉnh GDKHQ theo bước giá (đề có thể yêu cầu, giáo trình không nêu quy tắc).
 - Sổ lệnh tối đa 200 dòng khi nạp từ link. Lệnh sai bước giá, ngoài biên độ hoặc lô lẻ (không phải bội 100) bị báo và loại khỏi khớp.
+- Quy chế KRX hiện áp cho HOSE và HNX; UPCoM bị khoá vì chưa có nguồn quy định KRX. Khớp lệnh định kỳ chỉ hỗ trợ quy chế giáo trình trong luyện đề mặc định (KRX dùng làm đáp án nhiễu và chọn được ở tab Khớp lệnh).
+- Bảng ghép câu hỏi `study/data/calc-links.js` hiện mới có 8 câu `QLQ` (phase 05–06 đã bỏ theo quyết định 2026-12-28); ghép thêm qua `scripts/study-calc-links.js --next` / `--apply`.
+- Một số dạng ở `study/` mở từ file cục bộ `file://` trên Firefox có thể tách riêng `localStorage` giữa `tools/` và `study.html`; dùng `http://` hoặc trình duyệt Chromium để dùng chung và sao lưu trực tiếp.
+- Ô `Tỷ lệ ký quỹ duy trì (tuỳ chọn)` ở `mg-ratio` nếu xoá trắng thành `""` sẽ báo lỗi nhập liệu (thiếu `opt: true` trong spec); nhập `0` để ẩn đường ngưỡng và nhãn `Call=`.

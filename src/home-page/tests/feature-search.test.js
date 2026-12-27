@@ -54,7 +54,7 @@ test("every link of the catalogue points at something the tool accepts", () => {
     if (e.go && !e.go.startsWith("?")) say("link");
     const sp = new URLSearchParams(e.go);
     for (const [k, v] of sp) {
-      const ok = { demo: () => demoKeys(e.tool).includes(v), tab: () => TABS[e.tool]().includes(v), mode: () => MODES[e.tool]?.includes(v), view: () => VIEWS[e.tool]?.[sp.get("mode")]?.includes(v), calc: () => calcs[e.tool]?.includes(v), panel: () => e.tool === "vietnamese-lunar-calendar" && PANELS.includes(v) }[k];
+      const ok = { demo: () => demoKeys(e.tool).includes(v), tab: () => TABS[e.tool]().includes(v), mode: () => MODES[e.tool]?.includes(v), view: () => VIEWS[e.tool]?.[sp.get("mode")]?.includes(v), calc: () => calcs[e.tool]?.includes(v), panel: () => e.tool === "vietnamese-lunar-calendar" && PANELS.includes(v), review: () => e.tool === "securities-exam-calculator" && v === "1" }[k];
       if (!ok || !ok()) say(k);
     }
   }
