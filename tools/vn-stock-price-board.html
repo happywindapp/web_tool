@@ -1993,7 +1993,7 @@ I18n.add({
   "Ngày trái phiếu / tiền về tài khoản (T+1) nếu giao dịch hôm nay": "Date the bonds / cash arrive (T+1) when traded today",
   "Thoả thuận (tỷ)": "Put-through (bn)", "Thoả thuận {v} tỷ": "Put-through {v} bn", "Thoả thuận: không tải được": "Put-through: could not load", "{v} tỷ · {q} trái phiếu · {n} lệnh": "{v} bn · {q} bonds · {n} trades",
   "Giá bình quân {p}; mã không có khớp lệnh.": "Average price {p}; no order-matched trades.",
-  "Tính lợi suất": "Yield to maturity",
+  "Tính lợi suất": "Yield to maturity", "Tính hoà vốn": "Break-even",
   "Trái phiếu không có nến ngày và không có trần / sàn: chỉ đặt được cảnh báo theo giá, % trong ngày và lãi / lỗ vị thế.": "Bonds have no daily candles and no ceiling / floor: only price, day change and position P&L alerts can be set.",
   "Trái phiếu không có biểu đồ nến: nguồn VNDirect chỉ có nến của cổ phiếu, ETF và chỉ số.": "Bonds have no candle chart: VNDirect only serves candles for shares, ETFs and indices.",
 });
@@ -2726,7 +2726,7 @@ const QuoteModel = (() => {
   }
   const isLive = p => p === "ato" || p === "open" || p === "atc" || p === "plo";
 
-  return { quote, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
+  return { quote, cwBase, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
 })();
 // Pure bond facts (VNDirect "bonds" row → terms) and the figures derived from them at a price.
 const BondMath = (() => {
@@ -3628,7 +3628,7 @@ const DerivMath = (() => {
     const moneyness = uPx > 0 && strikeK > 0 ? (uPx > strikeK * 1.01 ? "ITM" : uPx < strikeK * 0.99 ? "OTM" : "ATM") : "";
     const left = daysLeft(q.cw.lastTrade || q.cw.maturity, todayIso);
     return {
-      underlying: q.cw.underlying, issuer: q.cw.issuer, uPx, uPct: uQuote && uQuote.last ? uQuote.pct : null,
+      underlying: q.cw.underlying, issuer: q.cw.issuer, uPx, uRef: uQuote ? uQuote.ref || 0 : 0, uPct: uQuote && uQuote.last ? uQuote.pct : null,
       strikeK, ratio, breakEven, premiumPct, gearing, moneyness, calDays: left.calDays, tradeDays: left.tradeDays,
     };
   }
@@ -6826,6 +6826,7 @@ const ProCalcLink = (() => {
     return "HOSE";
   }
 
+  // null = no link: a missing bond / warrant field would be filled with the calculator's sample value.
   function payload(q) {
     if (!q || !q.sym) return null;
     const p = q.last || q.ref || 0;
@@ -6835,16 +6836,12 @@ const ProCalcLink = (() => {
       return { v: 1, tab: "deriv", calc: "dv-futures-mtm", inputs: inp };
     }
     if (q.cw) {
-      const inp = {};
-      const cwVnd = Math.round(p * 1000);
-      if (cwVnd > 0) inp.cwPrice = cwVnd;
-      if (q.cw.strike > 0) inp.strike = q.cw.strike < 1000 ? Math.round(q.cw.strike * 1000) : Math.round(q.cw.strike);
-      const ratio = parseFloat(String(q.cw.ratio || "").replace(",", ".").split(":")[0]);
-      if (Number.isFinite(ratio) && ratio > 0) inp.ratio = ratio;
+      const c = q.cwCalc, vnd = v => Math.round(v * 1000);
+      if (!c || !(p > 0 && c.uPx > 0 && c.strikeK > 0 && c.ratio > 0)) return null;
+      const inp = { underlyingPrice: vnd(c.uPx), strike: vnd(c.strikeK), ratio: c.ratio, cwPrice: vnd(p), refUnderlying: vnd(c.uRef) || "", refCw: vnd(q.ref) || "" };
       return { v: 1, tab: "deriv", calc: "dv-cw-metrics", inputs: inp };
     }
     if (q.bond) {
-      // A missing field would be filled with the calculator's sample value → no link instead.
       const t = q.bond.terms;
       if (!t || !(p > 0) || !t.coupon || !t.face || !t.mature || !t.freq) return null;
       const inp = { par: t.face, redemption: "", rate: +(t.coupon / 100).toFixed(6), frequency: String(t.freq), issue: BondMath.dmy(t.issue), firstCoupon: "", maturity: BondMath.dmy(t.mature),
@@ -7012,7 +7009,7 @@ const DetailView = (() => {
       + `<button id="dStar" class="star${s.watched ? " on" : ""}" title="${Dom.esc(tip)}">${s.watched ? "★" : "☆"}</button>`
       + (q.bond ? "" : `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`)
       + `<button id="dAlert" class="bell" title="${Dom.esc(T("Đặt cảnh báo giá cho mã này"))}">🔔</button>`
-      + (q.bond && !ProCalcLink.payload(q) ? "" : `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(q.bond ? T("Tính lợi suất") : T("Tính phí/lãi lỗ"))}</a>`)
+      + ((q.bond || q.cw) && !ProCalcLink.payload(q) ? "" : `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(q.bond ? T("Tính lợi suất") : q.cw ? T("Tính hoà vốn") : T("Tính phí/lãi lỗ"))}</a>`)
       + `<div class="muted dname">${Dom.esc(s.name)}</div></div>`
       + `<div class="dp ${tone}"><b>${Fmt.priceOf(q, q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
     let tail;
@@ -11365,7 +11362,7 @@ const Board = (() => {
   const GONE = new Set(["hnx", "HNX30"]);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" }, cwHtml = "";
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwFilter = { und: "", iss: "" }, cwHtml = "";
   // Futures / CW / bond tabs add their own columns; the object is reused so the table only rebuilds when options change.
   const viewOpts = () => {
     if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
@@ -11384,10 +11381,9 @@ const Board = (() => {
     if (tab === "ETF" || tab === "CW" || tab === "PS" || tab === "BOND") {
       if (Universe.stale()) await Universe.load().catch(e => { if (!Universe.ready()) throw e; });
       syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : tab === "BOND" ? "T" : "W");
-      // The directory keeps expired warrants → keep only those still trading, and record their underlyings for live CW metrics.
+      // The directory keeps expired warrants → keep only those still trading.
       if (tab === "CW") {
         const today = QuoteModel.vnDate(), qs = (await Feed.quotes(syms)).filter(q => q.cw && q.cw.lastTrade >= today);
-        cwUnderlyings = [...new Set(qs.map(q => q.cw.underlying).filter(WatchParse.isSymbol))];
         syms = qs.map(q => q.sym).sort();
       }
       // Of ~390 bonds in the directory only those still trading have a quote.
@@ -11426,6 +11422,12 @@ const Board = (() => {
     S.day = d;
   }
 
+  const withBases = syms => [...new Set([...syms, ...syms.map(QuoteModel.cwBase).filter(Boolean)])];
+  function decorateCw(qs) {
+    const by = new Map(qs.map(q => [q.sym, q])), today = QuoteModel.vnIso();
+    for (const q of qs) if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, by.get(q.cw.underlying), today);
+  }
+
   // seq: only the latest poll may write state (a watchlist edit can start a 2nd tick while one is in flight).
   async function tick() {
     clearTimeout(S.timer);
@@ -11437,9 +11439,9 @@ const Board = (() => {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
       if (MarketTabs.own(S.tab)) S.syms = MarketTabs.symbols(S.tab);
       if ((S.relist || !S.syms.length) && S.tab !== "watch") { const syms = await symbolsFor(S.tab); if (gen !== S.gen || seq !== S.seq) return; S.syms = syms; S.relist = false; }
-      // Alert / portfolio / CW-underlying tickers and the open one (tabs that poll only their own rows) ride along in the same poll (not shown as rows unless in S.syms).
-      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : []), ...(S.pin ? [S.pin] : [])];
-      const want = [...new Set([...S.syms, ...extra])];
+      // Alert / portfolio tickers, the open one (tabs that poll only their own rows) and warrants' underlyings ride along in the same poll (not shown as rows unless in S.syms).
+      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : []), ...(S.pin ? [S.pin] : [])];
+      const want = withBases([...S.syms, ...extra]);
       const [qs, idx] = await Promise.all([want.length ? Feed.quotes(want) : [], Feed.indices()]);
       if (gen !== S.gen || seq !== S.seq) return;
       const qMap = new Map(qs.map(q => [q.sym, q])), todayIso = QuoteModel.vnIso();
@@ -11451,8 +11453,8 @@ const Board = (() => {
           if (vn30 && vn30.value) q.fut.basis = (q.last || q.ref) - vn30.value;
           q.fut.tradeDays = DerivMath.daysLeft(q.fut.mature, todayIso).tradeDays;
         }
-        if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, qMap.get(q.cw.underlying), todayIso);
       }
+      decorateCw(qs);
       BondInfo.decorate(qs);
       Object.assign(S, { quotes: qMap, at: new Date(), error: false, loading: false });
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
@@ -11652,7 +11654,8 @@ const Board = (() => {
     if (!WatchParse.isSymbol(sym)) return;
     if (!S.quotes.has(sym)) {
       try {
-        const [q] = await Feed.quotes([sym]);
+        const qs = await Feed.quotes(withBases([sym])), q = qs.find(x => x.sym === sym);
+        decorateCw(qs);
         if (q) { BondInfo.decorate([q]); S.quotes.set(q.sym, q); S.selQuote = q; }
       } catch (e) { console.warn("Board.selectAny - fetch quote fail", sym, e); }
     }

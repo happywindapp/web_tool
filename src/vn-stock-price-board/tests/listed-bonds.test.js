@@ -77,6 +77,9 @@ test("calculator link: yield from price with every term, none when one is missin
   assert.deepEqual([p.inputs.price, p.inputs.par, p.inputs.rate, p.inputs.frequency, p.inputs.maturity, p.inputs.priceType], [104187, 100000, 0.095, "2", "31/01/2027", "dirty"]);
   assert.equal(ProCalcLink.payload(bond({ ...TERMS, couponRate: 7375 })), null);
   assert.equal(ProCalcLink.payload(QuoteModel.quote(RAW)), null);
+  const cw = { sym: "CFPT2529", last: 0.04, ref: 0.02, cw: {}, cwCalc: { uPx: 47.1, uRef: 45.5, strikeK: 92.768, ratio: 6.9424 } };
+  assert.deepEqual({ ...ProCalcLink.payload(cw).inputs }, { underlyingPrice: 47100, strike: 92768, ratio: 6.9424, cwPrice: 40, refUnderlying: 45500, refCw: 20 });
+  assert.equal(ProCalcLink.payload({ ...cw, cwCalc: { ...cw.cwCalc, uPx: 0 } }), null);
 });
 
 test("put-through column and 2-decimal average", () => {

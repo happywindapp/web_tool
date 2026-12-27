@@ -102,5 +102,5 @@ const QuoteModel = (() => {
   }
   const isLive = p => p === "ato" || p === "open" || p === "atc" || p === "plo";
 
-  return { quote, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
+  return { quote, cwBase, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
 })();

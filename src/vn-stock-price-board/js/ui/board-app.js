@@ -11,7 +11,7 @@ const Board = (() => {
   const GONE = new Set(["hnx", "HNX30"]);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" }, cwHtml = "";
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwFilter = { und: "", iss: "" }, cwHtml = "";
   // Futures / CW / bond tabs add their own columns; the object is reused so the table only rebuilds when options change.
   const viewOpts = () => {
     if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
@@ -30,10 +30,9 @@ const Board = (() => {
     if (tab === "ETF" || tab === "CW" || tab === "PS" || tab === "BOND") {
       if (Universe.stale()) await Universe.load().catch(e => { if (!Universe.ready()) throw e; });
       syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : tab === "BOND" ? "T" : "W");
-      // The directory keeps expired warrants → keep only those still trading, and record their underlyings for live CW metrics.
+      // The directory keeps expired warrants → keep only those still trading.
       if (tab === "CW") {
         const today = QuoteModel.vnDate(), qs = (await Feed.quotes(syms)).filter(q => q.cw && q.cw.lastTrade >= today);
-        cwUnderlyings = [...new Set(qs.map(q => q.cw.underlying).filter(WatchParse.isSymbol))];
         syms = qs.map(q => q.sym).sort();
       }
       // Of ~390 bonds in the directory only those still trading have a quote.
@@ -72,6 +71,12 @@ const Board = (() => {
     S.day = d;
   }
 
+  const withBases = syms => [...new Set([...syms, ...syms.map(QuoteModel.cwBase).filter(Boolean)])];
+  function decorateCw(qs) {
+    const by = new Map(qs.map(q => [q.sym, q])), today = QuoteModel.vnIso();
+    for (const q of qs) if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, by.get(q.cw.underlying), today);
+  }
+
   // seq: only the latest poll may write state (a watchlist edit can start a 2nd tick while one is in flight).
   async function tick() {
     clearTimeout(S.timer);
@@ -83,9 +88,9 @@ const Board = (() => {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
       if (MarketTabs.own(S.tab)) S.syms = MarketTabs.symbols(S.tab);
       if ((S.relist || !S.syms.length) && S.tab !== "watch") { const syms = await symbolsFor(S.tab); if (gen !== S.gen || seq !== S.seq) return; S.syms = syms; S.relist = false; }
-      // Alert / portfolio / CW-underlying tickers and the open one (tabs that poll only their own rows) ride along in the same poll (not shown as rows unless in S.syms).
-      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : []), ...(S.pin ? [S.pin] : [])];
-      const want = [...new Set([...S.syms, ...extra])];
+      // Alert / portfolio tickers, the open one (tabs that poll only their own rows) and warrants' underlyings ride along in the same poll (not shown as rows unless in S.syms).
+      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : []), ...(S.pin ? [S.pin] : [])];
+      const want = withBases([...S.syms, ...extra]);
       const [qs, idx] = await Promise.all([want.length ? Feed.quotes(want) : [], Feed.indices()]);
       if (gen !== S.gen || seq !== S.seq) return;
       const qMap = new Map(qs.map(q => [q.sym, q])), todayIso = QuoteModel.vnIso();
@@ -97,8 +102,8 @@ const Board = (() => {
           if (vn30 && vn30.value) q.fut.basis = (q.last || q.ref) - vn30.value;
           q.fut.tradeDays = DerivMath.daysLeft(q.fut.mature, todayIso).tradeDays;
         }
-        if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, qMap.get(q.cw.underlying), todayIso);
       }
+      decorateCw(qs);
       BondInfo.decorate(qs);
       Object.assign(S, { quotes: qMap, at: new Date(), error: false, loading: false });
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
@@ -298,7 +303,8 @@ const Board = (() => {
     if (!WatchParse.isSymbol(sym)) return;
     if (!S.quotes.has(sym)) {
       try {
-        const [q] = await Feed.quotes([sym]);
+        const qs = await Feed.quotes(withBases([sym])), q = qs.find(x => x.sym === sym);
+        decorateCw(qs);
         if (q) { BondInfo.decorate([q]); S.quotes.set(q.sym, q); S.selQuote = q; }
       } catch (e) { console.warn("Board.selectAny - fetch quote fail", sym, e); }
     }

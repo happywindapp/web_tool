@@ -45,7 +45,7 @@ const DerivMath = (() => {
     const moneyness = uPx > 0 && strikeK > 0 ? (uPx > strikeK * 1.01 ? "ITM" : uPx < strikeK * 0.99 ? "OTM" : "ATM") : "";
     const left = daysLeft(q.cw.lastTrade || q.cw.maturity, todayIso);
     return {
-      underlying: q.cw.underlying, issuer: q.cw.issuer, uPx, uPct: uQuote && uQuote.last ? uQuote.pct : null,
+      underlying: q.cw.underlying, issuer: q.cw.issuer, uPx, uRef: uQuote ? uQuote.ref || 0 : 0, uPct: uQuote && uQuote.last ? uQuote.pct : null,
       strikeK, ratio, breakEven, premiumPct, gearing, moneyness, calDays: left.calDays, tradeDays: left.tradeDays,
     };
   }

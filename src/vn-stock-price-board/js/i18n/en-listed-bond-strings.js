@@ -14,7 +14,7 @@ I18n.add({
   "Ngày trái phiếu / tiền về tài khoản (T+1) nếu giao dịch hôm nay": "Date the bonds / cash arrive (T+1) when traded today",
   "Thoả thuận (tỷ)": "Put-through (bn)", "Thoả thuận {v} tỷ": "Put-through {v} bn", "Thoả thuận: không tải được": "Put-through: could not load", "{v} tỷ · {q} trái phiếu · {n} lệnh": "{v} bn · {q} bonds · {n} trades",
   "Giá bình quân {p}; mã không có khớp lệnh.": "Average price {p}; no order-matched trades.",
-  "Tính lợi suất": "Yield to maturity",
+  "Tính lợi suất": "Yield to maturity", "Tính hoà vốn": "Break-even",
   "Trái phiếu không có nến ngày và không có trần / sàn: chỉ đặt được cảnh báo theo giá, % trong ngày và lãi / lỗ vị thế.": "Bonds have no daily candles and no ceiling / floor: only price, day change and position P&L alerts can be set.",
   "Trái phiếu không có biểu đồ nến: nguồn VNDirect chỉ có nến của cổ phiếu, ETF và chỉ số.": "Bonds have no candle chart: VNDirect only serves candles for shares, ETFs and indices.",
 });

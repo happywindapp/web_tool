@@ -10,6 +10,7 @@ const ProCalcLink = (() => {
     return "HOSE";
   }
 
+  // null = no link: a missing bond / warrant field would be filled with the calculator's sample value.
   function payload(q) {
     if (!q || !q.sym) return null;
     const p = q.last || q.ref || 0;
@@ -19,16 +20,12 @@ const ProCalcLink = (() => {
       return { v: 1, tab: "deriv", calc: "dv-futures-mtm", inputs: inp };
     }
     if (q.cw) {
-      const inp = {};
-      const cwVnd = Math.round(p * 1000);
-      if (cwVnd > 0) inp.cwPrice = cwVnd;
-      if (q.cw.strike > 0) inp.strike = q.cw.strike < 1000 ? Math.round(q.cw.strike * 1000) : Math.round(q.cw.strike);
-      const ratio = parseFloat(String(q.cw.ratio || "").replace(",", ".").split(":")[0]);
-      if (Number.isFinite(ratio) && ratio > 0) inp.ratio = ratio;
+      const c = q.cwCalc, vnd = v => Math.round(v * 1000);
+      if (!c || !(p > 0 && c.uPx > 0 && c.strikeK > 0 && c.ratio > 0)) return null;
+      const inp = { underlyingPrice: vnd(c.uPx), strike: vnd(c.strikeK), ratio: c.ratio, cwPrice: vnd(p), refUnderlying: vnd(c.uRef) || "", refCw: vnd(q.ref) || "" };
       return { v: 1, tab: "deriv", calc: "dv-cw-metrics", inputs: inp };
     }
     if (q.bond) {
-      // A missing field would be filled with the calculator's sample value → no link instead.
       const t = q.bond.terms;
       if (!t || !(p > 0) || !t.coupon || !t.face || !t.mature || !t.freq) return null;
       const inp = { par: t.face, redemption: "", rate: +(t.coupon / 100).toFixed(6), frequency: String(t.freq), issue: BondMath.dmy(t.issue), firstCoupon: "", maturity: BondMath.dmy(t.mature),
