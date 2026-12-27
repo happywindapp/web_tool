@@ -149,6 +149,21 @@
   .drill-opts label { display:inline-flex; align-items:center; gap:6px; }
   .drill-opts select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
   .drill-timer { font-family:Consolas, monospace; font-weight:700; color:var(--acc); padding:2px 8px; border:1px solid var(--acc); border-radius:999px; }
+  .mc-hint { margin:2px 0 6px; }
+  .mc-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:6px 0 10px; }
+  .mc-opt { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--code); color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+  .mc-opt:hover:not(:disabled) { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--code)); }
+  .mc-opt:disabled { cursor:default; opacity:1; }
+  .mc-opt .mc-key { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:24px; height:24px; border-radius:6px; border:1px solid var(--line); background:var(--btn); font-weight:700; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .mc-opt .mc-val { min-width:0; overflow-wrap:anywhere; font-weight:600; }
+  .mc-opt.mc-ok { border-color:var(--good); background:color-mix(in srgb, var(--good) 16%, var(--code)); color:var(--ink); }
+  .mc-opt.mc-ok .mc-key { border-color:var(--good); background:var(--good); color:#fff; }
+  .mc-opt.mc-bad { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 14%, var(--code)); color:var(--ink); }
+  .mc-opt.mc-bad .mc-key { border-color:var(--bad); background:var(--bad); color:#fff; }
+  :root[data-theme="dark"] .mc-opt.mc-ok .mc-key, :root[data-theme="dark"] .mc-opt.mc-bad .mc-key { color:#0b1220; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mc-opt.mc-ok .mc-key, :root:not([data-theme="light"]) .mc-opt.mc-bad .mc-key { color:#0b1220; } }
+  .mc-why { margin-top:4px; font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); font-weight:400; }
+  @media (max-width: 640px) { .mc-grid { grid-template-columns:minmax(0, 1fr); } .mc-opt { min-height:46px; } }
   .sheet-fav-chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(13px * var(--ui-k, 1)); cursor:pointer; }
 
   dialog.study-modal { width:min(960px, 94vw); max-height:86vh; border:1px solid var(--line); border-radius:10px; padding:0; background:var(--panel); color:var(--ink); box-shadow:0 12px 36px rgba(0,0,0,.35); }
