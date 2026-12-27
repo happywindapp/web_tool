@@ -69,7 +69,7 @@ const AlertsUI = (() => {
     const done = wide ? Object.keys(a.fired).filter(s => AlertRule.firedOn(a, s) === day) : [];
     if (!wide && a.fired === day) return [T("Đã báo hôm nay"), "up"];
     const text = [done.length ? T("Đã báo hôm nay: {s}", { s: names(done) }) : "",
-      b?.key === "none" ? T(LedgerStore.status().locked ? "Không đọc được sổ giao dịch — tạm nghỉ" : "Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : ""].filter(Boolean);
+      b?.key === "none" ? T(LedgerStore.status().locked ? "Không đọc được sổ giao dịch — tạm nghỉ" : "Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : b?.key === "short" ? T("Chưa đủ lịch sử giá để tính ({s})", { s: names(b.syms) }) : ""].filter(Boolean);
     return [text.join(" · ") || T("Đang chờ"), b && b.key !== "none" ? "warn" : done.length ? "up" : "muted"];
   }
 

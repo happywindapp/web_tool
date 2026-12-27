@@ -9,7 +9,7 @@ const FILES = ["../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-
   "js/model/watchlist-symbol-parser.js", "js/model/quote-price-model.js", "js/model/trade-ledger-replay.js", "js/samples/watchlist-demo-presets.js", "js/samples/sample-trade-ledger.js", "js/ui/watchlist-store.js"];
 function page(search, hash = "") {
   const P = "web_tool.vn-stock-price-board.", disk = new Map([[P + "ledger", '"MINE"'], [P + "watch", '["ACB"]'], [P + "theme", '"light"'], [P + "alerts", "[1]"]]), before = JSON.stringify([...disk]);
-  const ctx = vm.createContext({ URLSearchParams, structuredClone, location: { search, hash }, localStorage: { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v) } });
+  const ctx = vm.createContext({ addEventListener() {}, URLSearchParams, structuredClone, location: { search, hash }, localStorage: { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v) } });
   vm.runInContext(FILES.map(f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n;\n") + "\n;globalThis.M = { SampleLedger, Prefs, Watch, Ledger, TradingDays };", ctx);
   return { ...ctx.M, untouched: () => JSON.stringify([...disk]) === before };
 }

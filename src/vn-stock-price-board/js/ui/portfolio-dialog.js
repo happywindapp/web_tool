@@ -2,12 +2,14 @@
 const PortfolioDlg = (() => {
   const VIEWS = [["hold", "Đang giữ"], ["ledger", "Sổ lệnh"], ["perf", "Hiệu suất"]];
   const extra = new Map();
-  let view = "hold", form = { sym: "", qty: "", cost: "" }, msg = null;
+  let view = "hold", form = { sym: "", qty: "", cost: "" }, msg = null, shown = "", askedAt = 0, oldPrices = false;
   const e = s => Dom.esc(s ?? "");
   const dlg = () => $("toolDlg");
   const isOpen = () => dlg().open && dlg().dataset.kind === "portfolio";
   const quotes = { get: s => Board.state().quotes.get(s) || extra.get(s) };
   const priceOf = s => { const q = quotes.get(s); return q ? q.last || q.ref || 0 : 0; };
+
+  const prices = () => Portfolio.symbols().map(priceOf).join();
 
   // The status footer sits behind the dialog (hidden on phones), so messages are shown in both places.
   function tell(cls, key, params) { msg = { cls, key, params }; Controls.say(cls, key, params); }
@@ -42,7 +44,8 @@ const PortfolioDlg = (() => {
 
   function render() {
     if (dlg().dataset.kind !== "portfolio") return;
-    const el = dlg().contains(document.activeElement) ? document.activeElement : null, top = dlg().scrollTop, inPanel = !!el?.closest(".ca-box"), listTop = dlg().querySelector(".ca-box ul")?.scrollTop || 0;
+    const el = dlg().contains(document.activeElement) ? document.activeElement : null, top = dlg().scrollTop, inPanel = !!el?.closest(".ca-box"), listTop = dlg().querySelector(".ca-box ul")?.scrollTop || 0, lefts = [...dlg().querySelectorAll(".fscroll")].map(x => x.scrollLeft);
+    shown = prices();
     const keep = el ? ["f", "h", "q", "i", "c", "ca", "pf", "lg", "v", "s", "id"].filter(k => el.dataset[k]).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : "";
     const tabs = VIEWS.map(([k, l]) => `<button role="tab" aria-selected="${k === view}" class="${k === view ? "on" : ""}" data-pf="view" data-v="${k}">${e(T(l))}</button>`).join("");
     const st = LedgerStore.status();
@@ -51,8 +54,10 @@ const PortfolioDlg = (() => {
       + (SampleLedger.on ? `<p class="pad preview-note">🧪 ${e(T("Sổ mẫu để xem thử — thao tác ở đây không được lưu."))}</p>` : "")
       + `<p id="pfMsg" class="pad ${msg ? msg.cls : ""}" role="status"${msg ? "" : " hidden"}>${msg ? e(T(msg.key, msg.params)) : ""}</p>`
       + (st.locked ? `<p class="bad pad">${e(T(Portfolio.FAIL.locked))}</p>` : (st.unsaved ? `<p class="bad pad">${e(T(Portfolio.FAIL.storage))}</p>` : "") + (st.rejected ? `<p class="warn pad">${e(T("Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected }))}</p>` : ""))
+      + (oldPrices && view !== "ledger" ? `<p class="warn pad">${e(T("Chưa cập nhật được giá của các mã ngoài bảng, đang dùng giá tải lần trước. Tool sẽ tự thử lại."))}</p>` : "")
       + (st.locked ? "" : view === "ledger" ? LedgerView.html() : view === "perf" ? PerfView.html() : holdHtml());
     dlg().scrollTop = top;
+    dlg().querySelectorAll(".fscroll").forEach((x, i) => { if (lefts[i]) x.scrollLeft = lefts[i]; });
     const list = dlg().querySelector(".ca-box ul");
     if (list) list.scrollTop = listTop;
     // The button of a settled event is gone → keyboard users continue at the next one.
@@ -64,10 +69,17 @@ const PortfolioDlg = (() => {
   const fetchQuotes = async syms => { for (const q of await Feed.quotes(syms)) extra.set(q.sym, q); };
   // Tickers outside the current board tab are fetched again each time: only the board keeps its own quotes fresh.
   async function loadQuotes() {
-    const need = Portfolio.symbols().filter(s => !Board.state().quotes.has(s));
-    if (!need.length) return;
-    try { await fetchQuotes(need); } catch (err) { console.warn("PortfolioDlg.loadQuotes - get quotes fail", err); return; }
-    refresh();
+    const need = Portfolio.symbols().filter(s => !Board.state().quotes.has(s)), was = oldPrices;
+    let failed = false;
+    askedAt = Date.now();
+    if (need.length) try { await fetchQuotes(need); } catch (err) { console.warn("PortfolioDlg.loadQuotes - get quotes fail", err); failed = true; }
+    oldPrices = failed;
+    if (was !== oldPrices || prices() !== shown) refresh();
+  }
+  // After each board poll: redraw when a price moved; tickers outside the board are asked for at most every 30 s.
+  function live() {
+    if (!isOpen() || view === "ledger") return;
+    if (Date.now() - askedAt >= 30e3) loadQuotes(); else if (prices() !== shown) refresh();
   }
 
   function fillForm(sym) {
@@ -138,5 +150,5 @@ const PortfolioDlg = (() => {
     CorpStore.onChange(refresh);
   }
 
-  return { init, open, show, render, tell, fail, priceOf, quotes, isOpen, loadQuotes, fetchQuotes };
+  return { init, open, show, render, tell, fail, priceOf, quotes, isOpen, live, loadQuotes, fetchQuotes };
 })();

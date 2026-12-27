@@ -87,6 +87,33 @@ test("Trade bust and correction (150=H/G) change filled quantity and average, wi
   assert.deepEqual(total(order, fill, bust, fill.replace("E1", "E4").replaceAll("1000", "50")), ["fills", 50, 500]);
 });
 
+test("Two corrections of one fill, and a bust that arrives resent after a newer fill", () => {
+  const er = (seq, id, exec, status, cum, last, px, more = "") => "35=8|34=" + seq + "|49=X|56=B|" + more + "11=X|37=O|17=" + id + "|150=" + exec +
+    "|39=" + status + "|14=" + cum + "|151=" + (1000 - cum) + "|" + (last ? "32=" + last + "|31=" + px + "|" : "") + "54=1|";
+  const order = "35=D|34=1|49=B|56=X|11=X|38=1000|54=1|", first = er(1, "E1", "F", 2, 1000, 1000, 10);
+  const check = (log, expected) => {
+    const d = input(log.join("\n")), r = FixOrders.build(d)[0], t = FixSession.totals(d.msgs, d.msgs.keys(), d.dict);
+    assert.deepEqual([r.status, r.cumQty, r.avgPx, r.leavesQty, t.buyQty, t.buyVal], expected);
+  };
+  const g2 = er(2, "E2", "G", 1, 900, 900, 9, "19=E1|"), g3 = ref => er(3, "E3", "G", 1, 800, 800, 8, "19=" + ref + "|");
+  for (const ref of ["E1", "E2"]) check([order, first, g2, g3(ref)], ["partial", 800, 8, 200, 800, 6400]);
+  check([order, first, g3("E1"), g2.replace("49=X", "43=Y|49=X")], ["partial", 800, 8, 200, 800, 6400]);
+  const bust = er(2, "E2", "H", 0, 0, 0, 0, "43=Y|19=E1|"), newer = er(3, "E3", "F", 1, 500, 500, 11);
+  check([order, first, newer, bust], ["partial", 500, 11, 500, 500, 5500]);
+  check([order, first, newer, bust, er(4, "E4", "F", 1, 600, 100, 11)], ["partial", 600, 11, 400, 600, 6600]);
+});
+
+test("A resent ER after a sequence reset is current, not late", () => {
+  const er = (seq, at, status, cum, more = "") => "35=8|34=" + seq + "|49=X|56=B|" + more + "52=" + at + "|11=X|37=O|17=E" + at + "|150=F|39=" + status + "|14=" + cum + "|151=" + (1000 - cum) + "|32=500|31=10|54=1|";
+  const log = ["35=D|34=1|49=B|56=X|52=20261027-02:00:00|11=X|38=1000|54=1|", er(5000, "20261027-03:00:00", 1, 500)];
+  for (const [at, more] of [["20261028-02:10:00", "43=Y|122=20261028-02:00:00|"], ["20261028-02:10:00", "43=Y|"], ["20261027-04:10:00", "43=Y|122=20261027-04:00:00|"]]) {
+    const d = input([...log, er(10, at, 2, 1000, more)].join("\n")), r = FixOrders.build(d)[0];
+    assert.deepEqual([r.status, r.cumQty, r.leavesQty], ["filled", 1000, 0], at + more);
+  }
+  const old = input([...log, er(4000, "20261027-04:10:00", 0, 0, "43=Y|122=20261027-02:30:00|")].join("\n"));
+  assert.equal(FixOrders.build(old)[0].status, "partial");
+});
+
 test("Resent messages (43/97=Y) never count twice or roll an order back", () => {
   const order = "35=D|34=1|11=X|38=300|54=1|", amend = "35=G|34=2|11=Y|41=X|38=300|54=1|";
   const er = (seq, id, cum, more = "") => "35=8|34=" + seq + "|" + more + "11=X|17=" + id + "|150=F|39=1|32=100|31=10|14=" + cum + "|54=1|";

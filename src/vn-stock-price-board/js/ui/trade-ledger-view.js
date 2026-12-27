@@ -99,16 +99,21 @@ const LedgerView = (() => {
     const before = LedgerStore.all(), code = LedgerStore.update(change);
     if (code === "oversell") sym = Ledger.newErrors(before, change(before))[0]?.sym || sym;
     if (code && code !== "storage") { PortfolioDlg.fail(code, sym); return code; }
-    undo = [...undo, back].slice(-UNDO_MAX);
+    const symOf = new Map(LedgerStore.all().map(x => [x.id, x.sym]));
+    undo = [...undo, { added: back.added.map(id => ({ id, sym: symOf.get(id) })), removed: back.removed }].slice(-UNDO_MAX);
     if (code) PortfolioDlg.fail(code, sym);
     PortfolioDlg.loadQuotes();
     return code;
+  }
+  // The quick form / delete rewrote this ticker: older undo steps would bring its previous rows back.
+  function forget(sym) {
+    undo = undo.map(u => ({ added: u.added.filter(x => x.sym !== sym), removed: u.removed.filter(r => r.e.sym !== sym) })).filter(u => u.added.length || u.removed.length);
   }
   function revert() {
     const u = undo.at(-1);
     if (!u) return;
     const code = LedgerStore.update(es => {
-      const next = es.filter(x => !u.added.includes(x.id) && !u.removed.some(r => r.e.id === x.id));
+      const next = es.filter(x => !u.added.some(a => a.id === x.id) && !u.removed.some(r => r.e.id === x.id));
       for (const r of u.removed) next.splice(Math.min(r.i, next.length), 0, r.e);
       return next;
     });
@@ -123,6 +128,8 @@ const LedgerView = (() => {
     const x = r.entry, all = LedgerStore.all(), i = d.id ? all.findIndex(y => y.id === d.id) : -1;
     if (d.id && i < 0) { PortfolioDlg.tell("bad", "Lệnh này vừa bị xoá ở tab khác."); draft = null; return; }
     if (d.link && x.eventId && all.some(y => y.eventId === x.eventId && y.sym === x.sym)) { PortfolioDlg.tell("warn", "Sự kiện này đã có trong sổ."); draft = null; return; }
+    // The id of an event's row may already be taken by a row the user changed.
+    if (!d.id && all.some(y => y.id === x.id)) x.id = Ledger.newId();
     const own = PerfMath.shares(all.filter(y => y.id !== x.id), x.sym, x.date || QuoteModel.vnIso());
     const done = i >= 0 ? commit(es => es.map(y => y.id === x.id ? x : y), { added: [], removed: [{ e: all[i], i }] }, x.sym) : commit(es => [...es, x], { added: [x.id], removed: [] }, x.sym);
     if (/%\s*$/.test(d.fee) && (x.type === "BUY" || x.type === "SELL")) { const v = TradeInput.number(d.fee.replace("%", ""), false); if (v <= 5) Prefs.set("tradeFee", v); }
@@ -180,5 +187,5 @@ const LedgerView = (() => {
   }
 
   const closeImport = () => { importing = false; };
-  return { html, act, onInput, onChange, focusOn, draftFrom, commit, label, feePct, closeImport, canUndo: () => undo.length > 0 };
+  return { html, act, onInput, onChange, focusOn, draftFrom, commit, forget, label, feePct, closeImport, canUndo: () => undo.length > 0 };
 })();

@@ -41,3 +41,8 @@ test("liquidity floor, top N, sector P/E medians", () => {
   assert.equal(med.get("A"), 12);
   assert.equal(med.has("B"), false);
 });
+
+test("ratios that did not load are not a reason to sell; loss-making still is", () => {
+  const weak = { above200: false, ret1y: -30, pe: null };
+  assert.equal(syms(P.rank([R("NOR", { ...weak, unrated: true }), R("LOSS", weak)]).sellLong), "LOSS");
+});

@@ -28,7 +28,7 @@ const ScreenView = (() => {
     const sk = allKeys.includes(raw?.sort?.key) ? raw.sort.key : "mcap";
     return { c, tc: cleanTc(raw?.tc), sort: { key: sk, dir: raw?.sort?.dir === 1 ? 1 : -1 } };
   };
-  let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0;
+  let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0, techFailed = 0, listFailed = false;
   const e = s => Dom.esc(s ?? "");
   const save = () => Prefs.set("scr", st);
   const scopes = () => SCOPES.filter(x => x[0] !== "HNX30" || Universe.floors().includes("HNX"));
@@ -66,12 +66,14 @@ const ScreenView = (() => {
     const my = ++techSeq, today = QuoteModel.vnDate();
     if (techDay !== today) { techMap = new Map(); techDay = today; }
     let syms = [];
+    techFailed = 0; listFailed = false;
     if (st.tc.scope === "watch") syms = Watch.all();
     else if (st.tc.scope === "fund") {
       const sec = Market.sectors(), r = Market.ratios();
       const base = Mkt.screen(last.map(q => ({ ...Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || ""), ex: Universe.floorOf(q) })), st.c);
       syms = base.sort((a, b) => (b.value || 0) - (a.value || 0)).slice(0, 200).map(x => x.sym);
-    } else syms = await Feed.list(st.tc.scope).catch(() => []);
+    } else syms = await Feed.list(st.tc.scope).catch(err => { console.warn("ScreenView.scanTech - get basket fail", err); listFailed = true; return []; });
+    if (my !== techSeq) return;
     syms = syms.slice(0, 200);
     const need = syms.filter(s => !techMap.has(s));
     techProg = { done: syms.length - need.length, total: syms.length };
@@ -85,7 +87,7 @@ const ScreenView = (() => {
           const bars = await History.load(s, "D", from, now);
           const done = SignalState.completed(bars, today, Infinity);
           techMap.set(s, TechScreen.snapshot(done));
-        } catch (err) { console.warn("ScreenView.scanTech - bars fail", s, err); techMap.set(s, null); }
+        } catch (err) { console.warn("ScreenView.scanTech - bars fail", s, err); if (my === techSeq) techFailed++; }
         techProg.done++;
         if (techProg.done % 8 === 0) results();
       }
@@ -101,6 +103,7 @@ const ScreenView = (() => {
     if (quotes) last = quotes;
     fit();
     const sec = Market.sectors(), r = Market.ratios(), p = Market.progress();
+    if (!techProg && techDay && techDay !== QuoteModel.vnDate()) { techMap = new Map(); techDay = ""; techFailed = 0; }
     const showTech = techMap.size > 0;
     const base = last.map(q => {
       const row = Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || "");
@@ -121,13 +124,18 @@ const ScreenView = (() => {
       + `<td><button class="star${Watch.has(x.sym) ? " on" : ""}" data-scr="star">${Watch.has(x.sym) ? "★" : "☆"}</button></td></tr>`).join("");
     const el = $("scrResults");
     if (!el) return hit;
+    const scan = document.querySelector("[data-scr=scanTech]"), left = el.querySelector(".fscroll")?.scrollLeft;
+    if (scan) scan.disabled = !!techProg;
+    if (!last.length) { el.innerHTML = `<p class="mk-progress">${e(T("Đang tải danh sách mã…"))}</p>`; return hit; }
     const needScan = TechScreen.hasCriteria(st.tc) && !showTech && !techProg;
     el.innerHTML = (p ? `<p class="mk-progress">${e(T("Đang tải chỉ số toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
       + MarketView.partialNote() + (techProg ? `<p class="mk-progress">${e(T("Đang quét nến ngày {d}/{n} mã…", { d: techProg.done, n: techProg.total }))}</p>` : "")
+      + (listFailed ? `<p class="bad pad">${e(T("Không tải được danh sách mã cần quét. Bấm “🔍 Quét kỹ thuật” để thử lại."))}</p>` : techFailed && !techProg ? `<p class="warn pad">${e(T("Không tải được nến của {n} mã nên các mã này chưa được lọc. Bấm “🔍 Quét kỹ thuật” để thử lại.", { n: techFailed }))}</p>` : "")
       + (needScan ? `<p class="muted pad">${e(T("Đã đặt tiêu chí kỹ thuật — bấm “🔍 Quét kỹ thuật” để áp dụng."))}</p>` : "")
       + `<div class="cbar"><b>${e(T("{n} mã khớp", { n: hit.length }))}</b>${hit.length > MAX_ROWS ? ` <span class="muted">${e(T("(hiện {m} mã đầu)", { m: MAX_ROWS }))}</span>` : ""}`
       + `<button data-scr="addAll"${hit.length ? "" : " disabled"}>${e(T("★ Thêm tất cả vào danh mục"))}</button><button data-scr="csv"${hit.length ? "" : " disabled"}>⬇ CSV</button></div>`
       + `<div class="fscroll"><table class="dtable num scr">${`<thead><tr>${head}</tr></thead>`}<tbody>${body}</tbody></table></div>`;
+    if (left) el.querySelector(".fscroll").scrollLeft = left;
     return hit;
   }
 

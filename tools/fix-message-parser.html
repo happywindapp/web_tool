@@ -6372,9 +6372,10 @@ const FixMask = (() => {
     const keys = [...aliases.keys()].sort((a, b) => b.length - a.length);
     if (!keys.length) return s => s;
     const escape = k => k.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&");
-    // Values under 4 characters match whole tokens only, never a tag number or a piece of a date or time.
+    // Values under 4 characters match whole tokens only; numbers also skip tag numbers and pieces of a date or time.
     const re = new RegExp(keys.map(k => k.length >= 4 ? escape(k)
-      : "(?<!\\w|\\d[.:/-])" + escape(k) + "(?![\\w=<>]|[.:/-]\\d)").join("|"), "g");
+      : /\D/.test(k) ? "(?<!\\w)" + escape(k) + "(?!\\w)"
+      : "(?<!\\w|\\d[.:/-])" + k + "(?![\\w=<>]|[.:/-]\\d)").join("|"), "g");
     return s => typeof s === "string" ? s.replace(re, k => aliases.get(k)) : s;
   }
 
@@ -6480,8 +6481,10 @@ const ShareScan = (() => {
   function maskPayload(payload, result, saving = false) {
     const sharing = saving ? { values: result.passwords, tags: new Set(["554", "925"]) } : result;
     const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
-    const replace = FixMask.replacer(aliases), long = FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4)));
-    const value = (col, v) => sharing.tags.has(col) ? aliases.get(v) ?? replace(v) : long(v);
+    const only = keep => FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4 || keep(value))));
+    const replace = FixMask.replacer(aliases), long = only(() => false), words = only(value => /\D/.test(value));
+    // A short number in another column is that column's own value, e.g. Side 54 = 1.
+    const value = (col, v) => sharing.tags.has(col) || col === "58" ? aliases.get(v) ?? replace(v) : words(v);
     const copy = { ...payload, text };
     if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: long(payload.opts.cols) };
     if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: long(f.col), v: value(f.col, f.v), v2: value(f.col, f.v2) }));
@@ -6809,6 +6812,9 @@ const LogSources = (() => {
     return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
   };
 
+  // JSON properties and indented text belong to the record above; their dates are data, not the log clock.
+  const continued = line => /^\s*"|^\s+(?!(?:TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|FATAL)\b)[^\s\d[]/.test(line);
+
   // The stamp that starts first on a line wins it, so a FIX time quoted inside a log text does not outvote the log's own clock.
   function choose(prefixes) {
     const list = [...custom, ...LogMerge.AUTO.map(pattern => ({ pattern }))], votes = list.map(() => 0);
@@ -6829,8 +6835,10 @@ const LogSources = (() => {
 
   function inspect(s, byLine, zones) {
     const sent = s.numbers.map(n => byLine.get(n)?.sent ?? null);
-    const prefixes = s.lines.map((line, i) => byLine.get(s.numbers[i])?.prefix ?? line);
-    const hit = choose(prefixes), pattern = hit?.pattern;
+    let prefixes = s.lines.map((line, i) => byLine.get(s.numbers[i])?.prefix ?? line);
+    const records = prefixes.map(p => continued(p) ? "" : p), clock = choose(records), hit = clock || choose(prefixes);
+    if (clock) prefixes = records;
+    const pattern = hit?.pattern;
     const times = prefixes.map(p => pattern ? LogMerge.stamp(pattern, p, 0) : NaN);
     const dateless = pattern?.id === "time";
     const anchors = [];
@@ -7099,7 +7107,15 @@ const FixCopies = (() => {
       return -1;
     });
   }
-  return { find, repeats, isReplay };
+  // A resent ER (43=Y) older than the last one processed; the time check tells it from a sequence reset. seen: SenderCompID → that ER.
+  function isLate(m, seen) {
+    const sender = m.get("49"), last = seen.get(sender), sent = x => x.get("122") || x.get("52") || "";
+    if (last && m.get("43") === "Y" && Number(m.get("34")) < Number(last.get("34")) &&
+      (m.get("122") ? sent(m) <= sent(last) : sent(m).slice(0, 8) === sent(last).slice(0, 8))) return true;
+    seen.set(sender, m);
+    return false;
+  }
+  return { find, repeats, isReplay, isLate };
 })();
 const FixLatency = (() => {
   const requests = new Set(["D", "F", "G", "s", "t", "u", "S", "Z", "AJ", "MA", "ME", "MC", "N01", "N03", "N05"]);
@@ -7127,6 +7143,7 @@ const FixLatency = (() => {
 
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0) return;
+      const replay = FixCopies.isReplay(m); // its 52 is the time of resending
       const from = m.get("49"), to = m.get("56"), time = FixTime.ms(m.get("52"));
       if (!from || !to || (time === null && !Number.isFinite(m.logTime))) return;
       const key = (tag, id, reverse = false) => id && JSON.stringify(reverse ? [to, from, tag, id] : [from, to, tag, id]);
@@ -7137,7 +7154,7 @@ const FixLatency = (() => {
           if (!echo) continue;
           const filled = FixStatus.isFill(dict, m);
           const span = elapsed(msgs[echo.i], m, echo.time, time);
-          if (filled && span && span.ms >= 0) waitPeer.push({ echo: echo.i, fill: i, ...span });
+          if (!replay && filled && span && span.ms >= 0) waitPeer.push({ echo: echo.i, fill: i, ...span });
           if (filled || m.get("150") === "4") echoes.delete(k);
         }
       }
@@ -7149,11 +7166,11 @@ const FixLatency = (() => {
       if (req) {
         for (const k of req.keys) if (pending.get(k) === req) pending.delete(k);
         const span = elapsed(msgs[req.i], m, req.time, time);
-        if (span) (span.ms < 0 ? negative : pairs).push({ request: req.i, response: i, ...span, ms: Math.abs(span.ms) });
-        if (from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
+        if (span && !replay) (span.ms < 0 ? negative : pairs).push({ request: req.i, response: i, ...span, ms: Math.abs(span.ms) });
+        if (!replay && from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
         return;
       }
-      if (!requests.has(m.type) || from === venue) return;
+      if (replay || !requests.has(m.type) || from === venue) return;
       const ids = [key("11", cl), key("34", m.get("34"))];
       if (m.get("549") === "3") ids.push(key("548", m.get("548")));
       const entry = { i, time, keys: ids.filter(Boolean) };
@@ -7272,15 +7289,21 @@ const FixSession = (() => {
 
   // Buy/Sell quantity & notional totals across visible messages (prefers fills 35=8 when any exist; otherwise order submissions).
   function totals(msgs, vis, dict = detectDict(msgs), repeats = FixCopies.repeats(msgs)) {
-    const fillRows = [], orderRows = [], replaced = new Set();
+    const fillRows = [], orderRows = [], replaced = new Map();
     const execKey = (m, tag) => JSON.stringify(["49", "56", "37", tag].map(t => m.get(t)));
     const correction = m => dict.dialect !== "venue" && m.type === "8" && ["G", "H"].includes(m.get("150"));
-    for (const m of msgs) if (correction(m) && m.get("19")) replaced.add(execKey(m, "19"));
+    for (const m of msgs) {
+      if (!correction(m) || !m.get("19")) continue;
+      const key = execKey(m, "19"), entry = replaced.get(key) ?? { seen: new Map() };
+      if (!FixCopies.isLate(m, entry.seen)) entry.m = m;
+      replaced.set(key, entry);
+    }
+    const current = m => (!m.get("17") || !replaced.has(execKey(m, "17"))) && (!correction(m) || !m.get("19") || replaced.get(execKey(m, "19")).m === m);
     for (const i of vis) {
       const m = msgs[i];
       if (!m || repeats[i] >= 0) continue;
       if (FixStatus.isFill(dict, m) || (correction(m) && m.get("150") === "G" && num(m.get("32")) > 0)) {
-        if (!m.get("17") || !replaced.has(execKey(m, "17"))) fillRows.push(m);
+        if (current(m)) fillRows.push(m);
       }
       else if (ORDER_PLACE.has(m.type) && num(m.get("38")) > 0) orderRows.push(m);
     }
@@ -7487,7 +7510,7 @@ const FixOrderRules = (() => {
       const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
       if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) return;
       const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
-      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), qty: null, cum: null });
+      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), seen: new Map(), undone: [], qty: null, cum: null });
       const s = groups.get(root), request = s.requests.get(cl);
       const warn = (code, tag, params) => {
         if (disabled.has(code) || replay) return null;
@@ -7530,6 +7553,7 @@ const FixOrderRules = (() => {
       const id = m.get("17"), day = m.get("52").slice(0, 8);
       if (replay && (!id || s.execs.has(id))) return;
       s.execs.add(id);
+      const late = FixCopies.isLate(m, s.seen);
       if (s.endDay && day !== s.endDay) s.end = s.endDay = null;
       const approval = venue && exec === "5" && ord === "A";
       const denied = venue && ["9", "10", "C", "4"].includes(ord);
@@ -7546,19 +7570,27 @@ const FixOrderRules = (() => {
         } else s.fills.set(key, i);
       }
       const correction = ["G", "H"].includes(exec);
+      const withdraw = issue => { if (issues.includes(issue)) issues.splice(issues.indexOf(issue), 1); };
+      if (late && correction) {
+        // A bust or correction that arrives late explains the earlier decrease and the activity after a full fill.
+        s.undone.forEach(withdraw);
+        s.undone = [];
+        if (s.end === endings.get("2")) s.end = null;
+        return;
+      }
       const cum = !venue || exec === "3" ? num(m.get("14")) : null;
       if (cum !== null) {
         const from = s.cum, last = num(m.get("32"));
-        if (replay && !correction && from !== null && cum < from) {
+        if (late || (replay && !correction && from !== null && cum < from)) {
           // The missing ER arrived after a ResendRequest: withdraw the jump it explains.
           if (fill && s.gap) {
             s.gap.left -= last;
-            if (s.gap.left <= Number.EPSILON * from) { issues.splice(issues.indexOf(s.gap.issue), 1); s.gap = null; }
+            if (s.gap.left <= Number.EPSILON * from) { withdraw(s.gap.issue); s.gap = null; }
           }
           return;
         }
         if (from !== null && !correction) {
-          if (cum < from) warn("cum-down", "14", { from, to: cum });
+          if (cum < from) s.undone.push(warn("cum-down", "14", { from, to: cum }));
           else if (fill && !duplicate && Math.abs(from + last - cum) > Number.EPSILON * Math.max(cum, from + last)) {
             const issue = warn("cum-jump", "14", { from, to: cum, last });
             if (issue && cum > from + last) s.gap = { issue, left: cum - from - last };
@@ -7567,12 +7599,14 @@ const FixOrderRules = (() => {
         if (s.qty !== null && cum > s.qty) warn("overfill", "14", { cum, qty: s.qty });
         s.cum = cum;
       }
-      if (approval || denied || ["D", "I"].includes(exec)) return;
+      if (late || approval || denied || ["D", "I"].includes(exec)) return;
       if ((ord === "8" || (venue && exec === "8")) && request && !placements.has(request.type)) return;
       const status = !venue || ord === "8" ? ord : exec === "3" ? "2" : exec;
       const active = venue ? status === "0" : ["0", "1", "5", "6", "A", "E"].includes(status);
-      if (s.end && !duplicate && !correction && (fill || active))
-        warn("after-end", venue ? "150" : "39", { state: T(s.end) });
+      if (s.end && !duplicate && !correction && (fill || active)) {
+        const issue = warn("after-end", venue ? "150" : "39", { state: T(s.end) });
+        if (s.end === endings.get("2")) s.undone.push(issue);
+      }
       if (correction && active) s.end = null;
       if (endings.has(status) && (!venue || ["2", "4", "8"].includes(status))) {
         s.end = endings.get(status);
@@ -7630,8 +7664,8 @@ const FixOrders = (() => {
         lastStatus: "",
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
-      const fills = new Map(), requests = new Map(), byId = new Map();
-      let reported = 0, corrected = false, change = null, start = null, end = null;
+      const fills = new Map(), newer = new Map(), seen = new Map(), requests = new Map(), byId = new Map();
+      let reported = 0, latest = null, corrected = false, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
         const time = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
@@ -7685,8 +7719,21 @@ const FixOrders = (() => {
         }
         if (mt !== "8") continue;
         const fill = FixStatus.isFill(dict, m), id = m.get("17"), cum = num(m.get("14"));
-        const correction = !venue && (exec === "G" || exec === "H");
-        if (FixCopies.isReplay(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported))) {
+        const correction = !venue && (exec === "G" || exec === "H"), late = FixCopies.isLate(m, seen);
+        if (correction) {
+          let ref = m.get("19");
+          if (!late || !newer.has(ref)) {
+            while (newer.has(ref)) ref = newer.get(ref);
+            if (fills.has(ref)) fills.set(ref, { qty: 0, px: null });
+            if (exec === "G") {
+              fills.set(id || i, { qty: num(m.get("32")) ?? 0, px: num(m.get("31")) });
+              newer.delete(id);
+              if (ref && id && ref !== id) newer.set(ref, id);
+            }
+          }
+          corrected = true;
+        }
+        if (late || (FixCopies.isReplay(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported)))) {
           if (fill && id && !fills.has(id)) fills.set(id, { qty: num(m.get("32")), px: num(m.get("31")) });
           continue;
         }
@@ -7713,11 +7760,7 @@ const FixOrders = (() => {
           if (quote) row.peer = m.get("448") || row.peer;
           row.peerMs = wait.get(i) ?? row.peerMs;
         }
-        if (correction) {
-          if (fills.has(m.get("19"))) fills.set(m.get("19"), { qty: 0, px: null });
-          if (exec === "G") fills.set(id || i, { qty: num(m.get("32")) ?? 0, px: num(m.get("31")) });
-          if (cum !== null) { corrected = true; reported = cum; }
-        }
+        if (cum !== null || correction) latest = cum;
         reported = Math.max(reported, cum ?? 0);
         row.leavesQty = num(m.get("151"));
       }
@@ -7727,7 +7770,7 @@ const FixOrders = (() => {
         total += qty;
         if (px !== null) { value += qty * px; priced += qty; }
       }
-      row.cumQty = corrected ? reported : Math.max(total, reported);
+      row.cumQty = corrected ? latest ?? total : Math.max(total, reported);
       row.avgPx = priced && row.cumQty ? value / priced : null;
       if (dead.has(row.status)) row.leavesQty = 0;
       row.leavesQty ??= row.orderQty === null ? null : Math.max(0, row.orderQty - row.cumQty);

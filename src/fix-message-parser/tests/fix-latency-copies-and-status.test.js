@@ -15,6 +15,15 @@ test("1. Server Sàn status in lifecycle and Mermaid", () => {
   assert.match(FixMermaid.render(msgs, ids, { dict: venue }).code, label);
 });
 
+test("Resent messages (43/97=Y) neither open nor time a round trip", () => {
+  const at = s => "52=20261028-02:0" + s + ".000|", order = more => "35=D|34=1|49=B|56=X|" + more + "11=A|", er = (seq, more) => "35=8|34=" + seq + "|49=X|56=B|" + more + "11=A|17=E" + seq + "|";
+  const times = (...log) => Array.from(FixSession.latencies(parse(log.join("\n"), standard), FixChain.link(parse(log.join("\n"), standard)), standard).pairs, p => p.ms);
+  for (const flag of ["43=Y|", "97=Y|"]) {
+    assert.deepEqual(times(order(at("0:00")), er(1, at("0:01")), order(flag + at("1:00")), er(2, at("1:30"))), [1000]);
+    assert.deepEqual(times(order(at("0:00")), er(1, flag + at("1:00")), er(2, at("1:30"))), []);
+  }
+});
+
 const cases = {
   bcgd: [8, 12, 26.5, 35, 35, 7000, 3000],
   "bcgd-day": [16, 14, 21.0, 25, 25, 9500, 26000],

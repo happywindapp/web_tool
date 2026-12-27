@@ -1,8 +1,8 @@
 // Whole-market data for the market / screener / sector tabs: listed tickers, ICB sectors, bulk valuation ratios (cached per Vietnam date).
 const Market = (() => {
   const KEY = "web_tool.vn-stock-price-board.market.", RATIOS = ["MARKETCAP", "PRICE_TO_EARNINGS", "PRICE_TO_BOOK", "ROAE_TR_AVG5Q", "DIVIDEND_YIELD"];
-  const CHUNK = 100, PARALLEL = 6;
-  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {}, sectorsFailed = false;
+  const CHUNK = 100, PARALLEL = 6, RETRY = 60e3;
+  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {}, sectorsFailed = false, sectorsAt = 0, ratiosAt = 0;
   const listeners = [];
 
   const cacheGet = k => { try { const c = JSON.parse(localStorage.getItem(KEY + k) || "null"); return c && c.day === QuoteModel.vnDate() ? c.v : null; } catch { return null; } };
@@ -32,8 +32,10 @@ const Market = (() => {
         for (const s of levels[i + 1]) for (const c of s.codes) (of.get(c) || of.set(c, {}).get(c))[i + 1] = s.code;
       });
       sectorsFailed = false;
-      return (sectors = { levels, of });
-    })().catch(e => { sectorsP = null; sectorsFailed = true; throw e; });
+      sectors = { levels, of };
+      listeners.forEach(f => f());
+      return sectors;
+    })().catch(e => { sectorsP = null; sectorsFailed = true; sectorsAt = Date.now(); throw e; });
   }
 
   const sectorName = (code, lang) => { for (const l of [1, 2, 3]) { const s = sectors?.levels[l].find(x => x.code === code); if (s) return lang === "en" && s.en ? s.en : s.vi; } return code; };
@@ -75,18 +77,29 @@ const Market = (() => {
   function ratiosAll() {
     if (ratios && !ratios.partial) return Promise.resolve(ratios);
     return ratiosP ||= (async () => {
-      const cached = cacheGet("ratios");
+      const cached = cacheGet("ratios"), day = QuoteModel.vnDate();
       if (cached) return (ratios = new Map(Object.entries(cached)));
       const syms = await allSymbols();
       const m = await ratiosFor(syms, (d, n) => { progress = { done: d, total: n }; listeners.forEach(f => f()); });
-      if (!m.partial) cacheSet("ratios", Object.fromEntries(m));
       progress = null;
+      ratiosAt = 0;
+      if (day !== QuoteModel.vnDate()) return m;
+      if (!m.partial) cacheSet("ratios", Object.fromEntries(m));
       // Partial data is shown now but the next market / screener visit fetches again.
       if (m.partial) ratiosP = null;
       return (ratios = m);
-    })().catch(e => { ratiosP = null; progress = null; throw e; }).finally(() => listeners.forEach(f => f()));
+    })().catch(e => { ratiosP = null; progress = null; ratiosAt = Date.now(); throw e; }).finally(() => listeners.forEach(f => f()));
   }
 
-  return { allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, sectorsFailed: () => sectorsFailed, ratios: () => ratios, progress: () => progress,
+  // Runs on every poll: failed loads are tried again once a minute, ratios only for the tabs that show them.
+  function retry(needRatios) {
+    const quiet = err => console.warn("Market.retry - load fail", err);
+    if (sectorsFailed && !sectorsP && Date.now() - sectorsAt >= RETRY) sectorsLoad().catch(quiet);
+    if (needRatios && !ratios && !ratiosP && Date.now() - ratiosAt >= RETRY) ratiosAll().catch(quiet);
+  }
+  // New Vietnam date: yesterday's ticker list and ratios are fetched again.
+  function expire() { all = null; ratios = null; ratiosP = null; progress = null; ratiosAt = 0; }
+
+  return { retry, expire, ratiosFailed: () => !ratios && ratiosAt > 0, allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, sectorsFailed: () => sectorsFailed, ratios: () => ratios, progress: () => progress,
     onChange: f => listeners.push(f) };
 })();

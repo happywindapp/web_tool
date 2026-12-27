@@ -1,11 +1,11 @@
 // Pure buy / sell idea lists per horizon from per-ticker technical scores + valuation vs. sector medians. Rules are fixed and listed in the docs.
-// Row: { sym, price, d (daily score), rsi, w (weekly score), above200 (bool|null), ret1y, pe, pb, roe (%), dy (%), secPe, value (bn traded) }.
+// Row: { sym, price, d (daily score), rsi, w (weekly score), above200 (bool|null), ret1y, pe, pb, roe (%), dy (%), secPe, value (bn traded), unrated (ratios did not load) }.
 const Picks = (() => {
   const TOP = 8;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const ok = x => Number.isFinite(x);
   const cheap = r => ok(r.pe) && r.pe > 0 && ok(r.secPe) && r.pe < r.secPe * 0.85;
-  const dear = r => !ok(r.pe) || r.pe <= 0 || (ok(r.secPe) && r.pe > r.secPe * 1.4);
+  const dear = r => !r.unrated && (!ok(r.pe) || r.pe <= 0 || (ok(r.secPe) && r.pe > r.secPe * 1.4));
 
   // Each rule: filter + score (higher = stronger idea) + reason keys shown to the user.
   const RULES = {

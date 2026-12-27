@@ -73,6 +73,14 @@ test("cum-jump: an ER that only arrives resent (43=Y) fills the gap, before or a
   assert.deepEqual(codes(er(1), bust, er(3).replace("14=30", "14=10")), []);
 });
 
+test("a bust that arrives resent explains the decrease it caused and leaves the state alone", () => {
+  const er = (n, exec, status, cum, last, more = "") => "35=8|34=" + n + "|" + more + "11=A|150=" + exec + "|39=" + status + "|17=E" + n + "|14=" + cum + "|32=" + last + "|52=20261220-01:00:00";
+  const log = [er(1, "F", 2, 100, 100), er(3, "F", 1, 50, 50)], bust = er(2, "H", 0, 0, 0, "43=Y|19=E1|");
+  assert.deepEqual(codes(...log), ["cum-down", "after-end"]);
+  assert.deepEqual(codes(...log, bust, er(4, "F", 1, 60, 10)), []);
+  assert.deepEqual(codes(er(1, "4", 4, 0, 0), er(3, "F", 1, 50, 50), bust), ["after-end"]);
+});
+
 test("after-end: Done for day (39=3) only ends the order for that day", () => {
   const done = "35=8|11=A|150=3|39=3|14=0|52=20261220-08:00:00";
   assert.deepEqual(codes(done, fill), ["after-end"]);

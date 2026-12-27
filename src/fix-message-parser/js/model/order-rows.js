@@ -45,8 +45,8 @@ const FixOrders = (() => {
         lastStatus: "",
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
-      const fills = new Map(), requests = new Map(), byId = new Map();
-      let reported = 0, corrected = false, change = null, start = null, end = null;
+      const fills = new Map(), newer = new Map(), seen = new Map(), requests = new Map(), byId = new Map();
+      let reported = 0, latest = null, corrected = false, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
         const time = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
@@ -100,8 +100,21 @@ const FixOrders = (() => {
         }
         if (mt !== "8") continue;
         const fill = FixStatus.isFill(dict, m), id = m.get("17"), cum = num(m.get("14"));
-        const correction = !venue && (exec === "G" || exec === "H");
-        if (FixCopies.isReplay(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported))) {
+        const correction = !venue && (exec === "G" || exec === "H"), late = FixCopies.isLate(m, seen);
+        if (correction) {
+          let ref = m.get("19");
+          if (!late || !newer.has(ref)) {
+            while (newer.has(ref)) ref = newer.get(ref);
+            if (fills.has(ref)) fills.set(ref, { qty: 0, px: null });
+            if (exec === "G") {
+              fills.set(id || i, { qty: num(m.get("32")) ?? 0, px: num(m.get("31")) });
+              newer.delete(id);
+              if (ref && id && ref !== id) newer.set(ref, id);
+            }
+          }
+          corrected = true;
+        }
+        if (late || (FixCopies.isReplay(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported)))) {
           if (fill && id && !fills.has(id)) fills.set(id, { qty: num(m.get("32")), px: num(m.get("31")) });
           continue;
         }
@@ -128,11 +141,7 @@ const FixOrders = (() => {
           if (quote) row.peer = m.get("448") || row.peer;
           row.peerMs = wait.get(i) ?? row.peerMs;
         }
-        if (correction) {
-          if (fills.has(m.get("19"))) fills.set(m.get("19"), { qty: 0, px: null });
-          if (exec === "G") fills.set(id || i, { qty: num(m.get("32")) ?? 0, px: num(m.get("31")) });
-          if (cum !== null) { corrected = true; reported = cum; }
-        }
+        if (cum !== null || correction) latest = cum;
         reported = Math.max(reported, cum ?? 0);
         row.leavesQty = num(m.get("151"));
       }
@@ -142,7 +151,7 @@ const FixOrders = (() => {
         total += qty;
         if (px !== null) { value += qty * px; priced += qty; }
       }
-      row.cumQty = corrected ? reported : Math.max(total, reported);
+      row.cumQty = corrected ? latest ?? total : Math.max(total, reported);
       row.avgPx = priced && row.cumQty ? value / priced : null;
       if (dead.has(row.status)) row.leavesQty = 0;
       row.leavesQty ??= row.orderQty === null ? null : Math.max(0, row.orderQty - row.cumQty);

@@ -26,7 +26,7 @@ const FixOrderRules = (() => {
       const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
       if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) return;
       const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
-      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), qty: null, cum: null });
+      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), execs: new Set(), seen: new Map(), undone: [], qty: null, cum: null });
       const s = groups.get(root), request = s.requests.get(cl);
       const warn = (code, tag, params) => {
         if (disabled.has(code) || replay) return null;
@@ -69,6 +69,7 @@ const FixOrderRules = (() => {
       const id = m.get("17"), day = m.get("52").slice(0, 8);
       if (replay && (!id || s.execs.has(id))) return;
       s.execs.add(id);
+      const late = FixCopies.isLate(m, s.seen);
       if (s.endDay && day !== s.endDay) s.end = s.endDay = null;
       const approval = venue && exec === "5" && ord === "A";
       const denied = venue && ["9", "10", "C", "4"].includes(ord);
@@ -85,19 +86,27 @@ const FixOrderRules = (() => {
         } else s.fills.set(key, i);
       }
       const correction = ["G", "H"].includes(exec);
+      const withdraw = issue => { if (issues.includes(issue)) issues.splice(issues.indexOf(issue), 1); };
+      if (late && correction) {
+        // A bust or correction that arrives late explains the earlier decrease and the activity after a full fill.
+        s.undone.forEach(withdraw);
+        s.undone = [];
+        if (s.end === endings.get("2")) s.end = null;
+        return;
+      }
       const cum = !venue || exec === "3" ? num(m.get("14")) : null;
       if (cum !== null) {
         const from = s.cum, last = num(m.get("32"));
-        if (replay && !correction && from !== null && cum < from) {
+        if (late || (replay && !correction && from !== null && cum < from)) {
           // The missing ER arrived after a ResendRequest: withdraw the jump it explains.
           if (fill && s.gap) {
             s.gap.left -= last;
-            if (s.gap.left <= Number.EPSILON * from) { issues.splice(issues.indexOf(s.gap.issue), 1); s.gap = null; }
+            if (s.gap.left <= Number.EPSILON * from) { withdraw(s.gap.issue); s.gap = null; }
           }
           return;
         }
         if (from !== null && !correction) {
-          if (cum < from) warn("cum-down", "14", { from, to: cum });
+          if (cum < from) s.undone.push(warn("cum-down", "14", { from, to: cum }));
           else if (fill && !duplicate && Math.abs(from + last - cum) > Number.EPSILON * Math.max(cum, from + last)) {
             const issue = warn("cum-jump", "14", { from, to: cum, last });
             if (issue && cum > from + last) s.gap = { issue, left: cum - from - last };
@@ -106,12 +115,14 @@ const FixOrderRules = (() => {
         if (s.qty !== null && cum > s.qty) warn("overfill", "14", { cum, qty: s.qty });
         s.cum = cum;
       }
-      if (approval || denied || ["D", "I"].includes(exec)) return;
+      if (late || approval || denied || ["D", "I"].includes(exec)) return;
       if ((ord === "8" || (venue && exec === "8")) && request && !placements.has(request.type)) return;
       const status = !venue || ord === "8" ? ord : exec === "3" ? "2" : exec;
       const active = venue ? status === "0" : ["0", "1", "5", "6", "A", "E"].includes(status);
-      if (s.end && !duplicate && !correction && (fill || active))
-        warn("after-end", venue ? "150" : "39", { state: T(s.end) });
+      if (s.end && !duplicate && !correction && (fill || active)) {
+        const issue = warn("after-end", venue ? "150" : "39", { state: T(s.end) });
+        if (s.end === endings.get("2")) s.undone.push(issue);
+      }
       if (correction && active) s.end = null;
       if (endings.has(status) && (!venue || ["2", "4", "8"].includes(status))) {
         s.end = endings.get(status);

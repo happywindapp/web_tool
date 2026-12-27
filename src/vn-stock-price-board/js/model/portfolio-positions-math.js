@@ -18,6 +18,7 @@ const PortfolioMath = (() => {
   }
 
   // Evaluate one holding against its live quote (prices in thousand VND, qty in shares).
+  // pos.fresh = { qty, value }: shares bought in the quoted session gain from their buy price, not from the reference.
   function evalOne(pos, q, opt = {}) {
     if (!pos || !pos.qty || !(pos.avgCost >= 0)) return null;
     const price = q && (q.last || q.ref) ? (q.last || q.ref) : pos.avgCost;
@@ -27,10 +28,11 @@ const PortfolioMath = (() => {
     const sellCostVnd = opt.netFee ? marketVnd * ((opt.sellFeePct ?? DEF_SELL_FEE) + (opt.taxPct ?? DEF_SELL_TAX)) / 100 : 0;
     const pnlVnd = marketVnd - costVnd - sellCostVnd;
     const pnlPct = costVnd > 0 ? pnlVnd / costVnd * 100 : null;
-    const dayPnlVnd = q && q.last && q.ref ? pos.qty * (q.last - q.ref) * 1000 : 0;
-    const dayBase = q && q.ref ? pos.qty * q.ref * 1000 : 0;
+    const n = Math.min(pos.fresh?.qty || 0, pos.qty), buy = n ? pos.fresh.value / pos.fresh.qty : 0, old = pos.qty - n;
+    const dayPnlVnd = q && q.last && q.ref ? (old * (q.last - q.ref) + n * (q.last - buy)) * 1000 : 0;
+    const dayBase = q && q.ref ? (old * q.ref + n * buy) * 1000 : 0;
     const dayPnlPct = dayBase > 0 ? dayPnlVnd / dayBase * 100 : 0;
-    return { qty: pos.qty, avgCost: pos.avgCost, price, hasQuote, costVnd, marketVnd, sellCostVnd, pnlVnd, pnlPct, dayPnlVnd, dayPnlPct };
+    return { qty: pos.qty, avgCost: pos.avgCost, price, hasQuote, costVnd, marketVnd, sellCostVnd, pnlVnd, pnlPct, dayPnlVnd, dayPnlPct, dayBase };
   }
 
   function summary(positions, quotesMap, sectorOf, opt = {}) {
@@ -45,7 +47,7 @@ const PortfolioMath = (() => {
       totalMarket += ev.marketVnd;
       totalPnl += ev.pnlVnd;
       totalDayPnl += ev.dayPnlVnd;
-      if (q && q.ref) totalDayBase += pos.qty * q.ref * 1000;
+      totalDayBase += ev.dayBase;
     }
     items.sort((a, b) => b.marketVnd - a.marketVnd);
     const secMap = new Map();

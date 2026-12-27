@@ -2,8 +2,8 @@
 const FlowsView = (() => {
   const DAYS = [1, 5, 10, 20], FLOORS = ["", "HOSE", "HNX", "UPCOM"], N = 15;
   let days = DAYS.includes(Prefs.get("flowDays")) ? Prefs.get("flowDays") : 1, floor = FLOORS.includes(Prefs.get("flowFloor")) ? Prefs.get("flowFloor") : "";
-  let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, seq = 0;
-  const listeners = [], RETRY = 60e3;
+  let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, at = 0, seq = 0;
+  const listeners = [], RETRY = 60e3, TTL = 30 * 60e3;
   const e = s => Dom.esc(s ?? "");
   // Old rows keep the exchange of their day → group by where the ticker is listed now.
   const exOf = r => Universe.exchange(r.code) || r.floor, exchange = () => Universe.floors().includes(floor) ? floor : "";
@@ -13,8 +13,9 @@ const FlowsView = (() => {
   // failed = time of the last failure for this key → retry at most once a minute (render → load runs on every poll).
   async function load() {
     const k = String(days);
-    if (key === k && (data || busy || Date.now() - failed < RETRY)) return;
-    const my = ++seq; key = k; busy = true; failed = 0; data = null;
+    if (key === k && (busy || Date.now() - failed < RETRY || (data && Date.now() - at < TTL))) return;
+    if (key !== k) data = null;
+    const my = ++seq; key = k; busy = true; failed = 0;
     try {
       const dates = await Finfo.tradingDates(days + 1);
       if (dates.length < days) throw new Error("no trading dates");
@@ -23,6 +24,7 @@ const FlowsView = (() => {
       if (my !== seq) return;
       const f = fr.map(FlowRank.norm), p = pr.map(FlowRank.norm);
       data = { f, fd: FlowRank.lastDates(f, days), p, pd: FlowRank.lastDates(p, days) };
+      at = Date.now();
     } catch (err) {
       if (my !== seq) return;
       console.warn("FlowsView.load - get foreign / proprietary flows fail", err);
@@ -61,7 +63,7 @@ const FlowsView = (() => {
     load();
     const bar = `${head}<div class="dsec flow-bar-ctl"><label>${e(T("Số phiên"))} <select data-fl="days">${DAYS.map(d => `<option value="${d}"${d === days ? " selected" : ""}>${d}</option>`).join("")}</select></label>${floorSelect}</div>`;
     const wait = T(days >= 10 ? "Đang tải dòng tiền {n} phiên (khoảng 3 MB)…" : "Đang tải dòng tiền {n} phiên…", { n: days });
-    const body = failed ? `<p class="muted pad">${e(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."))}</p>`
+    const body = failed && !data ? `<p class="muted pad">${e(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."))}</p>`
       : !data ? `<p class="mk-progress">${e(wait)}</p>`
       : block(T("Khối ngoại"), data.f, data.fd, qm, "")
         + block(T("Tự doanh CTCK"), data.p, data.pd, qm, T("Tự doanh công bố sau phiên khoảng 1 ngày, chủ yếu cổ phiếu HOSE."));

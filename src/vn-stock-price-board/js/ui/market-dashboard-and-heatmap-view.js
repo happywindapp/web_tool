@@ -55,7 +55,7 @@ const MarketView = (() => {
     if (!sec) return "";
     const perf = Mkt.sectorPerf(quotes, s => sec.of.get(s)?.[2], s => r?.get(s)?.mcap);
     const max = Math.max(1, ...perf.map(p => Math.abs(p.pct)));
-    return `<div class="dsec"><b>${e(T("Sức mạnh ngành hôm nay (ICB cấp 2, theo vốn hoá)"))}</b></div><div class="mk-sectors">` + perf.map(p =>
+    return `<div class="dsec"><b>${e(r ? T("Sức mạnh ngành hôm nay (ICB cấp 2, theo vốn hoá)") : T("Sức mạnh ngành hôm nay (ICB cấp 2, bình quân các mã)"))}</b></div><div class="mk-sectors">` + perf.map(p =>
       `<button class="mk-srow" data-tab="icb:${e(p.code)}" title="${e(T("Mở bảng giá ngành"))}"><span>${e(Market.sectorName(p.code, lang))}</span>`
       + `<i class="${p.pct >= 0 ? "upb" : "downb"}" style="width:${(Math.abs(p.pct) / max * 45).toFixed(1)}%"></i><b class="${p.pct > 0 ? "up" : p.pct < 0 ? "down" : "ref"}">${Fmt.signed(p.pct)}%</b>`
       + `<em>▲${p.up} ▼${p.down}</em></button>`).join("") + `</div>`;
@@ -88,7 +88,7 @@ const MarketView = (() => {
       + `<div class="mk-top"><b class="down">${e(T("Top kéo giảm VNINDEX"))}</b>${side(imp.down, "down")}</div></div>`;
   }
 
-  const partialNote = () => Market.ratios()?.partial && !Market.progress() ? `<p class="warn pad">${e(T("Chưa tải được vốn hoá, P/E của một số mã: kết quả có thể thiếu mã hoặc chỉ gần đúng. Mở lại tab để tải lại."))}</p>` : "";
+  const partialNote = () => Market.ratiosFailed() && !Market.progress() ? `<p class="bad pad">${e(T("Không tải được vốn hoá, P/E toàn thị trường từ VNDirect: lọc theo các chỉ số này chưa ra kết quả đúng. Tool sẽ tự thử lại."))}</p>` : Market.ratios()?.partial && !Market.progress() ? `<p class="warn pad">${e(T("Chưa tải được vốn hoá, P/E của một số mã: kết quả có thể thiếu mã hoặc chỉ gần đúng. Mở lại tab để tải lại."))}</p>` : "";
 
   function html(quotes, lang) {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;

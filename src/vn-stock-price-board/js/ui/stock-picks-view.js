@@ -24,7 +24,7 @@ const PicksView = (() => {
     const d = TechOutlook.frame(bars, "D", []), w = TechOutlook.frame(ChartRange.shape(bars, "1W"), "W", []), c = bars.map(b => b.close), last = c[c.length - 1];
     const ma200 = c.length >= 200 ? c.slice(-200).reduce((s, x) => s + x, 0) / 200 : null, yAgo = bars.find(b => b.time >= bars[bars.length - 1].time - 365 * 86400);
     return { sym, price: q?.last || q?.ref || last, d: d?.score, rsi: d?.rsi, w: w?.score, above200: ma200 ? last > ma200 : null, ret1y: yAgo ? (last / yAgo.close - 1) * 100 : null,
-      pe: r?.pe, pb: r?.pb, roe: Number.isFinite(r?.roe) ? r.roe * 100 : null, dy: Number.isFinite(r?.dy) ? r.dy * 100 : null, secPe, value: q ? Mkt.value(q) / 1e9 : null };
+      pe: r?.pe, pb: r?.pb, roe: Number.isFinite(r?.roe) ? r.roe * 100 : null, dy: Number.isFinite(r?.dy) ? r.dy * 100 : null, secPe, value: q ? Mkt.value(q) / 1e9 : null, unrated: !r };
   }
 
   async function run() {
@@ -32,15 +32,18 @@ const PicksView = (() => {
     error = false; progress = { done: 0, total: 0 }; changed();
     try {
       const syms = (await universe()).slice(0, 300);
+      if (!syms.length && uni !== "watch") throw new Error("empty basket");
       progress.total = syms.length; changed();
       const sec = await Market.sectorsLoad(), all = await Market.ratiosAll().catch(() => null), ratios = all || await Market.ratiosFor(syms);
       const secMed = Picks.sectorPe([...ratios].map(([s, r]) => ({ sector: sec.of.get(s)?.[2], pe: r.pe })));
       const rows = [], quotes = Board.state().quotes;
-      await DailyBars.each(syms, { alive: () => my === seq, onBars: (s, bars) => { if (bars.length >= 60) rows.push(row(s, bars, ratios.get(s), secMed.get(sec.of.get(s)?.[2]), quotes.get(s))); },
+      const failed = await DailyBars.each(syms, { alive: () => my === seq, onBars: (s, bars) => { if (bars.length >= 60) rows.push(row(s, bars, ratios.get(s), secMed.get(sec.of.get(s)?.[2]), quotes.get(s))); },
         onStep: done => { progress.done = done; if (done % 10 === 0) changed(); } });
       if (my !== seq) return;
-      result = { day: QuoteModel.vnDate(), uni, at: Date.now(), n: rows.length, picks: Picks.rank(rows) };
-      Prefs.set("picks", result);
+      if (failed > syms.length / 2) throw new Error("most candles failed");
+      result = { day: QuoteModel.vnDate(), uni, at: Date.now(), n: rows.length, failed, picks: Picks.rank(rows) };
+      // An incomplete result is shown but not kept for the day.
+      if (!failed && !ratios.partial) Prefs.set("picks", result);
     } catch (err) { console.warn("PicksView.run - fail", err); if (my === seq) error = true; }
     if (my === seq) { progress = null; changed(); }
   }
@@ -57,10 +60,11 @@ const PicksView = (() => {
   }
 
   function html() {
+    if (result && result.day !== QuoteModel.vnDate()) result = null;
     if (!unis().some(u => u[0] === uni)) { uni = "VN100"; Prefs.set("picksUni", uni); result = cached(); }
     const opts = unis().map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
     const state = progress ? T("Đang phân tích {d}/{n} mã…", { d: progress.done, n: progress.total || "…" }) : error ? T("Phân tích lỗi — thử lại sau.")
-      : result ? T("Phân tích lúc {t} · {n} mã", { t: new Date(result.at).toLocaleTimeString(I18n.lang === "en" ? "en-GB" : "vi-VN", { hour12: false }), n: result.n }) : "";
+      : result ? T("Phân tích lúc {t} · {n} mã", { t: new Date(result.at).toLocaleTimeString(I18n.lang === "en" ? "en-GB" : "vi-VN", { hour12: false }), n: result.n }) + (result.failed ? " · " + T("không tải được {n} mã, bấm Phân tích để thử lại", { n: result.failed }) : "") : "";
     const head = `<div class="dsec"><b>${e(T("Gợi ý mua / bán"))}</b><select data-picks="uni" title="${e(T("Phạm vi mã được phân tích"))}">${opts}</select>`
       + `<button data-picks="run"${progress ? " disabled" : ""}>🔍 ${e(T("Phân tích"))}</button><span class="muted">${e(state)}</span></div>`;
     if (!result) return head + `<p class="muted pad">${e(T("Bấm “Phân tích” để chấm điểm các mã trong phạm vi (tải lịch sử giá 2 năm từng mã, khoảng 10–40 giây)."))}</p>`;

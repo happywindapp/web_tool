@@ -9,7 +9,7 @@ const Board = (() => {
   const validTab = t => TAB_IDS.has(t) || /^icb:\d{4}$/.test(t);
   // Both baskets lose their meaning once no share is listed on HNX any more.
   const HNX_TABS = new Set(["hnx", "HNX30"]), gone = t => HNX_TABS.has(t) && !Universe.floors().includes("HNX");
-  const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
+  const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
   let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
   // Futures / CW tabs add their own columns; the object is reused so the table only rebuilds when options change.
@@ -27,7 +27,7 @@ const Board = (() => {
     if (lists.has(tab)) return lists.get(tab);
     let syms;
     if (tab === "ETF" || tab === "CW" || tab === "PS") {
-      if (!Universe.ready()) await Universe.load();
+      if (Universe.stale()) await Universe.load().catch(e => { if (!Universe.ready()) throw e; });
       syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : "W");
       // The directory keeps expired warrants → keep only those still trading, and record their underlyings for live CW metrics.
       if (tab === "CW") {
@@ -46,7 +46,7 @@ const Board = (() => {
     Prefs.set("tab", S.tab);
     const gen = ++S.gen;
     clearTimeout(S.timer);
-    Object.assign(S, { quotes: new Map(), missing: [], loading: true, syms: [] });
+    Object.assign(S, { quotes: new Map(), missing: [], loading: true, syms: [], pin: "" });
     Controls.tabChanged(S.tab);
     MarketTabs.show(S.tab);
     BoardView.message(T("Đang tải danh sách mã…"));
@@ -62,21 +62,32 @@ const Board = (() => {
     await tick();
   }
 
+  // A page left open overnight: symbol lists, directory and ratios belong to one Vietnam date.
+  function checkDay() {
+    const d = QuoteModel.vnDate();
+    if (S.day && S.day !== d) { lists.clear(); Market.expire(); S.relist = true; }
+    S.day = d;
+  }
+
   // seq: only the latest poll may write state (a watchlist edit can start a 2nd tick while one is in flight).
   async function tick() {
     clearTimeout(S.timer);
     const gen = S.gen, seq = ++S.seq;
-    if (!Universe.ready()) Controls.loadDirectory();
+    checkDay();
+    if (Universe.stale()) Controls.loadDirectory();
+    Market.retry(MarketTabs.needsRatios(S.tab));
     try {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
       if (MarketTabs.own(S.tab)) S.syms = MarketTabs.symbols(S.tab);
-      if (!S.syms.length && S.tab !== "watch") { const syms = await symbolsFor(S.tab); if (gen !== S.gen || seq !== S.seq) return; S.syms = syms; }
+      if ((S.relist || !S.syms.length) && S.tab !== "watch") { const syms = await symbolsFor(S.tab); if (gen !== S.gen || seq !== S.seq) return; S.syms = syms; S.relist = false; }
       // Alert / portfolio / CW-underlying tickers and the open one (tabs that poll only their own rows) ride along in the same poll (not shown as rows unless in S.syms).
-      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : [])];
+      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : []), ...(S.pin ? [S.pin] : [])];
       const want = [...new Set([...S.syms, ...extra])];
       const [qs, idx] = await Promise.all([want.length ? Feed.quotes(want) : [], Feed.indices()]);
       if (gen !== S.gen || seq !== S.seq) return;
       const qMap = new Map(qs.map(q => [q.sym, q])), todayIso = QuoteModel.vnIso();
+      // Opened while this poll was on its way: not in its reply yet.
+      if (S.pin && !qMap.has(S.pin) && S.selQuote?.sym === S.pin) qMap.set(S.pin, S.selQuote);
       const vn30 = idx.find(x => x.name === "VN30");
       for (const q of qs) {
         if (q.fut) {
@@ -87,12 +98,13 @@ const Board = (() => {
       }
       Object.assign(S, { quotes: qMap, at: new Date(), error: false, loading: false });
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
-      IndexStrip.render(idx, { tab: S.tab, quotes: S.quotes });
+      IndexStrip.render(idx, { tab: S.tab, quotes: S.syms.map(s => qMap.get(s)).filter(Boolean) });
       checkAlerts(S.quotes);
       const first = BoardCols.sortQuotes(visibleQuotes(), BoardView.getSort().key, BoardView.getSort().dir)[0];
       if (S.quotes.has(S.sel) && !S.trades) select(S.sel, false);
       else if (!S.quotes.has(S.sel) && first) select(first.sym, false);
       draw();
+      PortfolioDlg.live();
       refreshTrades();
       ChartCtl.onQuote(S.quotes.get(S.sel));
       DetailTabs.onQuote(S.quotes.get(S.sel));
@@ -111,7 +123,7 @@ const Board = (() => {
     const ph = QuoteModel.phase();
     if (QuoteModel.isLive(ph) || ph === "break") AlertsUI.onHits(Alerts.check(quotes), quotes);
   }
-  // Hidden page: no board redraws, but alert tickers are still polled every 60 s so notifications can fire.
+  // Hidden page or paused refresh: no board redraws, but alert tickers are still polled every 60 s so notifications can fire.
   async function alertTick() {
     try { const qs = await Feed.quotes(Alerts.symbols()); checkAlerts(new Map(qs.map(q => [q.sym, q]))); }
     catch (e) { console.warn("alertTick - poll alert tickers fail", e); }
@@ -120,8 +132,7 @@ const Board = (() => {
 
   function schedule() {
     clearTimeout(S.timer);
-    if (opts.rate === "off") return;
-    if (document.hidden) { if (Alerts.symbols().length) S.timer = setTimeout(alertTick, 60000); return; }
+    if (document.hidden || opts.rate === "off") { if (Alerts.symbols().length) S.timer = setTimeout(alertTick, 60000); return; }
     // Whole-market tabs poll ~1,500 quotes (≈1.5 MB) → at most every 30 s.
     const ms = Math.max((+opts.rate || 5) * 1000, QuoteModel.isLive(QuoteModel.phase()) ? 0 : 60000, MarketTabs.is(S.tab) ? 30000 : 0);
     S.timer = setTimeout(tick, ms);
@@ -192,6 +203,7 @@ const Board = (() => {
   }
 
   function select(sym, fromUser) {
+    if (fromUser) S.pin = "";
     if (sym !== S.sel || !S.trades) { S.sel = sym; S.selQuote = S.quotes.get(sym) || null; loadTrades(sym); }
     BoardView.select(sym);
     renderDetail();
@@ -237,7 +249,8 @@ const Board = (() => {
   function applyIncoming(res) {
     if (!res) return false;
     if (res.error) { Controls.say("bad", "Link chia sẻ hoặc mẫu không hợp lệ — giữ nguyên danh mục hiện tại."); return false; }
-    if (res.opts) setOpts(Controls.writeOpts(res.opts), false);
+    // The refresh rate is the viewer's own choice: a paused sender must not pause them.
+    if (res.opts) { const { rate, ...shared } = res.opts; setOpts(Controls.writeOpts(shared), false); }
     if (res.sort) BoardView.setSort(res.sort);
     if (res.chart) ChartCtl.set(res.chart);
     if (res.fin) { FinView.set(res.fin); DetailTabs.reload("finance"); }
@@ -246,7 +259,7 @@ const Board = (() => {
     S.bad = res.bad || [];
     if (res.sym) { S.sel = res.sym; S.selQuote = null; S.trades = null; }
     setTab(res.tab || (res.watch ? "watch" : S.tab));
-    if (res.sym) PhoneLayout.show(1);
+    if (res.sym) { S.pin = res.sym; PhoneLayout.show(1); }
     return true;
   }
 
@@ -260,6 +273,8 @@ const Board = (() => {
   const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, chart: ChartCtl.get(), dtab: DetailTabs.get(), fin: FinView.get() });
 
   Watch.onChange(onWatchChange);
+  // The first alert starts the 60 s check while the refresh is paused.
+  Alerts.onChange(() => { if (opts.rate === "off") { schedule(); Controls.status(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && opts.rate !== "off" && !(S.loading && !S.syms.length)) tick(); else schedule(); });
 
   // Open any listed ticker in the detail pane even if it is not in the current board tab.
@@ -272,6 +287,8 @@ const Board = (() => {
       } catch (e) { console.warn("Board.selectAny - fetch quote fail", sym, e); }
     }
     select(sym, true);
+    // Stays open although the tab's polls do not ask for it.
+    S.pin = sym;
   }
 
   function setCwFilter(k, v) {

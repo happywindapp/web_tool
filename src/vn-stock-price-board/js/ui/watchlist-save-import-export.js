@@ -24,6 +24,16 @@ const WatchIO = (() => {
     return out;
   }
 
+  // Notes / target prices already written here are replaced only after a confirm. → { n, saved }.
+  function importNotes(r) {
+    const rows = Object.entries(r.notes).filter(([s, n]) => r.symbols.includes(s) && n && typeof n === "object").map(([s, n]) => [s, String(n.text || "").slice(0, 2000), +n.target > 0 ? +n.target : null]);
+    const clash = rows.filter(([s, text, target]) => { const o = Notes.get(s); return (o.text || o.target) && (o.text !== text || o.target !== target); }).map(x => x[0]);
+    const replace = clash.length > 0 && confirm(T("{n} mã trong file có ghi chú hoặc giá mục tiêu khác bản hiện tại: {list}. Thay bằng dữ liệu trong file? (Huỷ = giữ bản hiện tại của các mã này)", { n: clash.length, list: clash.slice(0, 20).join(", ") }));
+    let n = 0, saved = true;
+    for (const [s, text, target] of rows) if (replace || !clash.includes(s)) { saved = Notes.set(s, text, target) && saved; n++; }
+    return { n, saved };
+  }
+
   // Imported notes / alerts are untrusted: Notes.set and Alerts.add re-validate every field.
   function importText(name, text) {
     if (text == null) { Controls.say("bad", "Không đọc được file."); return; }
@@ -32,8 +42,8 @@ const WatchIO = (() => {
     // Free text can contain ordinary words that look like tickers → keep only listed tickers once the directory is loaded.
     if (Universe.ready()) { r.bad = r.bad.concat(r.symbols.filter(x => !Universe.has(x))); r.symbols = r.symbols.filter(x => Universe.has(x)); }
     if (!r.symbols.length && !r.ledger.length) { Controls.say("bad", "File không có mã chứng khoán nào."); return; }
-    let notes = 0, alerts = 0, saved = true;
-    for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { saved = Notes.set(sym, String(n.text || ""), +n.target) && saved; notes++; }
+    let alerts = 0;
+    const { n: notes, saved } = importNotes(r);
     const have = new Set(Alerts.all().map(a => `${a.sym}|${a.type}|${a.value}`));
     for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value, a.since)) alerts++;
     const led = importLedger(r);

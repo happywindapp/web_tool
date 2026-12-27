@@ -77,6 +77,13 @@ const Ledger = (() => {
     return left;
   }
 
+  // Shares bought on one day → { SYM: { qty, value (thousand đồng) } }; T+2 keeps them all in the holding that day.
+  function boughtOn(entries, day) {
+    const out = {};
+    for (const e of entries) if (day && e.date === day && (e.type === "BUY" || e.type === "OPEN")) { const s = out[e.sym] ||= { qty: 0, value: 0 }; s.qty += e.qty; s.value += e.qty * e.price; }
+    return out;
+  }
+
   // Oversold entries that an edit would introduce ([] = the edit is safe).
   function newErrors(before, after) {
     const list = es => Object.entries(replay(es)).flatMap(([sym, s]) => s.errors.map(x => ({ sym, ...x })));
@@ -84,5 +91,5 @@ const Ledger = (() => {
     return list(after).filter(x => !old.has(x.id));
   }
 
-  return { TYPES, MAX, newId, clean, replay, bonusLeft, newErrors };
+  return { TYPES, MAX, newId, clean, replay, bonusLeft, boughtOn, newErrors };
 })();

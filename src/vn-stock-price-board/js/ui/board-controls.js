@@ -14,11 +14,11 @@ const Controls = (() => {
   function status() {
     const S = Board.state(), o = Board.getOpts(), out = [];
     const ph = QuoteModel.phase(), hol = ph === "holiday" ? QuoteModel.holiday() : "";
-    $("phase").textContent = hol ? `${T("Nghỉ lễ")}: ${hol}` : T(PHASE[ph]);
+    $("phase").textContent = hol ? `${T("Nghỉ lễ")}: ${T(hol)}` : T(PHASE[ph]);
     $("phase").className = "badge " + (QuoteModel.isLive(ph) ? "live" : "");
     if (S.error) out.push(`<span class="bad">${Dom.esc(T("Mất kết nối tới VPS — đang thử lại…"))}</span>`);
     else if (S.at) out.push(`<span>${Dom.esc(T("Cập nhật lúc {t}", { t: S.at.toLocaleTimeString("vi-VN", { hour12: false }) }))}</span>`);
-    out.push(`<span class="muted">${Dom.esc(o.rate === "off" ? T("Đã tạm dừng cập nhật") : QuoteModel.isLive(ph) ? T("Làm mới mỗi {n}s", { n: o.rate }) : T("Ngoài giờ giao dịch: làm mới mỗi 60s"))}</span>`);
+    out.push(`<span class="muted">${Dom.esc(o.rate === "off" ? Alerts.symbols().length ? T("Đã tạm dừng cập nhật, cảnh báo vẫn kiểm mỗi 60s") : T("Đã tạm dừng cập nhật") : QuoteModel.isLive(ph) ? T("Làm mới mỗi {n}s", { n: Math.max(+o.rate || 5, MarketTabs.is(S.tab) ? 30 : 0) }) : T("Ngoài giờ giao dịch: làm mới mỗi 60s"))}</span>`);
     if (S.bad.length) out.push(`<span class="warn">${Dom.esc(T("Bỏ qua (không phải mã CK): {list}", { list: S.bad.join(", ") }))}</span>`);
     if (S.missing.length) out.push(`<span class="warn">${Dom.esc(T("Không có dữ liệu cho {n} mã: {list}", { n: S.missing.length, list: S.missing.join(", ") }))}</span>`
       + ` <button id="dropMissing">${Dom.esc(T("Bỏ các mã này khỏi danh mục"))}</button>`);
@@ -164,10 +164,11 @@ const Controls = (() => {
       if (e.target.id === "dAlert" && S.sel) AlertsUI.open(S.sel);
     });
     document.addEventListener("keydown", e => {
+      if (document.querySelector("dialog[open]")) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
       if (e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "/") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); }
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !MarketTabs.is(Board.state().tab) && BoardView.order().length) { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); }
     });
     addEventListener("hashchange", async () => { if (SampleLedger.on && location.hash.length > 1) location.reload(); else if (location.hash) Board.applyIncoming(await ShareDemo.readIncoming(Board.TAB_IDS)); });
     I18n.onChange(() => { buildTabs(); IndexStrip.render(); Board.draw(true); status(); });
@@ -204,7 +205,8 @@ const Controls = (() => {
     CompareUI.init();
     CorrelationUI.init();
     WatchIO.init();
-    Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
+    Market.onChange(() => { if (Market.sectors() && !$("sectorTabs").querySelector('[value^="icb:"]')) buildTabs(); });
+    Market.sectorsLoad().catch(e => console.warn("start - load ICB sectors fail", e));
     loadDirectory();
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);

@@ -39,6 +39,6 @@
   .ca-go label { display:flex; flex-direction:column; gap:2px; font-size:calc(11.5px * var(--ui-k, 1)); color:var(--muted); }
   .tool-dlg .ca-go input { width:9.5em; box-sizing:border-box; padding:4px 7px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:inherit; font-size:calc(13px * var(--ui-k, 1)); }
   .ca-wait { white-space:nowrap; } .ca-wait button { padding:0 6px; font-size:inherit; }
-  .ca-dot { display:inline-block; min-width:1.3em; padding:0 .3em; border-radius:1em; background:var(--bad); color:#fff; font-size:.82em; font-weight:700; line-height:1.4; text-align:center; }
+  .ca-dot { display:inline-block; min-width:1.3em; padding:0 .3em; border-radius:1em; background:#dc2626; color:#fff; font-size:.82em; font-weight:700; line-height:1.4; text-align:center; }
   @media (max-width: 640px) { .tool-dlg .ca-go input { min-height:40px; font-size:16px; } .ca-go button, .ca-head button { min-height:38px; } .ca-wait button { min-height:30px; } }
   @media (max-width: 400px) { .tool-dlg .stats b { white-space:normal; } }

@@ -54,7 +54,7 @@ lọc theo cột + khoảng giờ, từ điển riêng (CSV), chuỗi lệnh + c
 - Mở một file giữ nguyên văn bản. Mở nhiều file ghi tên không kèm đường dẫn ở đầu ô nhập (`// S1 = gateway.log`) và nhãn `[S1]` trên mỗi dòng. Cột **Nguồn** hỗ trợ lọc, sắp xếp và CSV. Khi xoá tên, cột dùng mã nguồn. Dòng lặp hiện mờ và chỉ tới message gốc.
 - `LogLabels` và `LogSources` dùng `@include ../one-editor/js/log/log-merge-timeline-pure.js`. Thử `yyyy/MM/dd HH:mm:ss.SSSSSS` và `yyyyMMdd-HH:mm:ss.SSS` trên tiền tố trước khi tự nhận dạng. Thiếu ngày lấy mốc tag 52 gần nhất, không có mốc thì báo giả định cùng ngày.
 - `⇅ Gộp giờ` hiển thị số dòng và định dạng từng nguồn. Nếu giờ chưa có múi giờ, lấy trung vị chênh lệch với tag 52 của ít nhất 5 message, làm tròn 15 phút. Ít hơn thì chọn bằng tay. Múi giờ chỉnh tay có dạng `// TZ S1 = +7` trong văn bản, đi cùng link và bản lưu.
-- Mỗi dòng tính cho định dạng giờ xuất hiện sớm nhất trên dòng, định dạng được nhiều dòng nhất là giờ của nguồn. Rút gọn log JSON giữ nhãn nguồn.
+- Mỗi dòng tính cho định dạng giờ xuất hiện sớm nhất trên dòng, định dạng được nhiều dòng nhất là giờ của nguồn. Thuộc tính JSON và dòng thụt lề (stack trace, trừ dòng mở đầu bằng mức log canh phải) không được tính là dòng có giờ, đi theo bản ghi phía trên. Rút gọn log JSON giữ nhãn nguồn.
 - Gộp theo UTC, cùng giờ giữ thứ tự nguồn rồi thứ tự dòng. Dòng thiếu giờ đi theo dòng trước, phần đầu đi cùng dòng có giờ đầu tiên. Nguồn không có giờ xếp cuối kèm thông báo. Trên 20 MB hỏi trước khi gộp. Dùng `↶` để khôi phục.
 - Khi có nhiều nguồn, Δt và RTT dùng giờ log nếu cả hai message cùng nguồn có giờ log, còn lại dùng tag 52. Thống kê tách số cặp theo đồng hồ. Khám phiên báo khi giờ nhận đã quy về UTC cách tag 52 từ 1 giây. Chênh lệch này có thể gồm cả thời gian truyền.
 
@@ -132,7 +132,7 @@ lọc theo cột + khoảng giờ, từ điển riêng (CSV), chuỗi lệnh + c
 
 ### Kiểm vòng đời lệnh (`?demo=order-bad&mode=stats`)
 
-`FixOrderRules.check` duyệt từng chuỗi theo thứ tự log, bỏ bản lặp và bản gửi lại (`43=Y` hoặc `97=Y`) của message đã có. Bản gửi lại không có bản gốc trong log vẫn cập nhật trạng thái nhưng không tự gây cảnh báo; nếu bù đủ phần thiếu thì cảnh báo `cum-jump` trước đó được rút lại. Mọi phát hiện ở mức `warn`.
+`FixOrderRules.check` duyệt từng chuỗi theo thứ tự log, bỏ bản lặp và bản gửi lại (`43=Y` hoặc `97=Y`) của message đã có. Bản gửi lại không có bản gốc trong log vẫn cập nhật trạng thái nhưng không tự gây cảnh báo; nếu bù đủ phần thiếu thì cảnh báo `cum-jump` trước đó được rút lại. `150=G/H` gửi lại đến sau ER mới hơn rút lại `cum-down` và `after-end` do nó gây ra. Bản gửi lại là đến muộn khi `34` nhỏ hơn ER cuối và `122` không mới hơn (thiếu `122` thì cùng ngày `52`), nên `34` bắt đầu lại không bị nhầm. Mọi phát hiện ở mức `warn`.
 
 | Luật | Điều kiện |
 |---|---|
@@ -147,7 +147,7 @@ Thống kê đếm riêng từng luật, hiện nút nhảy cho 100 cảnh báo 
 
 ### Độ trễ, trạng thái và tổng khớp
 
-- `Δt` là khoảng cách tới message trước trong chuỗi. Round-trip time (độ trễ khứ hồi, RTT) ghép từng yêu cầu `D F G s t u S Z AJ MA ME MC N01 N03 N05` với phản hồi đầu tiên đảo `49/56` và cùng `11`, hoặc Reject `3/j` có `45` trỏ tới `34`. Nếu `549=3`, ER cũng có thể tham chiếu `548` qua `41` hoặc `526`. Thiếu `49/56/52` thì bỏ qua. Cặp có thời gian âm chỉ tăng bộ đếm lệch giờ. Không có cặp thì hiện “—”. Repo chưa có mẫu hay log thật để đối chiếu.
+- `Δt` là khoảng cách tới message trước trong chuỗi. Round-trip time (độ trễ khứ hồi, RTT) ghép từng yêu cầu `D F G s t u S Z AJ MA ME MC N01 N03 N05` với phản hồi đầu tiên đảo `49/56` và cùng `11`, hoặc Reject `3/j` có `45` trỏ tới `34`. Nếu `549=3`, ER cũng có thể tham chiếu `548` qua `41` hoặc `526`. Thiếu `49/56/52` thì bỏ qua. Message gửi lại (`43/97=Y`) không mở và không đo cặp nào. Cặp có thời gian âm chỉ tăng bộ đếm lệch giờ. Không có cặp thì hiện “—”. Repo chưa có mẫu hay log thật để đối chiếu.
 - Server Sàn gửi `s` báo lại là đã phản hồi. Thời gian từ đó tới khớp được đo riêng. Khi chưa khớp hoặc huỷ, thẻ và Mermaid ghi “Sàn đã nhận, chờ đối ứng xác nhận”. Message do Server Sàn gửi không mở yêu cầu mới. Trạng thái ưu tiên nghĩa trong spec Server Sàn, tiếp theo là từ điển FIX, cuối cùng là mã gốc. Từ chối huỷ `35=9` hiện riêng và giữ trạng thái ER trước đó.
 - Tổng khớp chỉ lấy ER có `32 > 0` và `150=3` với Server Sàn hoặc `150=1/2/F` với FIX chuẩn. Bản gửi lại không cộng lần hai, `150=G` thay và `150=H` bỏ lần khớp ở `19`. Khi không có khớp, thanh tổng dùng số đặt lệnh. Ví dụ `bcgd` khớp Mua 7.000, Bán 3.000, 8 cặp RTT trung bình 26,5 ms (hiện 27 ms).
 - Message đủ `34/49/52` và giống toàn bộ các cặp tag và giá trị theo thứ tự chỉ tính một lần trong tổng, thống kê và kiểm phiên. Thanh tổng và Thống kê báo số bản lặp. Bảng message vẫn giữ các dòng gốc.
@@ -159,7 +159,7 @@ Thống kê đếm riêng từng luật, hiện nút nhảy cho 100 cảnh báo 
   CompID `49 56 50 57 115 128` · số hiệu lệnh `11 41 37 17 526 548 551 117 131 171 693` · Text `58` + tag tự nhập + tag `sensitive` của từ điển riêng. Mặc định: tài khoản + đăng nhập.
 - Đăng nhập và Text ⇒ `*`; nhóm còn lại ⇒ **bí danh cùng độ dài, nhất quán** (giữ ≤ 4 ký tự đầu + `X…` + số thứ tự: `001C000101` → `001CXXXXX1`) nên cùng giá trị ở mọi tag
   ⇒ cùng bí danh, chuỗi lệnh vẫn nối như trước. Bí danh áp cả lên dòng log thường (vd "Created session …").
-- Khi chia sẻ, giá trị dưới 4 ký tự chỉ được thay trong chữ tự do khi đứng riêng thành một từ và không thuộc ngày, giờ hay số tag; danh sách cột giữ nguyên.
+- Khi chia sẻ, giá trị dưới 4 ký tự chỉ được thay trong chữ tự do khi đứng riêng thành một từ, riêng số thì bỏ qua ngày, giờ và số tag; danh sách cột giữ nguyên, số ngắn trong bộ lọc chỉ che ở cột nhạy cảm và `58`.
 - Message đang hợp lệ ⇒ tính lại `9/10`; message vốn lỗi giữ nguyên lỗi. Có `↶ Khôi phục bản trước` (trừ khi đang là dữ liệu mẫu).
 
 ### Tính năng nâng cao (tương đương bản Pro của targetcompid)

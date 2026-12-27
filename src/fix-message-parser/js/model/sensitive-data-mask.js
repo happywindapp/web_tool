@@ -23,9 +23,10 @@ const FixMask = (() => {
     const keys = [...aliases.keys()].sort((a, b) => b.length - a.length);
     if (!keys.length) return s => s;
     const escape = k => k.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&");
-    // Values under 4 characters match whole tokens only, never a tag number or a piece of a date or time.
+    // Values under 4 characters match whole tokens only; numbers also skip tag numbers and pieces of a date or time.
     const re = new RegExp(keys.map(k => k.length >= 4 ? escape(k)
-      : "(?<!\\w|\\d[.:/-])" + escape(k) + "(?![\\w=<>]|[.:/-]\\d)").join("|"), "g");
+      : /\D/.test(k) ? "(?<!\\w)" + escape(k) + "(?!\\w)"
+      : "(?<!\\w|\\d[.:/-])" + k + "(?![\\w=<>]|[.:/-]\\d)").join("|"), "g");
     return s => typeof s === "string" ? s.replace(re, k => aliases.get(k)) : s;
   }
 

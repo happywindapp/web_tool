@@ -24,6 +24,7 @@ const FixLatency = (() => {
 
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0) return;
+      const replay = FixCopies.isReplay(m); // its 52 is the time of resending
       const from = m.get("49"), to = m.get("56"), time = FixTime.ms(m.get("52"));
       if (!from || !to || (time === null && !Number.isFinite(m.logTime))) return;
       const key = (tag, id, reverse = false) => id && JSON.stringify(reverse ? [to, from, tag, id] : [from, to, tag, id]);
@@ -34,7 +35,7 @@ const FixLatency = (() => {
           if (!echo) continue;
           const filled = FixStatus.isFill(dict, m);
           const span = elapsed(msgs[echo.i], m, echo.time, time);
-          if (filled && span && span.ms >= 0) waitPeer.push({ echo: echo.i, fill: i, ...span });
+          if (!replay && filled && span && span.ms >= 0) waitPeer.push({ echo: echo.i, fill: i, ...span });
           if (filled || m.get("150") === "4") echoes.delete(k);
         }
       }
@@ -46,11 +47,11 @@ const FixLatency = (() => {
       if (req) {
         for (const k of req.keys) if (pending.get(k) === req) pending.delete(k);
         const span = elapsed(msgs[req.i], m, req.time, time);
-        if (span) (span.ms < 0 ? negative : pairs).push({ request: req.i, response: i, ...span, ms: Math.abs(span.ms) });
-        if (from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
+        if (span && !replay) (span.ms < 0 ? negative : pairs).push({ request: req.i, response: i, ...span, ms: Math.abs(span.ms) });
+        if (!replay && from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
         return;
       }
-      if (!requests.has(m.type) || from === venue) return;
+      if (replay || !requests.has(m.type) || from === venue) return;
       const ids = [key("11", cl), key("34", m.get("34"))];
       if (m.get("549") === "3") ids.push(key("548", m.get("548")));
       const entry = { i, time, keys: ids.filter(Boolean) };

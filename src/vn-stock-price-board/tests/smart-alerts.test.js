@@ -171,3 +171,14 @@ test("export keeps the start date and the every-holding alerts, never what alrea
   const out = JSON.parse(WatchFile.build({ watch: ["FPT"], alerts: [{ id: "a", sym: "*POS", type: "posLoss", value: 7, fired: { HPG: "20261221" } }, { id: "b", sym: "FPT", type: "trail", value: 5, since: "2026-12-01", fired: "" }, { id: "c", sym: "HPG", type: "above", value: 5 }] }));
   assert.deepEqual(out.alerts, [{ sym: "*POS", type: "posLoss", value: 7 }, { sym: "FPT", type: "trail", value: 5, since: "2026-12-01" }]);
 });
+
+test("ex-date factor: HOSE only, reference below the last close, and that close is the previous session's", () => {
+  const f = (q, day = "2026-12-24", today = "2026-12-25") => K.exFactor([bar(day, 100)], { ex: "HOSE", ref: 50, ...q }, today);
+  assert.equal(f({}), 0.5);
+  assert.equal(f({ ex: "HNX" }), 1);
+  assert.equal(f({ ref: 100 }), 1);
+  assert.equal(f({ ref: 0 }), 1);
+  assert.equal(f({}, "2026-12-22"), 1);
+  assert.equal(f({}, "2026-12-25", "2026-12-28"), 0.5);
+  assert.equal(K.exFactor([], { ex: "HOSE", ref: 50 }, "2026-12-25"), 1);
+});

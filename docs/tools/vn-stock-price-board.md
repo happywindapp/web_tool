@@ -46,7 +46,9 @@ thanh chỉ số, tab sàn/rổ, danh mục ★, pane chi tiết (sổ lệnh, c
 - Màu (`QuoteModel.tone`): ≥ trần tím · ≤ sàn xanh lơ · = TC vàng · > TC xanh · < TC đỏ; giá `ATO/ATC` trong sổ lệnh giữ nhãn.
 - Phiên (`QuoteModel.phase`, theo giờ VN UTC+7, dùng chung lịch nghỉ sàn 2025–2027 `TradingDays` từ Lịch vạn niên): ngày nghỉ lễ trả `"holiday"` (không poll live / không bắn nhầm cảnh báo); ngày thường `<9:00` chưa mở · ATO · liên tục · nghỉ trưa 11:30–13:00 · ATC 14:30–14:45 · PLO · đóng cửa ≥15:00. Header chi tiết hiện ngày thanh toán **T+2** (`QuoteModel.settlementDate`).
 - Cột bảng giá bổ sung: **GTGD (tỷ)** (`val`, sort được), **NN Ròng** (`fNet = fBuy − fSell`, nhóm ĐTNN, sort được), nhóm **Chứng quyền** (tự động ở tab CW: CK cơ sở +%Δ, Điểm hoà vốn, Độ lệch Premium %, Trạng thái ITM/ATM/OTM, Đòn bẩy, Ngày còn lại + thanh lọc theo CK cơ sở & tổ chức phát hành), cột **Còn (phiên)** ở tab Phái sinh, và nhóm **Vị thế** (`pos`: SL, Lãi/Lỗ %). Thanh tiêu đề bảng có dòng tóm tắt nhanh (số mã tăng/đứng/giảm, tổng GTGD, tổng NN ròng); nút `↻` làm mới tay ngay lập tức; tab `★ Danh mục` hỗ trợ kéo-thả sắp xếp thứ tự khi chưa bật sort cột.
-- Poll: chu kỳ 3/5/10/30s hoặc tạm dừng; ngoài phiên giãn 60s; tab trình duyệt ẩn thì dừng, hiện lại thì poll ngay. Đổi tab bảng huỷ kết quả poll cũ (`gen`).
+- Poll: chu kỳ 3/5/10/30s hoặc tạm dừng; ngoài phiên giãn 60s; tab trình duyệt ẩn thì dừng, hiện lại thì poll ngay. Đổi tab bảng huỷ kết quả poll cũ (`gen`). **Tạm dừng** chỉ dừng vẽ bảng: mã có cảnh báo vẫn được kiểm mỗi 60 s. Link chia sẻ không đổi chu kỳ làm mới của người nhận.
+- Mã mở từ ô tìm, hộp thoại hoặc link (`S.pin`) được poll cùng bảng dù không thuộc tab đang xem, tới khi chọn mã khác trong bảng hoặc đổi tab.
+- Trang mở qua đêm: sang ngày VN mới (`Board.checkDay`, `Universe.stale`) thì tải lại danh sách mã, danh bạ, vốn hoá và P/E.
 - Chứng quyền: `getlistallstock` còn mã đã hết hạn ⇒ lấy quote 1 lần, giữ mã có `CWLastTradingDate ≥ hôm nay`.
 - Lịch sử khớp: tải khi chọn mã; tự tải lại khi Tổng KL đổi và lần tải trước ≥ 20s; nút ↻ tải ngay. `side` B = mua chủ động, S = bán chủ động.
 - Danh mục: thêm từ ô "Lọc / thêm mã" (Enter / `★ Thêm`), sao ☆ trên từng hàng / pane chi tiết; mã không có dữ liệu ⇒ footer + nút "Bỏ các mã này khỏi danh mục".
@@ -119,7 +121,7 @@ Mã khoản mục dùng chung (`Health.C`): 11000 TSNH · 11100 tiền · 13100 
 - **🔔 Cảnh báo** (nút header + 🔔 cạnh tên mã): Giá ≥ / Giá ≤ (nghìn đồng) / Tăng ≥ % / Giảm ≥ %; kiểm sau mỗi lần poll (mã ngoài tab được poll kèm), mỗi cảnh báo báo 1 lần / ngày VN,
   hiện ở footer + Notification của trình duyệt khi đã cho phép. Chỉ chạy khi trang mở; tối đa 100 cảnh báo; localStorage `alerts`.
 - **Cảnh báo tín hiệu kỹ thuật** (cùng hộp 🔔, nhóm "Tín hiệu kỹ thuật"): giá cắt lên / xuống MA n (2–250) · RSI 14 vượt lên / xuống dưới ngưỡng (1–99) · MACD cắt lên / xuống đường tín hiệu · giá vào vùng mua hôm nay · giá thủng dừng lỗ trung hạn (vùng của `TradePlan`).
-  So **giá đóng cửa hôm qua** với **giá khớp hiện tại** (`SignalState`: nến ngày đã hoàn tất + 1 nến live) ⇒ chỉ báo khi giao cắt xảy ra trong phiên hôm nay. Nến ngày của các mã có cảnh báo tín hiệu do `SignalBars` tải nền (2 năm, 1 lần mỗi ngày VN, lỗi thì thử lại sau 5 phút); chưa tải xong thì chưa báo. Kỳ MA phải là số nguyên.
+  So **giá đóng cửa hôm qua** với **giá khớp hiện tại** (`SignalState`: nến ngày đã hoàn tất + 1 nến live) ⇒ chỉ báo khi giao cắt xảy ra trong phiên hôm nay. Nến ngày của các mã có cảnh báo tín hiệu do `SignalBars` tải nền (2 năm, 1 lần mỗi ngày VN, lỗi thì thử lại sau 5 phút); chưa tải xong thì chưa báo. Kỳ MA phải là số nguyên. Ngày GDKHQ (HOSE): nến chưa điều chỉnh được nhân theo giá tham chiếu (`AlertMath.exFactor`) rồi mới tính chỉ báo. Mã chưa đủ lịch sử giá thì hộp 🔔 ghi rõ.
 - **Cảnh báo khối lượng, đỉnh, vị thế, quyền** (cùng hộp 🔔; `AlertMath` pure, `AlertCtx` tải dữ liệu, test `smart-alerts.test.js`). Áp cho 1 mã hoặc **Mọi mã đang nắm** (`sym: "*POS"`, "đã báo" ghi theo từng mã, trừ Giá ≥ / Giá ≤):
   - *Giá chạm trần / sàn*: so theo cent với giá khớp hiện tại.
   - *KL hôm nay ≥ k lần TB 20 phiên*: KL bảng giá × 10 (hợp đồng tương lai giữ nguyên) so với trung bình 20 phiên đã xong; cộng dồn từ đầu phiên, không nội suy theo giờ nên thường báo muộn trong ngày.
@@ -145,7 +147,7 @@ Mã khoản mục dùng chung (`Health.C`): 11000 TSNH · 11100 tiền · 13100 
 ### Gợi ý mua / bán (tab Thị trường — `PicksView`, `Picks`)
 
 Bấm **🔍 Phân tích** (phạm vi VN30 · VN100 · VN100 + HNX30 · ★ Danh mục, tối đa 300 mã): tải 2 năm nến ngày từng mã (6 song song), chấm `TechOutlook` khung ngày + tuần,
-MA200, %Δ 1 năm; P/E trung vị theo ICB cấp 3 từ chỉ số toàn thị trường. Kết quả cache localStorage `picks` theo ngày VN + phạm vi. Top 8 mỗi danh sách, GTGD hôm nay ≥ 1 tỷ.
+MA200, %Δ 1 năm; P/E trung vị theo ICB cấp 3 từ chỉ số toàn thị trường. Kết quả cache localStorage `picks` theo ngày VN + phạm vi. Top 8 mỗi danh sách, GTGD hôm nay ≥ 1 tỷ. Có mã không tải được nến hoặc thiếu chỉ số thì vẫn hiện kết quả nhưng không lưu cho cả ngày; hỏng quá nửa thì báo lỗi.
 
 | Danh sách | Điều kiện | Điểm xếp hạng |
 |-----------|-----------|---------------|
@@ -188,7 +190,7 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 
 ### Đợt 4 — dòng tiền, phái sinh, tương quan, nhiều biểu đồ (2026-11-16)
 
-- **Tab Dòng tiền** (`FlowRank` pure + `FlowsView`): top 15 mua ròng / bán ròng của **khối ngoại** và **tự doanh CTCK** trong 1 / 5 / 10 / 20 phiên, lọc sàn, tổng ròng · mua · bán, giá + % hiện tại (tab chỉ poll các mã đang hiện — `FlowsView.symbols()`, không tải cả thị trường; thẻ chỉ số không đếm trần/sàn từ tab này), bấm mã mở chi tiết; tải lỗi ⇒ thử lại sau ≥ 60 s.
+- **Tab Dòng tiền** (`FlowRank` pure + `FlowsView`): top 15 mua ròng / bán ròng của **khối ngoại** và **tự doanh CTCK** trong 1 / 5 / 10 / 20 phiên, lọc sàn, tổng ròng · mua · bán, giá + % hiện tại (tab chỉ poll các mã đang hiện — `FlowsView.symbols()`, không tải cả thị trường; thẻ chỉ số không đếm trần/sàn từ tab này), bấm mã mở chi tiết; tải lỗi ⇒ thử lại sau ≥ 60 s. Số liệu quá 30 phút thì tải lại, trong lúc tải hoặc khi lỗi vẫn giữ bản đang có.
 - **Tab Dòng tiền → Thoả thuận** (`PutThrough` pure + `PtStore` + `PtView`): GT, KL, giá bình quân, % so với tham chiếu, tỷ trọng so với khớp lệnh theo mã; lọc sàn và GT tối thiểu; phiên gần nhất bấm số lệnh để xem từng lệnh, 20 phiên trước chỉ có tổng theo mã.
   - Phiên gần nhất: VPS `getlistpt` (~400 KB, không nén, cả thị trường). Chỉ tải khi đang mở mục này hoặc tab Khớp lệnh; trong phiên tối đa 1 lần / phút, sau giờ đóng cửa tải thêm đúng 1 lần, lỗi thì thử lại sau 1 phút và giữ dữ liệu cũ. Feed không có ngày ⇒ tool suy ra phiên theo giờ VN và lịch nghỉ.
   - Phiên trước: VNDirect `stock_prices` (`ptVolume`, `ptValue`, `nmValue`). Đối chiếu 25/12/2026: 73/73 cổ phiếu và ETF có tổng trùng giữa 2 nguồn (chứng quyền chỉ có ở VPS).
@@ -232,7 +234,7 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 
 ### Đợt 5 — danh mục vị thế, khớp lệnh nâng cao, tác động VNINDEX, CW/Basis, bộ lọc kỹ thuật, so sánh & UX (2026-12)
 
-- **💼 Danh mục nắm giữ & Lãi/Lỗ realtime** (`PortfolioMath` pure + `Portfolio`): lưu số CP & giá vốn theo mã ở `localStorage` (`positions`, **không** vào `#pako:`, có trong Xuất/Nhập JSON), tính NAV, tổng vốn, Lãi/Lỗ tạm tính (tuỳ chọn trừ phí bán 0,15% + thuế bán 0,1%), Lãi/Lỗ hôm nay, thanh phân bổ theo mã / theo ngành ICB, nút "+ Ghi lệnh mua/bán", form nhập nhanh ngay trong Tổng quan và banner tổng hợp trên đầu `★ Danh mục`; tự ước tính tiền cổ tức sắp nhận (sau thuế 5%) trong `📅 Lịch sự kiện`.
+- **💼 Danh mục nắm giữ & Lãi/Lỗ realtime** (`PortfolioMath` pure + `Portfolio`): lưu số CP & giá vốn theo mã ở `localStorage` (`positions`, **không** vào `#pako:`, có trong Xuất/Nhập JSON), tính NAV, tổng vốn, Lãi/Lỗ tạm tính (tuỳ chọn trừ phí bán 0,15% + thuế bán 0,1%), Lãi/Lỗ hôm nay, thanh phân bổ theo mã / theo ngành ICB, nút "+ Ghi lệnh mua/bán", form nhập nhanh ngay trong Tổng quan và banner tổng hợp trên đầu `★ Danh mục`; tự ước tính tiền cổ tức sắp nhận (sau thuế 5%) trong `📅 Lịch sự kiện`. Lãi/Lỗ hôm nay: CP mua trong phiên tính từ **giá mua** (`Ledger.boughtOn`), CP có từ trước tính từ tham chiếu; CP đã bán trong phiên không tính. Hộp đang mở tự cập nhật giá theo poll.
 - **Sổ giao dịch là nguồn vị thế** (`Ledger`, `LedgerMerge` pure + `LedgerStore`, plan `plans/261225-0147-stock-board-ledger-market-insights/`): `ledger` = `{ v: 1, entries: [{ id, sym, date, type, qty, price, fee, tax, note?, eventId?, eventSig?, wait?, since? }] }`, `type` = `OPEN · BUY · SELL · DIV_CASH · DIV_STOCK · RIGHTS`, giá nghìn đồng/CP, phí/thuế đồng, tối đa 5.000 dòng. Giá vốn bình quân WAC gồm phí mua, cổ tức tiền là thu nhập (không trừ giá vốn) — cùng quy ước với `docs/tools/vn-securities-calculator.md`, có test đối chiếu. Cùng ngày: sự kiện quyền áp trước lệnh.
   Lần mở đầu tiên, `positions` cũ chuyển thành dòng `OPEN` không ngày; key cũ giữ nguyên. Form nhanh chỉ sửa được mã chỉ có `OPEN`; mã đã có lệnh thì mở mục Sổ lệnh. Sổ hỏng hoặc `v` lạ ⇒ chỉ đọc, không ghi đè; dòng không hợp lệ không tính nhưng vẫn giữ; bộ nhớ đầy ⇒ báo, giữ tạm tới khi đóng trang (lần lưu sau gộp cả dòng tab khác đã ghi); sửa làm bán quá số đang giữ ⇒ từ chối.
 - **Hộp 💼 có 3 mục** (`PortfolioDlg` là khung, bấm qua `data-pf`; `LedgerView` qua `data-lg` — `PersonalUI` cùng nghe `#toolDlg` nên không dùng lại `data-x`):
@@ -265,14 +267,14 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 - Toolbar: **💾 Lưu danh mục** (đặt tên, lưu ★ danh mục hiện tại; dùng chung module `SavedSessions`, localStorage `lists`, ≤ 30 bản) · **📂 Đã lưu** (mở lại → thay danh mục, có ↶ Khôi phục) · **🗑** xoá bản đang mở.
 - **⬇ Xuất danh mục**: `danh-muc-<yyyymmdd>.json` (EN `watchlist-…`) = `{ app: "vn-stock-price-board", version: 1, exported, watch: [mã], notes: { mã: { text, target } }, alerts: [{ sym, type, value, since? }] }` — chỉ ghi chú / cảnh báo của các mã trong danh mục, thêm cảnh báo áp cho mọi mã đang nắm.
   Thêm `ledger` = **toàn bộ** sổ (cả mã không còn trong danh mục) và `positions` cho bản cũ đọc. Nhập: gộp dòng theo `id`; mã đang có dữ liệu khác với file ⇒ hỏi trước khi thay.
-- **⬆ Nhập**: JSON của tool (khôi phục cả ghi chú + cảnh báo, bỏ cảnh báo trùng) · mảng JSON mã · TXT (mọi token) · CSV/TSV nhiều dòng (chỉ cột đầu, vd file ⬇ CSV của bảng giá).
+- **⬆ Nhập**: JSON của tool (khôi phục cả ghi chú + cảnh báo, bỏ cảnh báo trùng) · mảng JSON mã · TXT (mọi token) · CSV/TSV nhiều dòng (chỉ cột đầu, vd file ⬇ CSV của bảng giá). Mã đang có ghi chú / giá mục tiêu khác với file ⇒ hỏi trước khi thay.
   Mã không có trong danh bạ VPS bị chuyển sang "Bỏ qua", tối đa 300 mã; nhập = thay danh mục (↶ Khôi phục được).
 
 ### Khi tải hoặc lưu bị lỗi
 
 - **Thiếu giá**: mã đang nắm chưa có giá thì nêu tên và ghi "tạm tính theo giá vốn"; không mã nào có giá thì lãi/lỗ và giá trị hiện "–", không hiện 0 hay một khoản lỗ phí.
 - **Sổ không đọc được** (`locked`): cả 3 mục của 💼 chỉ hiện lý do, không hiện "chưa có lệnh". **Không lưu được** (đầy bộ nhớ): cảnh báo, ghi chú, danh mục, bỏ qua sự kiện quyền đều báo `Portfolio.FAIL.storage`.
-- **Danh bạ mã** (`Universe`) lỗi hoặc rỗng: không lưu cache, mỗi lần poll thử lại (`Controls.loadDirectory`); chưa có danh bạ thì tạm bỏ lọc sàn. **Phân ngành** lỗi: báo và tự thử lại. **Vốn hoá, P/E thiếu một phần** (`ratios().partial`): ghi chú ở Thị trường, Bộ lọc, Mùa BCTC.
+- **Danh bạ mã** (`Universe`) lỗi hoặc rỗng: không lưu cache, mỗi lần poll thử lại (`Controls.loadDirectory`); chưa có danh bạ thì tạm bỏ lọc sàn. **Phân ngành** lỗi: báo và tự thử lại. **Vốn hoá, P/E thiếu một phần** (`ratios().partial`): ghi chú ở Thị trường, Bộ lọc, Mùa BCTC. **Vốn hoá, P/E hỏng hẳn** (`Market.ratiosFailed`): báo ở Thị trường và Bộ lọc, tự thử lại mỗi phút (`Market.retry`). **Quét kỹ thuật** thiếu nến: báo số mã, bấm quét lại chỉ tải mã còn thiếu.
 
 ## 5. Data model
 

@@ -106,15 +106,21 @@ const FixSession = (() => {
 
   // Buy/Sell quantity & notional totals across visible messages (prefers fills 35=8 when any exist; otherwise order submissions).
   function totals(msgs, vis, dict = detectDict(msgs), repeats = FixCopies.repeats(msgs)) {
-    const fillRows = [], orderRows = [], replaced = new Set();
+    const fillRows = [], orderRows = [], replaced = new Map();
     const execKey = (m, tag) => JSON.stringify(["49", "56", "37", tag].map(t => m.get(t)));
     const correction = m => dict.dialect !== "venue" && m.type === "8" && ["G", "H"].includes(m.get("150"));
-    for (const m of msgs) if (correction(m) && m.get("19")) replaced.add(execKey(m, "19"));
+    for (const m of msgs) {
+      if (!correction(m) || !m.get("19")) continue;
+      const key = execKey(m, "19"), entry = replaced.get(key) ?? { seen: new Map() };
+      if (!FixCopies.isLate(m, entry.seen)) entry.m = m;
+      replaced.set(key, entry);
+    }
+    const current = m => (!m.get("17") || !replaced.has(execKey(m, "17"))) && (!correction(m) || !m.get("19") || replaced.get(execKey(m, "19")).m === m);
     for (const i of vis) {
       const m = msgs[i];
       if (!m || repeats[i] >= 0) continue;
       if (FixStatus.isFill(dict, m) || (correction(m) && m.get("150") === "G" && num(m.get("32")) > 0)) {
-        if (!m.get("17") || !replaced.has(execKey(m, "17"))) fillRows.push(m);
+        if (current(m)) fillRows.push(m);
       }
       else if (ORDER_PLACE.has(m.type) && num(m.get("38")) > 0) orderRows.push(m);
     }

@@ -10,7 +10,7 @@ const IndexData = (() => {
       const s = st[n] ||= {};
       if (!busy.has(n) && due(s.at, live ? 60e3 : 600e3)) {
         busy.add(n); s.at = Date.now();
-        History.load(n, "1", from, now).then(b => { s.ss = IndexCardSvg.sessions(b); done(); })
+        History.load(n, "1", from, now).then(b => { s.at = Date.now(); s.ss = IndexCardSvg.sessions(b); done(); })
           .catch(err => console.warn("IndexData.refresh - get index minute bars fail", n, err)).finally(() => busy.delete(n));
       }
       if (due(s.fat, 30 * 60e3)) {

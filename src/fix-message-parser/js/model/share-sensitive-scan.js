@@ -28,8 +28,10 @@ const ShareScan = (() => {
   function maskPayload(payload, result, saving = false) {
     const sharing = saving ? { values: result.passwords, tags: new Set(["554", "925"]) } : result;
     const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
-    const replace = FixMask.replacer(aliases), long = FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4)));
-    const value = (col, v) => sharing.tags.has(col) ? aliases.get(v) ?? replace(v) : long(v);
+    const only = keep => FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4 || keep(value))));
+    const replace = FixMask.replacer(aliases), long = only(() => false), words = only(value => /\D/.test(value));
+    // A short number in another column is that column's own value, e.g. Side 54 = 1.
+    const value = (col, v) => sharing.tags.has(col) || col === "58" ? aliases.get(v) ?? replace(v) : words(v);
     const copy = { ...payload, text };
     if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: long(payload.opts.cols) };
     if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: long(f.col), v: value(f.col, f.v), v2: value(f.col, f.v2) }));

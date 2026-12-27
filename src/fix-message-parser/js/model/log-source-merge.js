@@ -6,6 +6,9 @@ const LogSources = (() => {
     return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
   };
 
+  // JSON properties and indented text belong to the record above; their dates are data, not the log clock.
+  const continued = line => /^\s*"|^\s+(?!(?:TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|FATAL)\b)[^\s\d[]/.test(line);
+
   // The stamp that starts first on a line wins it, so a FIX time quoted inside a log text does not outvote the log's own clock.
   function choose(prefixes) {
     const list = [...custom, ...LogMerge.AUTO.map(pattern => ({ pattern }))], votes = list.map(() => 0);
@@ -26,8 +29,10 @@ const LogSources = (() => {
 
   function inspect(s, byLine, zones) {
     const sent = s.numbers.map(n => byLine.get(n)?.sent ?? null);
-    const prefixes = s.lines.map((line, i) => byLine.get(s.numbers[i])?.prefix ?? line);
-    const hit = choose(prefixes), pattern = hit?.pattern;
+    let prefixes = s.lines.map((line, i) => byLine.get(s.numbers[i])?.prefix ?? line);
+    const records = prefixes.map(p => continued(p) ? "" : p), clock = choose(records), hit = clock || choose(prefixes);
+    if (clock) prefixes = records;
+    const pattern = hit?.pattern;
     const times = prefixes.map(p => pattern ? LogMerge.stamp(pattern, p, 0) : NaN);
     const dateless = pattern?.id === "time";
     const anchors = [];

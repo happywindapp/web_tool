@@ -1,7 +1,7 @@
 // Portfolio holdings & realtime P&L (computed from LedgerStore): store access, watchlist summary banner and the inline editor of the detail pane (dialog: PortfolioDlg).
 const Portfolio = (() => {
   const PALETTE = ["#0ea5e9", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#64748b"];
-  let all = {}, from = null;
+  let all = {}, from = null, fromDay = "";
   let netFee = Prefs.get("posNetFee", true) !== false;
   let allocMode = Prefs.get("posAlloc", "sym") === "sec" ? "sec" : "sym";
   const e = s => Dom.esc(s ?? "");
@@ -17,11 +17,12 @@ const Portfolio = (() => {
 
   // Open holdings of the replayed ledger; rebuilt only when the ledger changes (the board reads this on every poll).
   function held() {
-    const r = LedgerStore.replay();
-    if (r !== from) {
-      from = r;
+    const r = LedgerStore.replay(), day = PtStore.session();
+    if (r !== from || day !== fromDay) {
+      from = r; fromDay = day;
+      const fresh = Ledger.boughtOn(LedgerStore.all(), day);
       all = Object.fromEntries(Object.entries(r).filter(([, s]) => s.qty > 0)
-        .map(([sym, s]) => [sym, { qty: s.qty, avgCost: Math.round(s.avgCost * 1000) / 1000, cost: s.cost }]));
+        .map(([sym, s]) => [sym, { qty: s.qty, avgCost: Math.round(s.avgCost * 1000) / 1000, cost: s.cost, ...(fresh[sym] ? { fresh: fresh[sym] } : {}) }]));
     }
     return all;
   }
@@ -40,13 +41,16 @@ const Portfolio = (() => {
       trades = mine.some(x => x.type !== "OPEN");
       return trades ? es : [...es.filter(x => x.sym !== sym), { ...LedgerMerge.opening(sym, p.qty, p.avgCost, mine[0]?.date), ...(mine[0]?.since ? { since: mine[0].since } : {}) }];
     });
+    if (!trades && (!code || code === "storage")) LedgerView.forget(sym);
     return code || (trades ? "trades" : "");
   }
   function remove(sym) {
     const mine = LedgerStore.of(sym);
     // null = the user kept the trades.
     if (!mine.length || (mine.some(x => x.type !== "OPEN") && !confirm(T("Xoá cả {n} dòng sổ giao dịch của {s}?", { n: mine.length, s: sym })))) return null;
-    return LedgerStore.update(es => es.filter(x => x.sym !== sym));
+    const code = LedgerStore.update(es => es.filter(x => x.sym !== sym));
+    if (!code || code === "storage") LedgerView.forget(sym);
+    return code;
   }
 
   function decorate(quotes) {

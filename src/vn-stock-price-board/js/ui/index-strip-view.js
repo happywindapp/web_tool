@@ -1,12 +1,13 @@
 // Index cards (VNINDEX, VN30, HNX, UPCOM): value, traded value / volume / foreign net, two-session intraday chart with hover readout, breadth + phase.
 const IndexStrip = (() => {
-  let el, last = [], hover = null;
+  let el, last = [], hover = null, countDay = "";
   const charts = {}, counts = {};
   const e = s => Dom.esc(s ?? "");
   const tone = v => v > 0 ? "up" : v < 0 ? "down" : "ref";
 
   // Ceiling / floor counts are not in the index feed → counted from the board when its tab holds that basket (kept until the next count).
   function countFrom(ctx) {
+    if (countDay !== QuoteModel.vnDate()) { countDay = QuoteModel.vnDate(); for (const k of Object.keys(counts)) delete counts[k]; }
     if (!ctx || !ctx.quotes) return;
     const qs = [...ctx.quotes.values()].filter(q => q.type === "S" && q.last), all = MarketTabs.is(ctx.tab) && !MarketTabs.own(ctx.tab);
     const set = (name, list) => { counts[name] = { ceil: list.filter(q => QuoteModel.tone(q.last, q) === "ceil").length, floor: list.filter(q => QuoteModel.tone(q.last, q) === "floor").length }; };

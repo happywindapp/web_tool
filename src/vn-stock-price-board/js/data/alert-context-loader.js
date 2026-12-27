@@ -51,14 +51,19 @@ const AlertCtx = (() => {
     return x ? { exDays: x.days, exDate: x.date } : null;
   }
 
-  // Why an alert cannot fire now: { key: "none" | "paused" | "failed", syms }, or null.
+  // Completed sessions an alert needs before it can fire.
+  const sessions = a => a.type === "volSpike" ? 20 : !AlertRule.isSignal(a.type) ? 0 : /^plan/.test(a.type) ? 60 : /^ma(Up|Down)$/.test(a.type) ? Math.max(30, a.value) : 30;
+
+  // Why an alert cannot fire now: { key: "none" | "paused" | "failed" | "short", syms }, or null.
   function blocked(a) {
     const held = Portfolio.symbols(), syms = AlertRule.isWide(a) ? held : [a.sym];
     if (!syms.length || (POS.has(a.type) && !syms.some(s => held.includes(s)))) return { key: "none", syms: [] };
     const wait = POS.has(a.type) ? syms.filter(paused) : [];
     if (wait.length) return { key: "paused", syms: wait };
     const bad = a.type === "exDate" ? (ex.failed ? syms : []) : AlertRule.isSignal(a.type) || BARS.has(a.type) ? syms.filter(SignalBars.failed) : [];
-    return bad.length ? { key: "failed", syms: bad } : null;
+    if (bad.length) return { key: "failed", syms: bad };
+    const short = syms.filter(s => SignalBars.bars(s)?.length < sessions(a));
+    return short.length ? { key: "short", syms: short } : null;
   }
 
   return { refresh, of, blocked };

@@ -16,7 +16,7 @@ function boot(store = new Map(), opt = {}) {
   const localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => { if (opt.full) throw new Error("quota"); store.set(k, String(v)); } };
   const ctx = vm.createContext({ SampleLedger: { on: false }, localStorage, addEventListener: (n, f) => events.push(f) });
   vm.runInContext([...PURE, "ui/watchlist-store.js", "ui/trade-ledger-store.js"].map(read).join("\n;\n")
-    + "\n;globalThis.M = { Ledger, TradeInput, LedgerMerge, LedgerStore, WatchFile, PortfolioMath };", ctx);
+    + "\n;globalThis.M = { Ledger, TradeInput, LedgerMerge, LedgerStore, WatchFile, PortfolioMath, Watch };", ctx);
   return { ...ctx.M, opt, store, storageEvent: () => events.forEach(f => f({ key: P + "ledger" })) };
 }
 const { Ledger, TradeInput, LedgerMerge, WatchFile, PortfolioMath } = boot();
@@ -198,4 +198,29 @@ test("holding with zero cost (dividend shares after selling out) is still valued
   const s = Ledger.replay([row("BUY", "2026-01-05", 100, 10), row("SELL", "2026-01-06", 100, 12), row("DIV_STOCK", "2026-01-07", 10, 0)]).AAA;
   const ev = PortfolioMath.evalOne({ qty: s.qty, avgCost: s.avgCost, cost: s.cost }, { last: 20, ref: 20 });
   assert.equal(ev.pnlVnd, 200000); assert.equal(ev.pnlPct, null);
+});
+
+test("day P&L: shares bought in the session gain from their buy price, older ones from the reference", () => {
+  const es = [row("BUY", "2026-01-05", 100, 10), row("BUY", "2026-01-06", 200, 53), row("BUY", "2026-01-06", 100, 50), row("SELL", "2026-01-06", 100, 53)];
+  assert.deepEqual(plain(Ledger.boughtOn(es, "2026-01-06")), { AAA: { qty: 300, value: 15600 } });
+  assert.deepEqual(plain(Ledger.boughtOn(es, "2026-01-07")), {});
+  assert.deepEqual(plain(Ledger.boughtOn([row("OPEN", null, 100, 10)], null)), {});
+  const q = { ref: 50, last: 52 }, ev = x => PortfolioMath.evalOne({ qty: 1000, avgCost: 53, ...x }, q, {});
+  assert.equal(ev({ fresh: { qty: 1000, value: 53000 } }).dayPnlVnd, -1000000);
+  assert.equal(ev({}).dayPnlVnd, 2000000);
+  const mix = ev({ fresh: { qty: 400, value: 21200 } });
+  assert.deepEqual([mix.dayPnlVnd, mix.dayBase], [600 * 2000 - 400 * 1000, 600 * 50000 + 400 * 53000]);
+  assert.equal(ev({ qty: 100, fresh: { qty: 400, value: 21200 } }).dayPnlVnd, -100000);
+});
+
+test("watchlist: two tabs both keep what they added; a failed save keeps the copy in memory", () => {
+  const store = new Map(), a = boot(store), b = boot(store);
+  a.Watch.replace(["FPT"]); b.Watch.add(["SHS"]); a.Watch.add(["DGC"]);
+  assert.deepEqual(JSON.parse(store.get(P + "watch")), ["FPT", "SHS", "DGC"]);
+  b.Watch.remove(["FPT"]);
+  assert.deepEqual(JSON.parse(store.get(P + "watch")), ["SHS", "DGC"]);
+  a.Watch.toggle("SHS");
+  assert.deepEqual(JSON.parse(store.get(P + "watch")), ["DGC"]);
+  a.opt.full = true; a.Watch.add(["VNM"]); a.Watch.add(["MWG"]);
+  assert.deepEqual(plain(a.Watch.all()), ["DGC", "VNM", "MWG"]);
 });

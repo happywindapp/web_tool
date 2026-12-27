@@ -7,7 +7,9 @@ const SignalBars = (() => {
     busy.add(sym);
     try {
       const now = Math.floor(Date.now() / 1000);
-      cache.set(sym, { day, at: Date.now(), done: SignalState.completed(await History.load(sym, "D", now - 2 * 366 * 86400, now), day), plan: undefined });
+      const done = SignalState.completed(await History.load(sym, "D", now - 2 * 366 * 86400, now), day);
+      // An empty reply is asked for again like a failure, not kept all day.
+      cache.set(sym, { day, at: Date.now(), done, failed: !done.length, k: 0 });
     } catch (err) {
       console.warn("SignalBars.loadOne - get daily bars fail", sym, err);
       cache.set(sym, { day, at: Date.now(), done: [], failed: true });
@@ -27,8 +29,13 @@ const SignalBars = (() => {
   function state(sym, q) {
     const c = fresh(sym);
     if (!c) return null;
-    if (c.plan === undefined) c.plan = SignalState.plan(c.done, q.ex);
-    return SignalState.of(c.done, c.plan, q.last);
+    const k = AlertMath.exFactor(c.done, q, QuoteModel.vnIso());
+    if (c.k !== k) {
+      c.k = k;
+      c.adj = k === 1 ? c.done : c.done.map(b => ({ ...b, open: b.open * k, high: b.high * k, low: b.low * k, close: b.close * k }));
+      c.plan = SignalState.plan(c.adj, q.ex);
+    }
+    return SignalState.of(c.adj, c.plan, q.last);
   }
 
   return { refresh, state, failed, bars: sym => fresh(sym)?.done || null };

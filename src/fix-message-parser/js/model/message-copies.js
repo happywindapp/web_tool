@@ -24,5 +24,13 @@ const FixCopies = (() => {
       return -1;
     });
   }
-  return { find, repeats, isReplay };
+  // A resent ER (43=Y) older than the last one processed; the time check tells it from a sequence reset. seen: SenderCompID → that ER.
+  function isLate(m, seen) {
+    const sender = m.get("49"), last = seen.get(sender), sent = x => x.get("122") || x.get("52") || "";
+    if (last && m.get("43") === "Y" && Number(m.get("34")) < Number(last.get("34")) &&
+      (m.get("122") ? sent(m) <= sent(last) : sent(m).slice(0, 8) === sent(last).slice(0, 8))) return true;
+    seen.set(sender, m);
+    return false;
+  }
+  return { find, repeats, isReplay, isLate };
 })();

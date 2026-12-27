@@ -101,6 +101,29 @@ test("a FIX time quoted in a log text does not replace the log's own clock", () 
   }
 });
 
+test("dates inside multi-line JSON bodies and traces are not the log clock and stay with their record", () => {
+  const [a, b] = lines(DEMOS.text("order")).slice(2, 4);
+  const clocks = [["2026/10/28 09:15:0", "yyyy/MM/dd HH:mm:ss.SSSSSS"], ["2026-10-28 09:15:0", "iso"], ["09:15:0", "time"], ["INFO 2026/10/28 09:15:0", "yyyy/MM/dd HH:mm:ss.SSSSSS"]];
+  const body = ' {\n  "createdAt": "2026-10-28T01:00:00Z",\n"updatedAt": "2026-10-28T01:00:05Z"\n}\n  at 08:00:00 (trace)';
+  for (const [at, fmt] of clocks) {
+    const log = [at + "0.120000 OUT " + a, at + "1.000000 INFO A" + body, at + "2.140000 IN " + b, at + "3.000000 INFO B" + body].join("\n");
+    const data = LogSources.prepare(label(log, "2026-10-28 09:15:02.500 other"));
+    assert.equal(data.sources[0].fmt, fmt);
+    for (const s of data.sources) s.zone = 7;
+    const merged = lines(LogSources.merge(data)).filter(l => /^\[S/.test(l));
+    assert.deepEqual(merged.filter(l => l.startsWith("[S1]")).map(l => l.slice(5)), lines(log), at);
+    assert.equal(merged.findIndex(l => l.startsWith("[S2]")), 7, at);
+  }
+  const indented = LogSources.prepare(label('  INFO 2026-10-28 09:15:00 a\n  INFO 2026-10-28 09:15:01 b', "x")).sources[0];
+  assert.equal(indented.times.filter(Number.isFinite).length, 2);
+});
+
+test("right-aligned log levels keep their timestamps", () => {
+  const log = [" INFO 2026-10-28 09:15:00 a", "ERROR 2026-10-28 09:15:01 b", " WARN 2026-10-28 09:15:02 c", "  at trace 2026-10-28 01:00:00"].join("\n");
+  const source = LogSources.prepare(label(log, "x")).sources[0];
+  assert.deepEqual(Array.from(source.times, Number.isFinite), [true, true, true, false]);
+});
+
 test("unwrapping JSON logs keeps the source label and the log time", () => {
   const json = k => JSON.stringify({ timestamp: "2026-10-28T02:15:0" + k + "Z", direction: "OUT", msg: lines(DEMOS.text("order"))[k] });
   const { text, count } = FixLog.unwrapJsonLogs(label(json(1), json(2)));

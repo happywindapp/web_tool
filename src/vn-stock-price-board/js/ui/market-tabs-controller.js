@@ -33,7 +33,10 @@ const MarketTabs = (() => {
     else view().innerHTML = MarketView.html(quotes, I18n.lang);
   }
 
+  const whole = t => is(t) && !OWN[t];
   function show(t) {
+    // Quotes of a few tickers must not stand in for the whole market.
+    if (!whole(tab) || !whole(t)) quotes = [];
     tab = is(t) ? t : "";
     asked = null;
     $("boardBox").hidden = !!tab;
@@ -76,7 +79,10 @@ const MarketTabs = (() => {
       const r = ScreenView.act(e.target, "change");
       if (r === "form") rebuild(); else if (r === "results") ScreenView.results();
     });
-    Market.onChange(() => { if (tab) render(tab, quotes); });
+    Market.onChange(() => {
+      if (tab === "screener" && Market.sectors() && !view().querySelector('[data-scr="sector"] option:not([value=""])')) rebuild();
+      else if (tab) render(tab, quotes);
+    });
     IndexVal.onChange(() => { if (tab === "market") render(tab, quotes); });
     PicksView.onChange(() => { if (tab === "market") render(tab, quotes); });
     view().addEventListener("toggle", e => { if (e.target.matches("[data-er-box]")) EarnView.setOpen(e.target.open); else if (e.target.matches("[data-rs-box]")) StrengthView.setOpen(e.target.open); }, true);
@@ -86,5 +92,5 @@ const MarketTabs = (() => {
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
 
-  return { init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), symbols };
+  return { init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), needsRatios: t => whole(t) || t === "earnings", symbols };
 })();
