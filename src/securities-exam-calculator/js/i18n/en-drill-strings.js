@@ -17,6 +17,8 @@ I18n.add({
   "{v} là kết quả của chỉ tiêu khác \"{lbl}\".": "{v} is the value of a different metric: \"{lbl}\".",
   "{v} là kết quả khi bị ngược dấu (+ / −).": "{v} is what you get with the opposite sign (+ / −).",
   "Giá và khối lượng khớp phải đúng tuyệt đối — kiểm tra lại bước giá và thứ tự ưu tiên.": "Matched price and volume must be exact — recheck the tick size and priority order.",
+  "Gợi ý lỗi: giá khớp tính theo nghìn đồng — bạn đang nhập theo đồng.": "Hint: the matched price is in thousand VND — you typed VND.",
+  "Gợi ý lỗi: giá khớp tính theo đồng — bạn đang nhập theo nghìn đồng.": "Hint: the matched price is in VND — you typed thousand VND.",
   "Phiên được lưu, mở lại để làm tiếp. Đóng?": "This session is saved — reopen to resume. Close?",
   "Làm tiếp phiên dở ({d}/{t})": "Resume session ({d}/{t})",
   "Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.": "Saved session: {s}, mode {m}. Starting a new session will replace it.",

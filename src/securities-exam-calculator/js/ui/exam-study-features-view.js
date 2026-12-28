@@ -184,7 +184,8 @@ const StudyTools = (() => {
       };
       chk.onclick = doCheck;
       inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); doCheck(); } };
-      row.append(inp, chk); card.append(row);
+      const unit = document.createElement("span"); unit.className = "practice-unit"; unit.textContent = T(ExamHelper.answerUnit(target));
+      row.append(inp, unit, chk); card.append(row);
     }
 
     if (practice.grade) {

@@ -87,6 +87,8 @@
   .practice-box, .compare-box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:12px; background:var(--code); }
   .practice-box h3 { margin:0 0 6px; font-size:calc(15px * var(--ui-k, 1)); }
   .practice-row { display:flex; gap:8px; margin:8px 0; }
+  .practice-unit { align-self:center; color:var(--muted); white-space:nowrap; }
+  .practice-unit:empty { display:none; }
   .practice-row input { flex:1; font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
   .practice-ok { border:1px solid var(--good); color:var(--good); background:color-mix(in srgb, var(--good) 10%, var(--panel)); border-radius:6px; padding:6px 10px; margin:6px 0; font-weight:600; }
   .compare-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:calc(13px * var(--ui-k, 1)); }

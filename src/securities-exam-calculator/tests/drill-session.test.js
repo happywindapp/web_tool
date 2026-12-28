@@ -272,3 +272,39 @@ test("a review session never holds more items than a resumed draft keeps", () =>
   const raw = JSON.parse(JSON.stringify(DrillSession.serializeDraft({ subject: "all", mode: "mcq", idx: 0, secLeft: 9, items })));
   assert.equal(DrillSession.validateDraft(raw).items.length, items.length);
 });
+
+test("tiny metrics need a real answer, while a normal rounding still passes", () => {
+  I18n.set("vi");
+  const { ExamHelper } = loadSessionModules();
+  let checked = 0;
+  for (const s of Calc.all) {
+    const vals = Calc.defaults(s), res = Calc.run(s, vals);
+    res.results.forEach((r, i) => {
+      if (r.text != null || Math.abs(r.v) < 1e-9 || (r.d === 0 && Math.abs(r.v) < 10)) return;
+      const e = r.pct ? r.v * 100 : r.v, grade = x => ExamHelper.gradeAnswer(Num.fmt(x, 10), res, i, s, vals).ok;
+      checked++;
+      assert.equal(grade(0), false, s.id + " accepts 0 for " + r.label);
+      assert.equal(grade(e * 1.1), false, s.id + " accepts +10% for " + r.label);
+      assert.ok(ExamHelper.gradeAnswer(r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d), res, i, s, vals).ok, s.id + " rejects its own printed value for " + r.label);
+    });
+  }
+  assert.ok(checked > 400);
+  const g = (txt, v, d) => ExamHelper.gradeAnswer(txt, { results: [{ label: "x", v, d }] }, 0);
+  assert.equal(g("0,41", 0.4123, 4).ok, true);
+  assert.equal(g("0", -0.004, 6).hint.includes("ngược dấu"), false);
+});
+
+test("typed matched price in the wrong unit fails with a unit hint", () => {
+  I18n.set("vi");
+  const { ExamHelper, BookSolve, DrillSession } = loadSessionModules();
+  const it = DrillSession.buildMatchItem("type", makeRng(53), "price");
+  const drill = v => ExamHelper.gradeAnswer(Num.fmt(v, 6), { results: [it.target] }, 0);
+  assert.equal(ExamHelper.answerUnit(it.target), "nghìn đồng");
+  assert.equal(drill(it.target.v * 1000).ok, false);
+  assert.match(drill(it.target.v * 1000).hint, /nhập theo đồng/);
+  const inDong = { ...it.book, unit: 1, ref: it.book.ref * 1000, last: it.book.last * 1000, rows: it.book.rows.map(r => ({ ...r, price: r.price === "" ? "" : r.price * 1000 })) };
+  const res = BookSolve.evaluate(inDong).res;
+  assert.equal(res.results[0].v, it.target.v * 1000);
+  assert.equal(ExamHelper.answerUnit(res.results[0]), "đồng");
+  assert.match(ExamHelper.gradeAnswer(Num.fmt(it.target.v, 6), res, 0).hint, /nhập theo nghìn đồng/);
+});

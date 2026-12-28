@@ -47,9 +47,9 @@
   <span class="sep"></span>
   <button id="randomVals" title="Tự sinh bộ số liệu hoặc sổ lệnh luyện tập mới cho bài đang mở">🎲 Số mới</button>
   <button id="practiceMode" title="Bật/tắt chế độ Tự giải: ẩn lời giải để tự bấm máy rồi nhập đáp số kiểm tra">👁 Tự giải</button>
-  <button id="drillBtn" title="Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)">🎯 Luyện đề</button>
-  <button id="reviewBtn" title="Ôn lại các dạng bài đến hạn theo lịch lặp lại ngắt quãng">🔁 Ôn hôm nay</button>
-  <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)">📄 Công thức</button>
+  <button id="drillBtn" disabled title="Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)">🎯 Luyện đề</button>
+  <button id="reviewBtn" disabled title="Ôn lại các dạng bài đến hạn theo lịch lặp lại ngắt quãng">🔁 Ôn hôm nay</button>
+  <button id="cheatSheet" disabled title="Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)">📄 Công thức</button>
   <button id="historyBtn" title="Xem và mở lại tối đa 20 bài đã giải gần đây">🕘 Lịch sử</button>
   <button id="reset" title="Trả bài đang mở về số liệu ví dụ mặc định">↺ Mặc định</button>
 </div>
@@ -60,25 +60,12 @@
     <section class="pane"><div class="bar"><b>Lời giải</b><span class="bar-acts"><button id="pinCompare" title="Ghim kết quả hiện tại làm kịch bản A, rồi sửa số liệu để so sánh chênh lệch">📌 So sánh</button><button id="printSol" title="In hoặc lưu PDF bài giải đang mở">🖨 In</button><button id="copySol" title="Chép kết quả + các bước (kèm bảng) dạng văn bản">📋 Chép lời giải</button></span></div><div class="scroll" id="outBody" data-i18n-skip></div></section>
   </div>
 </main>
-<footer class="status foot-row"><span id="status" data-i18n-skip></span>
+<footer class="status foot-row"><span id="status" data-i18n-skip>⏳ Đang tải…</span>
   <!-- @include ../data-workbench/partials/author-credit-in-footer.html -->
 </footer>
 <script>
 "use strict";
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
-// @include js/i18n/en-calculator-shell-strings.js
-// @include js/i18n/en-calculator-field-and-step-strings.js
-// @include js/i18n/en-fund-management-calculator-strings.js
-// @include js/i18n/en-derivatives-calculator-strings.js
-// @include js/i18n/en-financial-statement-analysis-calculator-strings.js
-// @include js/i18n/en-financial-advisory-and-underwriting-calculator-strings.js
-// @include js/i18n/en-securities-law-calculator-strings.js
-// @include js/i18n/en-investment-analysis-calculator-strings.js
-// @include js/i18n/en-calculator-pro-features-strings.js
-// @include js/i18n/en-krx-matching-strings.js
-// @include js/i18n/en-formula-sheet-strings.js
-// @include js/i18n/en-drill-strings.js
-// @include js/i18n/en-review-schedule-strings.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -122,11 +109,24 @@
 // @include js/calcs/securities-law-capital-staff-and-limit-calculators.js
 // @include js/samples/demo-exercises.js
 // @include js/features/exam-practice-and-order-book-parser.js
-// @include js/features/exam-drill-options.js
 // @include js/features/review-schedule.js
-// @include js/features/exam-drill-session.js
 // @include js/features/goal-seek-and-sensitivity.js
 // @include js/features/casio-exam-tips.js
+// @include js/ui/solution-svg-charts.js
+// @include js/ui/analysis-panels-view.js
+// @include js/ui/exam-study-features-view.js
+// @include js/ui/calculator-form-and-solution-view.js
+// @include js/ui/order-book-editor-view.js
+// @include js/ui/order-book-solution-view.js
+// @include js/ui/pro-calculator-handoff-link.js
+// @include js/ui/exam-calculator-app.js
+if (I18n.lang === "vi") App.start();
+</script>
+<!-- Not needed to solve the first exercise: runs after the part above, so slow networks get a working tool sooner. -->
+<script>
+"use strict";
+// @include js/features/exam-drill-options.js
+// @include js/features/exam-drill-session.js
 // @include js/features/formula-sheet-registry.js
 // @include js/features/formulas/price-formulas.js
 // @include js/features/formulas/margin-core-formulas.js
@@ -142,16 +142,24 @@
 // @include js/features/formulas/fsa-formulas.js
 // @include js/features/formulas/advise-formulas.js
 // @include js/features/formulas/law-formulas.js
-// @include js/ui/solution-svg-charts.js
-// @include js/ui/analysis-panels-view.js
-// @include js/ui/exam-study-features-view.js
 // @include js/ui/exam-drill-modal.js
-// @include js/ui/calculator-form-and-solution-view.js
-// @include js/ui/order-book-editor-view.js
-// @include js/ui/order-book-solution-view.js
-// @include js/ui/pro-calculator-handoff-link.js
-// @include js/ui/exam-calculator-app.js
-App.start();
+</script>
+<script>
+"use strict";
+// @include js/i18n/en-calculator-shell-strings.js
+// @include js/i18n/en-calculator-field-and-step-strings.js
+// @include js/i18n/en-fund-management-calculator-strings.js
+// @include js/i18n/en-derivatives-calculator-strings.js
+// @include js/i18n/en-financial-statement-analysis-calculator-strings.js
+// @include js/i18n/en-financial-advisory-and-underwriting-calculator-strings.js
+// @include js/i18n/en-securities-law-calculator-strings.js
+// @include js/i18n/en-investment-analysis-calculator-strings.js
+// @include js/i18n/en-calculator-pro-features-strings.js
+// @include js/i18n/en-krx-matching-strings.js
+// @include js/i18n/en-formula-sheet-strings.js
+// @include js/i18n/en-drill-strings.js
+// @include js/i18n/en-review-schedule-strings.js
+App.ready();
 </script>
 </body>
 </html>

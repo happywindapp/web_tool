@@ -246,13 +246,15 @@ const App = (() => {
     });
   }
 
+  let opened = null, wantReview = false;
+
   function start() {
     I18n.init();
     StudyTools.loadStorage();
     StudyTools.setOnChange(() => { syncReviewBtn(); refreshChipBadges(); });
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
     const params = new URLSearchParams(location.search), want = Calc.get(params.get("calc"));
-    const wantReview = params.get("review") === "1";
+    wantReview = params.get("review") === "1";
     subjects(); setSubject(Calc.resolveSubject(params.get("subject")) || Store.get(subjKey, "all"), !wantReview);
     if (want) { if (!Calc.inSubject(want, state.subject)) setSubject("all", false); state.tab = want.tab; state.calc[want.tab] = want.id; }
     else if (Calc.TABS.some(([id]) => id === params.get("tab"))) state.tab = params.get("tab");
@@ -313,15 +315,23 @@ const App = (() => {
       if (ok === false) say("bad", "Link / mẫu không hợp lệ — giữ nguyên bài đang làm.");
       else if (ok) { say("good", "✔ Đã nạp bài từ link."); PhoneLayout.showLast(); }
     });
+    addEventListener("hashchange", intake);
+    opened = intake();
+  }
+
+  // Runs once the later scripts (drill, formula sheet, English dictionary) are in; an English UI starts here.
+  function ready() {
+    if (!opened) start();
+    else if (I18n.lang === "en") { I18n.set("vi"); I18n.set("en"); }
+    for (const id of ["drillBtn", "reviewBtn", "cheatSheet"]) $(id).disabled = false;
     addEventListener("storage", e => {
       if (!e.key || e.key === ReviewSchedule.MASTERY_KEY || e.key === ReviewSchedule.FAVS_KEY || e.key === DrillSession.SESSIONS_KEY) {
         StudyTools.loadStorage();
         render();
       }
     });
-    addEventListener("hashchange", intake);
-    intake().then(() => { if (wantReview) openDrill(true); });
+    opened.then(() => { if (wantReview) openDrill(true); });
   }
 
-  return { start, say };
+  return { start, ready, say };
 })();

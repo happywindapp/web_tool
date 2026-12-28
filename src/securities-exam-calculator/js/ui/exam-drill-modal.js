@@ -313,7 +313,8 @@ const DrillView = (() => {
         };
         chk.onclick = doCheck;
         inp.onkeydown = e => { if (e.key === "Enter" && !cur.done) { e.preventDefault(); doCheck(); } };
-        row.append(inp, chk); body.append(row);
+        const unit = document.createElement("span"); unit.className = "practice-unit"; unit.textContent = T(ExamHelper.answerUnit(cur.target));
+        row.append(inp, unit, chk); body.append(row);
 
         if (cur.grade) {
           const msg = document.createElement("div");

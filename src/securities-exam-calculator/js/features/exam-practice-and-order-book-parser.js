@@ -53,9 +53,15 @@ const ExamHelper = (() => {
     return first ? first.r : null;
   }
 
+  // Unit key shown next to the answer box; askUnit is set when the result card itself prints no unit.
+  const answerUnit = target => !target || target.pct ? "" : target.askUnit || target.unit || "";
+
   // Detect classic exam mistakes (percent/decimal 100x, opposite sign, forgot (1+g), forgot compounding m, early rounding).
   function diagnoseMistake(got, expected, target, tol, spec, vals) {
-    const near = (a, b) => Number.isFinite(b) && Math.abs(a - b) <= Math.max(tol * 2, Math.abs(b) * 0.015, 0.02);
+    const near = (a, b) => Number.isFinite(b) && Math.abs(a - b) <= Math.max(tol * 2, Math.abs(b) * 0.015, Math.min(0.02, Math.abs(b) * 0.05));
+    const unit = answerUnit(target);
+    if (target.exact && unit === "nghìn đồng" && Math.abs(got / 1000 - expected) <= tol) return T("Gợi ý lỗi: giá khớp tính theo nghìn đồng — bạn đang nhập theo đồng.");
+    if (target.exact && unit === "đồng" && Math.abs(got * 1000 - expected) <= tol) return T("Gợi ý lỗi: giá khớp tính theo đồng — bạn đang nhập theo nghìn đồng.");
     if (Math.abs(expected) > 1e-6 && near(got, -expected)) {
       return T("Gợi ý lỗi: bạn bị ngược dấu (+ / −) so với đáp án.");
     }
@@ -103,8 +109,8 @@ const ExamHelper = (() => {
     const expected = target.pct ? target.v * 100 : target.v;
     const got = target.pct && !parsed.pct && Math.abs(parsed.value) <= 1 && Math.abs(expected) > 1 && Math.abs(parsed.value * 100 - expected) < Math.abs(parsed.value - expected)
       ? parsed.value * 100 : parsed.value;
-    // Matched price / volume only take discrete values, so a neighbouring tick must not pass.
-    const tol = target.exact ? 1e-6 : Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
+    // Discrete match results must be exact; the 0.01 rounding floor is capped at 2% for tiny metrics.
+    const tol = target.exact ? 1e-6 : Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, Math.min(0.01, Math.abs(expected) * 0.02));
     const diff = Math.abs(got - expected);
     const ok = diff <= tol;
     const hint = ok ? "" : diagnoseMistake(got, expected, target, tol, spec, vals);
@@ -308,5 +314,5 @@ const ExamHelper = (() => {
     return fn ? fn(vals) : field.label;
   }
 
-  return { generatePractice, numericResults, primaryNumericResult, gradeAnswer, generateOrderBook, parseOrderBookText, subGroups, fieldVisible, fieldLabel };
+  return { generatePractice, numericResults, primaryNumericResult, answerUnit, gradeAnswer, generateOrderBook, parseOrderBookText, subGroups, fieldVisible, fieldLabel };
 })();

@@ -134,6 +134,7 @@ I18n.add({
   "Đổi giao diện sáng/tối": "Toggle light/dark theme",
   "Cỡ chữ và icon của giao diện — dùng chung mọi tool": "Theme font and icon size — shared by all tools",
   "Ngôn ngữ": "Language",
+  "⏳ Đang tải…": "⏳ Loading…",
   "Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)": "Visits (GoatCounter, updated every ~10 minutes)",
   "Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)": "Solve again and view the solution (results also update as you edit numbers)",
   "Nạp một bài mẫu": "Load a sample exercise",
