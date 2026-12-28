@@ -18,7 +18,7 @@ const EquityCalcsAdvanced = (() => {
       { k: "startDate", label: "Ngày giải ngân", type: "date", def: "01/06/2026", showWhen: v => v.mode !== "advance" && v.termMode === "dates" },
       { k: "endDate", label: "Ngày tất toán", type: "date", def: "16/07/2026", showWhen: v => v.mode !== "advance" && v.termMode === "dates" },
       { k: "overdueDays", label: "Số ngày quá hạn (trong tổng số ngày, tuỳ chọn)", type: "num", unit: "ngày", opt: true, def: 0, showWhen: v => v.mode !== "advance" },
-      { k: "overdueMult", label: "Hệ số lãi quá hạn", type: "num", def: 1.5, showWhen: v => v.mode !== "advance" && v.overdueDays > 0 },
+      { k: "overdueMult", label: "Hệ số lãi quá hạn", type: "num", rate: true, def: 1.5, showWhen: v => v.mode !== "advance" && v.overdueDays > 0 },
       { k: "quantity", label: "Số CP mua (tính giá bán hoà vốn sau lãi vay, tuỳ chọn)", type: "num", unit: "CP", opt: true, def: "", showWhen: v => v.mode !== "advance" },
       { k: "buyPrice", label: "Giá mua bình quân (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "", showWhen: v => v.mode !== "advance" && v.quantity > 0 },
       { k: "advanceAmount", label: "Số tiền cần ứng trước", type: "num", unit: "đ", def: 100000000, showWhen: v => v.mode === "advance" },

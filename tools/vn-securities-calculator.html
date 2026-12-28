@@ -176,6 +176,27 @@
   .sens-chart-head h3 { margin:0; }
   .sens-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
 
+  .br-wrap { display:grid; gap:10px; min-width:0; }
+  .br-ctrl { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); min-width:0; }
+  .br-acts, .br-exp { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .br-hint, .br-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
+  .br-ta { width:100%; min-width:0; box-sizing:border-box; padding:8px; border:1px solid var(--line); border-radius:6px;
+           background:var(--btn); color:var(--ink); font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); resize:vertical; white-space:pre; overflow-x:auto; }
+  .br-prog-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .br-prog { flex:1 1 120px; min-width:80px; height:10px; accent-color:var(--acc); }
+  .br-prog-txt { color:var(--muted); }
+  .br-notes { display:grid; gap:6px; }
+  .br-note-list { margin:0; padding-left:1.4em; font-size:calc(12.5px * var(--ui-k, 1)); color:var(--warn); display:grid; gap:2px; }
+  .br-out { min-width:0; }
+  .br-tbl-wrap { max-width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:6px; }
+  table.br-grid { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.br-grid th, table.br-grid td { border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:5px 7px; white-space:nowrap; }
+  table.br-grid .br-sticky { position:sticky; left:0; z-index:2; background:var(--gut); font-weight:600; max-width:11em; overflow:hidden; text-overflow:ellipsis; box-shadow:-3px 0 0 var(--gut), 1px 0 0 var(--line); }
+  table.br-grid thead .br-sticky { z-index:3; }
+  table.br-grid tbody tr.br-err-row td { background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }
+  table.br-grid tbody tr.br-err-row td.br-sticky { background:color-mix(in srgb, var(--bad) 14%, var(--panel)); box-shadow:-3px 0 0 color-mix(in srgb, var(--bad) 14%, var(--panel)), 1px 0 0 var(--line); }
+  table.br-grid td.br-err-cell { color:var(--bad); font-weight:600; white-space:normal; min-width:14em; max-width:28em; }
+
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:17em; }
   .tab-tools-slot { display:contents; }
   .bar-acts { display:inline-flex; gap:6px; align-items:center; }
@@ -297,6 +318,9 @@
     .sens-rf input { width:6.2em; }
     .sens-tbl-wrap { -webkit-overflow-scrolling:touch; }
     table.sens-grid thead .sens-sticky { max-width:9em; }
+    .br-ta { font-size:16px; }
+    .br-tbl-wrap { -webkit-overflow-scrolling:touch; }
+    table.br-grid .br-sticky { max-width:7.5em; }
   }
   @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }
   .pane-switch, .more-toggle { display:none; }
@@ -515,6 +539,20 @@ const I18n = (() => {
   return { t, num, set, init, add: d => Object.assign(EN, d), has: vi => Object.hasOwn(EN, vi), onChange: f => listeners.push(f), get lang() { return lang; } };
 })();
 const T = I18n.t;
+// Captures Vietnamese -> English dictionary entries added via I18n.add so BatchRun can match both languages regardless of active UI locale.
+const SecEnDict = (() => {
+  const map = new Map();
+  if (typeof I18n !== "undefined" && typeof I18n.add === "function") {
+    const orig = I18n.add;
+    I18n.add = dict => {
+      if (dict && typeof dict === "object") {
+        for (const [k, v] of Object.entries(dict)) map.set(k, v);
+      }
+      return orig(dict);
+    };
+  }
+  return { get: vi => map.get(vi) || vi, has: vi => map.has(vi) };
+})();
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
   "Thêm thao tác": "More actions",
@@ -1247,6 +1285,41 @@ I18n.add({
   "Biến hàng (Y)": "Row input (Y)",
   "Kết quả (chọn tối đa 3):": "Outputs (pick up to 3):",
   "Chỉ đổi các ô đã chọn, giữ nguyên mọi ô khác.": "Only the selected inputs vary; all other inputs stay unchanged.",
+});
+// English UI dictionary for Batch Run mode (Phase 06).
+I18n.add({
+  "▦ Hàng loạt": "▦ Batch",
+  "Chạy hàng loạt phép tính đang mở bằng bảng dán có tiêu đề": "Batch-run the active calculator from a pasted table with headers",
+  "Chưa chọn phép tính.": "No calculator selected.",
+  "Không nhận ra dòng tiêu đề. Hãy dán dòng tiêu đề theo nhãn ô (VI/EN) hoặc tên khoá ô.": "Could not recognize a header row. Paste a header using field labels (VI/EN) or field keys.",
+  "Dòng {n}: cột “{c}” trùng giữa các ô ({keys}). Hãy dùng tên khoá.": "Row {n}: header “{c}” matches multiple fields ({keys}). Use the field key instead.",
+  "Cột “{c}” là dữ liệu bảng — giữ nguyên giá trị đang có ở form.": "Column “{c}” is a table field — keeping the current form value.",
+  "Dòng {n}: cột “{c}” trùng với ô “{k}” đã có trong bảng.": "Row {n}: column “{c}” duplicates field “{k}” already mapped in this table.",
+  "Dòng {n}: số cột ({got}) không khớp tiêu đề ({want}).": "Row {n}: column count ({got}) does not match header ({want}).",
+  "Chỉ chạy {max} dòng đầu tiên (tổng {total} dòng).": "Only running the first {max} rows ({total} total).",
+  "Thiếu giá trị ở cột “{c}”.": "Missing value in column “{c}”.",
+  "Lựa chọn “{v}” ở cột “{c}” không hợp lệ.": "Invalid option “{v}” in column “{c}”.",
+  "Ngày “{v}” ở cột “{c}” không hợp lệ.": "Invalid date “{v}” in column “{c}”.",
+  "Số “{v}” ở cột “{c}” không hợp lệ.": "Invalid number “{v}” in column “{c}”.",
+  "Danh sách số “{v}” ở cột “{c}” không hợp lệ.": "Invalid number list “{v}” in column “{c}”.",
+  "Dòng {n}: {msg}": "Row {n}: {msg}",
+  "Lỗi": "Error",
+  "📋 Chép hàng tiêu đề mẫu": "📋 Copy sample header",
+  "▶ Chạy hàng loạt": "▶ Run batch",
+  "⏹ Dừng": "⏹ Stop",
+  "🗑 Xoá": "🗑 Clear",
+  "Dán bảng có dòng tiêu đề (nhãn VI/EN hoặc tên khoá ô). Cột không có trong bảng lấy giá trị ở form; tối đa {max} dòng.": "Paste a table with a header row (VI/EN labels or field keys). Missing columns use the form value; up to {max} rows.",
+  "Dán bảng từ Excel hoặc bấm “Chép hàng tiêu đề mẫu” rồi dán vào đây…": "Paste a table from Excel or click “Copy sample header” then paste here…",
+  "Dữ liệu dán chỉ xử lý trong bộ nhớ phiên này — không lưu trình duyệt và không đưa vào link chia sẻ.": "Pasted data stays in session memory only — never saved to the browser or included in share links.",
+  "Đang chạy… {d}/{t} ({ok} hợp lệ, {err} lỗi)": "Running… {d}/{t} ({ok} ok, {err} errors)",
+  "Đã dừng — giữ {d}/{t} dòng ({ok} hợp lệ, {err} lỗi)": "Stopped — kept {d}/{t} rows ({ok} ok, {err} errors)",
+  "Hoàn tất: {ok}/{t} dòng hợp lệ, {err} lỗi.": "Done: {ok}/{t} valid rows, {err} error(s).",
+  "✔ Đã chép hàng tiêu đề mẫu ({n} cột).": "✔ Copied sample header ({n} columns).",
+  "Trình duyệt chặn clipboard — đã điền hàng tiêu đề mẫu vào ô dán.": "Clipboard blocked — filled sample header into the paste box.",
+  "✔ Đã chép bảng hàng loạt dạng Excel (TSV).": "✔ Copied batch results for Excel (TSV).",
+  "✔ Đã tải bảng hàng loạt CSV.": "✔ Downloaded batch results CSV.",
+  "Chưa có dữ liệu bảng để chạy.": "No table data to run.",
+  "Không có dòng dữ liệu nào dưới dòng tiêu đề.": "No data rows found below the header row.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -4811,6 +4884,419 @@ const Sensitivity = (() => {
 
   return { MAX_POINTS, MAX_OUTS, CHUNK_MS, cleanNum, defaultRange, buildValues, evalPoint, oneWay, twoWay, runChunked, heatLevel };
 })();
+// Pure batch runner for the currently open calculator: header matching (VI/EN label or key), strict PasteTable parsing, and chunked execution.
+const BatchRun = (() => {
+  const MAX_ROWS = 2000;
+  const CHUNK_MS = 12;
+  const TABLE_TYPES = new Set(["table", "trades", "multiline", "lines"]);
+
+  const isTableField = f => Boolean(f && (TABLE_TYPES.has(f.type) || f.table === true));
+  const isRateField = f => Boolean(f && (f.type === "pct" || f.rate === true));
+  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").replace(/\s+/g, " ").trim();
+  const stripParen = s => fold(String(s ?? "").replace(/\([^)]*\)/g, " "));
+  const enOf = vi => (typeof SecEnDict !== "undefined" ? SecEnDict.get(vi) : (typeof T === "function" ? T(vi) : vi));
+  const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  const wordPrefix = (short, full) => Boolean(short && full && short.length >= 2 && (full === short || full.startsWith(short + " ")));
+
+  function formatCellValue(f, val) {
+    if (val === "" || val == null) return "";
+    if (f.type === "pct") return typeof val === "number" && Number.isFinite(val) ? PasteTable.text(val * 100) : String(val);
+    if (f.type === "num") return typeof val === "number" && Number.isFinite(val) ? PasteTable.text(val) : String(val);
+    if (f.type === "list") return Array.isArray(val) ? val.map(PasteTable.text).join("; ") : String(val);
+    if (f.type === "series") {
+      const s = String(val);
+      if (!/[\r\n]/.test(s)) return s;
+      const sep = /,/.test(s) ? "; " : ", ";
+      return s.split(/\r?\n+/).map(x => x.trim()).filter(Boolean).join(sep);
+    }
+    return String(val).replace(/[\t\r\n]+/g, " ");
+  }
+
+  function sampleRow(spec, vals) {
+    if (!spec) return { headers: [], values: [], fields: [], tsv: "" };
+    const fields = (spec.fields || []).filter(f => CalcRunner.isVisible(f, vals) && !isTableField(f));
+    const headers = fields.map(f => T(f.label));
+    const values = fields.map(f => formatCellValue(f, vals[f.k]));
+    return { headers, values, fields, tsv: headers.join("\t") + "\n" + values.join("\t") };
+  }
+
+  function buildFieldIndex(spec) {
+    const fields = spec.fields || [];
+    const byKey = new Map();
+    const byExact = new Map();
+    const byShort = new Map();
+    const push = (map, k, f) => {
+      if (!k) return;
+      const arr = map.get(k);
+      if (!arr) map.set(k, [f]);
+      else if (!arr.includes(f)) arr.push(f);
+    };
+    for (const f of fields) {
+      byKey.set(fold(f.k), f);
+      const vi = f.label || "", en = enOf(vi);
+      push(byExact, fold(vi), f);
+      push(byExact, fold(en), f);
+      push(byShort, stripParen(vi), f);
+      push(byShort, stripParen(en), f);
+    }
+    return { fields, byKey, byExact, byShort };
+  }
+
+  function matchHeaderCell(raw, idx) {
+    const q = fold(raw);
+    if (!q) return { field: null, dup: null };
+    if (idx.byKey.has(q)) return { field: idx.byKey.get(q), dup: null };
+    const exact = idx.byExact.get(q);
+    if (exact) return exact.length === 1 ? { field: exact[0], dup: null } : { field: null, dup: exact };
+    const sh = idx.byShort.get(q);
+    if (sh) return sh.length === 1 ? { field: sh[0], dup: null } : { field: null, dup: sh };
+    const qNoParen = stripParen(raw);
+    const pref = idx.fields.filter(f => {
+      const vi = f.label || "", en = enOf(vi);
+      return wordPrefix(qNoParen, stripParen(vi)) || wordPrefix(qNoParen, stripParen(en));
+    });
+    if (pref.length === 1) return { field: pref[0], dup: null };
+    if (pref.length > 1) return { field: null, dup: pref };
+    return { field: null, dup: null };
+  }
+
+  function splitHeaderPreview(line) {
+    const bare = line.replace(/"[^"]*"/g, "");
+    const sep = ["\t", ";", ","].find(s => bare.includes(s));
+    if (!sep) return line.trim().split(/\s+/);
+    const out = [];
+    let cur = "", open = false;
+    for (let i = 0; i <= line.length; i++) {
+      const c = line[i];
+      if (i === line.length || (c === sep && !open)) { out.push(cur.trim()); cur = ""; }
+      else if (c === '"' && open && line[i + 1] === '"') { cur += c; i++; }
+      else if (c === '"' && (open || !cur.trim())) { open = !open; }
+      else cur += c;
+    }
+    return out;
+  }
+
+  function detectHeader(text, spec) {
+    const idx = buildFieldIndex(spec);
+    const lines = String(text ?? "").normalize("NFC").split(/\r?\n/);
+    let seen = 0;
+    for (let k = 0; k < lines.length; k++) {
+      const rawLine = lines[k];
+      if (!rawLine.trim()) continue;
+      if (++seen > 5) break;
+      const line = rawLine.replace(/^[^\S\t]+|[^\S\t]+$/g, "");
+      const bare = line.replace(/"[^"]*"/g, "");
+      if (!["\t", ";", ","].some(s => bare.includes(s)) && !PasteColumns.isDate(line)) {
+        const whole = matchHeaderCell(line, idx);
+        if (whole.field || whole.dup) return { lineNum: k + 1, cells: [line], matches: [whole], trimmedLeft: false };
+      }
+      const cells = splitHeaderPreview(line);
+      if (cells.some(PasteColumns.isDate)) continue;
+      const matches = cells.map(c => matchHeaderCell(c, idx));
+      const hasMatch = matches.some(m => m.field || m.dup);
+      if (!hasMatch) continue;
+      const trimmedLeft = rawLine.startsWith("\t") && cells.length > 1 && !cells[0];
+      return { lineNum: k + 1, cells, matches, trimmedLeft };
+    }
+    return null;
+  }
+
+  function matchSelect(raw, field) {
+    const opts = field.options || [];
+    const trimmed = String(raw ?? "").trim();
+    const q = fold(trimmed);
+    const exactVal = opts.find(([v]) => String(v).toLowerCase() === trimmed.toLowerCase());
+    if (exactVal) return exactVal[0];
+    const exactLbl = opts.find(([, l]) => fold(l) === q || fold(enOf(l)) === q);
+    if (exactLbl) return exactLbl[0];
+    const headHits = opts.filter(([, l]) => {
+      const vh = fold(String(l).split(/\s*[—–-]\s*/)[0]);
+      const eh = fold(String(enOf(l)).split(/\s*[—–-]\s*/)[0]);
+      return (q && vh === q) || (q && eh === q);
+    });
+    if (headHits.length === 1) return headHits[0][0];
+    return null;
+  }
+
+  const impossibleDate = s => {
+    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(String(s ?? "").trim());
+    return Boolean(m && ((+m[1] > 12 && +m[2] > 12) || +m[1] > 31 || +m[2] > 31 || +m[1] < 1 || +m[2] < 1));
+  };
+
+  function resolveDateColumn(rows, col, parse, notes) {
+    const raws = rows.map(r => (r.problem || impossibleDate(r.cells[col])) ? "" : r.cells[col]);
+    const res = PasteColumns.dates(raws, parse);
+    if (res.note) notes.push(res.note);
+    if (res.ambiguous && rows.some(r => r.cells.some(c => /^-?\d{1,3}(,\d{3})+(?:\.\d+)?$/.test(String(c ?? "").trim())))) {
+      notes.push(T("Đang đọc ngày/tháng. Bảng dùng dấu phẩy ngăn nghìn, hãy kiểm tra lại thứ tự ngày và tháng."));
+    }
+    return res.values;
+  }
+
+  function parse(text, spec, baseVals) {
+    if (!spec) return { ok: false, error: T("Chưa chọn phép tính."), rows: [], notes: [], ignored: [] };
+    const hdrInfo = detectHeader(text, spec);
+    if (!hdrInfo) {
+      return {
+        ok: false,
+        error: T("Không nhận ra dòng tiêu đề. Hãy dán dòng tiêu đề theo nhãn ô (VI/EN) hoặc tên khoá ô."),
+        rows: [], notes: [], ignored: [],
+      };
+    }
+
+    const headerErrors = [];
+    const notes = [];
+    const ignored = [];
+    const mapped = [];
+    const seenFields = new Set();
+    let nameCol = null;
+    const rawCells = hdrInfo.trimmedLeft ? hdrInfo.cells.slice(1) : hdrInfo.cells;
+    const rawMatches = hdrInfo.trimmedLeft ? hdrInfo.matches.slice(1) : hdrInfo.matches;
+
+    for (let i = 0; i < rawCells.length; i++) {
+      const h = rawCells[i];
+      const m = rawMatches[i];
+      if (!h) {
+        ignored.push("");
+        continue;
+      }
+      if (m.dup) {
+        headerErrors.push(T("Dòng {n}: cột “{c}” trùng giữa các ô ({keys}). Hãy dùng tên khoá.", {
+          n: hdrInfo.lineNum, c: h, keys: m.dup.map(f => f.k).join(", "),
+        }));
+        continue;
+      }
+      if (!m.field) {
+        if (!nameCol) nameCol = { col: i, header: h };
+        else ignored.push(h);
+        continue;
+      }
+      if (isTableField(m.field)) {
+        notes.push(T("Cột “{c}” là dữ liệu bảng — giữ nguyên giá trị đang có ở form.", { c: h }));
+        continue;
+      }
+      if (seenFields.has(m.field.k)) {
+        headerErrors.push(T("Dòng {n}: cột “{c}” trùng với ô “{k}” đã có trong bảng.", {
+          n: hdrInfo.lineNum, c: h, k: m.field.k,
+        }));
+        continue;
+      }
+      seenFields.add(m.field.k);
+      mapped.push({ col: i, header: h, field: m.field });
+    }
+
+    if (headerErrors.length) {
+      return { ok: false, error: headerErrors.join(" "), rows: [], notes, ignored: ignored.filter(Boolean) };
+    }
+    const cleanIgnored = ignored.filter(Boolean);
+    if (cleanIgnored.length) notes.push(T("Bỏ qua cột: {cols}", { cols: cleanIgnored.join(", ") }));
+
+    const headerLen = rawCells.length;
+    let src;
+    if (headerLen === 1) {
+      const rows = [];
+      const colCache = new Map();
+      const notes = new Map();
+      String(text ?? "").normalize("NFC").split(/\r?\n/).forEach((l, k) => {
+        const n = k + 1;
+        if (n <= hdrInfo.lineNum || !l.trim()) return;
+        const cell = l.trim();
+        rows.push({ n, at: rows.length, first: !rows.length, line: l, cells: [/^[-−–—]$/.test(cell) ? "" : cell], problem: "" });
+      });
+      const reader = kind => (row, i) => {
+        const key = kind + i;
+        if (!colCache.has(key)) {
+          const col = PasteTable.column(rows.map(r => r.cells[i]), kind);
+          colCache.set(key, col.values);
+          for (const [way, note] of col.notes) if (!notes.has(way)) notes.set(way, note);
+        }
+        return colCache.get(key)[row.at];
+      };
+      src = { rows, num: reader("big"), rate: reader("rate"), notes: () => [...notes.values()] };
+    } else {
+      let headerRow = null;
+      const align = rows => {
+        headerRow = rows.find(r => r.n === hdrInfo.lineNum) || null;
+        if (headerRow) {
+          rows.splice(0, headerRow.at + 1);
+          rows.forEach((r, i) => {
+            r.at = i;
+            r.first = i === 0;
+            if (r.cells.length !== headerLen && !r.problem) {
+              r.problem = T("Dòng {n}: số cột ({got}) không khớp tiêu đề ({want}).", { n: r.n, got: r.cells.length, want: headerLen });
+            }
+          });
+        }
+      };
+      src = PasteTable.read(text, { min: headerLen, max: headerLen, align });
+    }
+    let truncated = false;
+    let dataRows = src.rows;
+    if (dataRows.length > MAX_ROWS) {
+      truncated = true;
+      dataRows = dataRows.slice(0, MAX_ROWS);
+      notes.push(T("Chỉ chạy {max} dòng đầu tiên (tổng {total} dòng).", { max: Num.fmt(MAX_ROWS, 0), total: Num.fmt(src.rows.length, 0) }));
+    }
+
+    // Order mapped fields: sel first (for showWhen), then spec field order so dependent showWhen checks see row values.
+    const fieldOrder = new Map((spec.fields || []).map((f, i) => [f.k, i]));
+    const orderedMapped = [...mapped].sort((a, b) => {
+      const sa = a.field.type === "sel" ? 0 : 1, sb = b.field.type === "sel" ? 0 : 1;
+      return sa !== sb ? sa - sb : (fieldOrder.get(a.field.k) ?? 0) - (fieldOrder.get(b.field.k) ?? 0);
+    });
+
+    const dateCols = new Map();
+    const extraDateNotes = [];
+    const getDate = (row, col) => {
+      if (!dateCols.has(col)) dateCols.set(col, resolveDateColumn(dataRows, col, DayCount.toJd, extraDateNotes));
+      return dateCols.get(col)[row.at];
+    };
+
+    const parsedRows = dataRows.map(row => {
+      const rowName = nameCol ? String(row.cells[nameCol.col] ?? "").trim() : "";
+      const inputCells = mapped.map(m => String(row.cells[m.col] ?? ""));
+      if (row.problem) return { n: row.n, name: rowName, inputCells, vals: null, error: row.problem };
+
+      const vals = structuredClone(baseVals || {});
+      const errs = [];
+      for (const m of orderedMapped) {
+        const f = m.field;
+        const raw = String(row.cells[m.col] ?? "").trim();
+        const vis = CalcRunner.isVisible(f, vals);
+        if (!raw) {
+          if (f.opt) vals[f.k] = "";
+          else if (vis) errs.push(T("Thiếu giá trị ở cột “{c}”.", { c: m.header }));
+          continue;
+        }
+        if (f.type === "sel") {
+          const optVal = matchSelect(raw, f);
+          if (optVal == null) errs.push(T("Lựa chọn “{v}” ở cột “{c}” không hợp lệ.", { v: raw, c: m.header }));
+          else vals[f.k] = optVal;
+        } else if (f.type === "date") {
+          const jd = getDate(row, m.col);
+          if (!Number.isInteger(jd)) errs.push(T("Ngày “{v}” ở cột “{c}” không hợp lệ.", { v: raw, c: m.header }));
+          else vals[f.k] = DayCount.toVn(jd);
+        } else if (f.type === "pct") {
+          const c = src.rate(row, m.col);
+          if (!Number.isFinite(c.value)) errs.push(T("Số “{v}” ở cột “{c}” không hợp lệ.", { v: raw, c: m.header }));
+          else vals[f.k] = c.value / 100;
+        } else if (f.type === "num") {
+          const c = isRateField(f) ? src.rate(row, m.col) : src.num(row, m.col);
+          if (!Number.isFinite(c.value)) errs.push(T("Số “{v}” ở cột “{c}” không hợp lệ.", { v: raw, c: m.header }));
+          else vals[f.k] = c.value;
+        } else if (f.type === "list") {
+          const s = PasteTable.series(raw, "rate");
+          if (s.problem || !s.values.length || s.values.some(x => !Number.isFinite(x))) {
+            errs.push(s.problem || T("Danh sách số “{v}” ở cột “{c}” không hợp lệ.", { v: raw, c: m.header }));
+          } else vals[f.k] = s.values;
+        } else {
+          vals[f.k] = raw;
+        }
+      }
+      if (errs.length) {
+        return { n: row.n, name: rowName, inputCells, vals: null, error: T("Dòng {n}: {msg}", { n: row.n, msg: errs.join(" ") }) };
+      }
+      return { n: row.n, name: rowName, inputCells, vals, error: "" };
+    });
+
+    for (const n of [...src.notes(), ...extraDateNotes]) if (!notes.includes(n)) notes.push(n);
+    return {
+      ok: true,
+      error: "",
+      headerLine: hdrInfo.lineNum,
+      nameCol,
+      mapped,
+      ignored: cleanIgnored,
+      notes,
+      truncated,
+      rows: parsedRows,
+    };
+  }
+
+  function runChunked({ parsed, spec, ctx, chunkMs = CHUNK_MS, onProgress, onDone, isCancelled }) {
+    const items = parsed && parsed.ok ? parsed.rows : [];
+    const total = items.length;
+    const outputLabels = [];
+    const outputSet = new Set();
+    const outRows = [];
+    let index = 0, okCount = 0, errCount = 0;
+
+    function finish(stopped) {
+      const result = { rows: outRows, outputLabels, total, done: index, okCount, errCount, stopped };
+      if (onDone) onDone(result);
+      return result;
+    }
+
+    function step() {
+      if (isCancelled && isCancelled()) return finish(true);
+      const t0 = nowMs();
+      while (index < total) {
+        if (isCancelled && isCancelled()) return finish(true);
+        const item = items[index++];
+        if (item.error) {
+          errCount++;
+          outRows.push({ n: item.n, name: item.name, inputCells: item.inputCells, ok: false, error: item.error, valuesByLabel: {} });
+        } else {
+          const res = CalcRunner.run(spec, item.vals, ctx);
+          if (res.errors && res.errors.length) {
+            errCount++;
+            outRows.push({ n: item.n, name: item.name, inputCells: item.inputCells, ok: false, error: res.errors.join(" "), valuesByLabel: {} });
+          } else {
+            okCount++;
+            const valuesByLabel = {};
+            for (const r of res.results || []) {
+              if (!r || !r.label) continue;
+              if (!outputSet.has(r.label)) { outputSet.add(r.label); outputLabels.push(r.label); }
+              valuesByLabel[r.label] = r;
+            }
+            outRows.push({ n: item.n, name: item.name, inputCells: item.inputCells, ok: true, error: "", valuesByLabel, res });
+          }
+        }
+        if (nowMs() - t0 >= chunkMs) break;
+      }
+      if (onProgress) onProgress({ done: index, total, okCount, errCount });
+      if (index < total) {
+        setTimeout(step, 0);
+        return null;
+      }
+      return finish(false);
+    }
+
+    setTimeout(step, 0);
+    return { total };
+  }
+
+  function formatExportValue(r) {
+    if (!r) return "";
+    if (r.text != null) return String(r.text);
+    if (!Number.isFinite(r.v)) return "";
+    return r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d);
+  }
+
+  function buildExport(parsed, result) {
+    const hasName = Boolean(parsed && parsed.nameCol);
+    const headers = [
+      "Dòng",
+      ...(hasName ? [parsed.nameCol.header] : []),
+      ...(parsed && parsed.mapped ? parsed.mapped.map(m => m.header) : []),
+      ...(result && result.outputLabels ? result.outputLabels : []),
+      "Lỗi",
+    ];
+    const rows = (result && result.rows ? result.rows : []).map(row => [
+      row.n,
+      ...(hasName ? [row.name] : []),
+      ...row.inputCells,
+      ...(result.outputLabels || []).map(lbl => formatExportValue(row.valuesByLabel[lbl])),
+      row.error || "",
+    ]);
+    return { headers, rows };
+  }
+
+  return {
+    MAX_ROWS, CHUNK_MS, isTableField, isRateField,
+    sampleRow, detectHeader, parse, runChunked, buildExport,
+  };
+})();
 // Result-pane mode bar registry & router shared by Results, Goal Seek (Phase 04), Sensitivity (Phase 05), and Batch (Phase 06).
 const ResultModes = (() => {
   const modes = new Map();
@@ -5840,6 +6326,284 @@ const SensView = (() => {
   });
 
   return { render, getShare, applyShare, getState };
+})();
+// Batch Run UI mode registered in ResultModes ("▦ Hàng loạt"). RAM-only; pasted tables never enter #pako: share links or localStorage.
+const BatchRunView = (() => {
+  const states = new Map();
+  let runSeq = 0;
+
+  const getState = calcId => {
+    let st = states.get(calcId);
+    if (!st) {
+      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "" };
+      states.set(calcId, st);
+    }
+    return st;
+  };
+
+  function renderResultTable(box, parsed, result) {
+    box.innerHTML = "";
+    if (!parsed || !result || !result.rows.length) return;
+    const hasName = Boolean(parsed.nameCol);
+    const wrap = document.createElement("div"); wrap.className = "br-tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid br-grid";
+    const thead = document.createElement("thead"), hr = document.createElement("tr");
+    const addTh = (txt, cls) => {
+      const th = document.createElement("th");
+      th.textContent = txt;
+      if (cls) th.className = cls;
+      hr.append(th);
+    };
+    addTh(hasName ? parsed.nameCol.header : T("Dòng"), "br-sticky");
+    if (hasName) addTh(T("Dòng"));
+    for (const m of parsed.mapped) addTh(m.header);
+    for (const lbl of result.outputLabels) addTh(T(lbl));
+    addTh(T("Lỗi"));
+    thead.append(hr);
+
+    const tbody = document.createElement("tbody");
+    for (const row of result.rows) {
+      const tr = document.createElement("tr");
+      if (!row.ok) tr.className = "br-err-row";
+      const td0 = document.createElement("td");
+      td0.className = "l br-sticky";
+      td0.textContent = hasName ? (row.name || `#${row.n}`) : String(row.n);
+      tr.append(td0);
+      if (hasName) {
+        const tdN = document.createElement("td");
+        tdN.textContent = String(row.n);
+        tr.append(tdN);
+      }
+      for (const cell of row.inputCells) {
+        const td = document.createElement("td");
+        td.className = "l";
+        td.textContent = cell;
+        tr.append(td);
+      }
+      for (const lbl of result.outputLabels) {
+        const td = document.createElement("td");
+        const r = row.valuesByLabel[lbl];
+        if (!r) td.textContent = "—";
+        else if (r.text != null) { td.className = "l"; td.textContent = String(r.text); }
+        else td.textContent = CalcRunner.fmtOutput(r);
+        tr.append(td);
+      }
+      const tdErr = document.createElement("td");
+      tdErr.className = row.error ? "l br-err-cell" : "l muted";
+      tdErr.textContent = row.error || "";
+      tr.append(tdErr);
+      tbody.append(tr);
+    }
+    tbl.append(thead, tbody);
+    wrap.append(tbl);
+    box.append(wrap);
+  }
+
+  function render(box, ctx) {
+    box.innerHTML = "";
+    const spec = ctx.spec, st = getState(spec.id);
+    const wrap = document.createElement("div"); wrap.className = "br-wrap";
+
+    const ctrl = document.createElement("div"); ctrl.className = "br-ctrl";
+    const acts = document.createElement("div"); acts.className = "br-acts";
+    const btnSample = document.createElement("button"); btnSample.type = "button"; btnSample.textContent = T("📋 Chép hàng tiêu đề mẫu");
+    const btnRun = document.createElement("button"); btnRun.type = "button"; btnRun.className = "main"; btnRun.textContent = T("▶ Chạy hàng loạt");
+    const btnStop = document.createElement("button"); btnStop.type = "button"; btnStop.textContent = T("⏹ Dừng");
+    const btnClear = document.createElement("button"); btnClear.type = "button"; btnClear.textContent = T("🗑 Xoá");
+    acts.append(btnSample, btnRun, btnStop, btnClear);
+
+    const hint = document.createElement("p"); hint.className = "muted br-hint";
+    hint.textContent = T("Dán bảng có dòng tiêu đề (nhãn VI/EN hoặc tên khoá ô). Cột không có trong bảng lấy giá trị ở form; tối đa {max} dòng.", { max: Num.fmt(BatchRun.MAX_ROWS, 0) });
+
+    const ta = document.createElement("textarea");
+    ta.className = "br-ta";
+    ta.rows = 6;
+    ta.spellcheck = false;
+    ta.placeholder = T("Dán bảng từ Excel hoặc bấm “Chép hàng tiêu đề mẫu” rồi dán vào đây…");
+    ta.value = st.text;
+    ta.oninput = () => { st.text = ta.value; };
+    ctrl.append(acts, hint, ta);
+
+    const progBox = document.createElement("div"); progBox.className = "br-prog-box";
+    const progBar = document.createElement("progress"); progBar.className = "br-prog";
+    const progTxt = document.createElement("span"); progTxt.className = "br-prog-txt";
+    progBox.append(progBar, progTxt);
+
+    const notesBox = document.createElement("div"); notesBox.className = "br-notes";
+    const expBar = document.createElement("div"); expBar.className = "br-exp";
+    const btnTsv = document.createElement("button"); btnTsv.type = "button"; btnTsv.textContent = T("📊 Chép Excel");
+    const btnCsv = document.createElement("button"); btnCsv.type = "button"; btnCsv.textContent = T("⬇ Tải CSV");
+    expBar.append(btnTsv, btnCsv);
+
+    const resBox = document.createElement("div"); resBox.className = "br-out";
+    const foot = document.createElement("p"); foot.className = "muted br-footnote";
+    foot.textContent = T("Dữ liệu dán chỉ xử lý trong bộ nhớ phiên này — không lưu trình duyệt và không đưa vào link chia sẻ.");
+
+    wrap.append(ctrl, progBox, notesBox, expBar, resBox, foot);
+    box.append(wrap);
+
+    const syncButtons = () => {
+      btnRun.disabled = st.running;
+      btnStop.disabled = !st.running;
+      const hasRows = Boolean(st.result && st.result.rows && st.result.rows.length);
+      btnTsv.disabled = !hasRows;
+      btnCsv.disabled = !hasRows;
+    };
+
+    const syncNotes = () => {
+      notesBox.innerHTML = "";
+      if (st.msg) {
+        const er = document.createElement("div");
+        er.className = "errs";
+        er.textContent = st.msg;
+        notesBox.append(er);
+      }
+      const list = st.parsed && st.parsed.notes ? st.parsed.notes : [];
+      if (list.length) {
+        const ul = document.createElement("ul");
+        ul.className = "br-note-list";
+        for (const n of list) {
+          const li = document.createElement("li");
+          li.textContent = n;
+          ul.append(li);
+        }
+        notesBox.append(ul);
+      }
+    };
+
+    const syncProgress = () => {
+      const p = st.prog;
+      progBox.hidden = !st.running && !st.result;
+      if (progBox.hidden) return;
+      progBar.max = Math.max(1, p.total);
+      progBar.value = p.done;
+      if (st.running) {
+        progTxt.textContent = T("Đang chạy… {d}/{t} ({ok} hợp lệ, {err} lỗi)", { d: p.done, t: p.total, ok: p.okCount, err: p.errCount });
+      } else if (st.result && st.result.stopped) {
+        progTxt.textContent = T("Đã dừng — giữ {d}/{t} dòng ({ok} hợp lệ, {err} lỗi)", { d: st.result.done, t: st.result.total, ok: st.result.okCount, err: st.result.errCount });
+      } else if (st.result) {
+        progTxt.textContent = T("Hoàn tất: {ok}/{t} dòng hợp lệ, {err} lỗi.", { ok: st.result.okCount, t: st.result.total, err: st.result.errCount });
+      }
+    };
+
+    btnSample.onclick = async () => {
+      const sample = BatchRun.sampleRow(spec, ctx.vals);
+      const ok = await Dom.copy(sample.tsv);
+      if (ok) {
+        if (!st.text.trim()) { st.text = sample.tsv; ta.value = sample.tsv; }
+        ctx.say("good", "✔ Đã chép hàng tiêu đề mẫu ({n} cột).", { n: sample.headers.length });
+      } else {
+        st.text = sample.tsv; ta.value = sample.tsv;
+        ctx.say("muted", "Trình duyệt chặn clipboard — đã điền hàng tiêu đề mẫu vào ô dán.");
+      }
+    };
+
+    btnStop.onclick = () => {
+      if (!st.running) return;
+      st.cancelReq = true;
+    };
+
+    btnClear.onclick = () => {
+      st.token++;
+      st.cancelReq = true;
+      st.running = false;
+      st.text = ""; ta.value = "";
+      st.parsed = null; st.result = null; st.msg = "";
+      st.prog = { done: 0, total: 0, okCount: 0, errCount: 0 };
+      resBox.innerHTML = "";
+      syncNotes(); syncProgress(); syncButtons();
+    };
+
+    btnTsv.onclick = async () => {
+      if (!st.parsed || !st.result) return;
+      const exp = BatchRun.buildExport(st.parsed, st.result);
+      const ok = await Dom.copy(SecTable.tsv(exp.headers, exp.rows));
+      ctx.say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng hàng loạt dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+    };
+
+    btnCsv.onclick = () => {
+      if (!st.parsed || !st.result) return;
+      const exp = BatchRun.buildExport(st.parsed, st.result);
+      Dom.download(SecTable.csv(exp.headers, exp.rows), `${spec.id}-batch.csv`, "text/csv;charset=utf-8");
+      ctx.say("good", "✔ Đã tải bảng hàng loạt CSV.");
+    };
+
+    btnRun.onclick = () => {
+      const raw = ta.value;
+      st.text = raw;
+      if (!raw.trim()) {
+        st.msg = T("Chưa có dữ liệu bảng để chạy.");
+        st.parsed = null; st.result = null; resBox.innerHTML = "";
+        syncNotes(); syncProgress(); syncButtons();
+        return;
+      }
+      const parsed = BatchRun.parse(raw, spec, ctx.vals);
+      st.parsed = parsed;
+      st.result = null;
+      if (!parsed.ok) {
+        st.msg = parsed.error;
+        resBox.innerHTML = "";
+        syncNotes(); syncProgress(); syncButtons();
+        return;
+      }
+      if (!parsed.rows.length) {
+        st.msg = T("Không có dòng dữ liệu nào dưới dòng tiêu đề.");
+        resBox.innerHTML = "";
+        syncNotes(); syncProgress(); syncButtons();
+        return;
+      }
+      st.msg = "";
+      const myToken = ++runSeq;
+      st.token = myToken;
+      st.cancelReq = false;
+      st.running = true;
+      st.prog = { done: 0, total: parsed.rows.length, okCount: 0, errCount: 0 };
+      resBox.innerHTML = "";
+      syncNotes(); syncProgress(); syncButtons();
+
+      BatchRun.runChunked({
+        parsed, spec, ctx,
+        isCancelled: () => st.cancelReq || st.token !== myToken,
+        onProgress: p => {
+          if (st.token !== myToken) return;
+          st.prog = p;
+          if (box.contains(progTxt)) syncProgress();
+        },
+        onDone: result => {
+          if (st.token !== myToken) return;
+          st.running = false;
+          st.cancelReq = false;
+          st.result = result;
+          st.prog = { done: result.done, total: result.total, okCount: result.okCount, errCount: result.errCount };
+          if (box.contains(resBox)) {
+            syncProgress();
+            syncButtons();
+            renderResultTable(resBox, parsed, result);
+          }
+          if (ctx.say) {
+            if (result.stopped) ctx.say("muted", "Đã dừng — giữ {d}/{t} dòng ({ok} hợp lệ, {err} lỗi)", { d: result.done, t: result.total, ok: result.okCount, err: result.errCount });
+            else ctx.say(result.errCount ? "bad" : "good", "Hoàn tất: {ok}/{t} dòng hợp lệ, {err} lỗi.", { ok: result.okCount, t: result.total, err: result.errCount });
+          }
+        },
+      });
+    };
+
+    syncNotes();
+    syncProgress();
+    syncButtons();
+    if (st.parsed && st.result) renderResultTable(resBox, st.parsed, st.result);
+  }
+
+  ResultModes.register({
+    id: "batch",
+    label: "▦ Hàng loạt",
+    title: "Chạy hàng loạt phép tính đang mở bằng bảng dán có tiêu đề",
+    render,
+    getShare: () => null,
+    applyShare: () => false,
+  });
+
+  return { getState, render };
 })();
 // Share link (#pako: / #base64: / ?data=), URL query intake (?tab= / ?calc= / ?demo=), and undo backup for VN Securities Calculator.
 const SecLink = (() => {
@@ -10934,12 +11698,12 @@ const EquityCalcsMarket = (() => {
       { k: "exch", label: "Sàn giao dịch", type: "sel", options: EXCH_OPTS, def: "HOSE" },
       { k: "prevClose", label: "Giá đóng cửa phiên trước GDKHQ", type: "num", unit: "đ", def: 81000 },
       { k: "cashDiv", label: "Cổ tức tiền mặt / CP", type: "num", unit: "đ", def: 1000, showWhen: v => v.mode !== "split", hint: "Ví dụ cổ tức 7,5% mệnh giá 10.000đ ⇒ nhập 750." },
-      { k: "stockDiv", label: "Tỷ lệ cổ tức cổ phiếu (s = b/a)", type: "num", def: 0, showWhen: v => v.mode !== "split" },
-      { k: "bonusRatio", label: "Tỷ lệ cổ phiếu thưởng (t = b/a)", type: "num", def: 0.2, showWhen: v => v.mode !== "split", hint: "Sở hữu a được b CP ⇒ nhập b/a (vd 10:2 ⇒ 0,2; 2:1 ⇒ 0,5)." },
-      { k: "rightsRatio", label: "Tỷ lệ quyền mua (r = b/a)", type: "num", def: 0.8, showWhen: v => v.mode !== "split" },
+      { k: "stockDiv", label: "Tỷ lệ cổ tức cổ phiếu (s = b/a)", type: "num", rate: true, def: 0, showWhen: v => v.mode !== "split" },
+      { k: "bonusRatio", label: "Tỷ lệ cổ phiếu thưởng (t = b/a)", type: "num", rate: true, def: 0.2, showWhen: v => v.mode !== "split", hint: "Sở hữu a được b CP ⇒ nhập b/a (vd 10:2 ⇒ 0,2; 2:1 ⇒ 0,5)." },
+      { k: "rightsRatio", label: "Tỷ lệ quyền mua (r = b/a)", type: "num", rate: true, def: 0.8, showWhen: v => v.mode !== "split" },
       { k: "issuePrice", label: "Giá phát hành quyền mua (P_R)", type: "num", unit: "đ", def: 30000, showWhen: v => v.mode !== "split" },
-      { k: "splitOld", label: "Số cổ phiếu cũ (tách/gộp)", type: "num", def: 1, showWhen: v => v.mode === "split" },
-      { k: "splitNew", label: "Số cổ phiếu mới sau tách/gộp", type: "num", def: 2, showWhen: v => v.mode === "split" },
+      { k: "splitOld", label: "Số cổ phiếu cũ (tách/gộp)", type: "num", rate: true, def: 1, showWhen: v => v.mode === "split" },
+      { k: "splitNew", label: "Số cổ phiếu mới sau tách/gộp", type: "num", rate: true, def: 2, showWhen: v => v.mode === "split" },
       { k: "roundToTick", label: "Làm tròn về bước giá khi tính trần/sàn", type: "sel", options: [["yes", "Có — làm tròn bước giá gần nhất"], ["no", "Không — dùng giá thô chưa làm tròn"]], def: "yes" },
       { k: "heldQty", label: "Số CP nắm giữ tại ngày ĐKCC (tuỳ chọn)", type: "num", unit: "CP", opt: true, def: "", showWhen: v => v.mode !== "split" },
       { k: "recordDate", label: "Ngày đăng ký cuối cùng (tuỳ chọn)", type: "date", opt: true, def: "" },
@@ -11152,7 +11916,7 @@ const EquityCalcsAdvanced = (() => {
       { k: "startDate", label: "Ngày giải ngân", type: "date", def: "01/06/2026", showWhen: v => v.mode !== "advance" && v.termMode === "dates" },
       { k: "endDate", label: "Ngày tất toán", type: "date", def: "16/07/2026", showWhen: v => v.mode !== "advance" && v.termMode === "dates" },
       { k: "overdueDays", label: "Số ngày quá hạn (trong tổng số ngày, tuỳ chọn)", type: "num", unit: "ngày", opt: true, def: 0, showWhen: v => v.mode !== "advance" },
-      { k: "overdueMult", label: "Hệ số lãi quá hạn", type: "num", def: 1.5, showWhen: v => v.mode !== "advance" && v.overdueDays > 0 },
+      { k: "overdueMult", label: "Hệ số lãi quá hạn", type: "num", rate: true, def: 1.5, showWhen: v => v.mode !== "advance" && v.overdueDays > 0 },
       { k: "quantity", label: "Số CP mua (tính giá bán hoà vốn sau lãi vay, tuỳ chọn)", type: "num", unit: "CP", opt: true, def: "", showWhen: v => v.mode !== "advance" },
       { k: "buyPrice", label: "Giá mua bình quân (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "", showWhen: v => v.mode !== "advance" && v.quantity > 0 },
       { k: "advanceAmount", label: "Số tiền cần ứng trước", type: "num", unit: "đ", def: 100000000, showWhen: v => v.mode === "advance" },
@@ -12951,9 +13715,9 @@ const DerivCalcsFutures = (() => {
       { k: "imRate", label: "Tỷ lệ ký quỹ ban đầu IM (trống = mặc định)", type: "pct", opt: true, def: "", dynamicDefault: imDefaultFor },
       { k: "brokerFee", label: "Phí môi giới CTCK (trống = ⚙ Tham số)", type: "num", unit: "đ/HĐ", opt: true, def: "", profileKey: "derivBrokerFee" },
       { k: "taxRate", label: "Thuế suất TNCN chuyển nhượng", type: "pct", def: 0.1 },
-      { k: "taxImFactor", label: "Hệ số thuế theo IM (mặc định 0,5 = r_IM/2)", type: "num", def: 0.5 },
+      { k: "taxImFactor", label: "Hệ số thuế theo IM (mặc định 0,5 = r_IM/2)", type: "num", rate: true, def: 0.5 },
       { k: "fsp", label: "Giá thanh toán cuối cùng FSP (giao hàng VGB, tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "", showWhen: isBond },
-      { k: "cf", label: "Hệ số chuyển đổi CF (giao hàng VGB)", type: "num", opt: true, def: 1.0425, showWhen: v => isBond(v) && String(v.fsp ?? "").trim() !== "" },
+      { k: "cf", label: "Hệ số chuyển đổi CF (giao hàng VGB)", type: "num", rate: true, opt: true, def: 1.0425, showWhen: v => isBond(v) && String(v.fsp ?? "").trim() !== "" },
       { k: "aiPerContract", label: "Lãi dồn tích / 1 HĐ (giao hàng VGB)", type: "num", unit: "đ", opt: true, def: 25000000, showWhen: v => isBond(v) && String(v.fsp ?? "").trim() !== "" },
     ],
     defaults: () => defaults(mtmSpec),
@@ -13060,7 +13824,7 @@ const DerivCalcsFutures = (() => {
       { k: "targetUsage", label: "Tỷ lệ sử dụng mục tiêu (tính nộp bổ sung & HĐ tối đa)", type: "pct", def: 80 },
       { k: "brokerFee", label: "Phí môi giới CTCK (trống = ⚙ Tham số)", type: "num", unit: "đ/HĐ", opt: true, def: "", profileKey: "derivBrokerFee" },
       { k: "taxRate", label: "Thuế suất TNCN chuyển nhượng", type: "pct", def: 0.1 },
-      { k: "taxImFactor", label: "Hệ số thuế theo IM (mặc định 0,5 = r_IM/2)", type: "num", def: 0.5 },
+      { k: "taxImFactor", label: "Hệ số thuế theo IM (mặc định 0,5 = r_IM/2)", type: "num", rate: true, def: 0.5 },
     ],
     defaults: () => defaults(marginSpec),
     renderInput: (box, vals, onChange, ctx) => renderForm(box, marginSpec, vals, onChange, ctx),
@@ -13137,7 +13901,7 @@ const DerivCalcsFutures = (() => {
       { k: "marketFutures", label: "Giá HĐTL thị trường (F)", type: "num", dynamicUnit: v => specOf(v.contract).priceUnit, def: 1308 },
       { k: "rate", label: "Lãi suất phi rủi ro / tài trợ (r / năm)", type: "pct", def: 5 },
       { k: "divYield", label: "Lợi suất cổ tức dự kiến (q / năm)", type: "pct", def: 2, showWhen: v => !isBond(v) },
-      { k: "cf", label: "Hệ số chuyển đổi CF (VGB)", type: "num", def: 1, showWhen: isBond },
+      { k: "cf", label: "Hệ số chuyển đổi CF (VGB)", type: "num", rate: true, def: 1, showWhen: isBond },
       { k: "coupon", label: "Coupon nhận trước đáo hạn (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 0, showWhen: isBond },
       { k: "couponDays", label: "Số ngày từ định giá đến ngày nhận coupon", type: "num", unit: "ngày", opt: true, def: 0, showWhen: v => isBond(v) && v.coupon > 0 },
       { k: "fspContinuous", label: "Chuỗi chỉ số 15p liên tục cuối ngày đáo hạn (tính FSP, tuỳ chọn)", type: "series", opt: true, def: "", placeholder: "≥ 7 mức chỉ số (bỏ 3 cao nhất & 3 thấp nhất)", showWhen: v => !isBond(v) },
@@ -13225,7 +13989,7 @@ const DerivCalcsCw = (() => {
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "underlyingPrice", label: "Giá cổ phiếu cơ sở (S)", type: "num", unit: "đ", def: 56000 },
       { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000 },
-      { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", def: 5 },
+      { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 5 },
       { k: "cwPrice", label: "Giá chứng quyền hiện tại (P_CW)", type: "num", unit: "đ", def: 2000 },
       { k: "refUnderlying", label: "Giá tham chiếu CKCS HOSE (trống = lấy S)", type: "num", unit: "đ", opt: true, def: "" },
       { k: "refCw", label: "Giá tham chiếu CW (trống = lấy P_CW)", type: "num", unit: "đ", opt: true, def: "" },
@@ -13286,7 +14050,7 @@ const DerivCalcsCw = (() => {
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000 },
-      { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", def: 5 },
+      { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 5 },
       { k: "quantity", label: "Số lượng CW nắm giữ (Q)", type: "num", unit: "CW", def: 1000 },
       { k: "closePrices", label: "Chuỗi giá đóng cửa CKCS 05 phiên liền trước đáo hạn", type: "series", def: "58000, 59000, 60000, 61000, 62000", placeholder: "Nhập 5 giá đóng cửa cách nhau bằng dấu phẩy hoặc xuống dòng" },
       { k: "maturityDate", label: "Ngày đáo hạn CW (tuỳ chọn, tra 5 phiên liền trước)", type: "date", opt: true, def: "20/07/2026" },
@@ -13341,7 +14105,7 @@ const DerivCalcsCw = (() => {
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "s0", label: "Giá cổ phiếu cơ sở (S0)", type: "num", unit: "đ", def: 92500 },
       { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 100000 },
-      { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", def: 4 },
+      { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 4 },
       { k: "r", label: "Lãi suất phi rủi ro gộp liên tục (r / năm)", type: "pct", def: 12 },
       { k: "sigma", label: "Độ biến động σ / năm", type: "pct", def: 52.3 },
       { k: "timeMode", label: "Cách nhập thời hạn còn lại (T)", type: "sel", options: [["months", "Số tháng (T = tháng / 12)"], ["days", "Số ngày lịch (T = ngày / 365)"], ["dates", "Từ ngày định giá đến ngày đáo hạn"]], def: "months" },
@@ -13511,8 +14275,8 @@ const DerivCalcsAdvanced = (() => {
     fields: [
       { k: "contract", label: "Hợp đồng tương lai phòng vệ", type: "sel", options: [["VN30F", "VN30F (100.000đ/điểm)"], ["VN100F", "VN100F (100.000đ/điểm)"]], def: "VN30F" },
       { k: "portfolioValue", label: "Giá trị danh mục cổ phiếu (V)", type: "num", unit: "đ", def: 2000000000 },
-      { k: "portfolioBeta", label: "Beta hiện tại của danh mục (β_P)", type: "num", def: 1.25 },
-      { k: "targetBeta", label: "Beta mục tiêu (0 = phòng vệ toàn phần)", type: "num", def: 0 },
+      { k: "portfolioBeta", label: "Beta hiện tại của danh mục (β_P)", type: "num", rate: true, def: 1.25 },
+      { k: "targetBeta", label: "Beta mục tiêu (0 = phòng vệ toàn phần)", type: "num", rate: true, def: 0 },
       { k: "futuresPrice", label: "Điểm HĐTL hiện tại (F)", type: "num", unit: "điểm", def: 1300 },
       { k: "imRate", label: "Tỷ lệ ký quỹ ban đầu IM (trống = ⚙ Tham số)", type: "pct", opt: true, def: "", profileKey: "derivImRate" },
     ],

@@ -72,8 +72,8 @@ const DerivCalcsAdvanced = (() => {
     fields: [
       { k: "contract", label: "Hợp đồng tương lai phòng vệ", type: "sel", options: [["VN30F", "VN30F (100.000đ/điểm)"], ["VN100F", "VN100F (100.000đ/điểm)"]], def: "VN30F" },
       { k: "portfolioValue", label: "Giá trị danh mục cổ phiếu (V)", type: "num", unit: "đ", def: 2000000000 },
-      { k: "portfolioBeta", label: "Beta hiện tại của danh mục (β_P)", type: "num", def: 1.25 },
-      { k: "targetBeta", label: "Beta mục tiêu (0 = phòng vệ toàn phần)", type: "num", def: 0 },
+      { k: "portfolioBeta", label: "Beta hiện tại của danh mục (β_P)", type: "num", rate: true, def: 1.25 },
+      { k: "targetBeta", label: "Beta mục tiêu (0 = phòng vệ toàn phần)", type: "num", rate: true, def: 0 },
       { k: "futuresPrice", label: "Điểm HĐTL hiện tại (F)", type: "num", unit: "điểm", def: 1300 },
       { k: "imRate", label: "Tỷ lệ ký quỹ ban đầu IM (trống = ⚙ Tham số)", type: "pct", opt: true, def: "", profileKey: "derivImRate" },
     ],
