@@ -46,6 +46,8 @@ const PreviewRender = (() => {
         error ??= Object.assign(new Error(T("Khối {engine} ở dòng {line}: {msg}", { engine: n.engine, line: n.line, msg: e.message })), { line: n.line + (e.line || 0) });
       }
     }
+    // Shown once, then forgotten: a failed download must not outlive the network problem.
+    for (const n of diagrams) if (cache.get(keyOf(n))?.error?.load) cache.delete(keyOf(n));
     if (todo.length) fill(todo, ctx);
     return { text: "", view: { kind: "markdown", nodes, src: text }, error };
   }

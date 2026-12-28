@@ -390,7 +390,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pv-stage svg { display:block; }
   .pv-scope { padding:4px 10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; background:color-mix(in srgb, var(--warn) 14%, transparent); border-bottom:1px solid var(--line); }
   .pv-note { padding:6px 10px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; border-top:1px solid var(--line); }
-  .pv-err { margin:0; max-height:40%; overflow:auto; padding:8px 10px; font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; color:var(--bad); border-top:2px solid var(--bad);
+  .pv-err { margin:0; max-height:40vh; overflow:auto; padding:8px 10px; font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; color:var(--bad); border-top:2px solid var(--bad);
             background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }
   /* Renders off-screen-but-visible so the browser does not throttle it; never clickable or focusable. */
   .pv-sandbox { position:fixed; left:0; top:0; width:100vw; height:100vh; border:0; opacity:0; pointer-events:none; z-index:-1; }
@@ -3023,7 +3023,7 @@ I18n.add({
   "Preview: vừa khung": "Preview: fit to view", "Preview: tải SVG": "Preview: download SVG", "Preview: tải PNG": "Preview: download PNG", "Preview: chép SVG": "Preview: copy SVG",
   // Bridge + renderer errors
   "Không nạp được trang preview ({file}) — cần file này nằm cạnh one-editor.html.": "Could not load the preview page ({file}) — it must sit next to one-editor.html.",
-  "Không nạp được thư viện {file} — cần thư mục vendor/ nằm cạnh file HTML.": "Could not load library {file} — the vendor/ folder must sit next to the HTML file.",
+  "Không nạp được thư viện {file} — kiểm tra kết nối mạng và thư mục vendor/ cạnh file HTML, rồi bấm lại 👁 Preview.": "Could not load library {file} — check the network and the vendor/ folder next to the HTML file, then click 👁 Preview again.",
   "Lỗi cú pháp ở dòng {line}": "Syntax error on line {line}", "Lỗi cú pháp": "Syntax error", "Lỗi khi vẽ": "Rendering failed",
   "Preview không phản hồi sau {s} giây.": "Preview did not respond within {s} seconds.",
   "“{lang}” chưa có preview — hỗ trợ: {list}.": "“{lang}” has no preview — supported: {list}.",
@@ -11413,6 +11413,7 @@ const PreviewBridge = (() => {
         clearTimeout(timer);
         if (frame !== f) return;
         const e = new Error(T("Không nạp được trang preview ({file}) — cần file này nằm cạnh one-editor.html.", { file: PAGE }));
+        e.load = true;
         reset(f, e);
         no(e);
       };
@@ -11435,7 +11436,7 @@ const PreviewBridge = (() => {
   // what (short, for status bar + lint mark) + detail (renderer text, for the preview pane).
   function toError(x) {
     const line = Number.isInteger(x.line) && x.line > 0 ? x.line : 0, detail = str(x.message);
-    if (x.load) return Object.assign(new Error(T("Không nạp được thư viện {file} — cần thư mục vendor/ nằm cạnh file HTML.", { file: detail })), { line: 0, detail });
+    if (x.load) return Object.assign(new Error(T("Không nạp được thư viện {file} — kiểm tra kết nối mạng và thư mục vendor/ cạnh file HTML, rồi bấm lại 👁 Preview.", { file: detail })), { line: 0, detail, load: true });
     const what = str(x.what) || (line && x.syntax ? T("Lỗi cú pháp ở dòng {line}", { line }) : x.syntax ? T("Lỗi cú pháp") : T("Lỗi khi vẽ"));
     const lines = detail.split("\n").map(l => l.trim()).filter(Boolean);
     const first = lines.find(l => /^(?:Expecting|Unexpected)\b/i.test(l)) || lines.find(l => !/error on line \d+:?$/i.test(l)) || "";
@@ -13065,6 +13066,8 @@ const PreviewRender = (() => {
         error ??= Object.assign(new Error(T("Khối {engine} ở dòng {line}: {msg}", { engine: n.engine, line: n.line, msg: e.message })), { line: n.line + (e.line || 0) });
       }
     }
+    // Shown once, then forgotten: a failed download must not outlive the network problem.
+    for (const n of diagrams) if (cache.get(keyOf(n))?.error?.load) cache.delete(keyOf(n));
     if (todo.length) fill(todo, ctx);
     return { text: "", view: { kind: "markdown", nodes, src: text }, error };
   }

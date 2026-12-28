@@ -18,7 +18,7 @@
   .pv-stage svg { display:block; }
   .pv-scope { padding:4px 10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; background:color-mix(in srgb, var(--warn) 14%, transparent); border-bottom:1px solid var(--line); }
   .pv-note { padding:6px 10px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; border-top:1px solid var(--line); }
-  .pv-err { margin:0; max-height:40%; overflow:auto; padding:8px 10px; font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; color:var(--bad); border-top:2px solid var(--bad);
+  .pv-err { margin:0; max-height:40vh; overflow:auto; padding:8px 10px; font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; color:var(--bad); border-top:2px solid var(--bad);
             background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }
   /* Renders off-screen-but-visible so the browser does not throttle it; never clickable or focusable. */
   .pv-sandbox { position:fixed; left:0; top:0; width:100vw; height:100vh; border:0; opacity:0; pointer-events:none; z-index:-1; }

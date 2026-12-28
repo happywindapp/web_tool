@@ -131,6 +131,51 @@
   .gs-meta { display:grid; gap:2px; font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); }
   .gs-hint, .gs-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
 
+  .sens-wrap { display:grid; gap:10px; min-width:0; }
+  .sens-notice { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
+                 border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .sens-ctrl { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); min-width:0; }
+  .sens-top-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+  .sens-size, .sens-picks select, .sens-chart-head select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); min-width:0; max-width:100%; }
+  .sens-picks { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:6px 10px; align-items:center; }
+  .sens-picks label { font-weight:600; white-space:nowrap; font-size:calc(13px * var(--ui-k, 1)); }
+  .sens-outs { display:grid; gap:6px; }
+  .sens-outs-lbl { font-weight:600; font-size:calc(13px * var(--ui-k, 1)); }
+  .sens-out-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .sens-chip { display:inline-flex; align-items:center; gap:5px; font-size:calc(12.5px * var(--ui-k, 1)); padding:3px 8px; border:1px solid var(--line); border-radius:999px; background:var(--btn); cursor:pointer; }
+  .sens-chip.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }
+  .sens-chip:has(input:disabled) { opacity:.55; cursor:not-allowed; }
+  .sens-range { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .sens-range-lbl { font-weight:600; min-width:3.4em; }
+  .sens-rf { display:inline-flex; align-items:center; gap:4px; }
+  .sens-rf span { color:var(--muted); }
+  .sens-rf input { font:inherit; width:7.2em; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .sens-unit { color:var(--muted); }
+  .sens-rst { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }
+  .sens-out { display:grid; gap:8px; min-width:0; }
+  .sens-acts { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .sens-prog { font-size:calc(12px * var(--ui-k, 1)); margin-left:auto; }
+  .sens-tbl-wrap { max-width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:6px; }
+  table.sens-grid { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.sens-grid th, table.sens-grid td { border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:5px 7px; }
+  table.sens-grid .sens-sticky { position:sticky; left:0; z-index:2; background:var(--gut); font-weight:600; box-shadow:-3px 0 0 var(--gut), 1px 0 0 var(--line); }
+  table.sens-grid thead .sens-sticky { z-index:3; min-width:6.2em; max-width:11em; white-space:normal; overflow-wrap:break-word; text-align:left; font-size:calc(11px * var(--ui-k, 1)); line-height:1.25; }
+  table.sens-grid thead .sens-sticky span { display:block; }
+  table.sens-grid tbody tr.sens-cur-row td { font-weight:700; box-shadow:inset 0 1px 0 var(--acc), inset 0 -1px 0 var(--acc); }
+  table.sens-grid tbody tr.sens-cur-row td.sens-sticky { background:color-mix(in srgb, var(--acc) 16%, var(--panel)); box-shadow:-3px 0 0 color-mix(in srgb, var(--acc) 16%, var(--panel)), 1px 0 0 var(--line), inset 0 1px 0 var(--acc), inset 0 -1px 0 var(--acc); }
+  table.sens-grid td.sens-cur-cell { font-weight:700; box-shadow:inset 0 0 0 2px var(--acc); }
+  table.sens-grid td.sens-pos-1 { background:color-mix(in srgb, var(--good) 11%, var(--panel)); }
+  table.sens-grid td.sens-pos-2 { background:color-mix(in srgb, var(--good) 21%, var(--panel)); }
+  table.sens-grid td.sens-pos-3 { background:color-mix(in srgb, var(--good) 32%, var(--panel)); }
+  table.sens-grid td.sens-neg-1 { background:color-mix(in srgb, var(--bad) 10%, var(--panel)); }
+  table.sens-grid td.sens-neg-2 { background:color-mix(in srgb, var(--bad) 19%, var(--panel)); }
+  table.sens-grid td.sens-neg-3 { background:color-mix(in srgb, var(--bad) 29%, var(--panel)); }
+  table.sens-grid td.sens-err { color:var(--bad); text-align:center; cursor:pointer; background:color-mix(in srgb, var(--bad) 6%, var(--panel)); }
+  .sens-err-note { border:1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); color:var(--bad); background:color-mix(in srgb, var(--bad) 8%, var(--panel)); border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .sens-chart-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .sens-chart-head h3 { margin:0; }
+  .sens-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
+
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:17em; }
   .tab-tools-slot { display:contents; }
   .bar-acts { display:inline-flex; gap:6px; align-items:center; }
@@ -246,6 +291,12 @@
     .gs-form label { padding-top:4px; }
     .gs-form select, .gs-form input { font-size:16px; max-width:none; }
     .out-modes button { min-height:34px; }
+    .sens-picks { grid-template-columns:minmax(0, 1fr); gap:4px; }
+    .sens-picks label { padding-top:4px; }
+    .sens-picks select, .sens-size, .sens-chart-head select, .sens-rf input { font-size:16px; }
+    .sens-rf input { width:6.2em; }
+    .sens-tbl-wrap { -webkit-overflow-scrolling:touch; }
+    table.sens-grid thead .sens-sticky { max-width:9em; }
   }
   @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }
   .pane-switch, .more-toggle { display:none; }
@@ -1162,6 +1213,40 @@ I18n.add({
   "Ô nhập đang chọn không còn hiển thị — đã chuyển sang “{name}”.": "Selected input is no longer visible — switched to “{name}”.",
   "Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.": "Every solution is re-evaluated through the real calculation before being shown.",
   "✔ Đã áp dụng {k} = {v}.": "✔ Applied {k} = {v}.",
+});
+// English UI dictionary for Sensitivity Table and shared LineChartSvg (Phase 05).
+I18n.add({
+  "📈 Độ nhạy": "📈 Sensitivity",
+  "Lập bảng độ nhạy 1 hoặc 2 biến quanh giá trị hiện tại": "Build a 1- or 2-variable sensitivity table around current inputs",
+  "Phép tính này không có ô số nào để phân tích độ nhạy.": "This calculation has no numeric inputs for sensitivity analysis.",
+  "Khoảng hoặc bước không hợp lệ (bước phải > 0).": "Invalid range or step (step must be > 0).",
+  "Giá trị Từ phải nhỏ hơn hoặc bằng Đến.": "From value must be less than or equal to To.",
+  "Không có kết quả số cho “{name}”.": "No numeric result for “{name}”.",
+  "Ô biến X đang chọn không còn hiển thị — đã đổi sang “{name}”.": "Selected X input is no longer visible — switched to “{name}”.",
+  "Dải X": "X range",
+  "Dải Y": "Y range",
+  "Từ": "From",
+  "Đến": "To",
+  "Bước": "Step",
+  "±1 điểm %": "±1 pp",
+  "Đặt lại dải mặc định quanh giá trị hiện tại": "Reset default range around current value",
+  "📊 Chép Excel": "📊 Copy Excel",
+  "⬇ Tải CSV": "⬇ Download CSV",
+  "✔ Đã chép bảng độ nhạy dạng Excel (TSV).": "✔ Copied sensitivity table for Excel (TSV).",
+  "✔ Đã tải bảng độ nhạy CSV.": "✔ Downloaded sensitivity table CSV.",
+  "Đã giới hạn tối đa {n} giá trị mỗi chiều — tăng bước để bao phủ hết khoảng.": "Capped at {n} values per axis — increase the step to cover the full range.",
+  "Đang tính… {d}/{t}": "Calculating… {d}/{t}",
+  "Biểu đồ: {y} theo {x}": "Chart: {y} vs {x}",
+  "1 biến": "1-var",
+  "2 biến": "2-var",
+  "Cần ít nhất 2 ô số đang hiển thị để lập bảng 2 biến.": "At least 2 visible numeric inputs are needed for a 2-variable table.",
+  "Số điểm mỗi chiều": "Points per axis",
+  "{n} điểm": "{n} pts",
+  "Biến cột (X)": "Column input (X)",
+  "Biến (X)": "Input (X)",
+  "Biến hàng (Y)": "Row input (Y)",
+  "Kết quả (chọn tối đa 3):": "Outputs (pick up to 3):",
+  "Chỉ đổi các ô đã chọn, giữ nguyên mọi ô khác.": "Only the selected inputs vary; all other inputs stay unchanged.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -4508,6 +4593,224 @@ const GoalSeek = (() => {
 
   return { solve, FRACS };
 })();
+// Shared inline SVG line/payoff chart builder used by Derivatives payoff charts and Sensitivity 1-var curves.
+const LineChartSvg = (() => {
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function build({
+    points, breakevenX, xLabel, yLabel,
+    includeZero = true, markX, xFmt, yFmt,
+  }) {
+    if (!points || points.length < 2) return "";
+    const fmtX = typeof xFmt === "function" ? xFmt : v => Num.fmt(v, 0);
+    const fmtY = typeof yFmt === "function" ? yFmt : v => Num.fmt(v, 0);
+    const W = 520, H = 190, PL = 56, PR = 18, PT = 16, PB = 30;
+    const iw = W - PL - PR, ih = H - PT - PB;
+    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = includeZero ? Math.min(0, ...ys) : Math.min(...ys);
+    const maxY = includeZero ? Math.max(0, ...ys) : Math.max(...ys);
+    const padY = includeZero
+      ? Math.max((maxY - minY) * 0.12, 1)
+      : Math.max((maxY - minY) * 0.12, Math.abs(maxY || minY) * 1e-4, 1e-6);
+    const yLo = minY - padY, yHi = maxY + padY;
+    const sx = x => PL + ((x - minX) / (maxX - minX || 1)) * iw;
+    const sy = y => PT + (1 - (y - yLo) / (yHi - yLo || 1)) * ih;
+    const y0 = sy(0);
+    const poly = points.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
+    const beMark = Number.isFinite(breakevenX) && breakevenX >= minX && breakevenX <= maxX
+      ? `<line x1="${sx(breakevenX).toFixed(1)}" y1="${PT}" x2="${sx(breakevenX).toFixed(1)}" y2="${H - PB}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1.2"/>
+         <circle cx="${sx(breakevenX).toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="var(--warn)"/>
+         <text x="${sx(breakevenX).toFixed(1)}" y="${PT - 4}" text-anchor="middle" font-size="10" fill="var(--warn)">${esc(fmtX(breakevenX))}</text>`
+      : "";
+    const curMark = (() => {
+      if (!Number.isFinite(markX) || markX < minX || markX > maxX) return "";
+      const near = points.reduce((best, p) => Math.abs(p.x - markX) < Math.abs(best.x - markX) ? p : best, points[0]);
+      const cx = sx(near.x).toFixed(1), cy = sy(near.y).toFixed(1);
+      return `<line x1="${cx}" y1="${PT}" x2="${cx}" y2="${H - PB}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1.2"/>
+         <circle cx="${cx}" cy="${cy}" r="4" fill="var(--acc)" stroke="var(--panel)" stroke-width="1.5"/>
+         <text x="${cx}" y="${PT - 4}" text-anchor="middle" font-size="10" fill="var(--warn)">${esc(fmtX(near.x))}</text>`;
+    })();
+    const hasZero = includeZero || (yLo <= 0 && yHi >= 0);
+    const zeroLine = hasZero
+      ? `<line x1="${PL}" y1="${y0.toFixed(1)}" x2="${W - PR}" y2="${y0.toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>`
+      : `<line x1="${PL}" y1="${H - PB}" x2="${W - PR}" y2="${H - PB}" stroke="var(--line)" stroke-width="1"/>`;
+    const midY = (yLo + yHi) / 2;
+    const midTick = hasZero
+      ? `<text x="${PL - 6}" y="${y0 + 3}" text-anchor="end" font-size="10" fill="var(--muted)">0</text>`
+      : `<text x="${PL - 6}" y="${sy(midY) + 3}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(fmtY(midY))}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(yLabel || "Payoff")}">
+      <line x1="${PL}" y1="${PT}" x2="${PL}" y2="${H - PB}" stroke="var(--line)" stroke-width="1"/>
+      ${zeroLine}
+      <polyline fill="none" stroke="var(--acc)" stroke-width="2.4" points="${poly}"/>
+      ${beMark}${curMark}
+      <text x="${PL - 6}" y="${PT + 8}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(fmtY(yHi))}</text>
+      ${midTick}
+      <text x="${PL - 6}" y="${H - PB}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(fmtY(yLo))}</text>
+      <text x="${PL}" y="${H - 10}" text-anchor="start" font-size="10" fill="var(--muted)">${esc(fmtX(minX))}</text>
+      <text x="${(PL + W - PR) / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(xLabel || "")}</text>
+      <text x="${W - PR}" y="${H - 10}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(fmtX(maxX))}</text>
+    </svg>`;
+  }
+
+  return { build, esc };
+})();
+// Pure 1-var and 2-var sensitivity table engine using CalcRunner, with chunked execution (12 ms budget) and cancellation.
+const Sensitivity = (() => {
+  const MAX_POINTS = 11;
+  const MAX_OUTS = 3;
+  const CHUNK_MS = 12;
+
+  const cleanNum = x => (Object.is(x, -0) ? 0 : Number(x.toPrecision(12)));
+
+  function defaultRange(field, x0, count = 7) {
+    const n = Math.min(MAX_POINTS, Math.max(3, count | 0));
+    const oddN = n % 2 === 0 ? n + 1 : n;
+    const half = (oddN - 1) / 2;
+    const isPct = field && field.type === "pct";
+    const isInt = CalcRunner.isIntegerField(field);
+    let step;
+    if (isPct) {
+      step = 0.002;
+    } else if (isInt) {
+      step = x0 === 0 ? 1 : Math.max(1, Math.round((Math.abs(x0) * 0.1) / half));
+    } else {
+      const rawStep = x0 === 0 ? 1 : (Math.abs(x0) * 0.1) / half;
+      step = rawStep >= 100 ? Math.round(rawStep) : cleanNum(Number(rawStep.toPrecision(4)));
+    }
+    const from = cleanNum(x0 - step * half);
+    const to = cleanNum(x0 + step * half);
+    const values = [];
+    for (let i = 0; i < oddN; i++) {
+      values.push(i === half ? x0 : cleanNum(x0 + (i - half) * step));
+    }
+    return { from, to, step, count: oddN, values, isPct, isInt };
+  }
+
+  function buildValues({ from, to, step, integer = false, anchor, max = MAX_POINTS }) {
+    const cap = Math.min(MAX_POINTS, Math.max(1, max | 0));
+    if (!Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(step) || step <= 0) {
+      return { values: [], truncated: false, error: T("Khoảng hoặc bước không hợp lệ (bước phải > 0).") };
+    }
+    if (from > to) {
+      return { values: [], truncated: false, error: T("Giá trị Từ phải nhỏ hơn hoặc bằng Đến.") };
+    }
+    const eps = Math.max(1e-12, step * 1e-9);
+    const raw = [];
+    let truncated = false;
+    for (let i = 0; i < 2000; i++) {
+      const x = from + i * step;
+      if (x > to + eps) break;
+      let v = cleanNum(Math.min(x, to));
+      if (Number.isFinite(anchor) && Math.abs(v - anchor) <= eps) v = anchor;
+      if (integer) v = Math.round(v);
+      if (integer && raw.length && raw[raw.length - 1] === v) continue;
+      if (raw.length >= cap) { truncated = true; break; }
+      raw.push(v);
+    }
+    if (!raw.length) {
+      const v = integer ? Math.round(from) : cleanNum(from);
+      raw.push(v);
+    }
+    return { values: raw, truncated, error: null };
+  }
+
+  function evalPoint(spec, vals, ctx, overrides, labels) {
+    const res = CalcRunner.run(spec, { ...vals, ...overrides }, ctx);
+    const err = res && Array.isArray(res.errors) && res.errors.length ? res.errors.join("; ") : "";
+    if (err) return { ok: false, cells: labels.map(() => ({ ok: false, v: NaN, err })) };
+    const cells = labels.map(label => {
+      const o = CalcRunner.outputByLabel(res, label);
+      if (!o || !Number.isFinite(o.v)) {
+        return { ok: false, v: NaN, err: T("Không có kết quả số cho “{name}”.", { name: T(label) }) };
+      }
+      return { ok: true, v: o.v, err: "" };
+    });
+    return { ok: cells.some(c => c.ok), cells };
+  }
+
+  function nearestIdx(list, target) {
+    if (!list.length || !Number.isFinite(target)) return -1;
+    let best = 0, bestD = Math.abs(list[0] - target);
+    for (let i = 1; i < list.length; i++) {
+      const d = Math.abs(list[i] - target);
+      if (d < bestD) { best = i; bestD = d; }
+    }
+    return best;
+  }
+
+  function oneWay({ spec, vals, ctx, input, values, outputs }) {
+    const xs = (values || []).slice(0, MAX_POINTS);
+    const outs = (outputs || []).slice(0, MAX_OUTS);
+    const baseRes = CalcRunner.run(spec, vals, ctx);
+    const baseX = vals[input];
+    const baseYs = outs.map(label => CalcRunner.outputValue(baseRes, label));
+    const rows = xs.map(x => {
+      const ev = evalPoint(spec, vals, ctx, { [input]: x }, outs);
+      return { x, cells: ev.cells };
+    });
+    return { mode: "1d", input, values: xs, outputs: outs, rows, baseX, baseYs, midIdx: nearestIdx(xs, baseX) };
+  }
+
+  function twoWay({ spec, vals, ctx, inputX, xs, inputY, ys, output }) {
+    const cols = (xs || []).slice(0, MAX_POINTS);
+    const rowsY = (ys || []).slice(0, MAX_POINTS);
+    const baseRes = CalcRunner.run(spec, vals, ctx);
+    const baseX = vals[inputX], baseY = vals[inputY];
+    const baseVal = CalcRunner.outputValue(baseRes, output);
+    let minVal = Infinity, maxVal = -Infinity, maxAbsDiff = 0;
+    const grid = rowsY.map(y => cols.map(x => {
+      const cell = evalPoint(spec, vals, ctx, { [inputX]: x, [inputY]: y }, [output]).cells[0];
+      if (cell.ok) {
+        if (cell.v < minVal) minVal = cell.v;
+        if (cell.v > maxVal) maxVal = cell.v;
+        if (Number.isFinite(baseVal)) {
+          const d = Math.abs(cell.v - baseVal);
+          if (d > maxAbsDiff) maxAbsDiff = d;
+        }
+      }
+      return cell;
+    }));
+    return {
+      mode: "2d", inputX, xs: cols, inputY, ys: rowsY, output, grid,
+      baseX, baseY, baseVal,
+      minVal: Number.isFinite(minVal) ? minVal : NaN,
+      maxVal: Number.isFinite(maxVal) ? maxVal : NaN,
+      maxAbsDiff,
+      midRow: nearestIdx(rowsY, baseY),
+      midCol: nearestIdx(cols, baseX),
+    };
+  }
+
+  function runChunked({ total, runAt, isCancelled, onProgress, onDone, budgetMs = CHUNK_MS }) {
+    let idx = 0;
+    const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const tick = () => {
+      if (isCancelled && isCancelled()) return;
+      const t0 = now();
+      while (idx < total) {
+        if (isCancelled && isCancelled()) return;
+        runAt(idx++);
+        if (now() - t0 >= budgetMs) break;
+      }
+      if (isCancelled && isCancelled()) return;
+      if (onProgress) onProgress(idx, total);
+      if (idx < total) setTimeout(tick, 0);
+      else if (onDone) onDone();
+    };
+    tick();
+  }
+
+  function heatLevel(val, baseVal, maxAbsDiff) {
+    if (!Number.isFinite(val) || !Number.isFinite(baseVal) || !maxAbsDiff) return 0;
+    const r = (val - baseVal) / maxAbsDiff;
+    if (Math.abs(r) < 1e-6) return 0;
+    const lvl = Math.abs(r) > 0.66 ? 3 : Math.abs(r) > 0.33 ? 2 : 1;
+    return r > 0 ? lvl : -lvl;
+  }
+
+  return { MAX_POINTS, MAX_OUTS, CHUNK_MS, cleanNum, defaultRange, buildValues, evalPoint, oneWay, twoWay, runChunked, heatLevel };
+})();
 // Result-pane mode bar registry & router shared by Results, Goal Seek (Phase 04), Sensitivity (Phase 05), and Batch (Phase 06).
 const ResultModes = (() => {
   const modes = new Map();
@@ -5017,6 +5320,517 @@ const GoalSeekView = (() => {
       if (!ctx || !ctx.spec) return { ok: false, reason: "Chưa chọn phép tính." };
       if (!CalcRunner.inputs(ctx.spec, ctx.vals).length) {
         return { ok: false, reason: "Phép tính này không có ô số nào để giải ngược." };
+      }
+      return { ok: true, reason: "" };
+    },
+    render,
+    getShare,
+    applyShare,
+  });
+
+  return { render, getShare, applyShare, getState };
+})();
+// Sensitivity Table UI mode registered in ResultModes ("📈 Độ nhạy"). RAM-only state; shareable via #pako: tool payload.
+const SensView = (() => {
+  const states = new Map();
+  let runToken = 0;
+  let lastCtx = null;
+
+  const getState = calcId => {
+    let st = states.get(calcId);
+    if (!st) {
+      st = { kind: "1d", size: 7, xKey: "", yKey: "", outLabels: [], chartOut: "", rangeX: null, rangeY: null, textX: null, textY: null, notice: "" };
+      states.set(calcId, st);
+    }
+    return st;
+  };
+
+  const toDisp = (field, val) => (field && field.type === "pct" ? Sensitivity.cleanNum(val * 100) : val);
+  const fromDisp = (field, val) => (field && field.type === "pct" ? val / 100 : val);
+  const fmtDispInput = (field, val) => Num.fmt(toDisp(field, val), 8);
+  const parseDisp = (field, text) => {
+    const s = String(text ?? "").trim();
+    if (!s) return NaN;
+    const r = Num.read(s);
+    if (Number.isNaN(r.value) || !Number.isFinite(r.value)) return NaN;
+    return fromDisp(field, r.value);
+  };
+  const fmtAxisVal = (field, x) => {
+    if (!Number.isFinite(x)) return "—";
+    if (field && field.type === "pct") return Num.pct(x, 2);
+    return Num.fmt(x, CalcRunner.isIntegerField(field) ? 0 : (Math.abs(x) < 100 ? 2 : 0));
+  };
+  const fmtOutCell = (outObj, v) => (outObj && outObj.pct ? Num.pct(v, outObj.d) : Num.fmt(v, outObj ? outObj.d : 2));
+  const fmtCsvVal = (outObj, v) => (outObj && outObj.pct ? Sensitivity.cleanNum(v * 100) : Sensitivity.cleanNum(v));
+  const toTextRange = (field, r) => ({ from: fmtDispInput(field, r.from), to: fmtDispInput(field, r.to), step: fmtDispInput(field, r.step) });
+
+  function resetAxis(st, axis, field, x0, count) {
+    const r = Sensitivity.defaultRange(field, x0, count);
+    if (axis === "x") { st.rangeX = { from: r.from, to: r.to, step: r.step }; st.textX = toTextRange(field, r); }
+    else { st.rangeY = { from: r.from, to: r.to, step: r.step }; st.textY = toTextRange(field, r); }
+  }
+
+  function syncSelection(st, ins, outs, vals) {
+    const notes = [];
+    if (st.kind === "2d" && ins.length < 2) st.kind = "1d";
+    if (ins.length && (!st.xKey || !ins.some(f => f.k === st.xKey))) {
+      if (st.xKey) notes.push(T("Ô biến X đang chọn không còn hiển thị — đã đổi sang “{name}”.", { name: T(ins[0].label) }));
+      st.xKey = ins[0].k;
+      resetAxis(st, "x", ins[0], vals[ins[0].k], st.size);
+    }
+    if (!st.rangeX && st.xKey) {
+      const fx = ins.find(f => f.k === st.xKey);
+      if (fx) resetAxis(st, "x", fx, vals[fx.k], st.size);
+    }
+    if (ins.length >= 2 && (!st.yKey || st.yKey === st.xKey || !ins.some(f => f.k === st.yKey))) {
+      const alt = ins.find(f => f.k !== st.xKey) || ins[0];
+      st.yKey = alt.k;
+      resetAxis(st, "y", alt, vals[alt.k], st.size);
+    }
+    if (st.yKey && !st.rangeY) {
+      const fy = ins.find(f => f.k === st.yKey);
+      if (fy) resetAxis(st, "y", fy, vals[fy.k], st.size);
+    }
+    const validOuts = st.outLabels.filter(l => outs.some(o => o.label === l)).slice(0, Sensitivity.MAX_OUTS);
+    if (!validOuts.length && outs.length) {
+      if (st.outLabels.length) notes.push(T("Kết quả đang chọn không còn hiển thị — đã chuyển sang “{name}”.", { name: T(outs[0].label) }));
+      st.outLabels = [outs[0].label];
+    } else st.outLabels = validOuts;
+    if (!st.outLabels.includes(st.chartOut)) st.chartOut = st.outLabels[0] || "";
+    if (notes.length) st.notice = notes.join(" ");
+  }
+
+  function makeRangeInputs(field, axis, st, onEdit, onReset) {
+    const row = document.createElement("div"); row.className = "sens-range";
+    const lbl = document.createElement("span"); lbl.className = "sens-range-lbl";
+    lbl.textContent = axis === "x" ? T("Dải X") : T("Dải Y");
+    const tr = axis === "x" ? st.textX : st.textY;
+    const u = field.type === "pct" ? "%" : (field.unit ? T(field.unit) : "");
+    const inputs = {};
+    for (const [k, name] of [["from", T("Từ")], ["to", T("Đến")], ["step", T("Bước")]]) {
+      const wrap = document.createElement("label"); wrap.className = "sens-rf";
+      const sp = document.createElement("span"); sp.textContent = name;
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.inputMode = "decimal"; inp.autocomplete = "off";
+      inp.dataset.axis = axis; inp.dataset.part = k; inp.value = tr ? tr[k] : "";
+      inp.oninput = () => onEdit(axis, k, inp.value);
+      inputs[k] = inp;
+      wrap.append(sp, inp);
+      row.append(wrap);
+    }
+    row.prepend(lbl);
+    if (u) { const un = document.createElement("span"); un.className = "sens-unit"; un.textContent = u; row.append(un); }
+    const rst = document.createElement("button"); rst.type = "button"; rst.className = "sens-rst";
+    rst.textContent = field.type === "pct" ? T("±1 điểm %") : T("±10%");
+    rst.title = T("Đặt lại dải mặc định quanh giá trị hiện tại");
+    rst.onclick = onReset;
+    row.append(rst);
+    return row;
+  }
+
+  function renderExportBar(wrap, getData, ctx, say) {
+    const bar = document.createElement("div"); bar.className = "sens-acts";
+    const prog = document.createElement("span"); prog.className = "muted sens-prog";
+    const btnTsv = document.createElement("button"); btnTsv.type = "button"; btnTsv.textContent = T("📊 Chép Excel"); btnTsv.disabled = true;
+    const btnCsv = document.createElement("button"); btnCsv.type = "button"; btnCsv.textContent = T("⬇ Tải CSV"); btnCsv.disabled = true;
+    btnTsv.onclick = async () => {
+      const d = getData(); if (!d) return;
+      const ok = await Dom.copy(SecTable.tsv(d.headers, d.rows));
+      say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng độ nhạy dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+    };
+    btnCsv.onclick = () => {
+      const d = getData(); if (!d) return;
+      Dom.download(SecTable.csv(d.headers, d.rows), `${ctx.spec.id}-sensitivity.csv`, "text/csv;charset=utf-8");
+      say("good", "✔ Đã tải bảng độ nhạy CSV.");
+    };
+    bar.append(btnTsv, btnCsv, prog);
+    wrap.append(bar);
+    return { prog, ready: () => { btnTsv.disabled = false; btnCsv.disabled = false; } };
+  }
+
+  function setErrCell(td, err, errNote) {
+    td.textContent = "—";
+    td.classList.add("sens-err");
+    td.title = err;
+    td.setAttribute("aria-label", err);
+    td.tabIndex = 0;
+    const show = () => { errNote.textContent = err; errNote.hidden = false; };
+    td.onclick = show;
+    td.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } };
+  }
+
+  function runAndRender(outArea, ctx, st, ins, outs) {
+    const token = ++runToken;
+    const isCancelled = () => token !== runToken;
+    outArea.innerHTML = "";
+    const fx = ins.find(f => f.k === st.xKey);
+    const fy = ins.find(f => f.k === st.yKey);
+    if (!fx || !st.rangeX || !st.outLabels.length) return;
+
+    const xBuild = Sensitivity.buildValues({ ...st.rangeX, integer: CalcRunner.isIntegerField(fx), anchor: ctx.vals[fx.k], max: Sensitivity.MAX_POINTS });
+    if (xBuild.error) { const e = document.createElement("div"); e.className = "errs"; e.textContent = xBuild.error; outArea.append(e); return; }
+    let yBuild = null;
+    if (st.kind === "2d") {
+      if (!fy || !st.rangeY) return;
+      yBuild = Sensitivity.buildValues({ ...st.rangeY, integer: CalcRunner.isIntegerField(fy), anchor: ctx.vals[fy.k], max: Sensitivity.MAX_POINTS });
+      if (yBuild.error) { const e = document.createElement("div"); e.className = "errs"; e.textContent = yBuild.error; outArea.append(e); return; }
+    }
+    if (xBuild.truncated || (yBuild && yBuild.truncated)) {
+      const w = document.createElement("div"); w.className = "sens-notice";
+      w.textContent = T("Đã giới hạn tối đa {n} giá trị mỗi chiều — tăng bước để bao phủ hết khoảng.", { n: Sensitivity.MAX_POINTS });
+      outArea.append(w);
+    }
+
+    const xs = xBuild.values;
+    const errNote = document.createElement("div"); errNote.className = "sens-err-note"; errNote.hidden = true;
+    let exportData = null;
+    const exp = renderExportBar(outArea, () => exportData, ctx, ctx.say || (() => {}));
+    const prog = exp.prog;
+
+    const tblWrap = document.createElement("div"); tblWrap.className = "tbl-wrap sens-tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid sens-grid";
+    tblWrap.append(tbl); outArea.append(tblWrap, errNote);
+
+    const chartBox = document.createElement("div"); chartBox.className = "chart-box sens-chart"; chartBox.hidden = true;
+    outArea.append(chartBox);
+
+    if (st.kind === "1d") {
+      const labels = st.outLabels.slice(0, Sensitivity.MAX_OUTS);
+      const outObjs = labels.map(l => outs.find(o => o.label === l)).filter(Boolean);
+      const headers = [T(fx.label), ...outObjs.map(o => T(o.label))];
+      tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+      headers.forEach(h => { const th = document.createElement("th"); th.textContent = h; tbl.tHead.rows[0].append(th); });
+      const baseX = ctx.vals[fx.k];
+      const trs = xs.map(x => {
+        const tr = document.createElement("tr");
+        if (Math.abs(x - baseX) <= 1e-12) tr.className = "sens-cur-row";
+        const td0 = document.createElement("td"); td0.className = "l sens-sticky"; td0.textContent = fmtAxisVal(fx, x);
+        tr.append(td0);
+        outObjs.forEach(() => { const td = document.createElement("td"); td.textContent = "…"; tr.append(td); });
+        tbl.tBodies[0].append(tr);
+        return tr;
+      });
+      const rowsData = new Array(xs.length);
+      Sensitivity.runChunked({
+        total: xs.length, isCancelled,
+        onProgress: (done, total) => { prog.textContent = done < total ? T("Đang tính… {d}/{t}", { d: done, t: total }) : ""; },
+        runAt: i => {
+          const ev = Sensitivity.evalPoint(ctx.spec, ctx.vals, ctx, { [fx.k]: xs[i] }, outObjs.map(o => o.label));
+          rowsData[i] = ev.cells;
+          ev.cells.forEach((cell, j) => {
+            const td = trs[i].cells[j + 1];
+            if (cell.ok) td.textContent = fmtOutCell(outObjs[j], cell.v);
+            else setErrCell(td, cell.err, errNote);
+          });
+        },
+        onDone: () => {
+          const csvRows = xs.map((x, i) => [toDisp(fx, x), ...rowsData[i].map((c, j) => c.ok ? fmtCsvVal(outObjs[j], c.v) : "")]);
+          exportData = { headers, rows: csvRows };
+          exp.ready();
+          renderOneWayChart(chartBox, fx, xs, outObjs, rowsData, st, baseX);
+        },
+      });
+    } else {
+      const ys = yBuild.values;
+      const outObj = outs.find(o => o.label === st.outLabels[0]) || outs[0];
+      const baseX = ctx.vals[fx.k], baseY = ctx.vals[fy.k], baseVal = outObj.v;
+      const headers = [`${T(fy.label)} \\ ${T(fx.label)}`, ...xs.map(x => fmtAxisVal(fx, x))];
+      tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+      headers.forEach((h, i) => {
+        const th = document.createElement("th");
+        if (i === 0) {
+          th.className = "sens-sticky";
+          th.title = h;
+          const sy = document.createElement("span"); sy.textContent = "↓ " + T(fy.label);
+          const sx = document.createElement("span"); sx.textContent = "→ " + T(fx.label);
+          th.append(sy, sx);
+        } else th.textContent = h;
+        tbl.tHead.rows[0].append(th);
+      });
+      const trs = ys.map(y => {
+        const tr = document.createElement("tr");
+        const td0 = document.createElement("td"); td0.className = "l sens-sticky"; td0.textContent = fmtAxisVal(fy, y);
+        tr.append(td0);
+        xs.forEach(() => { const td = document.createElement("td"); td.textContent = "…"; tr.append(td); });
+        tbl.tBodies[0].append(tr);
+        return tr;
+      });
+      const grid = ys.map(() => new Array(xs.length));
+      const total = ys.length * xs.length;
+      let maxAbsDiff = 0;
+      Sensitivity.runChunked({
+        total, isCancelled,
+        onProgress: (done, tot) => { prog.textContent = done < tot ? T("Đang tính… {d}/{t}", { d: done, t: tot }) : ""; },
+        runAt: k => {
+          const r = Math.floor(k / xs.length), c = k % xs.length;
+          const cell = Sensitivity.evalPoint(ctx.spec, ctx.vals, ctx, { [fx.k]: xs[c], [fy.k]: ys[r] }, [outObj.label]).cells[0];
+          grid[r][c] = cell;
+          const td = trs[r].cells[c + 1];
+          if (Math.abs(xs[c] - baseX) <= 1e-12 && Math.abs(ys[r] - baseY) <= 1e-12) td.classList.add("sens-cur-cell");
+          if (cell.ok) {
+            td.textContent = fmtOutCell(outObj, cell.v);
+            const d = Math.abs(cell.v - baseVal);
+            if (d > maxAbsDiff) maxAbsDiff = d;
+          } else setErrCell(td, cell.err, errNote);
+        },
+        onDone: () => {
+          for (let r = 0; r < ys.length; r++) {
+            for (let c = 0; c < xs.length; c++) {
+              const cell = grid[r][c];
+              if (!cell || !cell.ok) continue;
+              const lvl = Sensitivity.heatLevel(cell.v, baseVal, maxAbsDiff);
+              if (lvl !== 0) trs[r].cells[c + 1].classList.add(lvl > 0 ? `sens-pos-${lvl}` : `sens-neg-${-lvl}`);
+            }
+          }
+          const csvRows = ys.map((y, r) => [toDisp(fy, y), ...grid[r].map(c => c && c.ok ? fmtCsvVal(outObj, c.v) : "")]);
+          exportData = { headers: [headers[0], ...xs.map(x => toDisp(fx, x))], rows: csvRows };
+          exp.ready();
+        },
+      });
+    }
+  }
+
+  function renderOneWayChart(chartBox, fx, xs, outObjs, rowsData, st, baseX) {
+    if (!outObjs.length) { chartBox.hidden = true; return; }
+    if (!outObjs.some(o => o.label === st.chartOut)) st.chartOut = outObjs[0].label;
+    const draw = () => {
+      const idx = outObjs.findIndex(o => o.label === st.chartOut);
+      const outObj = outObjs[idx];
+      const pts = [];
+      for (let i = 0; i < xs.length; i++) {
+        const c = rowsData[i] && rowsData[i][idx];
+        if (c && c.ok) pts.push({ x: xs[i], y: c.v });
+      }
+      chartBox.innerHTML = "";
+      if (pts.length < 2) { chartBox.hidden = true; return; }
+      chartBox.hidden = false;
+      const head = document.createElement("div"); head.className = "sens-chart-head";
+      const h3 = document.createElement("h3"); h3.textContent = T("Biểu đồ: {y} theo {x}", { y: T(outObj.label), x: T(fx.label) });
+      head.append(h3);
+      if (outObjs.length > 1) {
+        const pick = document.createElement("select");
+        outObjs.forEach(o => pick.add(new Option(T(o.label), o.label)));
+        pick.value = st.chartOut;
+        pick.onchange = () => { st.chartOut = pick.value; draw(); };
+        head.append(pick);
+      }
+      const svgWrap = document.createElement("div");
+      svgWrap.innerHTML = LineChartSvg.build({
+        points: pts,
+        includeZero: false,
+        markX: baseX,
+        xLabel: fx.type === "pct" ? "%" : (fx.unit ? T(fx.unit) : ""),
+        yLabel: T(outObj.label),
+        xFmt: v => fmtAxisVal(fx, v),
+        yFmt: v => fmtOutCell(outObj, v),
+      });
+      chartBox.append(head, svgWrap);
+    };
+    draw();
+  }
+
+  function render(box, ctx) {
+    lastCtx = ctx;
+    const ins = CalcRunner.inputs(ctx.spec, ctx.vals);
+    const outs = CalcRunner.outputs(ctx.res);
+    const st = getState(ctx.spec.id);
+    if (!ins.length) {
+      runToken++;
+      box.innerHTML = `<div class="errs"></div>`;
+      box.firstChild.textContent = T("Phép tính này không có ô số nào để phân tích độ nhạy.");
+      return;
+    }
+    if (!outs.length) {
+      runToken++;
+      box.innerHTML = `<div class="errs"></div>`;
+      box.firstChild.textContent = ctx.res && ctx.res.errors && ctx.res.errors.length
+        ? ctx.res.errors.join(" ")
+        : T("Chưa có kết quả số hợp lệ — kiểm tra lại dữ liệu đầu vào.");
+      return;
+    }
+
+    syncSelection(st, ins, outs, ctx.vals);
+    const lang = I18n.lang;
+    const existing = box.querySelector(".sens-wrap");
+    if (existing && existing.dataset.lang !== lang) {
+      const fxL = ins.find(f => f.k === st.xKey);
+      const fyL = ins.find(f => f.k === st.yKey);
+      if (fxL && st.rangeX && Number.isFinite(st.rangeX.from) && Number.isFinite(st.rangeX.to) && Number.isFinite(st.rangeX.step)) st.textX = toTextRange(fxL, st.rangeX);
+      if (fyL && st.rangeY && Number.isFinite(st.rangeY.from) && Number.isFinite(st.rangeY.to) && Number.isFinite(st.rangeY.step)) st.textY = toTextRange(fyL, st.rangeY);
+    }
+    const activeEl = document.activeElement;
+    if (existing && existing.dataset.calc === ctx.spec.id && existing.dataset.lang === lang && activeEl && existing.contains(activeEl) && activeEl.dataset.part) {
+      const outArea = existing.querySelector(".sens-out");
+      if (outArea) { runAndRender(outArea, ctx, st, ins, outs); return; }
+    }
+
+    box.innerHTML = "";
+    const wrap = document.createElement("div"); wrap.className = "sens-wrap";
+    wrap.dataset.calc = ctx.spec.id; wrap.dataset.lang = lang;
+
+    const noteEl = document.createElement("div"); noteEl.className = "sens-notice";
+    noteEl.textContent = st.notice; noteEl.hidden = !st.notice;
+
+    const ctrl = document.createElement("div"); ctrl.className = "sens-ctrl";
+    const segRow = document.createElement("div"); segRow.className = "sens-top-row";
+    const seg = document.createElement("span"); seg.className = "seg";
+    const b1 = document.createElement("button"); b1.type = "button"; b1.textContent = T("1 biến"); b1.classList.toggle("on", st.kind === "1d");
+    const b2 = document.createElement("button"); b2.type = "button"; b2.textContent = T("2 biến"); b2.classList.toggle("on", st.kind === "2d");
+    b2.disabled = ins.length < 2;
+    if (b2.disabled) b2.title = T("Cần ít nhất 2 ô số đang hiển thị để lập bảng 2 biến.");
+    b1.onclick = () => { if (st.kind !== "1d") { st.kind = "1d"; render(box, lastCtx || ctx); } };
+    b2.onclick = () => { if (st.kind !== "2d" && ins.length >= 2) { st.kind = "2d"; render(box, lastCtx || ctx); } };
+    seg.append(b1, b2);
+    segRow.append(seg);
+
+    const sizeSel = document.createElement("select"); sizeSel.className = "sens-size";
+    sizeSel.title = T("Số điểm mỗi chiều");
+    const sizes = st.kind === "2d" ? [7, 9, 11] : [5, 7, 9, 11];
+    if (!sizes.includes(st.size)) st.size = 7;
+    sizes.forEach(n => sizeSel.add(new Option(st.kind === "2d" ? `${n}×${n}` : T("{n} điểm", { n }), String(n))));
+    sizeSel.value = String(st.size);
+    sizeSel.onchange = () => {
+      st.size = Number(sizeSel.value);
+      const c = lastCtx || ctx;
+      const fx = ins.find(f => f.k === st.xKey); if (fx) resetAxis(st, "x", fx, c.vals[fx.k], st.size);
+      const fy = ins.find(f => f.k === st.yKey); if (fy) resetAxis(st, "y", fy, c.vals[fy.k], st.size);
+      render(box, c);
+    };
+    segRow.append(sizeSel);
+    ctrl.append(segRow);
+
+    const pickRow = document.createElement("div"); pickRow.className = "sens-picks";
+    const addSelect = (lblText, items, val, onChg) => {
+      const l = document.createElement("label"); l.textContent = lblText;
+      const s = document.createElement("select");
+      items.forEach(([v, txt]) => s.add(new Option(txt, v)));
+      s.value = val; s.onchange = () => onChg(s.value);
+      pickRow.append(l, s);
+      return s;
+    };
+    addSelect(st.kind === "2d" ? T("Biến cột (X)") : T("Biến (X)"), ins.map(f => [f.k, T(f.label)]), st.xKey, v => {
+      if (st.kind === "2d" && v === st.yKey) st.yKey = st.xKey;
+      st.xKey = v; st.notice = "";
+      const fx = ins.find(f => f.k === st.xKey); if (fx) resetAxis(st, "x", fx, (lastCtx || ctx).vals[fx.k], st.size);
+      const fy = ins.find(f => f.k === st.yKey); if (fy && st.kind === "2d") resetAxis(st, "y", fy, (lastCtx || ctx).vals[fy.k], st.size);
+      render(box, lastCtx || ctx);
+    });
+    if (st.kind === "2d") {
+      addSelect(T("Biến hàng (Y)"), ins.map(f => [f.k, T(f.label)]), st.yKey, v => {
+        if (v === st.xKey) st.xKey = st.yKey;
+        st.yKey = v; st.notice = "";
+        const fx = ins.find(f => f.k === st.xKey); if (fx) resetAxis(st, "x", fx, (lastCtx || ctx).vals[fx.k], st.size);
+        const fy = ins.find(f => f.k === st.yKey); if (fy) resetAxis(st, "y", fy, (lastCtx || ctx).vals[fy.k], st.size);
+        render(box, lastCtx || ctx);
+      });
+      addSelect(T("Kết quả"), outs.map(o => [o.label, T(o.label)]), st.outLabels[0], v => {
+        st.outLabels = [v]; st.chartOut = v; st.notice = ""; render(box, lastCtx || ctx);
+      });
+    }
+    ctrl.append(pickRow);
+
+    if (st.kind === "1d") {
+      const outBox = document.createElement("div"); outBox.className = "sens-outs";
+      const outLbl = document.createElement("span"); outLbl.className = "sens-outs-lbl";
+      outLbl.textContent = T("Kết quả (chọn tối đa 3):");
+      outBox.append(outLbl);
+      const chips = document.createElement("div"); chips.className = "sens-out-chips";
+      outs.forEach(o => {
+        const checked = st.outLabels.includes(o.label);
+        const lb = document.createElement("label"); lb.className = "sens-chip" + (checked ? " on" : "");
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = checked;
+        cb.disabled = !checked && st.outLabels.length >= Sensitivity.MAX_OUTS;
+        cb.onchange = () => {
+          if (cb.checked && st.outLabels.length < Sensitivity.MAX_OUTS) st.outLabels = [...st.outLabels, o.label];
+          else if (!cb.checked && st.outLabels.length > 1) st.outLabels = st.outLabels.filter(l => l !== o.label);
+          st.notice = ""; render(box, lastCtx || ctx);
+        };
+        lb.append(cb, document.createTextNode(T(o.label)));
+        chips.append(lb);
+      });
+      outBox.append(chips); ctrl.append(outBox);
+    }
+
+    const outArea = document.createElement("div"); outArea.className = "sens-out";
+    const onRangeEdit = (axis, part, text) => {
+      const f = ins.find(x => x.k === (axis === "x" ? st.xKey : st.yKey));
+      const tr = axis === "x" ? st.textX : st.textY;
+      const rg = axis === "x" ? st.rangeX : st.rangeY;
+      if (tr) tr[part] = text;
+      if (rg && f) rg[part] = parseDisp(f, text);
+      runAndRender(outArea, lastCtx || ctx, st, CalcRunner.inputs((lastCtx || ctx).spec, (lastCtx || ctx).vals), CalcRunner.outputs((lastCtx || ctx).res));
+    };
+    const fx = ins.find(f => f.k === st.xKey);
+    if (fx) ctrl.append(makeRangeInputs(fx, "x", st, onRangeEdit, () => { resetAxis(st, "x", fx, (lastCtx || ctx).vals[fx.k], st.size); render(box, lastCtx || ctx); }));
+    if (st.kind === "2d") {
+      const fy = ins.find(f => f.k === st.yKey);
+      if (fy) ctrl.append(makeRangeInputs(fy, "y", st, onRangeEdit, () => { resetAxis(st, "y", fy, (lastCtx || ctx).vals[fy.k], st.size); render(box, lastCtx || ctx); }));
+    }
+
+    const foot = document.createElement("p"); foot.className = "muted sens-footnote";
+    foot.textContent = T("Chỉ đổi các ô đã chọn, giữ nguyên mọi ô khác.");
+
+    wrap.append(noteEl, ctrl, outArea, foot);
+    box.append(wrap);
+    runAndRender(outArea, ctx, st, ins, outs);
+  }
+
+  function validTriple(arr) {
+    return Array.isArray(arr) && arr.length === 3 && arr.every(v => typeof v === "number" && Number.isFinite(v)) && arr[2] > 0 && arr[0] <= arr[1];
+  }
+
+  function getShare(ctx) {
+    if (!ctx || !ctx.spec) return null;
+    const st = states.get(ctx.spec.id);
+    if (!st || !st.xKey || !st.outLabels.length || !st.rangeX) return null;
+    const range = { size: st.size, x: [st.rangeX.from, st.rangeX.to, st.rangeX.step] };
+    if (st.kind === "2d" && st.yKey && st.rangeY) range.y = [st.rangeY.from, st.rangeY.to, st.rangeY.step];
+    return { mode: "sens", x: st.xKey, y: st.kind === "2d" ? st.yKey : null, out: st.outLabels[0], range };
+  }
+
+  function applyShare(tool, ctx) {
+    if (!tool || tool.mode !== "sens" || !ctx || !ctx.spec) return false;
+    if (typeof tool.x !== "string" || typeof tool.out !== "string") return false;
+    if (!tool.range || typeof tool.range !== "object" || !validTriple(tool.range.x)) return false;
+    const ins = CalcRunner.inputs(ctx.spec, ctx.vals);
+    const outs = CalcRunner.outputs(ctx.res);
+    const fx = ins.find(f => f.k === tool.x);
+    if (!fx || !outs.some(o => o.label === tool.out)) return false;
+    const is2d = tool.y != null;
+    let fy = null;
+    if (is2d) {
+      if (typeof tool.y !== "string" || tool.y === tool.x || !validTriple(tool.range.y)) return false;
+      fy = ins.find(f => f.k === tool.y);
+      if (!fy) return false;
+    }
+    const sz = tool.range.size;
+    const validSizes = is2d ? [7, 9, 11] : [5, 7, 9, 11];
+    const size = validSizes.includes(sz) ? sz : 7;
+    const st = getState(ctx.spec.id);
+    st.kind = is2d ? "2d" : "1d";
+    st.size = size;
+    st.xKey = fx.k;
+    st.rangeX = { from: tool.range.x[0], to: tool.range.x[1], step: tool.range.x[2] };
+    st.textX = toTextRange(fx, st.rangeX);
+    if (is2d && fy) {
+      st.yKey = fy.k;
+      st.rangeY = { from: tool.range.y[0], to: tool.range.y[1], step: tool.range.y[2] };
+      st.textY = toTextRange(fy, st.rangeY);
+    }
+    st.outLabels = [tool.out];
+    st.chartOut = tool.out;
+    st.notice = "";
+    return true;
+  }
+
+  ResultModes.register({
+    id: "sens",
+    label: "📈 Độ nhạy",
+    title: "Lập bảng độ nhạy 1 hoặc 2 biến quanh giá trị hiện tại",
+    enabled: ctx => {
+      if (!ctx || !ctx.spec) return { ok: false, reason: "Chưa chọn phép tính." };
+      if (!CalcRunner.inputs(ctx.spec, ctx.vals).length) {
+        return { ok: false, reason: "Phép tính này không có ô số nào để phân tích độ nhạy." };
       }
       return { ok: true, reason: "" };
     },
@@ -11832,36 +12646,8 @@ const DerivAdvanced = (() => {
   }
 
   // Returns clean inline SVG markup for a payoff diagram: points = [{ x, y }].
-  function buildPayoffSvg({ points, breakevenX, xLabel, yLabel }) {
-    if (!points || points.length < 2) return "";
-    const W = 520, H = 190, PL = 56, PR = 18, PT = 16, PB = 30;
-    const iw = W - PL - PR, ih = H - PT - PB;
-    const xs = points.map(p => p.x), ys = points.map(p => p.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(0, ...ys), maxY = Math.max(0, ...ys);
-    const padY = Math.max((maxY - minY) * 0.12, 1);
-    const yLo = minY - padY, yHi = maxY + padY;
-    const sx = x => PL + ((x - minX) / (maxX - minX || 1)) * iw;
-    const sy = y => PT + (1 - (y - yLo) / (yHi - yLo || 1)) * ih;
-    const y0 = sy(0);
-    const poly = points.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
-    const beMark = Number.isFinite(breakevenX) && breakevenX >= minX && breakevenX <= maxX
-      ? `<line x1="${sx(breakevenX).toFixed(1)}" y1="${PT}" x2="${sx(breakevenX).toFixed(1)}" y2="${H - PB}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1.2"/>
-         <circle cx="${sx(breakevenX).toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="var(--warn)"/>
-         <text x="${sx(breakevenX).toFixed(1)}" y="${PT - 4}" text-anchor="middle" font-size="10" fill="var(--warn)">${Num.fmt(breakevenX, 0)}</text>`
-      : "";
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${yLabel || "Payoff"}">
-      <line x1="${PL}" y1="${PT}" x2="${PL}" y2="${H - PB}" stroke="var(--line)" stroke-width="1"/>
-      <line x1="${PL}" y1="${y0.toFixed(1)}" x2="${W - PR}" y2="${y0.toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>
-      <polyline fill="none" stroke="var(--acc)" stroke-width="2.4" points="${poly}"/>
-      ${beMark}
-      <text x="${PL - 6}" y="${PT + 8}" text-anchor="end" font-size="10" fill="var(--muted)">${Num.fmt(yHi, 0)}</text>
-      <text x="${PL - 6}" y="${y0 + 3}" text-anchor="end" font-size="10" fill="var(--muted)">0</text>
-      <text x="${PL - 6}" y="${H - PB}" text-anchor="end" font-size="10" fill="var(--muted)">${Num.fmt(yLo, 0)}</text>
-      <text x="${PL}" y="${H - 10}" text-anchor="start" font-size="10" fill="var(--muted)">${Num.fmt(minX, 0)}</text>
-      <text x="${(PL + W - PR) / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)">${xLabel || ""}</text>
-      <text x="${W - PR}" y="${H - 10}" text-anchor="end" font-size="10" fill="var(--muted)">${Num.fmt(maxX, 0)}</text>
-    </svg>`;
+  function buildPayoffSvg(opts) {
+    return LineChartSvg.build(opts);
   }
 
   return { conversionFactor, ctdComparison, betaHedge, buildPayoffSvg };

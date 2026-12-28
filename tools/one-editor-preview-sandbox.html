@@ -434,7 +434,7 @@ I18n.add({
   "Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source (comments included) so the image can be dropped back in — untick before sending the image out",
   "Nhúng mã nguồn vào SVG để mở lại được bằng draw.io — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source in the SVG so draw.io can reopen it — untick before sending the image out",
 });
-// Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A failed load can be retried.
+// Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A dropped download is retried twice, then the next call starts over.
 const VendorScripts = (() => {
   const PLANTUML_DIR = "vendor/plantuml-1.2026.9/";
   const PATHS = {
@@ -444,17 +444,26 @@ const VendorScripts = (() => {
     d2: "vendor/d2-0.1.33.min.js",
     dbml: "vendor/dbml-parse-11.0.0.min.js",
   };
+  const RETRY_MS = [500, 1500];
   const loading = {};
 
-  function load(name) {
-    return loading[name] ??= new Promise((ok, no) => {
-      const s = document.createElement("script");
-      s.src = PATHS[name];
-      s.onload = ok;
-      s.onerror = () => { delete loading[name]; no(new Error(PATHS[name])); };
-      document.head.append(s);
-    });
+  const inject = src => new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => { s.remove(); no(new Error(src)); };
+    document.head.append(s);
+  });
+
+  async function attempt(src) {
+    for (const ms of RETRY_MS) {
+      try { return await inject(src); }
+      catch { await new Promise(r => setTimeout(r, ms)); }
+    }
+    return inject(src);
   }
+
+  const load = name => loading[name] ??= attempt(PATHS[name]).catch(e => { delete loading[name]; throw e; });
 
   return { load, PLANTUML_DIR };
 })();

@@ -12,6 +12,7 @@ const dependencies = {
   "js/equity/equity-fees-and-wac.js": ["js/equity/parse-equity-trades.js", "js/equity/equity-wac-and-pnl.js"],
   "js/fund/fund-nav-redemption-and-inav.js": ["js/fund/parse-fund-tables.js"],
   "js/ui/bond-calc-specs-pricing.js": ["js/ui/bond-pricing-fields.js"],
+  "js/derivatives/futures-cf-and-beta-hedge.js": ["js/app/line-chart-svg.js"],
   "js/app/trading-calendar-and-export-tools.js": ["js/app/result-table-and-file-export.js", "js/app/batch-actual-compare.js", "js/app/batch-difference-causes.js", "js/app/batch-results.js", "js/app/batch-order-check.js"],
 };
 const read = (f, index, files) => {
@@ -39,6 +40,8 @@ function loadModules(opts = {}) {
   const ctx = vm.createContext({
     localStorage,
     console,
+    setTimeout,
+    clearTimeout,
     structuredClone,
     TextEncoder,
     TextDecoder,
@@ -68,6 +71,7 @@ function loadModules(opts = {}) {
     "js/i18n/en-bond-engine-strings.js",
     "js/i18n/en-enhancements-strings.js",
     "js/i18n/en-goal-seek-strings.js",
+    "js/i18n/en-sensitivity-strings.js",
     "../data-workbench/js/core/share-link-codec.js",
     "../data-workbench/js/core/text-utils.js",
     "../securities-exam-calculator/js/core/number-input-parse-and-format.js",
@@ -88,8 +92,11 @@ function loadModules(opts = {}) {
     "js/app/calculator-form-and-solution-view.js",
     "js/app/calculation-runner.js",
     "js/app/goal-seek-solver.js",
+    "js/app/line-chart-svg.js",
+    "js/app/sensitivity-grid.js",
     "js/app/result-pane-modes.js",
     "js/ui/goal-seek-view.js",
+    "js/ui/sensitivity-view.js",
     "js/app/share-link-and-url-intake.js",
     "js/app/securities-calculator-app-and-tab-registry.js",
     "js/app/placeholder-tabs.js",
@@ -100,7 +107,7 @@ function loadModules(opts = {}) {
   const tabExports = opts.tabs ? ", BondBook, BondBookUi, BondForm, BondPricingFields" : "";
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, SecLink, SecApp" + tabExports + " };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, LineChartSvg, Sensitivity, SensView, SecLink, SecApp" + tabExports + " };",
     ctx
   );
   return { ...ctx.__M, store, localStorage };

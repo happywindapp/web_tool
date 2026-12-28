@@ -105,36 +105,8 @@ const DerivAdvanced = (() => {
   }
 
   // Returns clean inline SVG markup for a payoff diagram: points = [{ x, y }].
-  function buildPayoffSvg({ points, breakevenX, xLabel, yLabel }) {
-    if (!points || points.length < 2) return "";
-    const W = 520, H = 190, PL = 56, PR = 18, PT = 16, PB = 30;
-    const iw = W - PL - PR, ih = H - PT - PB;
-    const xs = points.map(p => p.x), ys = points.map(p => p.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(0, ...ys), maxY = Math.max(0, ...ys);
-    const padY = Math.max((maxY - minY) * 0.12, 1);
-    const yLo = minY - padY, yHi = maxY + padY;
-    const sx = x => PL + ((x - minX) / (maxX - minX || 1)) * iw;
-    const sy = y => PT + (1 - (y - yLo) / (yHi - yLo || 1)) * ih;
-    const y0 = sy(0);
-    const poly = points.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
-    const beMark = Number.isFinite(breakevenX) && breakevenX >= minX && breakevenX <= maxX
-      ? `<line x1="${sx(breakevenX).toFixed(1)}" y1="${PT}" x2="${sx(breakevenX).toFixed(1)}" y2="${H - PB}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1.2"/>
-         <circle cx="${sx(breakevenX).toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="var(--warn)"/>
-         <text x="${sx(breakevenX).toFixed(1)}" y="${PT - 4}" text-anchor="middle" font-size="10" fill="var(--warn)">${Num.fmt(breakevenX, 0)}</text>`
-      : "";
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${yLabel || "Payoff"}">
-      <line x1="${PL}" y1="${PT}" x2="${PL}" y2="${H - PB}" stroke="var(--line)" stroke-width="1"/>
-      <line x1="${PL}" y1="${y0.toFixed(1)}" x2="${W - PR}" y2="${y0.toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>
-      <polyline fill="none" stroke="var(--acc)" stroke-width="2.4" points="${poly}"/>
-      ${beMark}
-      <text x="${PL - 6}" y="${PT + 8}" text-anchor="end" font-size="10" fill="var(--muted)">${Num.fmt(yHi, 0)}</text>
-      <text x="${PL - 6}" y="${y0 + 3}" text-anchor="end" font-size="10" fill="var(--muted)">0</text>
-      <text x="${PL - 6}" y="${H - PB}" text-anchor="end" font-size="10" fill="var(--muted)">${Num.fmt(yLo, 0)}</text>
-      <text x="${PL}" y="${H - 10}" text-anchor="start" font-size="10" fill="var(--muted)">${Num.fmt(minX, 0)}</text>
-      <text x="${(PL + W - PR) / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)">${xLabel || ""}</text>
-      <text x="${W - PR}" y="${H - 10}" text-anchor="end" font-size="10" fill="var(--muted)">${Num.fmt(maxX, 0)}</text>
-    </svg>`;
+  function buildPayoffSvg(opts) {
+    return LineChartSvg.build(opts);
   }
 
   return { conversionFactor, ctdComparison, betaHedge, buildPayoffSvg };

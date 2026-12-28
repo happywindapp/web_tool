@@ -7,7 +7,7 @@ I18n.add({
   "Preview: vừa khung": "Preview: fit to view", "Preview: tải SVG": "Preview: download SVG", "Preview: tải PNG": "Preview: download PNG", "Preview: chép SVG": "Preview: copy SVG",
   // Bridge + renderer errors
   "Không nạp được trang preview ({file}) — cần file này nằm cạnh one-editor.html.": "Could not load the preview page ({file}) — it must sit next to one-editor.html.",
-  "Không nạp được thư viện {file} — cần thư mục vendor/ nằm cạnh file HTML.": "Could not load library {file} — the vendor/ folder must sit next to the HTML file.",
+  "Không nạp được thư viện {file} — kiểm tra kết nối mạng và thư mục vendor/ cạnh file HTML, rồi bấm lại 👁 Preview.": "Could not load library {file} — check the network and the vendor/ folder next to the HTML file, then click 👁 Preview again.",
   "Lỗi cú pháp ở dòng {line}": "Syntax error on line {line}", "Lỗi cú pháp": "Syntax error", "Lỗi khi vẽ": "Rendering failed",
   "Preview không phản hồi sau {s} giây.": "Preview did not respond within {s} seconds.",
   "“{lang}” chưa có preview — hỗ trợ: {list}.": "“{lang}” has no preview — supported: {list}.",

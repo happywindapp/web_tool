@@ -19,6 +19,7 @@ const PreviewBridge = (() => {
         clearTimeout(timer);
         if (frame !== f) return;
         const e = new Error(T("Không nạp được trang preview ({file}) — cần file này nằm cạnh one-editor.html.", { file: PAGE }));
+        e.load = true;
         reset(f, e);
         no(e);
       };
@@ -41,7 +42,7 @@ const PreviewBridge = (() => {
   // what (short, for status bar + lint mark) + detail (renderer text, for the preview pane).
   function toError(x) {
     const line = Number.isInteger(x.line) && x.line > 0 ? x.line : 0, detail = str(x.message);
-    if (x.load) return Object.assign(new Error(T("Không nạp được thư viện {file} — cần thư mục vendor/ nằm cạnh file HTML.", { file: detail })), { line: 0, detail });
+    if (x.load) return Object.assign(new Error(T("Không nạp được thư viện {file} — kiểm tra kết nối mạng và thư mục vendor/ cạnh file HTML, rồi bấm lại 👁 Preview.", { file: detail })), { line: 0, detail, load: true });
     const what = str(x.what) || (line && x.syntax ? T("Lỗi cú pháp ở dòng {line}", { line }) : x.syntax ? T("Lỗi cú pháp") : T("Lỗi khi vẽ"));
     const lines = detail.split("\n").map(l => l.trim()).filter(Boolean);
     const first = lines.find(l => /^(?:Expecting|Unexpected)\b/i.test(l)) || lines.find(l => !/error on line \d+:?$/i.test(l)) || "";
