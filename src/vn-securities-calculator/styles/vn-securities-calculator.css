@@ -4,6 +4,36 @@
   main.app > .work { flex:1 1 0; }
   @media (min-width: 901px) { main.app > .work { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); } }
   .pane > .scroll { overflow:auto; min-height:0; padding:10px 12px 16px; }
+  .out-pane { display:flex; flex-direction:column; min-height:0; }
+  .out-pane > .bar, .out-pane > .out-modes { flex:none; }
+  .out-pane > .scroll { flex:1 1 0; min-height:0; }
+  .out-modes { display:flex; flex-wrap:nowrap; gap:6px; padding:6px 10px; border-bottom:1px solid var(--line);
+               background:color-mix(in srgb, var(--acc) 6%, var(--panel)); overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .out-modes button { flex:none; font-size:calc(13px * var(--ui-k, 1)); padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .out-modes button.on { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  .gs-wrap { display:grid; gap:12px; }
+  .gs-notice { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
+               border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .gs-form { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:8px 10px; align-items:center;
+             padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); }
+  .gs-form label { font-weight:600; white-space:nowrap; }
+  .gs-form select, .gs-form input { font:inherit; width:100%; min-width:0; padding:5px 8px; border:1px solid var(--line);
+                                    border-radius:6px; background:var(--btn); color:var(--ink); }
+  .gs-target-wrap { display:flex; align-items:center; gap:6px; min-width:0; }
+  .gs-unit { color:var(--muted); white-space:nowrap; }
+  .gs-results { display:grid; gap:8px; }
+  .gs-multi { margin:0; font-size:calc(13px * var(--ui-k, 1)); color:var(--muted); }
+  .gs-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--code); display:grid; gap:6px; justify-items:start; }
+  .gs-card.main { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 11%, var(--panel)); }
+  .gs-card-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .gs-val { font-size:calc(20px * var(--ui-k, 1)); font-weight:650; color:var(--ink); word-break:break-word; }
+  .gs-card.main .gs-val { font-size:calc(22px * var(--ui-k, 1)); color:var(--acc); }
+  :root[data-theme="dark"] .gs-card.main .gs-val { color:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gs-card.main .gs-val { color:#67e8f9; } }
+  .gs-badge { font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; padding:1px 7px; border-radius:999px;
+              background:color-mix(in srgb, var(--warn) 18%, var(--panel)); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); }
+  .gs-meta { display:grid; gap:2px; font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); }
+  .gs-hint, .gs-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
 
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:17em; }
   .tab-tools-slot { display:contents; }
@@ -116,5 +146,9 @@
     .form { grid-template-columns:minmax(0, 1fr); gap:2px; }
     .form label { padding-top:8px; font-weight:600; }
     .form input, .form select, .form textarea { font-size:16px; }
+    .gs-form { grid-template-columns:minmax(0, 1fr); gap:4px; }
+    .gs-form label { padding-top:4px; }
+    .gs-form select, .gs-form input { font-size:16px; max-width:none; }
+    .out-modes button { min-height:34px; }
   }
   @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }

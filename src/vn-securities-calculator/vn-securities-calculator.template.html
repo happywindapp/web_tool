@@ -59,9 +59,11 @@
       <div class="bar"><b>Đầu vào</b><span id="inMeta" class="muted"></span></div>
       <div class="scroll" id="inBody"></div>
     </section>
-    <section class="pane">
+    <section class="pane out-pane">
       <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copyTsv" title="Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel" hidden>📊 Excel</button><button id="printBtn" title="In hoặc lưu PDF phiếu tính hiện tại" hidden>🖨 In</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button></div>
+      <div id="outModes" class="out-modes" role="tablist" hidden></div>
       <div class="scroll" id="outBody" data-i18n-skip></div>
+      <div class="scroll" id="outModeBody" data-i18n-skip hidden></div>
     </section>
   </div>
 </main>
@@ -79,6 +81,7 @@
 // @include js/i18n/en-shared-foundation-strings.js
 // @include js/i18n/en-enhancements-strings.js
 // @include js/i18n/en-batch-actual-strings.js
+// @include js/i18n/en-goal-seek-strings.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -107,6 +110,10 @@
 // @include js/app/batch-order-check.js
 // @include js/app/trading-calendar-and-export-tools.js
 // @include js/app/calculator-form-and-solution-view.js
+// @include js/app/calculation-runner.js
+// @include js/app/goal-seek-solver.js
+// @include js/app/result-pane-modes.js
+// @include js/ui/goal-seek-view.js
 // @include js/app/share-link-and-url-intake.js
 // @include js/app/securities-calculator-app-and-tab-registry.js
 // @include js/app/placeholder-tabs.js

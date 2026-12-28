@@ -76,14 +76,42 @@ const SecApp = (() => {
     }
   };
 
+  function applyInput(key, value) {
+    const tab = activeTab(), spec = activeSpec(tab);
+    if (!spec || typeof key !== "string" || typeof value !== "number" || !Number.isFinite(value)) return false;
+    SecLink.keepBackup(snapshot());
+    valsFor(spec)[key] = value;
+    render();
+    const field = (spec.fields || []).find(f => f.k === key);
+    const valStr = typeof CalcRunner !== "undefined" ? CalcRunner.fmtInput(field, value) : Num.fmt(value, 6);
+    say("good", "✔ Đã áp dụng {k} = {v}.", { k: T(field ? field.label : key), v: valStr });
+    return true;
+  }
+
   function solveNow({ saveDraft = false } = {}) {
     const tab = activeTab(), spec = activeSpec(tab);
-    if (!tab || !spec) { lastRes = null; lastTitle = ""; setOutBtnsHidden(true); return; }
-    const ctx = ctxFor(tab);
+    if (!tab || !spec) {
+      lastRes = null; lastTitle = ""; setOutBtnsHidden(true);
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
+      return;
+    }
+    const ctx = ctxFor(tab), vals = valsFor(spec);
+    const res = typeof CalcRunner !== "undefined"
+      ? CalcRunner.run(spec, vals, ctx)
+      : (() => {
+        try {
+          return typeof spec.run === "function"
+            ? spec.run(vals, ctx)
+            : Calc.run({ ...spec, solve: (v, S) => spec.solve(v, S, ctx) }, vals);
+        } catch (e) { return { results: [], steps: [], formula: [], errors: [e.message], thrown: true }; }
+      })();
+    if (res.thrown) {
+      console.error(res.errors[0]); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
+      say("bad", "Lỗi khi tính: {m}", { m: res.errors[0] });
+      return;
+    }
     try {
-      const res = typeof spec.run === "function"
-        ? spec.run(valsFor(spec), ctx)
-        : Calc.run({ ...spec, solve: (v, S) => spec.solve(v, S, ctx) }, valsFor(spec));
       SecView.solution($("outBody"), res, spec, ctx);
       if (typeof SecTools !== "undefined" && SecTools.getPin()) {
         SecTools.renderCompare(
@@ -93,10 +121,14 @@ const SecApp = (() => {
         );
       }
       lastRes = res; lastTitle = spec.title; setOutBtnsHidden(false);
+      if (typeof ResultModes !== "undefined") {
+        ResultModes.refresh({ ...ctx, spec, vals, res, say, applyInput, refresh: () => solveNow() });
+      }
       if (saveDraft && typeof SecTools !== "undefined") SecTools.saveDraft(snapshot());
       say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại dữ liệu đầu vào." : "✔ Đã tính — {n} bước.", { n: (res.steps || []).length });
     } catch (e) {
       console.error(e); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
       say("bad", "Lỗi khi tính: {m}", { m: e.message });
     }
   }
@@ -122,6 +154,7 @@ const SecApp = (() => {
     if (!spec) {
       SecView.emptyTab(inBox, outBox, tab);
       setOutBtnsHidden(true); lastRes = null; lastTitle = "";
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
       if (tab.mount && mountedTab !== tab.id) { tab.mount(ctx); mountedTab = tab.id; }
       say("muted", "Tab {tab} — chưa có phép tính.", { tab: T(tab.label) });
       return;
@@ -138,6 +171,10 @@ const SecApp = (() => {
     const tab = activeTab(), spec = activeSpec(tab), cfg = SecProfile.exportCfg();
     const out = { v: 1, tab: tab ? tab.id : "bond", calc: spec ? spec.id : null, inputs: spec ? structuredClone(valsFor(spec)) : {} };
     if (cfg) out.cfg = cfg;
+    if (typeof ResultModes !== "undefined" && spec) {
+      const tool = ResultModes.getShare({ ...ctxFor(tab), spec, vals: valsFor(spec), res: lastRes });
+      if (tool) out.tool = tool;
+    }
     return out;
   }
 
@@ -153,6 +190,7 @@ const SecApp = (() => {
       state.vals[spec.id] = SecLink.sanitizeInputs(spec, p.inputs, defaultsFor(spec));
     }
     if (p.cfg !== undefined) SecProfile.setOverride(p.cfg); else SecProfile.clearOverride();
+    if (typeof ResultModes !== "undefined") ResultModes.applyShare(p.tool);
     return true;
   }
 
@@ -167,6 +205,7 @@ const SecApp = (() => {
       state.vals[spec.id] = SecLink.sanitizeInputs(spec, d.inputs, defaultsFor(spec));
     }
     if (d.cfg) SecProfile.setOverride(d.cfg); else SecProfile.clearOverride();
+    if (typeof ResultModes !== "undefined") ResultModes.applyShare(null);
     return d;
   }
 
@@ -176,6 +215,7 @@ const SecApp = (() => {
     if (tabs.has(b.tab)) state.tab = b.tab;
     if (b.calc && b.inputs && calcById.has(b.calc)) { state.calc[b.tab] = b.calc; state.vals[b.calc] = b.inputs; }
     if (b.cfg) SecProfile.setOverride(b.cfg); else SecProfile.clearOverride();
+    if (typeof ResultModes !== "undefined") ResultModes.applyShare(b.tool);
     render();
     say("good", "✔ Đã khôi phục bản trước.");
   }

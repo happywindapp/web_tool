@@ -100,6 +100,36 @@
   main.app > .work { flex:1 1 0; }
   @media (min-width: 901px) { main.app > .work { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); } }
   .pane > .scroll { overflow:auto; min-height:0; padding:10px 12px 16px; }
+  .out-pane { display:flex; flex-direction:column; min-height:0; }
+  .out-pane > .bar, .out-pane > .out-modes { flex:none; }
+  .out-pane > .scroll { flex:1 1 0; min-height:0; }
+  .out-modes { display:flex; flex-wrap:nowrap; gap:6px; padding:6px 10px; border-bottom:1px solid var(--line);
+               background:color-mix(in srgb, var(--acc) 6%, var(--panel)); overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .out-modes button { flex:none; font-size:calc(13px * var(--ui-k, 1)); padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .out-modes button.on { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  .gs-wrap { display:grid; gap:12px; }
+  .gs-notice { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
+               border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .gs-form { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:8px 10px; align-items:center;
+             padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); }
+  .gs-form label { font-weight:600; white-space:nowrap; }
+  .gs-form select, .gs-form input { font:inherit; width:100%; min-width:0; padding:5px 8px; border:1px solid var(--line);
+                                    border-radius:6px; background:var(--btn); color:var(--ink); }
+  .gs-target-wrap { display:flex; align-items:center; gap:6px; min-width:0; }
+  .gs-unit { color:var(--muted); white-space:nowrap; }
+  .gs-results { display:grid; gap:8px; }
+  .gs-multi { margin:0; font-size:calc(13px * var(--ui-k, 1)); color:var(--muted); }
+  .gs-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--code); display:grid; gap:6px; justify-items:start; }
+  .gs-card.main { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 11%, var(--panel)); }
+  .gs-card-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .gs-val { font-size:calc(20px * var(--ui-k, 1)); font-weight:650; color:var(--ink); word-break:break-word; }
+  .gs-card.main .gs-val { font-size:calc(22px * var(--ui-k, 1)); color:var(--acc); }
+  :root[data-theme="dark"] .gs-card.main .gs-val { color:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gs-card.main .gs-val { color:#67e8f9; } }
+  .gs-badge { font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; padding:1px 7px; border-radius:999px;
+              background:color-mix(in srgb, var(--warn) 18%, var(--panel)); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); }
+  .gs-meta { display:grid; gap:2px; font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); }
+  .gs-hint, .gs-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
 
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:17em; }
   .tab-tools-slot { display:contents; }
@@ -212,6 +242,10 @@
     .form { grid-template-columns:minmax(0, 1fr); gap:2px; }
     .form label { padding-top:8px; font-weight:600; }
     .form input, .form select, .form textarea { font-size:16px; }
+    .gs-form { grid-template-columns:minmax(0, 1fr); gap:4px; }
+    .gs-form label { padding-top:4px; }
+    .gs-form select, .gs-form input { font-size:16px; max-width:none; }
+    .out-modes button { min-height:34px; }
   }
   @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }
   .pane-switch, .more-toggle { display:none; }
@@ -351,9 +385,11 @@
       <div class="bar"><b>Đầu vào</b><span id="inMeta" class="muted"></span></div>
       <div class="scroll" id="inBody"></div>
     </section>
-    <section class="pane">
+    <section class="pane out-pane">
       <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copyTsv" title="Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel" hidden>📊 Excel</button><button id="printBtn" title="In hoặc lưu PDF phiếu tính hiện tại" hidden>🖨 In</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button></div>
+      <div id="outModes" class="out-modes" role="tablist" hidden></div>
       <div class="scroll" id="outBody" data-i18n-skip></div>
+      <div class="scroll" id="outModeBody" data-i18n-skip hidden></div>
     </section>
   </div>
 </main>
@@ -1099,6 +1135,33 @@ I18n.add({
   "Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.": "Optional after Basis: Actual AI/bond, Actual fee, Actual tax, Actual cash.",
   "Lệnh mua so theo trị tuyệt đối của Tiền TT. Số thực tế chỉ dùng trong hộp này.": "Buys use the absolute actual cash amount. Actuals stay in this dialog.",
   "Dung sai phải là số không âm.": "Tolerance must be non-negative."
+});
+// English UI dictionary for Goal Seek and the Result-pane mode bar (Phase 04).
+I18n.add({
+  "🎯 Giải ngược": "🎯 Goal Seek",
+  "Xem kết quả và lời giải từng bước": "View results and step-by-step calculation",
+  "Tìm giá trị ô đầu vào để kết quả đạt mục tiêu": "Solve for an input value that reaches a target output",
+  "Chưa chọn phép tính.": "No calculation selected.",
+  "Phép tính này không có ô số nào để giải ngược.": "This calculation has no numeric inputs to solve for.",
+  "Chưa có kết quả số hợp lệ — kiểm tra lại dữ liệu đầu vào.": "No valid numeric results yet — check your inputs.",
+  "Muốn": "Target",
+  "bằng": "equals",
+  "Bằng cách đổi": "By changing",
+  "Nhập một số mục tiêu hợp lệ để giải ngược.": "Enter a valid target number to solve.",
+  "Không đạt được: kết quả chỉ chạy từ {a} đến {b} khi ô này đi từ {c} đến {d}.": "Unreachable: output only ranges from {a} to {b} as this input moves from {c} to {d}.",
+  "Không tìm được nghiệm chính xác trong khoảng quét (kết quả chạy từ {a} đến {b} khi ô này đi từ {c} đến {d}).": "No exact solution found in the scanned range (output ranges from {a} to {b} as this input moves from {c} to {d}).",
+  "Không đạt được: phép tính không trả về kết quả số khi thay đổi ô này.": "Unreachable: the calculation returned no numeric result while varying this input.",
+  "Điểm gần nhất đã thử: {x} → {y} (lệch {d}).": "Closest point tested: {x} → {y} (diff {d}).",
+  "Tìm thấy {n} nghiệm (xếp gần giá trị đang nhập trước):": "Found {n} solutions (sorted closest to current input first):",
+  "gần đúng": "approx.",
+  "Kết quả kiểm lại: {y}": "Verified output: {y}",
+  "Lệch so với mục tiêu: {d}": "Diff from target: {d}",
+  "Chênh so với đang nhập ({x0}): {dx}": "Change vs current input ({x0}): {dx}",
+  "Áp dụng vào đầu vào": "Apply to input",
+  "Kết quả đang chọn không còn hiển thị — đã chuyển sang “{name}”.": "Selected output is no longer available — switched to “{name}”.",
+  "Ô nhập đang chọn không còn hiển thị — đã chuyển sang “{name}”.": "Selected input is no longer visible — switched to “{name}”.",
+  "Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.": "Every solution is re-evaluated through the real calculation before being shown.",
+  "✔ Đã áp dụng {k} = {v}.": "✔ Applied {k} = {v}.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -4187,6 +4250,783 @@ const SecView = (() => {
 
   return { chips, search, form, solution, emptyTab, asText };
 })();
+// Unified pure calculator runner and input/output inspector shared by Results, Goal Seek, Sensitivity, and Batch modes.
+const CalcRunner = (() => {
+  const INT_KEYS = new Set([
+    "quantity", "contracts", "heldQty", "holdDays", "overdueDays",
+    "days", "daysToDelivery", "recordDaysBefore", "couponDays",
+    "divDays", "splitOld", "splitNew", "unitsPerLot",
+  ]);
+
+  const isVisible = (field, vals) => {
+    if (!field || typeof field.showWhen !== "function") return true;
+    try { return Boolean(field.showWhen(vals || {})); } catch { return false; }
+  };
+
+  const isIntegerField = field => Boolean(field && (field.integer === true || INT_KEYS.has(field.k)));
+
+  const defaults = (spec, ctx) => {
+    if (!spec) return {};
+    return typeof spec.defaults === "function" ? spec.defaults(ctx) : Calc.defaults(spec);
+  };
+
+  function failResult(msg) {
+    return {
+      results: [], steps: [], formula: [],
+      errors: [String(msg || "Calculation error")],
+      warnings: [], badFields: [], fieldErrors: {}, thrown: true,
+    };
+  }
+
+  function cloneVals(vals) {
+    try { return structuredClone(vals || {}); }
+    catch { return { ...(vals || {}) }; }
+  }
+
+  function run(spec, vals, ctx) {
+    if (!spec) return failResult("No calculator selected.");
+    const copy = cloneVals(vals);
+    try {
+      const res = typeof spec.run === "function"
+        ? spec.run(copy, ctx)
+        : Calc.run({ ...spec, solve: (v, S) => spec.solve(v, S, ctx) }, copy);
+      if (!res || typeof res !== "object") return failResult("Invalid calculation result.");
+      if (!Array.isArray(res.errors)) res.errors = [];
+      if (!Array.isArray(res.results)) res.results = [];
+      return res;
+    } catch (e) {
+      return failResult(e && e.message ? e.message : String(e));
+    }
+  }
+
+  function inputs(spec, vals) {
+    if (!spec || !Array.isArray(spec.fields)) return [];
+    const v = vals || {};
+    return spec.fields.filter(f =>
+      (f.type === "num" || f.type === "pct") &&
+      isVisible(f, v) &&
+      typeof v[f.k] === "number" &&
+      Number.isFinite(v[f.k])
+    );
+  }
+
+  function outputs(res) {
+    if (!res || (Array.isArray(res.errors) && res.errors.length)) return [];
+    return (res.results || []).filter(r =>
+      r && r.text == null && typeof r.v === "number" && Number.isFinite(r.v)
+    );
+  }
+
+  function outputByLabel(res, label) {
+    return outputs(res).find(r => r.label === label) || null;
+  }
+
+  function outputValue(res, label) {
+    const r = outputByLabel(res, label);
+    return r ? r.v : NaN;
+  }
+
+  function fmtOutput(r) {
+    if (!r) return "—";
+    if (r.text != null) return String(r.text);
+    if (r.pct) return Num.pct(r.v, r.d);
+    return Num.fmt(r.v, r.d) + (r.unit ? " " + T(r.unit) : "");
+  }
+
+  function fmtInput(field, x) {
+    if (typeof x !== "number" || !Number.isFinite(x)) return "—";
+    if (field && field.type === "pct") return Num.pct(x, 6);
+    const dec = isIntegerField(field) ? 0 : 6;
+    const u = field && field.unit ? " " + T(field.unit) : "";
+    return Num.fmt(x, dec) + u;
+  }
+
+  return { isVisible, isIntegerField, defaults, run, inputs, outputs, outputByLabel, outputValue, fmtOutput, fmtInput };
+})();
+// Generic 1D goal-seek solver with outward scanning, 80-step bisection, integer snapping, and mandatory real re-evaluation.
+const GoalSeek = (() => {
+  const FRACS = [0.01, 0.03, 0.1, 0.3, 0.6, 0.9, 1.5, 2, 3, 5, 7, 10];
+  const ZERO_OFFSETS = [0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100, 1000];
+  const BISECT_STEPS = 80;
+
+  function buildCandidates(x0, integer) {
+    const set = new Set([integer ? Math.round(x0) : x0]);
+    if (x0 !== 0) {
+      for (const k of FRACS) {
+        set.add(x0 * (1 + k));
+        set.add(x0 * (1 - k));
+      }
+      set.add(0);
+    } else {
+      for (const d of ZERO_OFFSETS) { set.add(d); set.add(-d); }
+    }
+    const raw = [...set].filter(Number.isFinite);
+    if (!integer) return raw.sort((a, b) => a - b);
+    const ints = new Set(raw.map(Math.round));
+    const xInt = Math.round(x0);
+    for (const d of [-3, -2, -1, 1, 2, 3]) ints.add(xInt + d);
+    return [...ints].sort((a, b) => a - b);
+  }
+
+  function solve({ f, x0, target, integer = false, tol }) {
+    if (typeof f !== "function" || !Number.isFinite(x0) || !Number.isFinite(target)) {
+      return { ok: false, roots: [], reason: "invalid_input", range: null, nearest: null, evals: 0 };
+    }
+    const exactTol = Number.isFinite(tol) && tol > 0 ? tol : Math.max(1e-9, Math.abs(target) * 1e-9);
+    const acceptTol = Number.isFinite(tol) && tol > 0 ? tol : Math.max(1e-4, Math.abs(target) * 2e-3);
+    let evals = 0;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let nearest = null;
+    const cache = new Map();
+
+    function evalAt(x) {
+      if (!Number.isFinite(x)) return NaN;
+      if (cache.has(x)) return cache.get(x);
+      evals++;
+      let y = NaN;
+      try { const v = f(x); if (typeof v === "number" && Number.isFinite(v)) y = v; } catch { y = NaN; }
+      cache.set(x, y);
+      if (Number.isFinite(y)) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        const absDiff = Math.abs(y - target);
+        if (!nearest || absDiff < Math.abs(nearest.diff) || (absDiff === Math.abs(nearest.diff) && Math.abs(x - x0) < Math.abs(nearest.x - x0))) {
+          nearest = { x, y, diff: y - target };
+        }
+      }
+      return y;
+    }
+
+    const candidates = buildCandidates(x0, integer);
+    const samples = [];
+    for (const x of candidates) {
+      const y = evalAt(x);
+      if (Number.isFinite(y)) samples.push({ x, y, g: y - target });
+    }
+
+    const range = Number.isFinite(minY) ? { minX, maxX, minY, maxY } : null;
+    if (!samples.length) {
+      return { ok: false, roots: [], reason: "no_valid_eval", range: null, nearest: null, evals };
+    }
+
+    const rawRoots = [];
+    const pushRoot = (x, allowApprox) => {
+      const rx = integer ? Math.round(x) : x;
+      const ry = evalAt(rx);
+      if (!Number.isFinite(ry)) return;
+      const diff = ry - target;
+      const approx = Math.abs(diff) > exactTol;
+      if (!allowApprox && Math.abs(diff) > acceptTol) return;
+      if (integer && Math.abs(diff) > acceptTol && !allowApprox) return;
+      rawRoots.push({ x: rx, y: ry, diff, dx: rx - x0, approx });
+    };
+
+    const y0 = evalAt(integer ? Math.round(x0) : x0);
+    if (Number.isFinite(y0) && Math.abs(y0 - target) <= acceptTol) {
+      pushRoot(integer ? Math.round(x0) : x0, false);
+    }
+
+    const tryIntegerNeighbors = center => {
+      const picks = [Math.floor(center), Math.ceil(center), Math.round(center)];
+      const seen = new Set();
+      let best = null;
+      for (const ix of picks) {
+        if (seen.has(ix)) continue;
+        seen.add(ix);
+        const iy = evalAt(ix);
+        if (!Number.isFinite(iy)) continue;
+        const absDiff = Math.abs(iy - target);
+        if (!best || absDiff < best.absDiff) best = { x: ix, y: iy, diff: iy - target, absDiff };
+      }
+      if (best) rawRoots.push({ x: best.x, y: best.y, diff: best.diff, dx: best.x - x0, approx: Math.abs(best.diff) > exactTol });
+    };
+
+    const bisectBracket = (a, ga, b, gb) => {
+      let lo = a, hi = b, glo = ga, ghi = gb;
+      let bestX = Math.abs(glo) <= Math.abs(ghi) ? lo : hi;
+      let bestAbs = Math.min(Math.abs(glo), Math.abs(ghi));
+      for (let i = 0; i < BISECT_STEPS; i++) {
+        if (integer && hi - lo <= 1) break;
+        const m = integer ? Math.floor((lo + hi) / 2) : (lo + hi) / 2;
+        if (m === lo || m === hi) break;
+        const ym = evalAt(m);
+        if (!Number.isFinite(ym)) return null;
+        const gm = ym - target;
+        const absM = Math.abs(gm);
+        if (absM < bestAbs) { bestAbs = absM; bestX = m; }
+        if (absM <= exactTol) { bestX = m; break; }
+        if ((glo <= 0 && gm >= 0) || (glo >= 0 && gm <= 0)) { hi = m; ghi = gm; }
+        else { lo = m; glo = gm; }
+      }
+      if (integer) {
+        tryIntegerNeighbors(bestX);
+        return;
+      }
+      const candidatesX = [bestX, (lo + hi) / 2, lo, hi];
+      let winX = bestX, winAbs = Infinity;
+      for (const cx of candidatesX) {
+        const cy = evalAt(cx);
+        if (!Number.isFinite(cy)) continue;
+        const d = Math.abs(cy - target);
+        if (d < winAbs) { winAbs = d; winX = cx; }
+      }
+      pushRoot(winX, false);
+    };
+
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      if (Math.abs(s.g) <= exactTol) pushRoot(s.x, false);
+      if (i + 1 >= samples.length) continue;
+      const n = samples[i + 1];
+      if (s.g * n.g < 0 || (s.g === 0 && n.g !== 0) || (n.g === 0 && s.g !== 0)) {
+        bisectBracket(s.x, s.g, n.x, n.g);
+      }
+    }
+
+    // Deduplicate roots and keep the most accurate entry per cluster.
+    const unique = [];
+    for (const r of rawRoots) {
+      const match = unique.find(u => integer
+        ? u.x === r.x
+        : Math.abs(u.x - r.x) <= Math.max(1e-7, Math.max(Math.abs(u.x), Math.abs(r.x)) * 1e-6));
+      if (!match) unique.push(r);
+      else if (Math.abs(r.diff) < Math.abs(match.diff)) Object.assign(match, r);
+    }
+
+    // If integer snapping found both exact and slightly-off points, keep exact first and only close ones.
+    unique.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
+
+    if (unique.length) {
+      return { ok: true, roots: unique, reason: null, range, nearest, evals };
+    }
+
+    const reason = range && (target < range.minY || target > range.maxY) ? "unreachable" : "no_match";
+    return { ok: false, roots: [], reason, range, nearest, evals };
+  }
+
+  return { solve, FRACS };
+})();
+// Result-pane mode bar registry & router shared by Results, Goal Seek (Phase 04), Sensitivity (Phase 05), and Batch (Phase 06).
+const ResultModes = (() => {
+  const modes = new Map();
+  let activeId = "results";
+  let lastCtx = null;
+  let pendingTool = null;
+
+  const checkEnabled = (m, ctx) => {
+    if (!m || m.id === "results" || typeof m.enabled !== "function") return { ok: true, reason: "" };
+    try {
+      const r = m.enabled(ctx);
+      if (typeof r === "boolean") return { ok: r, reason: "" };
+      if (r && typeof r === "object") return { ok: Boolean(r.ok), reason: String(r.reason || "") };
+      return { ok: true, reason: "" };
+    } catch (e) {
+      return { ok: false, reason: String(e && e.message || e) };
+    }
+  };
+
+  function register(def) {
+    if (!def || typeof def.id !== "string" || !def.id.trim()) throw new Error("ResultModes.register requires an id");
+    const id = def.id.trim();
+    const prev = modes.get(id);
+    const entry = {
+      id,
+      label: def.label || (prev ? prev.label : id),
+      title: def.title ?? (prev ? prev.title : ""),
+      enabled: typeof def.enabled === "function" ? def.enabled : (prev ? prev.enabled : null),
+      render: typeof def.render === "function" ? def.render : (prev ? prev.render : null),
+      getShare: typeof def.getShare === "function" ? def.getShare : (prev ? prev.getShare : null),
+      applyShare: typeof def.applyShare === "function" ? def.applyShare : (prev ? prev.applyShare : null),
+    };
+    modes.set(id, entry);
+    if (lastCtx) refresh(lastCtx);
+    return entry;
+  }
+
+  register({ id: "results", label: "Kết quả", title: "Xem kết quả và lời giải từng bước" });
+
+  const list = () => [...modes.values()];
+  const active = () => activeId;
+  const syncVisibility = () => {
+    const outBody = $("outBody");
+    const modeBody = $("outModeBody");
+    const isRes = activeId === "results";
+    if (outBody) outBody.hidden = !isRes;
+    if (modeBody) modeBody.hidden = isRes;
+    for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
+      const b = $(id);
+      if (b) b.hidden = !isRes || !lastCtx || !lastCtx.res;
+    }
+  };
+
+  function renderBar(ctx) {
+    const bar = $("outModes");
+    if (!bar) return;
+    const all = list();
+    bar.hidden = all.length < 2 || !ctx || !ctx.spec;
+    bar.innerHTML = "";
+    if (bar.hidden) return;
+    for (const m of all) {
+      const st = checkEnabled(m, ctx);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.mode = m.id;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(m.id === activeId));
+      b.classList.toggle("on", m.id === activeId);
+      b.textContent = T(m.label);
+      b.disabled = !st.ok;
+      const tip = !st.ok && st.reason ? T(st.reason) : (m.title ? T(m.title) : "");
+      if (tip) b.title = tip;
+      b.onclick = () => set(m.id);
+      bar.append(b);
+    }
+  }
+
+  function renderActiveBody(ctx) {
+    syncVisibility();
+    const modeBody = $("outModeBody");
+    if (!modeBody) return;
+    if (activeId === "results") { modeBody.innerHTML = ""; return; }
+    const m = modes.get(activeId);
+    if (!m || typeof m.render !== "function") { modeBody.innerHTML = ""; return; }
+    m.render(modeBody, ctx);
+  }
+
+  function set(id, { silent = false } = {}) {
+    const next = modes.has(id) ? id : "results";
+    if (lastCtx && next !== "results") {
+      const st = checkEnabled(modes.get(next), lastCtx);
+      if (!st.ok) {
+        activeId = "results";
+        renderBar(lastCtx);
+        renderActiveBody(lastCtx);
+        if (!silent && lastCtx.say && st.reason) lastCtx.say("muted", st.reason);
+        return false;
+      }
+    }
+    activeId = next;
+    if (lastCtx) {
+      renderBar(lastCtx);
+      renderActiveBody(lastCtx);
+    }
+    return true;
+  }
+
+  function refresh(ctx) {
+    lastCtx = ctx || null;
+    if (!ctx || !ctx.spec) {
+      activeId = "results";
+      renderBar(ctx);
+      syncVisibility();
+      return;
+    }
+    if (pendingTool) {
+      const pt = pendingTool;
+      pendingTool = null;
+      const m = pt && typeof pt.mode === "string" ? modes.get(pt.mode) : null;
+      if (m && m.id !== "results" && checkEnabled(m, ctx).ok && typeof m.applyShare === "function" && m.applyShare(pt, ctx) === true) {
+        activeId = m.id;
+      } else {
+        activeId = "results";
+      }
+    }
+    if (activeId !== "results") {
+      const m = modes.get(activeId);
+      const st = checkEnabled(m, ctx);
+      if (!m || !st.ok) activeId = "results";
+    }
+    renderBar(ctx);
+    renderActiveBody(ctx);
+  }
+
+  function getShare(ctx) {
+    const c = ctx || lastCtx;
+    if (!c || activeId === "results") return null;
+    const m = modes.get(activeId);
+    if (!m || typeof m.getShare !== "function") return null;
+    const tool = m.getShare(c);
+    return tool && typeof tool === "object" ? tool : null;
+  }
+
+  function applyShare(tool) {
+    if (!tool || typeof tool !== "object" || typeof tool.mode !== "string") {
+      pendingTool = null;
+      activeId = "results";
+      return false;
+    }
+    const m = modes.get(tool.mode);
+    if (!m || m.id === "results") {
+      pendingTool = null;
+      activeId = "results";
+      return false;
+    }
+    pendingTool = structuredClone(tool);
+    return true;
+  }
+
+  function clearPending() { pendingTool = null; }
+
+  return { register, list, active, set, refresh, getShare, applyShare, clearPending };
+})();
+// Goal Seek UI mode registered in ResultModes ("🎯 Giải ngược"). State lives in RAM only (shared only via #pako: tool payload).
+const GoalSeekView = (() => {
+  const states = new Map();
+  let lastMeta = null;
+
+  const getState = calcId => {
+    let st = states.get(calcId);
+    if (!st) {
+      st = { outLabel: "", inKey: "", targetText: "", targetVal: NaN, userEdited: false, notice: "" };
+      states.set(calcId, st);
+    }
+    return st;
+  };
+
+  function fmtNumForInput(val, isPct) {
+    if (typeof val !== "number" || !Number.isFinite(val)) return "";
+    return Num.fmt(isPct ? val * 100 : val, 8);
+  }
+
+  function parseTarget(text, isPct) {
+    const s = String(text ?? "").trim();
+    if (!s) return NaN;
+    const r = Num.read(s);
+    if (Number.isNaN(r.value) || !Number.isFinite(r.value)) return NaN;
+    return isPct ? r.value / 100 : r.value;
+  }
+
+  function syncSelection(st, ins, outs, { resetNotice = false } = {}) {
+    const notices = [];
+    if (outs.length && (!st.outLabel || !outs.some(o => o.label === st.outLabel))) {
+      const had = Boolean(st.outLabel);
+      st.outLabel = outs[0].label;
+      if (had) notices.push(T("Kết quả đang chọn không còn hiển thị — đã chuyển sang “{name}”.", { name: T(st.outLabel) }));
+      st.userEdited = false;
+    }
+    if (ins.length && (!st.inKey || !ins.some(f => f.k === st.inKey))) {
+      const had = Boolean(st.inKey);
+      st.inKey = ins[0].k;
+      if (had) notices.push(T("Ô nhập đang chọn không còn hiển thị — đã chuyển sang “{name}”.", { name: T(ins[0].label) }));
+    }
+    const outObj = outs.find(o => o.label === st.outLabel) || null;
+    if (outObj && !st.userEdited) {
+      st.targetVal = outObj.v;
+      st.targetText = fmtNumForInput(outObj.v, Boolean(outObj.pct));
+    }
+    if (resetNotice || notices.length) st.notice = notices.join(" ");
+  }
+
+  function runSolve(ctx, st, ins, outs) {
+    const inField = ins.find(f => f.k === st.inKey);
+    const outObj = outs.find(o => o.label === st.outLabel);
+    if (!inField || !outObj || !Number.isFinite(st.targetVal)) {
+      return { ready: false, inField, outObj, res: null };
+    }
+    const x0 = ctx.vals[inField.k];
+    const integer = CalcRunner.isIntegerField(inField);
+    const f = x => CalcRunner.outputValue(CalcRunner.run(ctx.spec, { ...ctx.vals, [inField.k]: x }, ctx), outObj.label);
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const res = GoalSeek.solve({ f, x0, target: st.targetVal, integer });
+    const ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+    return { ready: true, inField, outObj, x0, integer, res, ms };
+  }
+
+  function fmtOutVal(outObj, val) {
+    return CalcRunner.fmtOutput({ ...outObj, v: val });
+  }
+
+  function fmtDelta(outObj, diff) {
+    const sign = diff > 0 ? "+" : "";
+    return sign + CalcRunner.fmtOutput({ ...outObj, v: diff });
+  }
+
+  function fmtInputDelta(inField, dx) {
+    const sign = dx > 0 ? "+" : "";
+    return sign + CalcRunner.fmtInput(inField, dx);
+  }
+
+  function renderResultBox(resBox, solveInfo, ctx) {
+    resBox.innerHTML = "";
+    const { ready, inField, outObj, x0, res } = solveInfo;
+    if (!ready) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = T("Nhập một số mục tiêu hợp lệ để giải ngược.");
+      resBox.append(p);
+      return;
+    }
+    if (!res.ok) {
+      const box = document.createElement("div");
+      box.className = "errs";
+      if (res.reason === "unreachable" && res.range) {
+        box.textContent = T("Không đạt được: kết quả chỉ chạy từ {a} đến {b} khi ô này đi từ {c} đến {d}.", {
+          a: fmtOutVal(outObj, res.range.minY),
+          b: fmtOutVal(outObj, res.range.maxY),
+          c: CalcRunner.fmtInput(inField, res.range.minX),
+          d: CalcRunner.fmtInput(inField, res.range.maxX),
+        });
+      } else if (res.reason === "no_match" && res.range) {
+        box.textContent = T("Không tìm được nghiệm chính xác trong khoảng quét (kết quả chạy từ {a} đến {b} khi ô này đi từ {c} đến {d}).", {
+          a: fmtOutVal(outObj, res.range.minY),
+          b: fmtOutVal(outObj, res.range.maxY),
+          c: CalcRunner.fmtInput(inField, res.range.minX),
+          d: CalcRunner.fmtInput(inField, res.range.maxX),
+        });
+      } else {
+        box.textContent = T("Không đạt được: phép tính không trả về kết quả số khi thay đổi ô này.");
+      }
+      resBox.append(box);
+      if (res.nearest) {
+        const hint = document.createElement("p");
+        hint.className = "muted gs-hint";
+        hint.textContent = T("Điểm gần nhất đã thử: {x} → {y} (lệch {d}).", {
+          x: CalcRunner.fmtInput(inField, res.nearest.x),
+          y: fmtOutVal(outObj, res.nearest.y),
+          d: fmtDelta(outObj, res.nearest.diff),
+        });
+        resBox.append(hint);
+      }
+      return;
+    }
+
+    if (res.roots.length > 1) {
+      const h = document.createElement("p");
+      h.className = "gs-multi";
+      h.textContent = T("Tìm thấy {n} nghiệm (xếp gần giá trị đang nhập trước):", { n: res.roots.length });
+      resBox.append(h);
+    }
+
+    for (let i = 0; i < res.roots.length; i++) {
+      const rt = res.roots[i];
+      const card = document.createElement("div");
+      card.className = "gs-card" + (i === 0 ? " main" : "");
+
+      const head = document.createElement("div");
+      head.className = "gs-card-head";
+      const valEl = document.createElement("div");
+      valEl.className = "gs-val";
+      valEl.textContent = CalcRunner.fmtInput(inField, rt.x);
+      head.append(valEl);
+      if (rt.approx) {
+        const badge = document.createElement("span");
+        badge.className = "gs-badge";
+        badge.textContent = T("gần đúng");
+        head.append(badge);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "gs-meta";
+      const r1 = document.createElement("div");
+      r1.textContent = T("Kết quả kiểm lại: {y}", { y: fmtOutVal(outObj, rt.y) });
+      const r2 = document.createElement("div");
+      r2.textContent = T("Lệch so với mục tiêu: {d}", { d: fmtDelta(outObj, rt.diff) });
+      const r3 = document.createElement("div");
+      r3.textContent = T("Chênh so với đang nhập ({x0}): {dx}", { x0: CalcRunner.fmtInput(inField, x0), dx: fmtInputDelta(inField, rt.dx) });
+      meta.append(r1, r2, r3);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = i === 0 ? "main" : "";
+      btn.textContent = T("Áp dụng vào đầu vào");
+      btn.onclick = () => {
+        if (typeof ctx.applyInput === "function") ctx.applyInput(inField.k, rt.x);
+      };
+
+      card.append(head, meta, btn);
+      resBox.append(card);
+    }
+  }
+
+  function render(box, ctx) {
+    lastMeta = ctx;
+    const ins = CalcRunner.inputs(ctx.spec, ctx.vals);
+    const outs = CalcRunner.outputs(ctx.res);
+    const st = getState(ctx.spec.id);
+
+    if (!ins.length) {
+      box.innerHTML = `<div class="errs"></div>`;
+      box.firstChild.textContent = T("Phép tính này không có ô số nào để giải ngược.");
+      return;
+    }
+    if (!outs.length) {
+      box.innerHTML = `<div class="errs"></div>`;
+      box.firstChild.textContent = ctx.res && ctx.res.errors && ctx.res.errors.length
+        ? ctx.res.errors.join(" ")
+        : T("Chưa có kết quả số hợp lệ — kiểm tra lại dữ liệu đầu vào.");
+      return;
+    }
+
+    syncSelection(st, ins, outs);
+    const curOut = outs.find(o => o.label === st.outLabel) || outs[0];
+    const isPctOut = Boolean(curOut && curOut.pct);
+
+    // Keep input focus when refreshing after typing in the target box.
+    const lang = I18n.lang;
+    const existing = box.querySelector(".gs-wrap");
+    if (existing && existing.dataset.calc === ctx.spec.id && existing.dataset.lang === lang) {
+      const targetIn = existing.querySelector("#gsTarget");
+      const outSel = existing.querySelector("#gsOut");
+      const inSel = existing.querySelector("#gsIn");
+      const unitEl = existing.querySelector(".gs-unit");
+      const noteEl = existing.querySelector(".gs-notice");
+      const resBox = existing.querySelector(".gs-results");
+      if (outSel && inSel && targetIn && resBox) {
+        if (noteEl) { noteEl.textContent = st.notice; noteEl.hidden = !st.notice; }
+        if (unitEl) unitEl.textContent = isPctOut ? "%" : (curOut.unit ? T(curOut.unit) : "");
+        if (outSel.options.length !== outs.length || [...outSel.options].some((o, i) => o.value !== outs[i].label)) {
+          outSel.innerHTML = "";
+          for (const o of outs) outSel.add(new Option(T(o.label), o.label));
+        }
+        outSel.value = st.outLabel;
+        if (inSel.options.length !== ins.length || [...inSel.options].some((o, i) => o.value !== ins[i].k)) {
+          inSel.innerHTML = "";
+          for (const f of ins) inSel.add(new Option(T(f.label), f.k));
+        }
+        inSel.value = st.inKey;
+        if (document.activeElement !== targetIn && !st.userEdited) targetIn.value = st.targetText;
+        renderResultBox(resBox, runSolve(ctx, st, ins, outs), ctx);
+        return;
+      }
+    }
+
+    box.innerHTML = "";
+    const wrap = document.createElement("div");
+    wrap.className = "gs-wrap";
+    wrap.dataset.calc = ctx.spec.id;
+    wrap.dataset.lang = lang;
+
+    const noteEl = document.createElement("div");
+    noteEl.className = "gs-notice";
+    noteEl.textContent = st.notice;
+    noteEl.hidden = !st.notice;
+
+    const sentence = document.createElement("div");
+    sentence.className = "gs-form";
+
+    const lWant = document.createElement("label");
+    lWant.htmlFor = "gsOut";
+    lWant.textContent = T("Muốn");
+    const outSel = document.createElement("select");
+    outSel.id = "gsOut";
+    for (const o of outs) outSel.add(new Option(T(o.label), o.label));
+    outSel.value = st.outLabel;
+
+    const lEq = document.createElement("label");
+    lEq.htmlFor = "gsTarget";
+    lEq.textContent = T("bằng");
+    const tWrap = document.createElement("div");
+    tWrap.className = "unit-wrap gs-target-wrap";
+    const targetIn = document.createElement("input");
+    targetIn.id = "gsTarget";
+    targetIn.type = "text";
+    targetIn.inputMode = "decimal";
+    targetIn.autocomplete = "off";
+    targetIn.value = st.targetText;
+    const unitEl = document.createElement("span");
+    unitEl.className = "unit gs-unit";
+    unitEl.textContent = isPctOut ? "%" : (curOut.unit ? T(curOut.unit) : "");
+    tWrap.append(targetIn, unitEl);
+
+    const lBy = document.createElement("label");
+    lBy.htmlFor = "gsIn";
+    lBy.textContent = T("Bằng cách đổi");
+    const inSel = document.createElement("select");
+    inSel.id = "gsIn";
+    for (const f of ins) inSel.add(new Option(T(f.label), f.k));
+    inSel.value = st.inKey;
+
+    sentence.append(lWant, outSel, lEq, tWrap, lBy, inSel);
+
+    const resBox = document.createElement("div");
+    resBox.className = "gs-results";
+
+    const hint = document.createElement("p");
+    hint.className = "muted gs-footnote";
+    hint.textContent = T("Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.");
+
+    const update = () => renderResultBox(resBox, runSolve(lastMeta || ctx, st, CalcRunner.inputs((lastMeta || ctx).spec, (lastMeta || ctx).vals), CalcRunner.outputs((lastMeta || ctx).res)), lastMeta || ctx);
+
+    outSel.onchange = () => {
+      st.outLabel = outSel.value;
+      st.notice = "";
+      st.userEdited = false;
+      const o = CalcRunner.outputs((lastMeta || ctx).res).find(x => x.label === st.outLabel);
+      if (o) {
+        st.targetVal = o.v;
+        st.targetText = fmtNumForInput(o.v, Boolean(o.pct));
+        targetIn.value = st.targetText;
+        unitEl.textContent = o.pct ? "%" : (o.unit ? T(o.unit) : "");
+      }
+      noteEl.hidden = true;
+      update();
+    };
+    inSel.onchange = () => {
+      st.inKey = inSel.value;
+      st.notice = "";
+      noteEl.hidden = true;
+      update();
+    };
+    targetIn.oninput = () => {
+      st.targetText = targetIn.value;
+      st.userEdited = true;
+      const o = CalcRunner.outputs((lastMeta || ctx).res).find(x => x.label === st.outLabel);
+      st.targetVal = parseTarget(targetIn.value, Boolean(o && o.pct));
+      update();
+    };
+
+    wrap.append(noteEl, sentence, resBox, hint);
+    box.append(wrap);
+    update();
+  }
+
+  function getShare(ctx) {
+    if (!ctx || !ctx.spec) return null;
+    const st = states.get(ctx.spec.id);
+    if (!st || !st.outLabel || !st.inKey || !Number.isFinite(st.targetVal)) return null;
+    return { mode: "goal", out: st.outLabel, in: st.inKey, target: st.targetVal };
+  }
+
+  function applyShare(tool, ctx) {
+    if (!tool || tool.mode !== "goal" || !ctx || !ctx.spec) return false;
+    if (typeof tool.out !== "string" || !tool.out) return false;
+    if (typeof tool.in !== "string" || !tool.in) return false;
+    if (typeof tool.target !== "number" || !Number.isFinite(tool.target)) return false;
+    const ins = CalcRunner.inputs(ctx.spec, ctx.vals);
+    const outs = CalcRunner.outputs(ctx.res);
+    const inOk = ins.some(f => f.k === tool.in);
+    const outObj = outs.find(o => o.label === tool.out);
+    if (!inOk || !outObj) return false;
+    const st = getState(ctx.spec.id);
+    st.outLabel = tool.out;
+    st.inKey = tool.in;
+    st.targetVal = tool.target;
+    st.targetText = fmtNumForInput(tool.target, Boolean(outObj.pct));
+    st.userEdited = true;
+    st.notice = "";
+    return true;
+  }
+
+  ResultModes.register({
+    id: "goal",
+    label: "🎯 Giải ngược",
+    title: "Tìm giá trị ô đầu vào để kết quả đạt mục tiêu",
+    enabled: ctx => {
+      if (!ctx || !ctx.spec) return { ok: false, reason: "Chưa chọn phép tính." };
+      if (!CalcRunner.inputs(ctx.spec, ctx.vals).length) {
+        return { ok: false, reason: "Phép tính này không có ô số nào để giải ngược." };
+      }
+      return { ok: true, reason: "" };
+    },
+    render,
+    getShare,
+    applyShare,
+  });
+
+  return { render, getShare, applyShare, getState };
+})();
 // Share link (#pako: / #base64: / ?data=), URL query intake (?tab= / ?calc= / ?demo=), and undo backup for VN Securities Calculator.
 const SecLink = (() => {
   let pending = null, backup = null, resolved = false;
@@ -4373,14 +5213,42 @@ const SecApp = (() => {
     }
   };
 
+  function applyInput(key, value) {
+    const tab = activeTab(), spec = activeSpec(tab);
+    if (!spec || typeof key !== "string" || typeof value !== "number" || !Number.isFinite(value)) return false;
+    SecLink.keepBackup(snapshot());
+    valsFor(spec)[key] = value;
+    render();
+    const field = (spec.fields || []).find(f => f.k === key);
+    const valStr = typeof CalcRunner !== "undefined" ? CalcRunner.fmtInput(field, value) : Num.fmt(value, 6);
+    say("good", "✔ Đã áp dụng {k} = {v}.", { k: T(field ? field.label : key), v: valStr });
+    return true;
+  }
+
   function solveNow({ saveDraft = false } = {}) {
     const tab = activeTab(), spec = activeSpec(tab);
-    if (!tab || !spec) { lastRes = null; lastTitle = ""; setOutBtnsHidden(true); return; }
-    const ctx = ctxFor(tab);
+    if (!tab || !spec) {
+      lastRes = null; lastTitle = ""; setOutBtnsHidden(true);
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
+      return;
+    }
+    const ctx = ctxFor(tab), vals = valsFor(spec);
+    const res = typeof CalcRunner !== "undefined"
+      ? CalcRunner.run(spec, vals, ctx)
+      : (() => {
+        try {
+          return typeof spec.run === "function"
+            ? spec.run(vals, ctx)
+            : Calc.run({ ...spec, solve: (v, S) => spec.solve(v, S, ctx) }, vals);
+        } catch (e) { return { results: [], steps: [], formula: [], errors: [e.message], thrown: true }; }
+      })();
+    if (res.thrown) {
+      console.error(res.errors[0]); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
+      say("bad", "Lỗi khi tính: {m}", { m: res.errors[0] });
+      return;
+    }
     try {
-      const res = typeof spec.run === "function"
-        ? spec.run(valsFor(spec), ctx)
-        : Calc.run({ ...spec, solve: (v, S) => spec.solve(v, S, ctx) }, valsFor(spec));
       SecView.solution($("outBody"), res, spec, ctx);
       if (typeof SecTools !== "undefined" && SecTools.getPin()) {
         SecTools.renderCompare(
@@ -4390,10 +5258,14 @@ const SecApp = (() => {
         );
       }
       lastRes = res; lastTitle = spec.title; setOutBtnsHidden(false);
+      if (typeof ResultModes !== "undefined") {
+        ResultModes.refresh({ ...ctx, spec, vals, res, say, applyInput, refresh: () => solveNow() });
+      }
       if (saveDraft && typeof SecTools !== "undefined") SecTools.saveDraft(snapshot());
       say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại dữ liệu đầu vào." : "✔ Đã tính — {n} bước.", { n: (res.steps || []).length });
     } catch (e) {
       console.error(e); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
       say("bad", "Lỗi khi tính: {m}", { m: e.message });
     }
   }
@@ -4419,6 +5291,7 @@ const SecApp = (() => {
     if (!spec) {
       SecView.emptyTab(inBox, outBox, tab);
       setOutBtnsHidden(true); lastRes = null; lastTitle = "";
+      if (typeof ResultModes !== "undefined") ResultModes.refresh(null);
       if (tab.mount && mountedTab !== tab.id) { tab.mount(ctx); mountedTab = tab.id; }
       say("muted", "Tab {tab} — chưa có phép tính.", { tab: T(tab.label) });
       return;
@@ -4435,6 +5308,10 @@ const SecApp = (() => {
     const tab = activeTab(), spec = activeSpec(tab), cfg = SecProfile.exportCfg();
     const out = { v: 1, tab: tab ? tab.id : "bond", calc: spec ? spec.id : null, inputs: spec ? structuredClone(valsFor(spec)) : {} };
     if (cfg) out.cfg = cfg;
+    if (typeof ResultModes !== "undefined" && spec) {
+      const tool = ResultModes.getShare({ ...ctxFor(tab), spec, vals: valsFor(spec), res: lastRes });
+      if (tool) out.tool = tool;
+    }
     return out;
   }
 
@@ -4450,6 +5327,7 @@ const SecApp = (() => {
       state.vals[spec.id] = SecLink.sanitizeInputs(spec, p.inputs, defaultsFor(spec));
     }
     if (p.cfg !== undefined) SecProfile.setOverride(p.cfg); else SecProfile.clearOverride();
+    if (typeof ResultModes !== "undefined") ResultModes.applyShare(p.tool);
     return true;
   }
 
@@ -4464,6 +5342,7 @@ const SecApp = (() => {
       state.vals[spec.id] = SecLink.sanitizeInputs(spec, d.inputs, defaultsFor(spec));
     }
     if (d.cfg) SecProfile.setOverride(d.cfg); else SecProfile.clearOverride();
+    if (typeof ResultModes !== "undefined") ResultModes.applyShare(null);
     return d;
   }
 
@@ -4473,6 +5352,7 @@ const SecApp = (() => {
     if (tabs.has(b.tab)) state.tab = b.tab;
     if (b.calc && b.inputs && calcById.has(b.calc)) { state.calc[b.tab] = b.calc; state.vals[b.calc] = b.inputs; }
     if (b.cfg) SecProfile.setOverride(b.cfg); else SecProfile.clearOverride();
+    if (typeof ResultModes !== "undefined") ResultModes.applyShare(b.tool);
     render();
     say("good", "✔ Đã khôi phục bản trước.");
   }
