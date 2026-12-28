@@ -1,4 +1,4 @@
-// Registers the Bonds (Trái phiếu) tab with 7 calculators and 7 synthetic samples (5 valid + 2 error).
+// Registers the Bonds (Trái phiếu) tab with 8 calculators and 8 synthetic samples (6 valid + 2 error).
 (() => {
   const DEMOS = [
     {
@@ -61,6 +61,18 @@
       },
     },
     {
+      key: "bond-holding-term",
+      label: "Trái phiếu kỳ hạn 12 tháng — mẫu D-Bond 2022",
+      calc: "bond-holding-term",
+      inputs: {
+        par: 100000, rate: 0.105, frequency: "1", issue: "30/03/2022", firstCoupon: "", maturity: "30/03/2025",
+        basis: "3", recordDaysBefore: 0, direction: "sell", buyDate: "08/06/2022", quantity: 5000,
+        buyPrice: 102249, sellPrice: 101373, termMode: "days", termDays: 365, termMonths: 12, sellDate: "08/06/2023",
+        targetYield: 0.088, buyFeeRate: 0, sellFeeRate: 0, sellTaxRate: 0.001, couponTaxRate: 0.05,
+        interestMode: "simple", termGrid: "90; 7,20\n180; 8,20\n270; 8,50\n365; 8,80",
+      },
+    },
+    {
       key: "bond-bad-dates",
       label: "Lỗi: ngày đáo hạn trước ngày thanh toán",
       calc: "bond-price-from-yield",
@@ -93,6 +105,7 @@
       ...BondCalcsPricing.specs,
       ...BondCalcsRiskFlow.specs,
       ...BondCalcsFloatHorizon.specs,
+      ...BondCalcsHoldingTerm.specs,
     ],
     demos: DEMOS,
   });

@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { loadModules, read } = require("./load-vn-securities-calculator-modules.js");
 
-test("Sensitivity center cell matches Results output on all 30 calculators with numeric inputs", () => {
+test("Sensitivity center cell matches Results output on all 31 calculators with numeric inputs", () => {
   const M = loadModules({ tabs: true });
   let withInputs = 0, tested1d = 0, tested2d = 0;
 
@@ -61,8 +61,8 @@ test("Sensitivity center cell matches Results output on all 30 calculators with 
     }
   }
 
-  assert.equal(withInputs, 30, `expected 30 calculators with numeric inputs, got ${withInputs}`);
-  assert.equal(tested1d, 30);
+  assert.equal(withInputs, 31, `expected 31 calculators with numeric inputs, got ${withInputs}`);
+  assert.equal(tested1d, 31);
   assert.ok(tested2d >= 25);
 });
 

@@ -122,6 +122,7 @@ const FEATURES_GENERATED = {
     ["?calc=bond-duration","Duration & rủi ro lãi suất","Duration & Rate Risk","duration macaulay modified convexity dv01 pvbp shock sensitivity rui ro lai suat"],
     ["?calc=bond-floating","Trái phiếu thả nổi","Floating-Rate Bond","floating frn ref spread tprl tha noi lai tham chieu bien do"],
     ["?calc=bond-horizon","Lợi suất nắm giữ (Horizon)","Horizon Return","horizon holding return reinvest coupon loi suat nam giu tai dau tu"],
+    ["?calc=bond-holding-term","Giá trái phiếu theo kỳ hạn nắm giữ","Bond price by holding term","holding term price d-bond ky han nam giu gia ban lai loi suat sau thue phi coupon"],
     ["?calc=eq-trade-fee","Phí & thuế 1 lệnh","Trade fee & tax","phi thue lenh mua ban hose hnx upcom t+2 hoa von breakeven qd1541 nd253 thue ban trai phieu co phieu"],
     ["?calc=eq-wac-pnl","Giá vốn bình quân & lãi lỗ","Average cost (WAC) & P&L","wac gia von binh quan lai lo thuc hien chua thuc hien csv danh muc"],
     ["?calc=eq-ex-rights","Điều chỉnh giá ngày GDKHQ","Ex-rights price adjustment","gdkhq dieu chinh gia quyen mua co tuc co phieu thuong tach gop ex-rights cw chung quyen gia thuc hien ty le chuyen doi"],

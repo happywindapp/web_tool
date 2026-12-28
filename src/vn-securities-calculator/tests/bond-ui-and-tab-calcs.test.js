@@ -8,10 +8,12 @@ const { root, read } = require("./load-vn-securities-calculator-modules.js");
 
 const BOND_UI_FILES = [
   "js/i18n/en-bond-ui-strings.js",
+  "js/i18n/en-holding-term-strings.js",
   "js/ui/bond-date-input-and-csv.js",
   "js/ui/bond-calc-specs-pricing.js",
   "js/ui/bond-calc-specs-cashflow-and-duration.js",
   "js/ui/bond-calc-specs-floating-and-horizon.js",
+  "js/ui/bond-calc-specs-holding-term.js",
   "js/ui/bond-tab-register.js",
 ];
 
@@ -53,6 +55,7 @@ function loadWithBondTab(opts = {}) {
     "js/bond/coupon-schedule.js",
     "js/bond/accrued-interest-and-price-yield.js",
     "js/bond/duration-convexity-and-floating.js",
+    "js/bond/bond-price-by-holding-term.js",
     "js/app/broker-profile-storage-and-dialog.js",
     "js/app/calculator-form-and-solution-view.js",
     "js/app/share-link-and-url-intake.js",
@@ -70,16 +73,17 @@ function loadWithBondTab(opts = {}) {
 
 const near = (a, b, tol = 1e-4, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ""}: got ${a}, want ${b}`);
 
-test("bond tab registers all 7 calcs and 7 demos while preserving 4-tab order", () => {
+test("bond tab registers all 8 calcs and 8 demos while preserving 4-tab order", () => {
   const M = loadWithBondTab({ lang: "vi" });
   assert.deepEqual([...M.SecApp.tabs().map(t => t.id)], ["bond", "equity", "deriv", "fund"]);
   const bond = M.SecApp.tabs()[0];
   assert.deepEqual(
     [...bond.calcs.map(c => c.id)],
-    ["bond-price-from-yield", "bond-yield-from-price", "bond-settlement", "bond-cashflow", "bond-duration", "bond-floating", "bond-horizon"]
+    ["bond-price-from-yield", "bond-yield-from-price", "bond-settlement", "bond-cashflow", "bond-duration", "bond-floating", "bond-horizon", "bond-holding-term"]
   );
-  assert.equal(bond.demos.length, 7);
+  assert.equal(bond.demos.length, 8);
   assert.ok(bond.demos.some(d => d.key === "bond-tpcp-price"));
+  assert.ok(bond.demos.some(d => d.key === "bond-holding-term"));
   assert.ok(bond.demos.some(d => d.key === "bond-bad-dates"));
   assert.ok(bond.demos.some(d => d.key === "bond-bad-price"));
 });
@@ -256,7 +260,7 @@ test("share link round-trip restores bond calc + inputs and sanitizes untrusted 
   assert.equal(M2.SecApp.snapshot().inputs.par, 200000);
 });
 
-test("EN mode produces zero Vietnamese text across all 7 calcs and 7 demos", () => {
+test("EN mode produces zero Vietnamese text across all 8 calcs and 8 demos", () => {
   const EN = loadWithBondTab({ lang: "en" });
   const VI_RE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
   const bond = EN.SecApp.tabs()[0];
