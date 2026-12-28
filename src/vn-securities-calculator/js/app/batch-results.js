@@ -4,11 +4,13 @@ const BatchResults = (() => {
     dirty: "Giá gộp", gross: "GTGD", exchFee: "Phí Sở", ai: "AI/TP", totalFee: "Tổng phí", tax: "Thuế", net: "Tiền ròng", t2: "Ngày T+2" };
   function layout(rows, bond) {
     const present = new Set(rows.flatMap(x => x.diffs.map(d => d.k)));
-    const fields = bond ? ["bondType", "side", "qty", "ai", "dirty"] : ["sym", "side", "mkt", "qty", "price"];
+    const hasBondSym = bond && rows.some(x => x.sym);
+    const fields = bond ? (hasBondSym ? ["sym", "bondType", "side", "qty", "ai", "dirty"] : ["bondType", "side", "qty", "ai", "dirty"]) : ["sym", "side", "mkt", "qty", "price"];
     if (!bond && rows.some(x => x.dividends)) fields.push("dividends");
     fields.push("gross", "exchFee", ...BatchActual.keys);
     if (!bond) fields.push("t2");
-    const cols = [{ title: T(names[fields.shift()]), get: x => x.sym ?? x.bondType },
+    const firstKey = fields.shift();
+    const cols = [{ title: T(hasBondSym && firstKey === "sym" ? "Mã TP" : names[firstKey]), get: x => x.sym ?? x.bondType },
       { title: T("Kết quả"), get: x => T(labels[x.status]) }, { title: "#", get: x => x.idx }];
     for (const k of fields) {
       const name = T(names[k]), group = present.has(k);

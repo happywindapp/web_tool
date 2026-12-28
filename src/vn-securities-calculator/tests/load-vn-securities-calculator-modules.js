@@ -92,9 +92,10 @@ function loadModules(opts = {}) {
   if (opts.tabs) for (const tab of ["bond", "equity", "deriv", "fund"]) {
     for (const [, file] of readFile("partials/tab-" + tab + "-includes.html").matchAll(/@include (js\/\S+\.js)/g)) files.push(file);
   }
+  const tabExports = opts.tabs ? ", BondBook, BondBookUi, BondForm, BondPricingFields" : "";
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, SecLink, SecApp };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, SecLink, SecApp" + tabExports + " };",
     ctx
   );
   return { ...ctx.__M, store, localStorage };

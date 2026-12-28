@@ -12,11 +12,25 @@ const SecBatch = (() => {
     price: /^(don gia|gia( khop)?|price|unit price)$/, date: /^(ngay( gd| giao dich)?|date|trade date)$/,
   };
   const bond = {
-    ...common, ai: /^(ai\/tp (tt|thuc te)|actual ai(\/bond)?)$/, type: /^(loai( tp| trai phieu)?|type|bond type)$/, par: /^(menh gia|par|face value)$/,
+    ...common, sym: /^(ma( tp| trai phieu)?|(bond )?sym(bol)?|bond code|code|ticker)$/, ai: /^(ai\/tp (tt|thuc te)|actual ai(\/bond)?)$/, type: /^(loai( tp| trai phieu)?|type|bond type)$/, par: /^(menh gia|par|face value)$/,
     rate: /^(coupon( rate)?|lai suat)\s*%?$/, freq: /^(f|tan suat|freq|frequency)$/,
     maturity: /^(ngay )?dao han$|^maturity( date)?$/, settlement: /^(ngay )?thanh toan$|^settlement( date)?$/,
     clean: /^(gia sach|clean( price)?)$/, basis: /^basis$/,
   };
+  const foldHdr = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
+  function hasBondSymHeader(text) {
+    const keys = Object.keys(bond);
+    let seen = 0;
+    for (const raw of String(text ?? "").split(/\r?\n/)) {
+      if (!raw.trim()) continue;
+      if (++seen > 5) break;
+      const cells = raw.split(/\t|;|,/).map(c => c.replace(/^"|"$/g, "").trim());
+      if (cells.some(PasteColumns.isDate)) continue;
+      const hits = cells.map(c => keys.filter(k => bond[k].test(foldHdr(c))));
+      if (hits.filter(m => m.length).length >= 2 && hits.some(m => m.includes("sym"))) return true;
+    }
+    return false;
+  }
 
   function batchEquity(text, profile, tol = 1) {
     const brokerRate = profile && Number.isFinite(profile.brokerFeeRate) ? profile.brokerFeeRate : 0.0015;
@@ -61,29 +75,62 @@ const SecBatch = (() => {
   function batchBond(text, profile, tol = 1) {
     const brokerRate = profile && Number.isFinite(profile.bondBrokerFeeRate) ? profile.bondBrokerFeeRate : 0.0002;
     let lastTerms, lastInterest;
-    const order = ["type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys];
-    const tbl = PasteTable.table(text, { cols: bond, optionalFrom: 10, order, need: order.slice(0, 9), labels, min: cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9 });
+    const withSym = hasBondSymHeader(text);
+    const order = withSym
+      ? ["sym", "type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys]
+      : ["type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys];
+    const need = withSym ? ["sym", "side", "qty", "settlement", "clean"] : order.slice(0, 9);
+    const tbl = PasteTable.table(text, {
+      cols: bond,
+      optionalFrom: withSym ? 11 : 10,
+      order,
+      need,
+      labels: withSym ? { ...labels, sym: "Mã TP" } : labels,
+      min: withSym ? 5 : cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9,
+    });
     const letterB = PasteTable.letterB(tbl.rows.map(r => tbl.text(r, "side")));
     const rows = [], errors = [];
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
     tbl.rows.forEach(row => {
-      const n = row.n, parts = row.cells;
+      const n = row.n;
       if (row.problem) { errors.push(row.problem); return; }
-      if (parts.length < 9) { errors.push(T("Dòng {n}: cần 9–10 cột (Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, [Basis]).", { n })); return; }
-      const bondType = parts[0].toLowerCase(), side = PasteTable.side(parts[1], letterB).toLowerCase();
-      if (!Object.keys(BondPricing.EXCH_FEE).includes(bondType)) { errors.push(T("Dòng {n}: loại trái phiếu “{s}” phải là tpcp, tpdn, tprl hoặc tprl-otc.", { n, s: parts[0] })); return; }
-      if (!side) { errors.push(badSide(n, parts[1])); return; }
-      const qty = tbl.num(row, "qty").value, par = tbl.num(row, "par").value;
-      const rate = tbl.rate(row, "rate").value / 100, freq = rate > 0 && parts[5] ? Number(parts[5]) : 2;
-      const matJd = tbl.date(row, "maturity"), setJd = tbl.date(row, "settlement");
-      const clean = (par < 1000 ? tbl.rate(row, "clean") : tbl.num(row, "clean")).value, basis = parts[9] != null && parts[9] !== "" ? Number(parts[9]) : (bondType === "tpcp" ? 1 : 3);
-      if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(par) || par <= 0 || !Number.isFinite(clean) || clean <= 0 || !Number.isInteger(matJd) || !Number.isInteger(setJd)) {
+      if (!withSym && row.cells.length < 9) { errors.push(T("Dòng {n}: cần 9–10 cột (Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, [Basis]).", { n })); return; }
+      let sym = "", bookTerms = null;
+      if (withSym) {
+        const rawSym = tbl.text(row, "sym");
+        sym = typeof BondBook !== "undefined" ? BondBook.normalizeSym(rawSym) : rawSym.trim().toUpperCase();
+        if (!sym) { errors.push(T("Dòng {n}: mã trái phiếu không hợp lệ hoặc chứa ký tự cấm.", { n })); return; }
+        const rec = typeof BondBook !== "undefined" ? BondBook.get(sym) : null;
+        if (!rec) { errors.push(T("Dòng {n}: chưa có hồ sơ cho mã “{s}”.", { n, s: sym })); return; }
+        bookTerms = rec.terms;
+      }
+      const typeCell = tbl.text(row, "type");
+      const bondType = (typeCell || (bookTerms && bookTerms.bondType) || "").toLowerCase();
+      const sideCell = tbl.text(row, "side");
+      const side = PasteTable.side(sideCell, letterB).toLowerCase();
+      if (withSym && !bondType) { errors.push(T("Dòng {n}: thiếu loại trái phiếu (trong bảng hoặc hồ sơ).", { n })); return; }
+      if (!Object.keys(BondPricing.EXCH_FEE).includes(bondType)) { errors.push(T("Dòng {n}: loại trái phiếu “{s}” phải là tpcp, tpdn, tprl hoặc tprl-otc.", { n, s: typeCell || bondType })); return; }
+      if (!side) { errors.push(badSide(n, sideCell)); return; }
+      const qty = tbl.num(row, "qty").value;
+      const parCell = tbl.text(row, "par");
+      const par = parCell ? tbl.num(row, "par").value : (bookTerms && typeof bookTerms.par === "number" ? bookTerms.par : NaN);
+      const rateCell = tbl.text(row, "rate");
+      const rate = rateCell ? tbl.rate(row, "rate").value / 100 : (bookTerms && typeof bookTerms.rate === "number" ? bookTerms.rate : 0);
+      const freqCell = tbl.text(row, "freq");
+      const freq = rate > 0 ? (freqCell ? Number(freqCell) : (bookTerms && bookTerms.frequency ? Number(bookTerms.frequency) : 2)) : 2;
+      const matCell = tbl.text(row, "maturity");
+      const matJd = matCell ? tbl.date(row, "maturity") : (bookTerms && bookTerms.maturity ? DayCount.toJd(bookTerms.maturity) : NaN);
+      const setJd = tbl.date(row, "settlement");
+      const clean = (par < 1000 ? tbl.rate(row, "clean") : tbl.num(row, "clean")).value;
+      const basisCell = tbl.text(row, "basis");
+      const basis = basisCell !== "" ? Number(basisCell) : (bookTerms && bookTerms.basis != null ? Number(bookTerms.basis) : (bondType === "tpcp" ? 1 : 3));
+      if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(par) || par <= 0 || !Number.isFinite(rate) || rate < 0 || !Number.isFinite(clean) || clean <= 0 || !Number.isInteger(matJd) || !Number.isInteger(setJd)) {
         errors.push(T("Dòng {n}: dữ liệu số hoặc ngày không hợp lệ.", { n })); return;
       }
       if (par >= 10000 && clean >= 20 && clean <= 300) {
         errors.push(T("Dòng {n}: Giá sạch có vẻ là % mệnh giá. Hãy nhập giá bằng đồng.", { n })); return;
       }
-      const actual = BatchActual.read(tbl, row, true);
+      const actual = BatchActual.read(tbl, row, true, withSym ? 15 : 14, withSym ? 11 : 10);
       if (!actual) { errors.push(T("Dòng {n}: số thực tế không hợp lệ.", { n })); return; }
       const terms = { par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd };
       const key = Object.values(terms).join("|");
@@ -98,7 +145,7 @@ const SecBatch = (() => {
       if (st.error) { errors.push(T("Dòng {n}: {m}", { n, m: st.error })); return; }
       const v = st.value;
       totGross += v.gross; totExch += v.exchangeFee; totFee += v.totalFee; totTax += v.tax; totNet += (side === "sell" ? v.net : -v.net);
-      const x = { idx: rows.length + 1, terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
+      const x = { idx: rows.length + 1, ...(sym ? { sym } : {}), terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
       rows.push(Object.assign(x, BatchActual.compare(x, actual, tol)));
     });
     return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
@@ -146,7 +193,7 @@ const SecBatch = (() => {
       reset();
       if (!ta.isConnected) return;
       const isBond = modeSel.value === "bond";
-      help.textContent = (isBond ? T("Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.")
+      help.textContent = (isBond ? T("Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.") + " " + T("Có thể thêm cột tiêu đề Mã TP để tự lấy Loại, Mệnh giá, Coupon%, f, Đáo hạn, Basis từ hồ sơ.")
         : T("Cột thêm sau Ngày GD: CP cổ tức, Phí TT, Thuế TT, Tiền TT.")) + " " + T("Lệnh mua so theo trị tuyệt đối của Tiền TT. Số thực tế chỉ dùng trong hộp này.");
       const tol = tolerance.valueAsNumber;
       if (!Number.isFinite(tol) || tol < 0) { out.textContent = T("Dung sai phải là số không âm."); return; }

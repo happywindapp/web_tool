@@ -3444,10 +3444,10 @@ const BatchActual = (() => {
   };
   const keys = Object.keys(columns);
   const isNote = (parts, i) => parts.length === i + 1 && /^(khớp |ghi chú|note |partial fill)/i.test(parts[i]);
-  function read(tbl, row, bond) {
-    if (row.cells.slice(bond ? 14 : 10).some(Boolean)) return null;
+  function read(tbl, row, bond, extraStart = bond ? 14 : 10, noteAt = 10) {
+    if (row.cells.slice(extraStart).some(Boolean)) return null;
     const actual = {};
-    if (bond && isNote(row.cells, 10)) return actual;
+    if (bond && isNote(row.cells, noteAt)) return actual;
     for (const k of bond ? ["ai", ...keys] : keys) {
       if (!tbl.text(row, k)) continue;
       const v = tbl.num(row, k).value;
@@ -3558,11 +3558,13 @@ const BatchResults = (() => {
     dirty: "Giá gộp", gross: "GTGD", exchFee: "Phí Sở", ai: "AI/TP", totalFee: "Tổng phí", tax: "Thuế", net: "Tiền ròng", t2: "Ngày T+2" };
   function layout(rows, bond) {
     const present = new Set(rows.flatMap(x => x.diffs.map(d => d.k)));
-    const fields = bond ? ["bondType", "side", "qty", "ai", "dirty"] : ["sym", "side", "mkt", "qty", "price"];
+    const hasBondSym = bond && rows.some(x => x.sym);
+    const fields = bond ? (hasBondSym ? ["sym", "bondType", "side", "qty", "ai", "dirty"] : ["bondType", "side", "qty", "ai", "dirty"]) : ["sym", "side", "mkt", "qty", "price"];
     if (!bond && rows.some(x => x.dividends)) fields.push("dividends");
     fields.push("gross", "exchFee", ...BatchActual.keys);
     if (!bond) fields.push("t2");
-    const cols = [{ title: T(names[fields.shift()]), get: x => x.sym ?? x.bondType },
+    const firstKey = fields.shift();
+    const cols = [{ title: T(hasBondSym && firstKey === "sym" ? "Mã TP" : names[firstKey]), get: x => x.sym ?? x.bondType },
       { title: T("Kết quả"), get: x => T(labels[x.status]) }, { title: "#", get: x => x.idx }];
     for (const k of fields) {
       const name = T(names[k]), group = present.has(k);
@@ -3656,11 +3658,25 @@ const SecBatch = (() => {
     price: /^(don gia|gia( khop)?|price|unit price)$/, date: /^(ngay( gd| giao dich)?|date|trade date)$/,
   };
   const bond = {
-    ...common, ai: /^(ai\/tp (tt|thuc te)|actual ai(\/bond)?)$/, type: /^(loai( tp| trai phieu)?|type|bond type)$/, par: /^(menh gia|par|face value)$/,
+    ...common, sym: /^(ma( tp| trai phieu)?|(bond )?sym(bol)?|bond code|code|ticker)$/, ai: /^(ai\/tp (tt|thuc te)|actual ai(\/bond)?)$/, type: /^(loai( tp| trai phieu)?|type|bond type)$/, par: /^(menh gia|par|face value)$/,
     rate: /^(coupon( rate)?|lai suat)\s*%?$/, freq: /^(f|tan suat|freq|frequency)$/,
     maturity: /^(ngay )?dao han$|^maturity( date)?$/, settlement: /^(ngay )?thanh toan$|^settlement( date)?$/,
     clean: /^(gia sach|clean( price)?)$/, basis: /^basis$/,
   };
+  const foldHdr = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
+  function hasBondSymHeader(text) {
+    const keys = Object.keys(bond);
+    let seen = 0;
+    for (const raw of String(text ?? "").split(/\r?\n/)) {
+      if (!raw.trim()) continue;
+      if (++seen > 5) break;
+      const cells = raw.split(/\t|;|,/).map(c => c.replace(/^"|"$/g, "").trim());
+      if (cells.some(PasteColumns.isDate)) continue;
+      const hits = cells.map(c => keys.filter(k => bond[k].test(foldHdr(c))));
+      if (hits.filter(m => m.length).length >= 2 && hits.some(m => m.includes("sym"))) return true;
+    }
+    return false;
+  }
 
   function batchEquity(text, profile, tol = 1) {
     const brokerRate = profile && Number.isFinite(profile.brokerFeeRate) ? profile.brokerFeeRate : 0.0015;
@@ -3705,29 +3721,62 @@ const SecBatch = (() => {
   function batchBond(text, profile, tol = 1) {
     const brokerRate = profile && Number.isFinite(profile.bondBrokerFeeRate) ? profile.bondBrokerFeeRate : 0.0002;
     let lastTerms, lastInterest;
-    const order = ["type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys];
-    const tbl = PasteTable.table(text, { cols: bond, optionalFrom: 10, order, need: order.slice(0, 9), labels, min: cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9 });
+    const withSym = hasBondSymHeader(text);
+    const order = withSym
+      ? ["sym", "type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys]
+      : ["type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys];
+    const need = withSym ? ["sym", "side", "qty", "settlement", "clean"] : order.slice(0, 9);
+    const tbl = PasteTable.table(text, {
+      cols: bond,
+      optionalFrom: withSym ? 11 : 10,
+      order,
+      need,
+      labels: withSym ? { ...labels, sym: "Mã TP" } : labels,
+      min: withSym ? 5 : cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9,
+    });
     const letterB = PasteTable.letterB(tbl.rows.map(r => tbl.text(r, "side")));
     const rows = [], errors = [];
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
     tbl.rows.forEach(row => {
-      const n = row.n, parts = row.cells;
+      const n = row.n;
       if (row.problem) { errors.push(row.problem); return; }
-      if (parts.length < 9) { errors.push(T("Dòng {n}: cần 9–10 cột (Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, [Basis]).", { n })); return; }
-      const bondType = parts[0].toLowerCase(), side = PasteTable.side(parts[1], letterB).toLowerCase();
-      if (!Object.keys(BondPricing.EXCH_FEE).includes(bondType)) { errors.push(T("Dòng {n}: loại trái phiếu “{s}” phải là tpcp, tpdn, tprl hoặc tprl-otc.", { n, s: parts[0] })); return; }
-      if (!side) { errors.push(badSide(n, parts[1])); return; }
-      const qty = tbl.num(row, "qty").value, par = tbl.num(row, "par").value;
-      const rate = tbl.rate(row, "rate").value / 100, freq = rate > 0 && parts[5] ? Number(parts[5]) : 2;
-      const matJd = tbl.date(row, "maturity"), setJd = tbl.date(row, "settlement");
-      const clean = (par < 1000 ? tbl.rate(row, "clean") : tbl.num(row, "clean")).value, basis = parts[9] != null && parts[9] !== "" ? Number(parts[9]) : (bondType === "tpcp" ? 1 : 3);
-      if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(par) || par <= 0 || !Number.isFinite(clean) || clean <= 0 || !Number.isInteger(matJd) || !Number.isInteger(setJd)) {
+      if (!withSym && row.cells.length < 9) { errors.push(T("Dòng {n}: cần 9–10 cột (Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, [Basis]).", { n })); return; }
+      let sym = "", bookTerms = null;
+      if (withSym) {
+        const rawSym = tbl.text(row, "sym");
+        sym = typeof BondBook !== "undefined" ? BondBook.normalizeSym(rawSym) : rawSym.trim().toUpperCase();
+        if (!sym) { errors.push(T("Dòng {n}: mã trái phiếu không hợp lệ hoặc chứa ký tự cấm.", { n })); return; }
+        const rec = typeof BondBook !== "undefined" ? BondBook.get(sym) : null;
+        if (!rec) { errors.push(T("Dòng {n}: chưa có hồ sơ cho mã “{s}”.", { n, s: sym })); return; }
+        bookTerms = rec.terms;
+      }
+      const typeCell = tbl.text(row, "type");
+      const bondType = (typeCell || (bookTerms && bookTerms.bondType) || "").toLowerCase();
+      const sideCell = tbl.text(row, "side");
+      const side = PasteTable.side(sideCell, letterB).toLowerCase();
+      if (withSym && !bondType) { errors.push(T("Dòng {n}: thiếu loại trái phiếu (trong bảng hoặc hồ sơ).", { n })); return; }
+      if (!Object.keys(BondPricing.EXCH_FEE).includes(bondType)) { errors.push(T("Dòng {n}: loại trái phiếu “{s}” phải là tpcp, tpdn, tprl hoặc tprl-otc.", { n, s: typeCell || bondType })); return; }
+      if (!side) { errors.push(badSide(n, sideCell)); return; }
+      const qty = tbl.num(row, "qty").value;
+      const parCell = tbl.text(row, "par");
+      const par = parCell ? tbl.num(row, "par").value : (bookTerms && typeof bookTerms.par === "number" ? bookTerms.par : NaN);
+      const rateCell = tbl.text(row, "rate");
+      const rate = rateCell ? tbl.rate(row, "rate").value / 100 : (bookTerms && typeof bookTerms.rate === "number" ? bookTerms.rate : 0);
+      const freqCell = tbl.text(row, "freq");
+      const freq = rate > 0 ? (freqCell ? Number(freqCell) : (bookTerms && bookTerms.frequency ? Number(bookTerms.frequency) : 2)) : 2;
+      const matCell = tbl.text(row, "maturity");
+      const matJd = matCell ? tbl.date(row, "maturity") : (bookTerms && bookTerms.maturity ? DayCount.toJd(bookTerms.maturity) : NaN);
+      const setJd = tbl.date(row, "settlement");
+      const clean = (par < 1000 ? tbl.rate(row, "clean") : tbl.num(row, "clean")).value;
+      const basisCell = tbl.text(row, "basis");
+      const basis = basisCell !== "" ? Number(basisCell) : (bookTerms && bookTerms.basis != null ? Number(bookTerms.basis) : (bondType === "tpcp" ? 1 : 3));
+      if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(par) || par <= 0 || !Number.isFinite(rate) || rate < 0 || !Number.isFinite(clean) || clean <= 0 || !Number.isInteger(matJd) || !Number.isInteger(setJd)) {
         errors.push(T("Dòng {n}: dữ liệu số hoặc ngày không hợp lệ.", { n })); return;
       }
       if (par >= 10000 && clean >= 20 && clean <= 300) {
         errors.push(T("Dòng {n}: Giá sạch có vẻ là % mệnh giá. Hãy nhập giá bằng đồng.", { n })); return;
       }
-      const actual = BatchActual.read(tbl, row, true);
+      const actual = BatchActual.read(tbl, row, true, withSym ? 15 : 14, withSym ? 11 : 10);
       if (!actual) { errors.push(T("Dòng {n}: số thực tế không hợp lệ.", { n })); return; }
       const terms = { par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd };
       const key = Object.values(terms).join("|");
@@ -3742,7 +3791,7 @@ const SecBatch = (() => {
       if (st.error) { errors.push(T("Dòng {n}: {m}", { n, m: st.error })); return; }
       const v = st.value;
       totGross += v.gross; totExch += v.exchangeFee; totFee += v.totalFee; totTax += v.tax; totNet += (side === "sell" ? v.net : -v.net);
-      const x = { idx: rows.length + 1, terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
+      const x = { idx: rows.length + 1, ...(sym ? { sym } : {}), terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
       rows.push(Object.assign(x, BatchActual.compare(x, actual, tol)));
     });
     return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
@@ -3790,7 +3839,7 @@ const SecBatch = (() => {
       reset();
       if (!ta.isConnected) return;
       const isBond = modeSel.value === "bond";
-      help.textContent = (isBond ? T("Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.")
+      help.textContent = (isBond ? T("Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.") + " " + T("Có thể thêm cột tiêu đề Mã TP để tự lấy Loại, Mệnh giá, Coupon%, f, Đáo hạn, Basis từ hồ sơ.")
         : T("Cột thêm sau Ngày GD: CP cổ tức, Phí TT, Thuế TT, Tiền TT.")) + " " + T("Lệnh mua so theo trị tuyệt đối của Tiền TT. Số thực tế chỉ dùng trong hộp này.");
       const tol = tolerance.valueAsNumber;
       if (!Number.isFinite(tol) || tol < 0) { out.textContent = T("Dung sai phải là số không âm."); return; }
@@ -4618,6 +4667,39 @@ SecApp.start();
     .pick-wrap { width:2.6em; height:2.5em; }
     .form .settle-box { margin-top:4px; }
   }
+
+  .bond-book-bar { margin:0 0 10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
+                   background:color-mix(in srgb, var(--acc) 6%, var(--panel)); display:flex; flex-direction:column; gap:6px; }
+  .bond-book-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .bond-book-lbl { font-weight:600; font-size:calc(13px * var(--ui-k, 1)); white-space:nowrap; }
+  .bond-book-row input[type="text"] { flex:1 1 8em; min-width:6em; font:inherit; padding:4px 8px;
+                                      border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .bond-book-row button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 9px; white-space:nowrap; }
+  .bond-book-diff { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
+                    padding:5px 8px; border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1));
+                    background:color-mix(in srgb, var(--warn) 14%, var(--panel));
+                    border:1px solid color-mix(in srgb, var(--warn) 48%, var(--panel)); }
+  .bond-book-diff-acts { display:flex; gap:6px; }
+  .bond-book-diff-acts button { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }
+  .bond-book-msg { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 8px; border-radius:6px; }
+  .bond-book-msg.ok { color:var(--good); background:color-mix(in srgb, var(--good) 10%, var(--panel)); border:1px solid color-mix(in srgb, var(--good) 35%, var(--panel)); }
+  .bond-book-msg.bad { color:var(--bad); background:color-mix(in srgb, var(--bad) 10%, var(--panel)); border:1px solid color-mix(in srgb, var(--bad) 40%, var(--panel)); }
+  .bond-book-count { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); white-space:nowrap; }
+  .bond-book-paste { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+  .bond-book-paste button { align-self:flex-start; }
+  .bond-book-preview { margin:8px 0 10px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--code); }
+  .bond-book-pv-tbl { max-height:28vh; overflow:auto; }
+  .bond-book-pv-acts { display:flex; gap:8px; margin-top:6px; }
+  .bond-book-list { max-height:42vh; overflow:auto; }
+  .bond-book-row-acts { display:flex; gap:4px; }
+  .bond-book-row-acts button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 7px; }
+  table.grid td.add { color:var(--good); font-weight:600; }
+  table.grid td.update { color:var(--warn); font-weight:600; }
+  table.grid td.error { color:var(--bad); font-weight:600; }
+  @media (max-width: 640px) {
+    .bond-book-row input[type="text"] { font-size:16px; }
+    .bond-book-diff { flex-direction:column; align-items:flex-start; }
+  }
 </style>
 <script>
 "use strict";
@@ -4896,6 +4978,114 @@ I18n.add({
   "Lỗi: ngày đáo hạn trước ngày thanh toán": "Error: Maturity Before Settlement Date",
   "Lỗi: giá trái phiếu âm": "Error: Negative Bond Price",
 });
+// English UI dictionary for the Bond Terms Book (Phase 03).
+I18n.add({
+  "Loại trái phiếu": "Bond type",
+  "Giá trị hoàn trả": "Redemption value",
+  "Coupon": "Coupon",
+  "Basis": "Basis",
+  "Quy tắc ngày nghỉ": "Holiday rule",
+  "Điều chỉnh lãi": "Interest adjustment",
+  "Số phiên ĐKCC": "Record days before",
+  "Lịch hoàn gốc %": "Amortizing %",
+  "Ngày mua lại": "Call date",
+  "Giá mua lại": "Call price",
+  "Biên độ": "Spread",
+  "{f} không hợp lệ.": "{f} is invalid.",
+  "{f} chưa đúng định dạng dd/mm/yyyy.": "{f} must be in dd/mm/yyyy format.",
+  "{f} phải là số hợp lệ.": "{f} must be a valid number.",
+  "{f} phải lớn hơn 0.": "{f} must be greater than 0.",
+  "{f} phải lớn hơn hoặc bằng 0.": "{f} must be ≥ 0.",
+  "{f} phải là số nguyên từ 0 đến 30.": "{f} must be an integer from 0 to 30.",
+  "Không đọc được hồ sơ trái phiếu từ bộ nhớ trình duyệt.": "Could not read bond profiles from browser storage.",
+  "Dữ liệu hồ sơ trái phiếu trong bộ nhớ bị hỏng.": "Bond profiles stored in browser memory are corrupted.",
+  "Dữ liệu hồ sơ trái phiếu trong bộ nhớ sai định dạng.": "Bond profiles stored in browser memory have an invalid format.",
+  "Đã bỏ qua {n} bản ghi hồ sơ không hợp lệ trong bộ nhớ.": "Skipped {n} invalid bond profile record(s) from storage.",
+  "Không lưu được hồ sơ trái phiếu. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save bond profiles. Browser storage is full or blocked.",
+  "Mã trái phiếu không hợp lệ (1–40 ký tự chữ, số, ., _, -, /).": "Invalid bond symbol (1–40 letters, digits, ., _, -, /).",
+  "Chưa có điều khoản trái phiếu hợp lệ để lưu.": "No valid bond terms to save.",
+  "Hồ sơ tối đa {n} mã. Hãy xoá bớt trước khi thêm mới.": "Maximum {n} bond profiles. Delete some before adding more.",
+  "Hồ sơ tối đa {n} mã. Hãy xoá bớt trước khi nhập thêm.": "Maximum {n} bond profiles. Delete some before importing more.",
+  "Không tìm thấy mã “{s}”.": "Symbol “{s}” not found.",
+  "Không có mã vừa xoá để hoàn tác.": "No deleted symbol to undo.",
+  "✖ File JSON không hợp lệ.": "✖ Invalid JSON file.",
+  "✖ Không tìm thấy danh sách hồ sơ trái phiếu hợp lệ trong JSON.": "✖ No valid bond profile list found in JSON.",
+  "Dòng {n}: bản ghi không phải đối tượng hợp lệ.": "Line {n}: record is not a valid object.",
+  "Dòng {n}: mã trái phiếu không hợp lệ hoặc chứa ký tự cấm.": "Line {n}: invalid bond symbol or forbidden characters.",
+  "Dòng {n}: thiếu đối tượng điều khoản (terms).": "Line {n}: missing terms object.",
+  "Dòng {n}: {m}": "Line {n}: {m}",
+  "Dòng {n}: cần có mệnh giá và ngày đáo hạn.": "Line {n}: par value and maturity date are required.",
+  "Dòng {n}: trùng mã “{s}” trong file.": "Line {n}: duplicate symbol “{s}” in file.",
+  "Dòng {n}: trùng mã “{s}” trong bảng.": "Line {n}: duplicate symbol “{s}” in table.",
+  "Chưa có dữ liệu để đọc.": "No data to parse.",
+  "loại TP “{s}” không hợp lệ": "invalid bond type “{s}”",
+  "mệnh giá phải lớn hơn 0": "par value must be greater than 0",
+  "coupon% phải là số ≥ 0": "coupon% must be a number ≥ 0",
+  "tần suất phải là 1, 2, 4 hoặc 12": "frequency must be 1, 2, 4 or 12",
+  "ngày đáo hạn không hợp lệ": "invalid maturity date",
+  "{f} không hợp lệ": "{f} is invalid",
+  "basis phải từ 0 đến 4": "basis must be from 0 to 4",
+  "{f} phải lớn hơn 0": "{f} must be greater than 0",
+  "biên độ không hợp lệ": "invalid spread",
+  "số phiên ĐKCC phải từ 0 đến 30": "record days before must be from 0 to 30",
+  "quy tắc ngày nghỉ không hợp lệ": "invalid holiday rule",
+  "điều chỉnh lãi không hợp lệ": "invalid interest adjustment",
+  "Mã TP": "Bond symbol",
+  "Loại TP": "Bond type",
+  "Coupon%": "Coupon%",
+  "Phát hành": "Issue",
+  "Đáo hạn": "Maturity",
+  "Vd: TPCP29": "e.g. GBOND29",
+  "Lấy điều khoản": "Load terms",
+  "Lưu vào hồ sơ": "Save to profile",
+  "Phép tính này không có điều khoản trái phiếu để lưu.": "This calculator has no bond terms to save.",
+  "📇 Quản lý": "📇 Manage",
+  "Khác hồ sơ ({s}): {fields}": "Differs from {s}: {fields}",
+  "Lấy lại": "Reload",
+  "Cập nhật hồ sơ": "Update profile",
+  "Nhập mã TP trước khi lấy điều khoản.": "Enter a bond symbol before loading terms.",
+  "Nhập mã TP trước khi lưu.": "Enter a bond symbol before saving.",
+  "✔ Đã nạp điều khoản mã “{s}”.": "✔ Loaded terms for “{s}”.",
+  "✔ Đã lưu hồ sơ mã “{s}”.": "✔ Saved profile for “{s}”.",
+  "✔ Đã cập nhật hồ sơ mã “{s}”.": "✔ Updated profile for “{s}”.",
+  "📇 Quản lý hồ sơ trái phiếu": "📇 Manage Bond Profiles",
+  "Lưu điều khoản cố định của từng mã (tối đa 500 mã) trong localStorage. Không lưu giá, lợi suất, ngày GD/thanh toán hay phí.": "Stores fixed bond terms per symbol (up to 500) in localStorage. Prices, yields, trade/settlement dates, and fees are not stored.",
+  "Tìm mã TP…": "Search bond symbol…",
+  "↩ Hoàn tác xoá": "↩ Undo delete",
+  "⬇ Xuất JSON": "⬇ Export JSON",
+  "⬆ Nhập JSON": "⬆ Import JSON",
+  "📋 Dán Excel": "📋 Paste Excel",
+  "Chưa có hồ sơ trái phiếu nào.": "No bond profiles saved yet.",
+  "Đã lưu {n}/{max} mã.": "Saved {n}/{max} symbols.",
+  "Thao tác": "Actions",
+  "Cập nhật": "Updated",
+  "Chọn": "Select",
+  "Xoá": "Delete",
+  "✔ Đã hoàn tác xoá mã “{s}”.": "✔ Restored deleted symbol “{s}”.",
+  "Dán bảng Excel: Mã TP, Loại TP, Mệnh giá, Coupon%, f, Phát hành, Đáo hạn, Basis (có thể có tiêu đề VI/EN để đảo hoặc thêm cột).": "Paste Excel table: Symbol, Type, Par, Coupon%, f, Issue, Maturity, Basis (supports VI/EN headers to reorder or add columns).",
+  "Xem trước": "Preview",
+  "Áp dụng thay đổi": "Apply changes",
+  "Huỷ": "Cancel",
+  "Thêm mới": "Add",
+  "Thay đổi": "Update",
+  "Không đổi": "Unchanged",
+  "Lỗi": "Error",
+  "Trạng thái": "Status",
+  "Chi tiết thay đổi": "Change details",
+  "Thêm mới {a} · Cập nhật {u} · Không đổi {s} · Lỗi {e}": "Add {a} · Update {u} · Unchanged {s} · Errors {e}",
+  "✔ Đã áp dụng: thêm {a}, cập nhật {u} mã.": "✔ Applied: added {a}, updated {u} symbol(s).",
+  "Đóng": "Close",
+  "Dòng {n}: chưa có hồ sơ cho mã “{s}”.": "Line {n}: no profile found for symbol “{s}”.",
+  "Dòng {n}: thiếu loại trái phiếu (trong bảng hoặc hồ sơ).": "Line {n}: missing bond type (in table or profile).",
+  "Dòng {n}: cần đủ các cột Mã TP, Chiều, KL, Thanh toán, Giá sạch.": "Line {n}: requires Symbol, Side, Qty, Settlement, Clean price.",
+  "Dòng {n}: chưa có mệnh giá, ngày đáo hạn hoặc ngày thanh toán hợp lệ.": "Line {n}: missing valid par value, maturity date, or settlement date.",
+  "Dòng {n}: thiếu ngày đáo hạn hoặc mệnh giá (trong bảng hoặc hồ sơ).": "Line {n}: missing maturity date or par value (in table or profile).",
+  "Trái phiếu (theo hồ sơ): Mã TP, Chiều, KL, Thanh toán, Giá sạch": "Bond (from profile): Symbol, Side, Qty, Settlement, Clean price",
+  "Có thể thêm cột tiêu đề Mã TP để tự lấy Loại, Mệnh giá, Coupon%, f, Đáo hạn, Basis từ hồ sơ.": "You can include a Bond symbol header to auto-fill Type, Par, Coupon%, f, Maturity, and Basis from profiles.",
+  "Mã TP chưa có": "Missing bond symbol",
+  "Ngày trả lãi đầu": "First coupon date",
+  "Dòng": "Line",
+});
 // Bond tab form renderer (dd/mm/yyyy text + calendar picker + trading-day preview + T+n settlement), field error sync, and locale-aware CSV export.
 const BondForm = (() => {
   const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -5004,9 +5194,14 @@ const BondForm = (() => {
   }
 
   function renderForm(box, spec, vals, onChange) {
-    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="form"></div>`;
+    if (typeof BondBookUi !== "undefined") BondBookUi.maybeAutoFill(spec, vals);
+    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="bond-book-slot"></div><div class="form"></div>`;
     box.querySelector(".calc-title").textContent = T(spec.title);
     box.querySelector(".calc-src").textContent = spec.source ? T("Nguồn: {s}", { s: T(spec.source) }) : "";
+    const bookSlot = box.querySelector(".bond-book-slot");
+    if (typeof BondBookUi !== "undefined") {
+      bookSlot.append(BondBookUi.createBar(spec, vals, onChange, () => renderForm(box, spec, vals, onChange)));
+    }
     const grid = box.querySelector(".form");
     const rows = [], settleBox = spec.hasSettlement ? document.createElement("div") : null;
     if (settleBox) settleBox.className = "settle-box";
@@ -5061,7 +5256,7 @@ const BondForm = (() => {
         else echo.textContent = "";
       };
 
-      const fire = trigger => { syncField(); updateVisibility(); if (trigger) onChange(); };
+      const fire = trigger => { syncField(); updateVisibility(); if (typeof BondBookUi !== "undefined") BondBookUi.refreshDiff(box); if (trigger) onChange(); };
       if (f.type === "date") {
         const ctrl = buildDateControl(f, id, vals, fire);
         el = ctrl.el;
@@ -5287,6 +5482,850 @@ const BondPricingFields = (() => {
   }
 
   return { FREQ_OPTS, BASIS_OPTS, SETTLE_MODE_OPTS, TPLUS_OPTS, BOND_TYPE_OPTS, settlementFields, coreBondFields, parseBondCore, failResult, prependTradeStep };
+})();
+// Bond terms book stored in localStorage under vn-securities-calculator.bonds (max 500 symbols, terms only, never trade-level fields).
+const BondBook = (() => {
+  const KEY = "vn-securities-calculator.bonds";
+  const MAX_ITEMS = 500;
+  const TERM_KEYS = [
+    "bondType", "par", "redemption", "rate", "frequency", "issue", "firstCoupon",
+    "maturity", "basis", "adjustRule", "adjusted", "recordDaysBefore",
+    "amortPcts", "callDate", "callPrice", "spread",
+  ];
+  const LABELS = {
+    bondType: "Loại trái phiếu",
+    par: "Mệnh giá",
+    redemption: "Giá trị hoàn trả",
+    rate: "Coupon",
+    frequency: "Tần suất trả lãi",
+    issue: "Ngày phát hành",
+    firstCoupon: "Ngày trả lãi đầu",
+    maturity: "Ngày đáo hạn",
+    basis: "Basis",
+    adjustRule: "Quy tắc ngày nghỉ",
+    adjusted: "Điều chỉnh lãi",
+    recordDaysBefore: "Số phiên ĐKCC",
+    amortPcts: "Lịch hoàn gốc %",
+    callDate: "Ngày mua lại",
+    callPrice: "Giá mua lại",
+    spread: "Biên độ",
+  };
+  const PCT_KEYS = new Set(["rate", "spread"]);
+  const NUM_KEYS = new Set(["par", "redemption", "callPrice", "rate", "spread", "recordDaysBefore"]);
+  const DATE_KEYS = new Set(["issue", "firstCoupon", "maturity", "callDate"]);
+  const SYM_RE = /^[\p{L}\p{N}._\-/]{1,40}$/u;
+  const BOND_TYPE_ALIAS = new Map([["tpcp", "tpcp"], ["tpdn", "tpdn"], ["tprl", "tprl"], ["tprl-otc", "tprl-otc"], ["otc", "tprl-otc"]]);
+  const ADJ_RULE_ALIAS = new Map([
+    ["following", "following"], ["modified-following", "modified-following"], ["modified", "modified-following"],
+    ["preceding", "preceding"], ["unadjusted", "unadjusted"],
+  ]);
+  const ADJUSTED_ALIAS = new Map([["no", "no"], ["yes", "yes"], ["true", "yes"], ["false", "no"], ["co", "yes"], ["khong", "no"]]);
+  const PASTE_COLS = {
+    sym: /^(ma( tp| trai phieu)?|(bond )?sym(bol)?|bond code|code|ticker)$/,
+    bondType: /^(loai( tp| trai phieu)?|type|bond type)$/,
+    par: /^(menh gia|par( value)?|face( value)?)$/,
+    redemption: /^(hoan tra|gia tri hoan tra|redemption( value)?)$/,
+    rate: /^(coupon( rate| %)?|lai suat( coupon)?)\s*%?$/,
+    frequency: /^(f|tan suat( tra lai)?|freq(uency)?)$/,
+    issue: /^(ngay )?phat hanh$|^issue( date)?$/,
+    firstCoupon: /^(ngay tra lai dau|ky tra dau|first coupon( date)?)$/,
+    maturity: /^(ngay )?dao han$|^maturity( date)?$/,
+    basis: /^basis$|^quy uoc( dem ngay)?$/,
+    adjustRule: /^(quy tac (ngay )?nghi|adjust(ment)? rule)$/,
+    adjusted: /^(dieu chinh lai|adjusted)$/,
+    recordDaysBefore: /^(so phien( truoc)? dkcc|record days( before)?)$/,
+    amortPcts: /^(hoan goc|amort(izing)?)( ?%)?$/,
+    callDate: /^(ngay )?(call|mua lai)( date)?$/,
+    callPrice: /^(gia )?(call|mua lai)( price)?$/,
+    spread: /^(bien do|spread)\s*%?$/,
+  };
+  const PASTE_ORDER = ["sym", "bondType", "par", "rate", "frequency", "issue", "maturity", "basis", "firstCoupon", "redemption", "adjustRule", "adjusted", "recordDaysBefore", "amortPcts", "callDate", "callPrice", "spread"];
+  const PASTE_LABELS = { sym: "Mã TP", bondType: "Loại TP", par: "Mệnh giá", rate: "Coupon%", frequency: "f", issue: "Phát hành", maturity: "Đáo hạn", basis: "Basis" };
+
+  let lastDeleted = null;
+
+  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
+  const isBlank = v => v === "" || v == null;
+
+  function termsSpec() {
+    const adjustOpts = typeof BondCalcsRiskFlow !== "undefined" ? BondCalcsRiskFlow.ADJUST_OPTS : [["following", "following"], ["modified-following", "modified-following"], ["preceding", "preceding"], ["unadjusted", "unadjusted"]];
+    const adjIntOpts = typeof BondCalcsRiskFlow !== "undefined" ? BondCalcsRiskFlow.ADJ_INT_OPTS : [["no", "no"], ["yes", "yes"]];
+    return {
+      defaults: () => ({}),
+      fields: [
+        { k: "bondType", type: "sel", options: BondPricingFields.BOND_TYPE_OPTS },
+        { k: "par", type: "num" },
+        { k: "redemption", type: "num", opt: true },
+        { k: "rate", type: "pct" },
+        { k: "frequency", type: "sel", options: BondPricingFields.FREQ_OPTS },
+        { k: "issue", type: "date", opt: true },
+        { k: "firstCoupon", type: "date", opt: true },
+        { k: "maturity", type: "date" },
+        { k: "basis", type: "sel", options: BondPricingFields.BASIS_OPTS },
+        { k: "adjustRule", type: "sel", options: adjustOpts },
+        { k: "adjusted", type: "sel", options: adjIntOpts },
+        { k: "recordDaysBefore", type: "num", opt: true },
+        { k: "amortPcts", type: "text", opt: true },
+        { k: "callDate", type: "date", opt: true },
+        { k: "callPrice", type: "num", opt: true },
+        { k: "spread", type: "pct", opt: true },
+      ],
+    };
+  }
+
+  function normalizeSym(raw) {
+    if (typeof raw !== "string") return "";
+    const s = raw.trim().toUpperCase();
+    return SYM_RE.test(s) ? s : "";
+  }
+
+  function sanitizeTerms(raw, { strict = false } = {}) {
+    const spec = termsSpec();
+    const cleaned = BondForm.sanitize(spec, raw && typeof raw === "object" ? raw : {});
+    const terms = {}, errors = [];
+    for (const f of spec.fields) {
+      const k = f.k;
+      if (!raw || typeof raw !== "object" || !(k in raw) || raw[k] === undefined) continue;
+      const orig = raw[k], val = cleaned[k];
+      if (f.type === "sel") {
+        if (isBlank(orig)) continue;
+        if (val === undefined) { if (strict) errors.push(T("{f} không hợp lệ.", { f: T(LABELS[k]) })); continue; }
+        terms[k] = val;
+      } else if (DATE_KEYS.has(k)) {
+        if (isBlank(orig)) { if (k !== "maturity") terms[k] = ""; else if (strict) errors.push(T("{f} chưa đúng định dạng dd/mm/yyyy.", { f: T(LABELS[k]) })); continue; }
+        if (typeof val !== "string") { if (strict) errors.push(T("{f} chưa đúng định dạng dd/mm/yyyy.", { f: T(LABELS[k]) })); continue; }
+        const p = BondForm.parseDate(val);
+        if (!Number.isInteger(p.jd)) { if (strict) errors.push(T("{f} chưa đúng định dạng dd/mm/yyyy.", { f: T(LABELS[k]) })); continue; }
+        terms[k] = DayCount.toVn(p.jd);
+      } else if (NUM_KEYS.has(k)) {
+        if (isBlank(orig)) { if (k === "redemption" || k === "callPrice" || k === "recordDaysBefore") terms[k] = ""; continue; }
+        if (typeof val !== "number" || !Number.isFinite(val)) { if (strict) errors.push(T("{f} phải là số hợp lệ.", { f: T(LABELS[k]) })); continue; }
+        if ((k === "par" || k === "redemption" || k === "callPrice") && val <= 0) { if (strict) errors.push(T("{f} phải lớn hơn 0.", { f: T(LABELS[k]) })); continue; }
+        if (k === "rate" && val < 0) { if (strict) errors.push(T("{f} phải lớn hơn hoặc bằng 0.", { f: T(LABELS[k]) })); continue; }
+        if (k === "recordDaysBefore" && (!Number.isInteger(val) || val < 0 || val > 30)) { if (strict) errors.push(T("{f} phải là số nguyên từ 0 đến 30.", { f: T(LABELS[k]) })); continue; }
+        terms[k] = val;
+      } else if (k === "amortPcts") {
+        if (typeof orig !== "string") { if (strict) errors.push(T("{f} không hợp lệ.", { f: T(LABELS[k]) })); continue; }
+        terms[k] = String(val ?? "").trim().slice(0, 120);
+      }
+    }
+    return { terms, errors };
+  }
+
+  function hasCoreTerms(terms) {
+    return Boolean(terms && typeof terms === "object" && (
+      (typeof terms.par === "number" && terms.par > 0) ||
+      Boolean(terms.maturity) || Boolean(terms.bondType) || typeof terms.rate === "number"
+    ));
+  }
+
+  function readAll() {
+    let raw;
+    try { raw = localStorage.getItem(KEY); }
+    catch { return { items: [], error: T("Không đọc được hồ sơ trái phiếu từ bộ nhớ trình duyệt.") }; }
+    if (!raw) return { items: [], error: null };
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch { return { items: [], error: T("Dữ liệu hồ sơ trái phiếu trong bộ nhớ bị hỏng.") }; }
+    if (!parsed || parsed.v !== 1 || !Array.isArray(parsed.items)) {
+      return { items: [], error: T("Dữ liệu hồ sơ trái phiếu trong bộ nhớ sai định dạng.") };
+    }
+    const items = [], seen = new Set();
+    let skipped = 0;
+    for (const entry of parsed.items) {
+      if (items.length >= MAX_ITEMS) { skipped++; continue; }
+      const sym = entry && normalizeSym(entry.sym);
+      const clean = entry && entry.terms && typeof entry.terms === "object" ? sanitizeTerms(entry.terms).terms : null;
+      if (!sym || seen.has(sym) || !hasCoreTerms(clean)) { skipped++; continue; }
+      seen.add(sym);
+      items.push({ sym, terms: clean, updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt.slice(0, 32) : "" });
+    }
+    return {
+      items,
+      error: skipped ? T("Đã bỏ qua {n} bản ghi hồ sơ không hợp lệ trong bộ nhớ.", { n: skipped }) : null,
+    };
+  }
+
+  function list() { return readAll().items; }
+  function get(sym) {
+    const clean = normalizeSym(sym);
+    return clean ? list().find(x => x.sym === clean) || null : null;
+  }
+
+  function write(items) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, items: items.slice(0, MAX_ITEMS) }));
+      return { ok: true, error: null };
+    } catch {
+      return { ok: false, error: T("Không lưu được hồ sơ trái phiếu. Bộ nhớ trình duyệt đầy hoặc bị chặn.") };
+    }
+  }
+
+  const nowStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
+
+  function upsert(sym, rawTerms, { replace = false } = {}) {
+    const cleanSym = normalizeSym(sym);
+    if (!cleanSym) return { ok: false, item: null, error: T("Mã trái phiếu không hợp lệ (1–40 ký tự chữ, số, ., _, -, /).") };
+    const { terms, errors } = sanitizeTerms(rawTerms, { strict: true });
+    if (errors.length) return { ok: false, item: null, error: errors.join(" ") };
+    const existing = list();
+    const idx = existing.findIndex(x => x.sym === cleanSym);
+    const merged = idx >= 0 && !replace ? { ...existing[idx].terms, ...terms } : terms;
+    if (!hasCoreTerms(merged)) return { ok: false, item: null, error: T("Chưa có điều khoản trái phiếu hợp lệ để lưu.") };
+    if (idx < 0 && existing.length >= MAX_ITEMS) return { ok: false, item: null, error: T("Hồ sơ tối đa {n} mã. Hãy xoá bớt trước khi thêm mới.", { n: MAX_ITEMS }) };
+    const item = { sym: cleanSym, terms: merged, updatedAt: nowStamp() };
+    const next = idx >= 0 ? existing.map((x, i) => (i === idx ? item : x)) : [item, ...existing];
+    const w = write(next);
+    return w.ok ? { ok: true, item, error: null } : { ok: false, item: null, error: w.error };
+  }
+
+  function remove(sym) {
+    const cleanSym = normalizeSym(sym);
+    const existing = list();
+    const idx = existing.findIndex(x => x.sym === cleanSym);
+    if (idx < 0) return { ok: false, error: T("Không tìm thấy mã “{s}”.", { s: String(sym || "") }) };
+    const next = existing.filter((_, i) => i !== idx);
+    const w = write(next);
+    if (!w.ok) return w;
+    lastDeleted = { item: existing[idx], index: idx };
+    return { ok: true, item: existing[idx], error: null };
+  }
+
+  function canUndoDelete() { return Boolean(lastDeleted); }
+
+  function undoDelete() {
+    if (!lastDeleted) return { ok: false, item: null, error: T("Không có mã vừa xoá để hoàn tác.") };
+    const existing = list();
+    const idx = existing.findIndex(x => x.sym === lastDeleted.item.sym);
+    if (idx < 0 && existing.length >= MAX_ITEMS) return { ok: false, item: null, error: T("Hồ sơ tối đa {n} mã. Hãy xoá bớt trước khi thêm mới.", { n: MAX_ITEMS }) };
+    const next = existing.slice();
+    if (idx >= 0) next[idx] = lastDeleted.item;
+    else next.splice(Math.min(lastDeleted.index, next.length), 0, lastDeleted.item);
+    const w = write(next);
+    if (!w.ok) return { ok: false, item: null, error: w.error };
+    const restored = lastDeleted.item;
+    lastDeleted = null;
+    return { ok: true, item: restored, error: null };
+  }
+
+  const specTermKeys = spec => (spec && spec.fields ? spec.fields.map(f => f.k).filter(k => TERM_KEYS.includes(k)) : []);
+  const hasTermsForSpec = spec => specTermKeys(spec).some(k => k !== "basis");
+
+  function extractFromForm(spec, vals) {
+    const out = {};
+    for (const k of specTermKeys(spec)) if (vals && k in vals) out[k] = vals[k];
+    return out;
+  }
+
+  function sameVal(k, a, b) {
+    if (isBlank(a) && isBlank(b)) return true;
+    if (isBlank(a) || isBlank(b)) return false;
+    if (NUM_KEYS.has(k) && typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-10;
+    return String(a).trim() === String(b).trim();
+  }
+
+  function diffTerms(spec, vals, terms) {
+    if (!terms) return [];
+    const diffs = [];
+    for (const k of specTermKeys(spec)) {
+      if (!(k in terms)) continue;
+      if (!sameVal(k, vals ? vals[k] : undefined, terms[k])) {
+        diffs.push({ k, label: LABELS[k] || k, formVal: vals ? vals[k] : undefined, bookVal: terms[k] });
+      }
+    }
+    return diffs;
+  }
+
+  function applyTerms(spec, vals, terms) {
+    const next = { ...(vals || {}) }, changed = [];
+    if (!terms) return { vals: next, changed };
+    for (const k of specTermKeys(spec)) {
+      if (!(k in terms)) continue;
+      if (!sameVal(k, next[k], terms[k])) { next[k] = terms[k]; changed.push(k); }
+    }
+    return { vals: next, changed };
+  }
+
+  function formatTerm(k, v) {
+    if (isBlank(v)) return "—";
+    if (PCT_KEYS.has(k) && typeof v === "number") return Num.pct(v, 4);
+    if (k === "par" || k === "redemption" || k === "callPrice") return typeof v === "number" ? Num.fmt(v, 0) + " " + T("đ") : String(v);
+    if (k === "bondType") return String(v).toUpperCase();
+    return String(v);
+  }
+
+  function buildPreviewRow(sym, terms, existingMap, line) {
+    const cur = existingMap.get(sym);
+    if (!cur) return { status: "add", sym, terms, changes: [], error: "", line };
+    const changes = [];
+    for (const k of TERM_KEYS) {
+      if (!(k in terms)) continue;
+      if (!sameVal(k, cur.terms[k], terms[k])) {
+        changes.push({ k, label: LABELS[k] || k, from: formatTerm(k, cur.terms[k]), to: formatTerm(k, terms[k]) });
+      }
+    }
+    return { status: changes.length ? "update" : "same", sym, terms: { ...cur.terms, ...terms }, changes, error: "", line };
+  }
+
+  function exportJson() {
+    return JSON.stringify({ v: 1, kind: "vn-securities-calculator-bonds", exportedAt: new Date().toISOString(), items: list() }, null, 2);
+  }
+
+  function previewJsonImport(text) {
+    let parsed;
+    try { parsed = JSON.parse(String(text || "")); }
+    catch { return { rows: [], notes: [], fatal: T("✖ File JSON không hợp lệ.") }; }
+    const rawItems = Array.isArray(parsed) ? parsed : (parsed && parsed.v === 1 && Array.isArray(parsed.items) ? parsed.items : null);
+    if (!rawItems) return { rows: [], notes: [], fatal: T("✖ Không tìm thấy danh sách hồ sơ trái phiếu hợp lệ trong JSON.") };
+    const existingMap = new Map(list().map(x => [x.sym, x]));
+    const rows = [], seen = new Set();
+    rawItems.forEach((entry, idx) => {
+      const line = idx + 1;
+      if (!entry || typeof entry !== "object") {
+        rows.push({ status: "error", sym: "", terms: null, changes: [], error: T("Dòng {n}: bản ghi không phải đối tượng hợp lệ.", { n: line }), line });
+        return;
+      }
+      const sym = normalizeSym(entry.sym);
+      if (!sym) {
+        rows.push({ status: "error", sym: String(entry.sym ?? "").slice(0, 20), terms: null, changes: [], error: T("Dòng {n}: mã trái phiếu không hợp lệ hoặc chứa ký tự cấm.", { n: line }), line });
+        return;
+      }
+      if (!entry.terms || typeof entry.terms !== "object" || Array.isArray(entry.terms)) {
+        rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: thiếu đối tượng điều khoản (terms).", { n: line }), line });
+        return;
+      }
+      const { terms, errors } = sanitizeTerms(entry.terms, { strict: true });
+      if (errors.length) {
+        rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: {m}", { n: line, m: errors.join(" ") }), line });
+        return;
+      }
+      if (typeof terms.par !== "number" || !terms.maturity) {
+        rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: cần có mệnh giá và ngày đáo hạn.", { n: line }), line });
+        return;
+      }
+      if (seen.has(sym)) {
+        rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: trùng mã “{s}” trong file.", { n: line, s: sym }), line });
+        return;
+      }
+      seen.add(sym);
+      rows.push(buildPreviewRow(sym, terms, existingMap, line));
+    });
+    return { rows, notes: [], fatal: "" };
+  }
+
+  function previewPasteImport(text) {
+    if (!String(text ?? "").trim()) return { rows: [], notes: [], fatal: T("Chưa có dữ liệu để đọc.") };
+    const tbl = PasteTable.table(text, { cols: PASTE_COLS, order: PASTE_ORDER, need: ["sym", "par", "maturity"], labels: PASTE_LABELS, min: 7, optionalFrom: 8 });
+    const existingMap = new Map(list().map(x => [x.sym, x]));
+    const rows = [], seen = new Set();
+    for (const row of tbl.rows) {
+      if (row.problem) { rows.push({ status: "error", sym: "", terms: null, changes: [], error: row.problem, line: row.n }); continue; }
+      const rawSym = tbl.text(row, "sym"), sym = normalizeSym(rawSym);
+      if (!sym) { rows.push({ status: "error", sym: rawSym.slice(0, 20), terms: null, changes: [], error: T("Dòng {n}: mã trái phiếu không hợp lệ hoặc chứa ký tự cấm.", { n: row.n }), line: row.n }); continue; }
+      if (seen.has(sym)) { rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: trùng mã “{s}” trong bảng.", { n: row.n, s: sym }), line: row.n }); continue; }
+      const raw = {}, errs = [];
+      const typeTxt = tbl.text(row, "bondType");
+      if (typeTxt) {
+        const mapped = BOND_TYPE_ALIAS.get(fold(typeTxt));
+        if (!mapped) errs.push(T("loại TP “{s}” không hợp lệ", { s: typeTxt }));
+        else raw.bondType = mapped;
+      }
+      const par = tbl.num(row, "par").value;
+      if (!Number.isFinite(par) || par <= 0) errs.push(T("mệnh giá phải lớn hơn 0"));
+      else raw.par = par;
+      const rateTxt = tbl.text(row, "rate");
+      if (rateTxt) {
+        const ratePct = tbl.rate(row, "rate").value;
+        if (!Number.isFinite(ratePct) || ratePct < 0) errs.push(T("coupon% phải là số ≥ 0"));
+        else raw.rate = ratePct / 100;
+      }
+      const freqTxt = tbl.text(row, "frequency");
+      if (freqTxt) {
+        const freq = String(Number(freqTxt));
+        if (!["1", "2", "4", "12"].includes(freq)) errs.push(T("tần suất phải là 1, 2, 4 hoặc 12"));
+        else raw.frequency = freq;
+      }
+      const matJd = tbl.date(row, "maturity");
+      if (!Number.isInteger(matJd)) errs.push(T("ngày đáo hạn không hợp lệ"));
+      else raw.maturity = DayCount.toVn(matJd);
+      for (const dk of ["issue", "firstCoupon", "callDate"]) {
+        const txt = tbl.text(row, dk);
+        if (!txt) continue;
+        const jd = tbl.date(row, dk);
+        if (!Number.isInteger(jd)) errs.push(T("{f} không hợp lệ", { f: T(LABELS[dk]) }));
+        else raw[dk] = DayCount.toVn(jd);
+      }
+      const basisTxt = tbl.text(row, "basis");
+      if (basisTxt) {
+        if (!/^[0-4]$/.test(basisTxt.trim())) errs.push(T("basis phải từ 0 đến 4"));
+        else raw.basis = basisTxt.trim();
+      }
+      for (const nk of ["redemption", "callPrice"]) {
+        const txt = tbl.text(row, nk);
+        if (!txt) continue;
+        const v = tbl.num(row, nk).value;
+        if (!Number.isFinite(v) || v <= 0) errs.push(T("{f} phải lớn hơn 0", { f: T(LABELS[nk]) }));
+        else raw[nk] = v;
+      }
+      const spreadTxt = tbl.text(row, "spread");
+      if (spreadTxt) {
+        const v = tbl.rate(row, "spread").value;
+        if (!Number.isFinite(v)) errs.push(T("biên độ không hợp lệ"));
+        else raw.spread = v / 100;
+      }
+      const recTxt = tbl.text(row, "recordDaysBefore");
+      if (recTxt) {
+        const v = tbl.num(row, "recordDaysBefore").value;
+        if (!Number.isInteger(v) || v < 0 || v > 30) errs.push(T("số phiên ĐKCC phải từ 0 đến 30"));
+        else raw.recordDaysBefore = v;
+      }
+      const adjTxt = tbl.text(row, "adjustRule");
+      if (adjTxt) {
+        const m = ADJ_RULE_ALIAS.get(fold(adjTxt));
+        if (!m) errs.push(T("quy tắc ngày nghỉ không hợp lệ"));
+        else raw.adjustRule = m;
+      }
+      const adjIntTxt = tbl.text(row, "adjusted");
+      if (adjIntTxt) {
+        const m = ADJUSTED_ALIAS.get(fold(adjIntTxt));
+        if (!m) errs.push(T("điều chỉnh lãi không hợp lệ"));
+        else raw.adjusted = m;
+      }
+      const amortTxt = tbl.text(row, "amortPcts");
+      if (amortTxt) raw.amortPcts = amortTxt;
+      if (errs.length) {
+        rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: {m}", { n: row.n, m: errs.join("; ") }), line: row.n });
+        continue;
+      }
+      const clean = sanitizeTerms(raw, { strict: true });
+      if (clean.errors.length) {
+        rows.push({ status: "error", sym, terms: null, changes: [], error: T("Dòng {n}: {m}", { n: row.n, m: clean.errors.join(" ") }), line: row.n });
+        continue;
+      }
+      seen.add(sym);
+      rows.push(buildPreviewRow(sym, clean.terms, existingMap, row.n));
+    }
+    return { rows, notes: tbl.notes(), fatal: "" };
+  }
+
+  function applyPreview(previewRows) {
+    const existing = list();
+    const bySym = new Map(existing.map(x => [x.sym, x]));
+    const stamp = nowStamp();
+    let added = 0, updated = 0;
+    for (const r of previewRows || []) {
+      if (r.status !== "add" && r.status !== "update") continue;
+      if (!bySym.has(r.sym)) {
+        if (bySym.size >= MAX_ITEMS) return { ok: false, added: 0, updated: 0, error: T("Hồ sơ tối đa {n} mã. Hãy xoá bớt trước khi nhập thêm.", { n: MAX_ITEMS }) };
+        bySym.set(r.sym, { sym: r.sym, terms: r.terms, updatedAt: stamp });
+        added++;
+      } else {
+        bySym.set(r.sym, { sym: r.sym, terms: r.terms, updatedAt: stamp });
+        updated++;
+      }
+    }
+    if (!added && !updated) return { ok: true, added: 0, updated: 0, error: null };
+    const w = write([...bySym.values()]);
+    return w.ok ? { ok: true, added, updated, error: null } : { ok: false, added: 0, updated: 0, error: w.error };
+  }
+
+  return {
+    KEY, MAX_ITEMS, TERM_KEYS, LABELS,
+    normalizeSym, sanitizeTerms, readAll, list, get, write,
+    upsert, remove, canUndoDelete, undoDelete,
+    specTermKeys, hasTermsForSpec, extractFromForm, diffTerms, applyTerms, formatTerm,
+    exportJson, previewJsonImport, previewPasteImport, applyPreview,
+  };
+})();
+// Bond Terms Book UI: "Mã TP" bar inside BondForm and management dialog (search, undo delete, JSON import/export, Excel paste preview).
+const BondBookUi = (() => {
+  const STATUS_LABEL = { add: "Thêm mới", update: "Thay đổi", same: "Không đổi", error: "Lỗi" };
+  let activeSym = "";
+  const openedCalcs = new Set();
+
+  const specDefaults = spec => {
+    try { return typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : Calc.defaults(spec); }
+    catch { return Calc.defaults(spec); }
+  };
+
+  function matchesDefaults(spec, vals) {
+    const defs = specDefaults(spec);
+    return BondBook.specTermKeys(spec).every(k => {
+      const a = vals ? vals[k] : undefined, b = defs ? defs[k] : undefined;
+      if ((a === "" || a == null) && (b === "" || b == null)) return true;
+      return typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= 1e-10 : String(a ?? "").trim() === String(b ?? "").trim();
+    });
+  }
+
+  function resetSession() { activeSym = ""; openedCalcs.clear(); }
+  function getActiveSym() { return activeSym; }
+  function setActiveSym(sym) { activeSym = BondBook.normalizeSym(sym); }
+  function markOpened(calcId) { if (calcId) openedCalcs.add(calcId); }
+
+  // Called at the start of BondForm.renderForm: auto-fills only the first time a calc is opened with untouched defaults.
+  function maybeAutoFill(spec, vals) {
+    if (!spec || !spec.id) return false;
+    const first = !openedCalcs.has(spec.id);
+    openedCalcs.add(spec.id);
+    if (!first || !activeSym) return false;
+    if (typeof SecLink !== "undefined" && SecLink.wasResolved && SecLink.wasResolved()) return false;
+    const rec = BondBook.get(activeSym);
+    if (!rec || !matchesDefaults(spec, vals)) return false;
+    const diffs = BondBook.diffTerms(spec, vals, rec.terms);
+    if (!diffs.length) return false;
+    if (typeof SecLink !== "undefined" && typeof SecApp !== "undefined") SecLink.keepBackup(SecApp.snapshot());
+    const applied = BondBook.applyTerms(spec, vals, rec.terms);
+    Object.assign(vals, applied.vals);
+    return applied.changed.length > 0;
+  }
+
+  function fillDatalist(dl) {
+    if (!dl) return;
+    dl.textContent = "";
+    const frag = document.createDocumentFragment();
+    for (const it of BondBook.list()) {
+      const opt = document.createElement("option");
+      opt.value = it.sym;
+      frag.append(opt);
+    }
+    dl.append(frag);
+  }
+
+  function updateDiff(bar, spec, vals, onReload, onUpdate) {
+    if (!bar) return;
+    const box = bar.querySelector(".bond-book-diff");
+    if (!box) return;
+    const rec = activeSym ? BondBook.get(activeSym) : null;
+    const diffs = rec ? BondBook.diffTerms(spec, vals, rec.terms) : [];
+    if (!diffs.length) { box.hidden = true; box.textContent = ""; return; }
+    box.hidden = false;
+    box.textContent = "";
+    const txt = document.createElement("span");
+    txt.className = "bond-book-diff-text";
+    txt.textContent = T("Khác hồ sơ ({s}): {fields}", {
+      s: rec.sym,
+      fields: diffs.map(d => T(d.label)).join(", "),
+    });
+    const acts = document.createElement("span");
+    acts.className = "bond-book-diff-acts";
+    const reloadBtn = document.createElement("button");
+    reloadBtn.type = "button"; reloadBtn.textContent = T("Lấy lại");
+    reloadBtn.onclick = onReload;
+    const updateBtn = document.createElement("button");
+    updateBtn.type = "button"; updateBtn.textContent = T("Cập nhật hồ sơ");
+    updateBtn.onclick = onUpdate;
+    acts.append(reloadBtn, updateBtn);
+    box.append(txt, acts);
+  }
+
+  function showMsg(bar, text, isErr) {
+    const el = bar && bar.querySelector(".bond-book-msg");
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ""; el.className = "bond-book-msg"; return; }
+    el.hidden = false;
+    el.className = "bond-book-msg" + (isErr ? " bad" : " ok");
+    el.textContent = text;
+  }
+
+  function createBar(spec, vals, onChange, rerender) {
+    const bar = document.createElement("div");
+    bar.className = "bond-book-bar";
+    const row = document.createElement("div");
+    row.className = "bond-book-row";
+    const lab = document.createElement("label");
+    lab.className = "bond-book-lbl";
+    lab.htmlFor = "bondBookSym";
+    lab.textContent = T("Mã TP");
+    const inp = document.createElement("input");
+    inp.id = "bondBookSym";
+    inp.type = "text";
+    inp.autocomplete = "off";
+    inp.setAttribute("list", "bondBookSymbols");
+    inp.placeholder = T("Vd: TPCP29");
+    inp.value = activeSym;
+    const dl = document.createElement("datalist");
+    dl.id = "bondBookSymbols";
+    fillDatalist(dl);
+
+    const loadBtn = document.createElement("button");
+    loadBtn.type = "button"; loadBtn.textContent = T("Lấy điều khoản");
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button"; saveBtn.textContent = T("Lưu vào hồ sơ");
+    const canSave = BondBook.hasTermsForSpec(spec);
+    saveBtn.disabled = !canSave;
+    if (!canSave) saveBtn.title = T("Phép tính này không có điều khoản trái phiếu để lưu.");
+    const mgmtBtn = document.createElement("button");
+    mgmtBtn.type = "button"; mgmtBtn.textContent = T("📇 Quản lý");
+
+    const diffBox = document.createElement("div");
+    diffBox.className = "bond-book-diff"; diffBox.hidden = true;
+    const msgBox = document.createElement("div");
+    msgBox.className = "bond-book-msg"; msgBox.setAttribute("role", "alert"); msgBox.hidden = true;
+
+    const applySym = symRaw => {
+      const sym = BondBook.normalizeSym(symRaw);
+      if (!sym) { showMsg(bar, T("Nhập mã TP trước khi lấy điều khoản."), true); return; }
+      const rec = BondBook.get(sym);
+      if (!rec) { showMsg(bar, T("Không tìm thấy mã “{s}”.", { s: sym }), true); return; }
+      if (typeof SecLink !== "undefined" && typeof SecApp !== "undefined") SecLink.keepBackup(SecApp.snapshot());
+      const applied = BondBook.applyTerms(spec, vals, rec.terms);
+      Object.assign(vals, applied.vals);
+      activeSym = rec.sym;
+      openedCalcs.add(spec.id);
+      rerender();
+      onChange();
+      SecApp.say("good", "✔ Đã nạp điều khoản mã “{s}”.", { s: rec.sym });
+    };
+
+    const saveCurrent = (symRaw, msgKey) => {
+      const sym = BondBook.normalizeSym(symRaw);
+      if (!sym) { showMsg(bar, T("Nhập mã TP trước khi lưu."), true); return; }
+      const res = BondBook.upsert(sym, BondBook.extractFromForm(spec, vals));
+      if (!res.ok) { showMsg(bar, res.error, true); SecApp.say("bad", res.error); return; }
+      activeSym = res.item.sym;
+      inp.value = res.item.sym;
+      openedCalcs.add(spec.id);
+      fillDatalist(dl);
+      refreshDiff();
+      showMsg(bar, T(msgKey, { s: res.item.sym }), false);
+      SecApp.say("good", msgKey, { s: res.item.sym });
+    };
+
+    const refreshDiff = () => updateDiff(
+      bar, spec, vals,
+      () => applySym(activeSym),
+      () => saveCurrent(activeSym, "✔ Đã cập nhật hồ sơ mã “{s}”.")
+    );
+
+    loadBtn.onclick = () => applySym(inp.value);
+    saveBtn.onclick = () => saveCurrent(inp.value, "✔ Đã lưu hồ sơ mã “{s}”.");
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); applySym(inp.value); } });
+    mgmtBtn.onclick = () => openDialog({
+      onSelect: sym => applySym(sym),
+      onChanged: () => { fillDatalist(dl); refreshDiff(); },
+    });
+
+    row.append(lab, inp, dl, loadBtn, saveBtn, mgmtBtn);
+    bar.append(row, diffBox, msgBox);
+    bar._refreshDiff = refreshDiff;
+    refreshDiff();
+    return bar;
+  }
+
+  function refreshDiff(box) {
+    const bar = box && box.querySelector && box.querySelector(".bond-book-bar");
+    if (bar && typeof bar._refreshDiff === "function") bar._refreshDiff();
+  }
+
+  function buildPreviewNode(preview, onApply, onCancel) {
+    const wrap = document.createElement("div");
+    wrap.className = "bond-book-preview";
+    if (preview.fatal) {
+      const err = document.createElement("div");
+      err.className = "errs"; err.textContent = preview.fatal;
+      wrap.append(err);
+      return wrap;
+    }
+    const count = { add: 0, update: 0, same: 0, error: 0 };
+    for (const r of preview.rows) count[r.status]++;
+    const sum = document.createElement("p");
+    sum.className = "dlg-sub bond-book-pv-sum";
+    sum.textContent = T("Thêm mới {a} · Cập nhật {u} · Không đổi {s} · Lỗi {e}", {
+      a: count.add, u: count.update, s: count.same, e: count.error,
+    });
+    wrap.append(sum);
+    if (preview.notes && preview.notes.length) {
+      const n = document.createElement("div");
+      n.className = "bond-warn"; n.textContent = preview.notes.join(" ");
+      wrap.append(n);
+    }
+    const tw = document.createElement("div"); tw.className = "tbl-wrap bond-book-pv-tbl";
+    const tbl = document.createElement("table"); tbl.className = "grid";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const c of [T("Dòng"), T("Mã TP"), T("Trạng thái"), T("Chi tiết thay đổi")]) {
+      const th = document.createElement("th"); th.textContent = c; hr.append(th);
+    }
+    thead.append(hr);
+    const tbody = document.createElement("tbody");
+    const frag = document.createDocumentFragment();
+    for (const r of preview.rows) {
+      const tr = document.createElement("tr");
+      const detail = r.status === "error" ? r.error
+        : r.status === "update" ? r.changes.map(c => T(c.label) + ": " + c.from + " → " + c.to).join("; ")
+        : r.status === "add" ? [BondBook.formatTerm("bondType", r.terms.bondType), BondBook.formatTerm("par", r.terms.par), BondBook.formatTerm("rate", r.terms.rate), r.terms.maturity || "—"].join(" · ")
+        : "—";
+      for (const [txt, cls] of [[String(r.line), ""], [r.sym || "—", "l"], [T(STATUS_LABEL[r.status]), r.status], [detail, "l"]]) {
+        const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td);
+      }
+      frag.append(tr);
+    }
+    tbody.append(frag);
+    tbl.append(thead, tbody);
+    tw.append(tbl);
+    wrap.append(tw);
+    const acts = document.createElement("div"); acts.className = "bond-book-pv-acts";
+    const applyBtn = document.createElement("button");
+    applyBtn.type = "button"; applyBtn.className = "main"; applyBtn.textContent = T("Áp dụng thay đổi");
+    applyBtn.disabled = count.add + count.update === 0;
+    applyBtn.onclick = () => onApply(preview.rows);
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button"; cancelBtn.textContent = T("Huỷ");
+    cancelBtn.onclick = onCancel;
+    acts.append(applyBtn, cancelBtn);
+    wrap.append(acts);
+    return wrap;
+  }
+
+  function openDialog({ onSelect, onChanged } = {}) {
+    const dlg = $("toolDlg");
+    if (!dlg) return;
+    let query = "", showPaste = false, preview = null, alertMsg = "", alertBad = true;
+
+    const renderBody = () => {
+      dlg.textContent = "";
+      const h3 = document.createElement("h3"); h3.textContent = T("📇 Quản lý hồ sơ trái phiếu");
+      const sub = document.createElement("p"); sub.className = "dlg-sub";
+      sub.textContent = T("Lưu điều khoản cố định của từng mã (tối đa 500 mã) trong localStorage. Không lưu giá, lợi suất, ngày GD/thanh toán hay phí.");
+
+      const loaded = BondBook.readAll();
+      const alertBox = document.createElement("div");
+      alertBox.className = "errs"; alertBox.setAttribute("role", "alert");
+      const msgText = alertMsg || loaded.error || "";
+      alertBox.hidden = !msgText;
+      if (msgText) {
+        alertBox.className = alertBad || !alertMsg ? "errs" : "bond-book-msg ok";
+        alertBox.textContent = msgText;
+      }
+
+      const tools = document.createElement("div"); tools.className = "dlg-prof-row";
+      const searchIn = document.createElement("input");
+      searchIn.type = "search"; searchIn.placeholder = T("Tìm mã TP…"); searchIn.value = query;
+      const undoBtn = document.createElement("button");
+      undoBtn.type = "button"; undoBtn.textContent = T("↩ Hoàn tác xoá");
+      undoBtn.disabled = !BondBook.canUndoDelete();
+      undoBtn.onclick = () => {
+        const res = BondBook.undoDelete();
+        if (!res.ok) { alertMsg = res.error; alertBad = true; renderBody(); return; }
+        alertMsg = T("✔ Đã hoàn tác xoá mã “{s}”.", { s: res.item.sym }); alertBad = false;
+        if (onChanged) onChanged();
+        renderBody();
+      };
+      const countLbl = document.createElement("span"); countLbl.className = "bond-book-count";
+      countLbl.textContent = T("Đã lưu {n}/{max} mã.", { n: loaded.items.length, max: BondBook.MAX_ITEMS });
+      tools.append(searchIn, undoBtn, countLbl);
+
+      const pasteBox = document.createElement("div"); pasteBox.className = "bond-book-paste"; pasteBox.hidden = !showPaste;
+      const pHint = document.createElement("p"); pHint.className = "dlg-sub";
+      pHint.textContent = T("Dán bảng Excel: Mã TP, Loại TP, Mệnh giá, Coupon%, f, Phát hành, Đáo hạn, Basis (có thể có tiêu đề VI/EN để đảo hoặc thêm cột).");
+      const ta = document.createElement("textarea"); ta.rows = 5; ta.className = "batch-ta"; ta.autocomplete = "off";
+      ta.placeholder = "AAA29\ttpcp\t100000\t6,5\t1\t15/06/2024\t15/06/2029\t1";
+      const pBtn = document.createElement("button"); pBtn.type = "button"; pBtn.textContent = T("Xem trước");
+      pBtn.onclick = () => { preview = BondBook.previewPasteImport(ta.value); alertMsg = ""; renderBody(); };
+      pasteBox.append(pHint, ta, pBtn);
+
+      const listWrap = document.createElement("div"); listWrap.className = "tbl-wrap bond-book-list";
+      const drawList = () => {
+        listWrap.textContent = "";
+        const q = query.trim().toUpperCase();
+        const items = q ? loaded.items.filter(x => x.sym.includes(q)) : loaded.items;
+        if (!items.length) {
+          const empty = document.createElement("p"); empty.className = "dlg-sub";
+          empty.textContent = T("Chưa có hồ sơ trái phiếu nào.");
+          listWrap.append(empty);
+          return;
+        }
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        const thead = document.createElement("thead");
+        const hr = document.createElement("tr");
+        for (const c of [T("Mã TP"), T("Loại TP"), T("Mệnh giá"), T("Coupon%"), "f", T("Đáo hạn"), T("Basis"), T("Cập nhật"), T("Thao tác")]) {
+          const th = document.createElement("th"); th.textContent = c; hr.append(th);
+        }
+        thead.append(hr);
+        const tbody = document.createElement("tbody");
+        const frag = document.createDocumentFragment();
+        for (const it of items) {
+          const tr = document.createElement("tr");
+          const tm = it.terms;
+          const cells = [
+            [it.sym, "l"],
+            [tm.bondType ? tm.bondType.toUpperCase() : "—", "l"],
+            [typeof tm.par === "number" ? Num.fmt(tm.par, 0) : "—", ""],
+            [typeof tm.rate === "number" ? Num.pct(tm.rate, 3) : "—", ""],
+            [tm.frequency || "—", ""],
+            [tm.maturity || "—", "l"],
+            [tm.basis != null ? String(tm.basis) : "—", ""],
+            [it.updatedAt || "—", "l"],
+          ];
+          for (const [txt, cls] of cells) {
+            const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td);
+          }
+          const actTd = document.createElement("td"); actTd.className = "bond-book-row-acts";
+          const useBtn = document.createElement("button"); useBtn.type = "button"; useBtn.textContent = T("Chọn");
+          useBtn.onclick = () => { dlg.close(); if (onSelect) onSelect(it.sym); };
+          const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.textContent = T("Xoá");
+          delBtn.onclick = () => {
+            const res = BondBook.remove(it.sym);
+            if (!res.ok) { alertMsg = res.error; alertBad = true; }
+            else { alertMsg = ""; if (onChanged) onChanged(); }
+            renderBody();
+          };
+          actTd.append(useBtn, delBtn);
+          tr.append(actTd);
+          frag.append(tr);
+        }
+        tbody.append(frag);
+        tbl.append(thead, tbody);
+        listWrap.append(tbl);
+      };
+      searchIn.oninput = () => { query = searchIn.value; drawList(); };
+      drawList();
+
+      const acts = document.createElement("div"); acts.className = "dlg-acts";
+      const expBtn = document.createElement("button"); expBtn.type = "button"; expBtn.textContent = T("⬇ Xuất JSON");
+      expBtn.onclick = () => { Dom.download(BondBook.exportJson(), "vn-securities-bonds.json", "application/json;charset=utf-8"); };
+      const impBtn = document.createElement("button"); impBtn.type = "button"; impBtn.textContent = T("⬆ Nhập JSON");
+      impBtn.onclick = () => {
+        const fIn = document.createElement("input"); fIn.type = "file"; fIn.accept = ".json,application/json";
+        fIn.onchange = async () => {
+          const f = fIn.files && fIn.files[0];
+          if (!f) return;
+          preview = BondBook.previewJsonImport(await f.text());
+          showPaste = false; alertMsg = "";
+          renderBody();
+        };
+        fIn.click();
+      };
+      const pasteBtn = document.createElement("button"); pasteBtn.type = "button"; pasteBtn.textContent = T("📋 Dán Excel");
+      pasteBtn.onclick = () => { showPaste = !showPaste; preview = null; renderBody(); };
+      const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push main"; closeBtn.textContent = T("Đóng");
+      closeBtn.onclick = () => dlg.close();
+      acts.append(expBtn, impBtn, pasteBtn, closeBtn);
+
+      dlg.append(h3, sub, alertBox, tools, pasteBox);
+      if (preview) {
+        dlg.append(buildPreviewNode(
+          preview,
+          rows => {
+            const res = BondBook.applyPreview(rows);
+            if (!res.ok) { alertMsg = res.error; alertBad = true; renderBody(); return; }
+            preview = null; showPaste = false;
+            alertMsg = T("✔ Đã áp dụng: thêm {a}, cập nhật {u} mã.", { a: res.added, u: res.updated });
+            alertBad = false;
+            if (onChanged) onChanged();
+            renderBody();
+          },
+          () => { preview = null; renderBody(); }
+        ));
+      }
+      dlg.append(listWrap, acts);
+    };
+
+    renderBody();
+    dlg.showModal();
+  }
+
+  return { resetSession, getActiveSym, setActiveSym, markOpened, maybeAutoFill, createBar, refreshDiff, openDialog };
 })();
 // Bond tab calculators (1–3): Price from Yield, Yield from Price, and VN Bond Trade Settlement Amount.
 const BondCalcsPricing = (() => {

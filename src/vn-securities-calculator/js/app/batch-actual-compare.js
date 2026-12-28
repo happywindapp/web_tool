@@ -6,10 +6,10 @@ const BatchActual = (() => {
   };
   const keys = Object.keys(columns);
   const isNote = (parts, i) => parts.length === i + 1 && /^(khớp |ghi chú|note |partial fill)/i.test(parts[i]);
-  function read(tbl, row, bond) {
-    if (row.cells.slice(bond ? 14 : 10).some(Boolean)) return null;
+  function read(tbl, row, bond, extraStart = bond ? 14 : 10, noteAt = 10) {
+    if (row.cells.slice(extraStart).some(Boolean)) return null;
     const actual = {};
-    if (bond && isNote(row.cells, 10)) return actual;
+    if (bond && isNote(row.cells, noteAt)) return actual;
     for (const k of bond ? ["ai", ...keys] : keys) {
       if (!tbl.text(row, k)) continue;
       const v = tbl.num(row, k).value;

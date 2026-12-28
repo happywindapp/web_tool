@@ -106,9 +106,14 @@ const BondForm = (() => {
   }
 
   function renderForm(box, spec, vals, onChange) {
-    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="form"></div>`;
+    if (typeof BondBookUi !== "undefined") BondBookUi.maybeAutoFill(spec, vals);
+    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="bond-book-slot"></div><div class="form"></div>`;
     box.querySelector(".calc-title").textContent = T(spec.title);
     box.querySelector(".calc-src").textContent = spec.source ? T("Nguồn: {s}", { s: T(spec.source) }) : "";
+    const bookSlot = box.querySelector(".bond-book-slot");
+    if (typeof BondBookUi !== "undefined") {
+      bookSlot.append(BondBookUi.createBar(spec, vals, onChange, () => renderForm(box, spec, vals, onChange)));
+    }
     const grid = box.querySelector(".form");
     const rows = [], settleBox = spec.hasSettlement ? document.createElement("div") : null;
     if (settleBox) settleBox.className = "settle-box";
@@ -163,7 +168,7 @@ const BondForm = (() => {
         else echo.textContent = "";
       };
 
-      const fire = trigger => { syncField(); updateVisibility(); if (trigger) onChange(); };
+      const fire = trigger => { syncField(); updateVisibility(); if (typeof BondBookUi !== "undefined") BondBookUi.refreshDiff(box); if (trigger) onChange(); };
       if (f.type === "date") {
         const ctrl = buildDateControl(f, id, vals, fire);
         el = ctrl.el;
