@@ -202,6 +202,20 @@ const EquityForm = (() => {
         continue;
       }
 
+      if (f.type === "multiline" && f.wide) {
+        const lab = document.createElement("label"); lab.htmlFor = id; lab.style.gridColumn = "1 / -1"; lab.textContent = T(f.label);
+        const el = document.createElement("textarea"); el.id = id; el.rows = f.rows || 6; el.className = "eq-csv-raw";
+        el.style.gridColumn = "1 / -1"; el.value = shownVal(f, vals[f.k]);
+        if (f.placeholder) el.placeholder = T(f.placeholder);
+        const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k; echo.style.gridColumn = "1 / -1";
+        el.addEventListener("input", () => { vals[f.k] = storedVal(f, el.value); updateVisibility(); onChange(); });
+        grid.append(lab, el, echo);
+        const nodes = [lab, el, echo];
+        if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
+        rows.push({ f, nodes });
+        continue;
+      }
+
       const lab = document.createElement("label"), fld = document.createElement("div");
       lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
       const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k;

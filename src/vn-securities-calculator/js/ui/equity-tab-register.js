@@ -23,6 +23,29 @@
       cfg: { brokerFeeRate: 0.0015 },
     },
     {
+      key: "eq-portfolio-pnl",
+      label: "Lãi/lỗ danh mục nhiều mã (sao kê mẫu 3 mã)",
+      calc: "eq-portfolio-pnl",
+      inputs: {
+        costMethod: "wac",
+        priceUnit: "auto",
+        statementText: [
+          "Trade date,Type,Ticker,Quantity,Price (thousand VND),Fee (VND),Tax (VND)",
+          ",Opening balance,AAA,1000,20,0,0",
+          "15/01/2026,Buy,AAA,1000,24,36000,0",
+          "20/01/2026,Buy,BBB,2000,30,90000,0",
+          "05/02/2026,Stock dividend / bonus,AAA,200,0,0,0",
+          "10/02/2026,Cash dividend / coupon,BBB,2000,1.5,0,150000",
+          "12/03/2026,Sell,AAA,500,28,21000,14000",
+          "18/03/2026,Buy,CCC,1500,18.5,41625,0",
+          "25/03/2026,Sell,BBB,1000,33,49500,33000",
+        ].join("\n"),
+        marketPricesText: "AAA; 29.5\nBBB; 34",
+        brokerFeeRate: "", sellTaxRate: 0.001, divTaxRate: 0.05, deductEstSellCost: "no",
+      },
+      cfg: { brokerFeeRate: 0.0015 },
+    },
+    {
       key: "eq-ex-rights",
       label: "Điều chỉnh giá GDKHQ nhiều quyền (E-03)",
       calc: "eq-ex-rights",
@@ -99,6 +122,7 @@
     summary: "Phí & thuế giao dịch, giá vốn bình quân và lãi/lỗ, điều chỉnh giá ngày GDKHQ, trần/sàn/bước giá, ký quỹ (call/force sell), lãi vay/UTTB, đa mã Rtt, DCA & cổ tức.",
     calcs: [
       ...EquityCalcsTrading.specs.slice(0, 2),
+      ...EquityCalcsPortfolioPnl.specs,
       ...EquityCalcsMarket.specs,
       ...EquityCalcsAdvanced.specs,
       EquityCalcsTrading.specs[2],

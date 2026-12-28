@@ -33,7 +33,7 @@ test("CalcRunner.run clones inputs, catches thrown errors, and exposes visible n
   assert.equal(M.CalcRunner.inputs(perfSpec, perfVals).length, 0, "fn-performance has 0 numeric inputs");
 });
 
-test("GoalSeek benchmark across all 32 calculators meets >= 490/530 pairs and explains every failure", () => {
+test("GoalSeek benchmark across all 33 calculators meets >= 490/534 pairs and explains every failure", () => {
   const M = loadModules({ tabs: true });
   let nCalc = 0, okCalc = 0, pairs = 0, okPairs = 0;
   const unsolved = [];
@@ -86,11 +86,11 @@ test("GoalSeek benchmark across all 32 calculators meets >= 490/530 pairs and ex
     }
   }
 
-  console.log(`GoalSeek 32-calc benchmark: ${okCalc}/${nCalc} calcs, ${okPairs}/${pairs} pairs, unsolved=${unsolved.length}`);
+  console.log(`GoalSeek 33-calc benchmark: ${okCalc}/${nCalc} calcs, ${okPairs}/${pairs} pairs, unsolved=${unsolved.length}`);
   if (unsolved.length) console.log("Unsolved sample:", unsolved.map(u => `${u.id} (${u.reason})`).join("; "));
-  assert.ok(okCalc >= 31, `expected >= 31/32 calcs solvable, got ${okCalc}/${nCalc}`);
+  assert.ok(okCalc >= 31, `expected >= 31/33 calcs solvable, got ${okCalc}/${nCalc}`);
   assert.ok(okPairs >= 490, `expected >= 490/${pairs} pairs solvable, got ${okPairs}/${pairs}`);
-  assert.equal(pairs, 530, `pair count changed from baseline 530: ${pairs}`);
+  assert.equal(pairs, 534, `pair count changed from baseline 534: ${pairs}`);
 });
 
 test("GoalSeek reference cases: eq-trade-fee breakeven and bond-price-from-yield round-trip", () => {

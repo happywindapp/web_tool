@@ -11,12 +11,15 @@ const EQUITY_FILES = [
   "js/i18n/en-equity-strings.js",
   "js/i18n/en-enhancements-strings.js",
   "js/i18n/en-cw-adjustment-strings.js",
+  "js/i18n/en-portfolio-pnl-strings.js",
   "js/derivatives/covered-warrant-corporate-action.js",
   "js/equity/equity-fees-and-wac.js",
+  "js/equity/portfolio-profit-and-loss.js",
   "js/equity/equity-rights-limits-margin-dividend.js",
   "js/equity/equity-margin-cost-portfolio-dca.js",
   "js/ui/equity-form-and-csv.js",
   "js/ui/equity-calc-specs-trading.js",
+  "js/ui/equity-calc-specs-portfolio-pnl.js",
   "js/ui/equity-calc-specs-market.js",
   "js/ui/equity-calc-specs-advanced.js",
   "js/ui/equity-tab-register.js",
@@ -78,10 +81,10 @@ test("equity tab registers all 6 calcs and 6 demos standalone while preserving 4
   const eq = M.SecApp.tabs()[1];
   assert.deepEqual(
     [...eq.calcs.map(c => c.id)],
-    ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-price-limits", "eq-margin", "eq-margin-cost", "eq-margin-portfolio", "eq-dca-sizing", "eq-dividend"]
+    ["eq-trade-fee", "eq-wac-pnl", "eq-portfolio-pnl", "eq-ex-rights", "eq-price-limits", "eq-margin", "eq-margin-cost", "eq-margin-portfolio", "eq-dca-sizing", "eq-dividend"]
   );
-  assert.equal(eq.demos.length, 9);
-  for (const k of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-ex-rights-cw", "eq-margin-call", "eq-dividend-cash", "eq-bad-tick", "eq-uttb-tet", "eq-portfolio-rtt"]) {
+  assert.equal(eq.demos.length, 10);
+  for (const k of ["eq-trade-fee", "eq-wac-pnl", "eq-portfolio-pnl", "eq-ex-rights", "eq-ex-rights-cw", "eq-margin-call", "eq-dividend-cash", "eq-bad-tick", "eq-uttb-tet", "eq-portfolio-rtt"]) {
     assert.ok(eq.demos.some(d => d.key === k), `missing demo ${k}`);
   }
 });

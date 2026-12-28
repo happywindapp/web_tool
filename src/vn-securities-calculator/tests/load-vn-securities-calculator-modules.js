@@ -76,6 +76,7 @@ function loadModules(opts = {}) {
     "js/i18n/en-batch-run-strings.js",
     "js/i18n/en-cw-adjustment-strings.js",
     "js/i18n/en-holding-term-strings.js",
+    "js/i18n/en-portfolio-pnl-strings.js",
     "../data-workbench/js/core/share-link-codec.js",
     "../data-workbench/js/core/text-utils.js",
     "../securities-exam-calculator/js/core/number-input-parse-and-format.js",
@@ -112,7 +113,7 @@ function loadModules(opts = {}) {
   if (opts.tabs) for (const tab of ["bond", "equity", "deriv", "fund"]) {
     for (const [, file] of readFile("partials/tab-" + tab + "-includes.html").matchAll(/@include (js\/\S+\.js)/g)) files.push(file);
   }
-  const tabExports = opts.tabs ? ", BondBook, BondBookUi, BondForm, BondPricingFields" : "";
+  const tabExports = opts.tabs ? ", BondBook, BondBookUi, BondForm, BondPricingFields, EquityFeesWac, PortfolioPnl" : "";
   vm.runInContext(
     files.map(read).join("\n;\n") +
       "\n;globalThis.__M = { I18n, SecEnDict, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, BondHoldingTerm, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, LineChartSvg, Sensitivity, SensView, BatchRun, BatchRunView, CwAdjust, SecLink, SecApp" + tabExports + " };",

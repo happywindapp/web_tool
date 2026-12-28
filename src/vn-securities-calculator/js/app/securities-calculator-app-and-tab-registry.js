@@ -131,7 +131,7 @@ const SecApp = (() => {
       if (typeof ResultModes !== "undefined") {
         ResultModes.refresh({ ...ctx, spec, vals, res, say, applyInput, refresh: () => solveNow() });
       }
-      if (saveDraft && typeof SecTools !== "undefined") SecTools.saveDraft(snapshot());
+      if (saveDraft && typeof SecTools !== "undefined" && !spec.noDraft) SecTools.saveDraft(snapshot());
       say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại dữ liệu đầu vào." : "✔ Đã tính — {n} bước.", { n: (res.steps || []).length });
     } catch (e) {
       console.error(e); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
@@ -237,7 +237,11 @@ const SecApp = (() => {
   function start() {
     I18n.init();
     ThemePicker.bind($("theme"), SecProfile.themeStore);
-    $("share").onclick = () => SecLink.copyShare(snapshot(), say);
+    $("share").onclick = () => {
+      const spec = activeSpec(activeTab());
+      if (spec && spec.shareWarn && !confirm(T(spec.shareWarn))) return;
+      SecLink.copyShare(snapshot(), say);
+    };
     $("cfgBtn").onclick = () => SecProfile.openDialog(act => {
       render(); say("good", act === "reset" ? "✔ Đã đặt lại tham số mặc định ví dụ." : "✔ Đã lưu tham số Công ty chứng khoán.");
     });

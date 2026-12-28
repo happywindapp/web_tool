@@ -13,11 +13,11 @@ function allCalcsWithCtx(M) {
   );
 }
 
-test("BatchRun sample header round-trip matches Results mode for all 32 calculators in VI and EN", async () => {
+test("BatchRun sample header round-trip matches Results mode for all 33 calculators in VI and EN", async () => {
   for (const lang of ["vi", "en"]) {
     const M = loadModules({ tabs: true, lang });
     const items = allCalcsWithCtx(M);
-    assert.equal(items.length, 32, `${lang}: expected 32 calculators`);
+    assert.equal(items.length, 33, `${lang}: expected 33 calculators`);
     for (const { spec, ctx } of items) {
       const vals = M.CalcRunner.defaults(spec, ctx);
       const base = M.CalcRunner.run(spec, vals, ctx);

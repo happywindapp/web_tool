@@ -1484,6 +1484,83 @@ I18n.add({
   "Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy.": "Maturity date must be formatted as dd/mm/yyyy.",
   "Ngày bán": "Sell date",
 });
+// English strings for Phase 09 (eq-portfolio-pnl: multi-symbol portfolio P&L).
+I18n.add({
+  "Lãi/lỗ danh mục nhiều mã": "Multi-symbol portfolio P&L",
+  "Thông lệ hạch toán WAC/FIFO tại CTCK · NĐ 253/2026/NĐ-CP Điều 52, 54": "Brokerage WAC/FIFO accounting convention · Decree 253/2026/ND-CP Art. 52, 54",
+  "Tổng giá vốn": "Cost basis",
+  "Lãi/lỗ danh mục nhiều mã (sao kê mẫu 3 mã)": "Multi-symbol portfolio P&L (3-ticker sample statement)",
+  "Link chia sẻ sẽ chứa toàn bộ bảng sao kê lệnh đang dán. Bạn vẫn muốn chép link?": "The share link will include the full pasted trade statement. Copy link anyway?",
+  "Đơn vị giá trong bảng": "Price unit in table",
+  "Tự nhận (theo tiêu đề; mọi giá < 1.000 = nghìn đ)": "Auto (from header; all prices < 1,000 = thousand VND)",
+  "Nghìn đồng (×1.000)": "Thousand VND (×1,000)",
+  "Đồng (đ)": "VND",
+  "Sao kê giao dịch nhiều mã (CSV / Excel, tối đa 5.000 lệnh)": "Multi-symbol trade statement (CSV / Excel, max 5,000 trades)",
+  "Ngày GD, Loại, Mã, Số CP, Giá, Phí, Thuế": "Trade date, Type, Ticker, Shares, Price, Fee, Tax",
+  "Nhận cả file CSV xuất từ Bảng giá CK (VI/EN). Số dư đầu được phép thiếu ngày. Dữ liệu không tự lưu vào trình duyệt.": "Accepts CSV exports from the Stock Price Board (VI/EN). Opening balance may omit date. Data is not saved in the browser.",
+  "Giá hiện tại từng mã (tuỳ chọn: Mã; Giá)": "Current market prices (optional: Ticker; Price)",
+  "Mỗi dòng 1 mã. Mã đang giữ mà thiếu giá sẽ chỉ tính phần lãi/lỗ đã chốt.": "One ticker per line. Open holdings without a price only report realized P&L.",
+  "Nếu cột Thuế của lệnh bán CP cổ tức thiếu phần 5% theo mệnh giá, tool sẽ cộng thêm và nêu ở ghi chú.": "If the Tax column of a dividend-share sale omits the 5% par-value tax, it is added and noted.",
+  "Lãi / lỗ đã chốt (bán CK)": "Realized P&L (equity sales)",
+  "Cổ tức tiền (sau thuế)": "Cash dividends (after tax)",
+  "Lãi / lỗ chưa chốt": "Unrealized P&L",
+  "Giá trị thị trường (mã có giá)": "Market value (priced tickers)",
+  "Tổng phí": "Total fees",
+  "Tổng thuế": "Total taxes",
+  "⚠ {ok}/{all} mã · {n} lệnh": "⚠ {ok}/{all} tickers · {n} trades",
+  "✔ {ok} mã · {n} lệnh": "✔ {ok} tickers · {n} trades",
+  "Mã gặp lỗi (không cộng vào tổng):": "Tickers with errors (excluded from totals):",
+  "Tổng hợp theo mã (bấm mã để xem lời giải từng bước)": "Summary by ticker (click a ticker for step-by-step solution)",
+  "KL còn": "Qty held",
+  "Giá vốn BQ": "Avg cost",
+  "Giá TT": "Mkt price",
+  "Tổng vốn": "Cost basis",
+  "% vốn": "Weight",
+  "Đã chốt": "Realized",
+  "Cổ tức": "Dividends",
+  "Chưa chốt": "Unrealized",
+  "Tổng lãi/lỗ": "Total P&L",
+  "Phí + thuế": "Fees + tax",
+  "Tổng ({n} mã)": "Total ({n} tickers)",
+  "Xem lời giải từng bước của {s}": "View step-by-step solution for {s}",
+  "Lời giải từng bước — mã {s} ({n} lệnh)": "Step-by-step solution — {s} ({n} trades)",
+  "✕ Đóng chi tiết": "✕ Close detail",
+  "Lãi/lỗ đã chốt theo kỳ": "Realized P&L by period",
+  "Theo tháng": "Monthly",
+  "Theo năm": "Yearly",
+  "Tháng": "Month",
+  "Năm": "Year",
+  "Lãi/lỗ bán CK": "Sales P&L",
+  "Cổ tức tiền": "Cash dividend",
+  "Tổng đã chốt": "Total realized",
+  "Số lệnh bán": "Sales",
+  "Lệnh có lãi": "Winning sales",
+  "Tổng": "Total",
+  "SỐ DƯ ĐẦU": "OPENING BAL.",
+  "Số dư đầu": "Opening balance",
+  "Ngày GD": "Trade date",
+  "Loại": "Type",
+  "Vui lòng nhập ít nhất 1 giao dịch trong bảng sao kê.": "Please enter at least 1 trade in the statement.",
+  "Tối đa {m} lệnh mỗi lần tính (hiện có {n} dòng).": "Maximum {m} trades per run (found {n} rows).",
+  "Dòng {n}: chữ “B” có thể là Mua hoặc Bán — hãy ghi rõ Mua / Bán.": "Row {n}: “B” could be Buy or Sell — specify Buy / Sell.",
+  "Dòng {n}: loại lệnh “{s}” không hợp lệ.": "Row {n}: invalid trade type “{s}”.",
+  "Dòng {n}: mã “{s}” không hợp lệ.": "Row {n}: invalid ticker “{s}”.",
+  "Dòng {n}: thiếu ngày giao dịch.": "Row {n}: missing trade date.",
+  "Dòng {n}: ngày “{d}” chưa đúng dd/mm/yyyy hoặc yyyy-mm-dd.": "Row {n}: date “{d}” must be dd/mm/yyyy or yyyy-mm-dd.",
+  "Dòng {n}: khối lượng phải là số nguyên dương.": "Row {n}: quantity must be a positive integer.",
+  "Dòng {n}: đơn giá phải lớn hơn 0.": "Row {n}: price must be greater than 0.",
+  "Dòng {n}: phí không hợp lệ.": "Row {n}: invalid fee.",
+  "Dòng {n}: thuế không hợp lệ.": "Row {n}: invalid tax.",
+  "Dòng giá {n}: mã “{s}” không hợp lệ.": "Price row {n}: invalid ticker “{s}”.",
+  "Dòng giá {n}: giá của {s} phải lớn hơn 0.": "Price row {n}: price for {s} must be greater than 0.",
+  "Dòng giá {n}: trùng mã {s}, dùng giá mới nhất.": "Price row {n}: duplicate ticker {s}, using the latest price.",
+  "Giá thị trường đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000).": "All market prices are under 1,000, so they are read as thousand VND (×1,000).",
+  "Mọi giá trong bảng đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000). Nếu là đồng, hãy đổi ô Đơn vị giá.": "All prices in the table are under 1,000, so they are read as thousand VND (×1,000). Switch Price unit if they are in VND.",
+  "Đang đọc giá theo nghìn đồng (×1.000) theo tiêu đề cột.": "Reading prices in thousand VND (×1,000) per column header.",
+  "Mã {s}: {e} (các mã khác vẫn tính).": "Ticker {s}: {e} (other tickers are still calculated).",
+  "Thiếu giá thị trường cho {list} — chỉ tính lãi/lỗ đã chốt.": "Missing market prices for {list} — showing realized P&L only.",
+  "Dòng {i}: thuế thực tế ({a} đ) chưa gồm thuế {r} khi bán {q} CP cổ tức / thưởng ({d} đ) — đã cộng thêm.": "Row {i}: actual tax ({a} VND) omits the {r} tax on selling {q} dividend/bonus shares ({d} VND) — added.",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -2335,6 +2412,7 @@ const PasteColumns = (() => {
     const notes = () => ignored.length ? [T("Bỏ qua cột: {cols}", { cols: ignored.join(", ") }), ...source.notes()] : source.notes();
     return {
       rows, ignored, notes, has: k => mapping ? mapping.has(k) : order.includes(k) && rows.some(r => r.cells.length > order.indexOf(k)),
+      header: k => mapping && mapping.has(k) ? header.cells[mapping.get(k)] : "",
       text: (r, k) => r.cells[order.indexOf(k)] ?? "", num: named(source.num), rate: named(source.rate),
       date: named(source.date), price: named(source.price),
     };
@@ -7525,7 +7603,7 @@ const SecApp = (() => {
       if (typeof ResultModes !== "undefined") {
         ResultModes.refresh({ ...ctx, spec, vals, res, say, applyInput, refresh: () => solveNow() });
       }
-      if (saveDraft && typeof SecTools !== "undefined") SecTools.saveDraft(snapshot());
+      if (saveDraft && typeof SecTools !== "undefined" && !spec.noDraft) SecTools.saveDraft(snapshot());
       say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại dữ liệu đầu vào." : "✔ Đã tính — {n} bước.", { n: (res.steps || []).length });
     } catch (e) {
       console.error(e); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
@@ -7631,7 +7709,11 @@ const SecApp = (() => {
   function start() {
     I18n.init();
     ThemePicker.bind($("theme"), SecProfile.themeStore);
-    $("share").onclick = () => SecLink.copyShare(snapshot(), say);
+    $("share").onclick = () => {
+      const spec = activeSpec(activeTab());
+      if (spec && spec.shareWarn && !confirm(T(spec.shareWarn))) return;
+      SecLink.copyShare(snapshot(), say);
+    };
     $("cfgBtn").onclick = () => SecProfile.openDialog(act => {
       render(); say("good", act === "reset" ? "✔ Đã đặt lại tham số mặc định ví dụ." : "✔ Đã lưu tham số Công ty chứng khoán.");
     });
@@ -10747,6 +10829,18 @@ const BondCalcsHoldingTerm = (() => {
                  font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
   .eq-cw-factor { margin:0 0 6px; font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); }
   table.grid td.eq-cw-hi { font-weight:650; color:var(--acc); }
+  table.grid td.eq-pos { color:var(--good); font-weight:600; }
+  table.grid td.eq-neg { color:var(--bad); font-weight:600; }
+  table.grid tfoot td { font-weight:700; background:var(--gut); border-top:2px solid var(--line); }
+  .eq-port-tbl th:first-child { position:sticky; left:0; z-index:2; }
+  .eq-port-tbl td.eq-sym-cell { position:sticky; left:0; background:var(--panel); z-index:1; }
+  .eq-port-tbl tfoot td:first-child { position:sticky; left:0; background:var(--gut); z-index:1; }
+  .eq-port-tbl tr.eq-cur td.eq-sym-cell { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); }
+  .eq-sym-btn { background:none; border:0; color:var(--acc); font:inherit; font-weight:700; padding:0; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .eq-port-detail { margin:10px 0 14px; padding:10px; border:1px solid color-mix(in srgb, var(--acc) 35%, var(--panel)); border-radius:8px; background:color-mix(in srgb, var(--acc) 4%, var(--panel)); }
+  .eq-port-steps { margin:8px 0 0; }
+  .eq-port-ptabs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .eq-port-errs ul { margin:4px 0 0; padding-left:1.3em; }
   #inMeta.bad { color:var(--bad); font-weight:600; }
   #inMeta.warn { color:var(--warn); font-weight:600; }
   #inMeta.good { color:var(--good); }
@@ -11219,10 +11313,12 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
     }
     const parsed = Array.isArray(p.trades) ? { trades: p.trades, notes: [] } : parseTradesText(p.tradesText);
     if (parsed.error) return { error: parsed.error, badField: "tradesText" };
-    const { trades, notes: orderNotes } = inDateOrder(parsed.trades);
+    const { trades, notes: orderNotes } = p.preserveOrder ? { trades: parsed.trades, notes: [] } : inDateOrder(parsed.trades);
     if (!trades.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch mua hoặc bán."), badField: "tradesText" };
 
-    const S = makeStepBuf();
+    const skipSteps = Boolean(p.skipSteps);
+    const S = skipSteps ? { steps: [], formula: [], step: () => {}, raw: () => {} } : makeStepBuf();
+    const divTaxNotes = [];
     const rows = [];
     const lots = []; // FIFO queue: { qty, unitCost }
     let holdQty = 0, totalCost = 0, wac = 0;
@@ -11232,10 +11328,15 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
     for (let idx = 0; idx < trades.length; idx++) {
       const t = trades[idx];
       const feeRate = t.feeRate != null ? t.feeRate : defaultFeeRate;
+      const hasFee = typeof t.fee === "number" && Number.isFinite(t.fee);
+      const hasTax = typeof t.tax === "number" && Number.isFinite(t.tax);
+      const rowSide = t.rawSide === "OPEN" ? "OPEN" : t.side;
       if (t.side === "BUY" || t.side === "RIGHTS") {
         const gross = t.qty * t.price;
-        const fee = t.side === "RIGHTS" ? 0 : roundHalfUp(gross * feeRate);
+        const fee = hasFee ? t.fee : t.side === "RIGHTS" ? 0 : roundHalfUp(gross * feeRate);
+        const tax = hasTax ? t.tax : 0;
         totalFees += fee;
+        totalTaxes += tax;
         const cashOut = gross + fee;
         totalBoughtCost += cashOut;
         holdQty += t.qty;
@@ -11243,60 +11344,88 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
         lots.push({ qty: t.qty, unitCost: cashOut / t.qty });
         wac = holdQty > 0 ? totalCost / holdQty : 0;
         rows.push({
-          idx: idx + 1, date: t.date || "", side: t.side, qty: t.qty, price: t.price,
-          gross, fee, tax: 0, netCash: -cashOut, holdQty, totalCost, wac, realized: 0,
+          idx: idx + 1, date: t.date || "", side: rowSide, qty: t.qty, price: t.price,
+          gross, fee, tax, netCash: -cashOut, holdQty, totalCost, wac, realized: 0,
         });
-        S.step("Lệnh #{i} {s} {q} CP @ {p} đ (phí {f} đ): tồn {hq} CP, tổng giá vốn = {tc} đ ⇒ giá vốn BQ = {w} đ/CP.", {
-          i: idx + 1, s: t.side === "RIGHTS" ? T("QUYỀN MUA") : T("MUA"), q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0),
-          f: Num.fmt(fee, 0), hq: Num.fmt(holdQty, 0), tc: Num.fmt(totalCost, 0), w: Num.fmt(wac, 2),
-        });
+        if (!skipSteps) {
+          S.step("Lệnh #{i} {s} {q} CP @ {p} đ (phí {f} đ): tồn {hq} CP, tổng giá vốn = {tc} đ ⇒ giá vốn BQ = {w} đ/CP.", {
+            i: idx + 1, s: rowSide === "OPEN" ? T("SỐ DƯ ĐẦU") : t.side === "RIGHTS" ? T("QUYỀN MUA") : T("MUA"), q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0),
+            f: Num.fmt(fee, 0), hq: Num.fmt(holdQty, 0), tc: Num.fmt(totalCost, 0), w: Num.fmt(wac, 2),
+          });
+        }
       } else if (t.side === "DIV_STOCK") {
+        const fee = hasFee ? t.fee : 0;
+        const tax = hasTax ? t.tax : 0;
+        totalFees += fee;
+        totalTaxes += tax;
         holdQty += t.qty;
         divShares += t.qty;
         lots.push({ qty: t.qty, unitCost: 0 });
         wac = holdQty > 0 ? totalCost / holdQty : 0;
         rows.push({
           idx: idx + 1, date: t.date || "", side: "DIV_STOCK", qty: t.qty, price: 0,
-          gross: 0, fee: 0, tax: 0, netCash: 0, holdQty, totalCost, wac, realized: 0,
+          gross: 0, fee, tax, netCash: 0, holdQty, totalCost, wac, realized: 0,
         });
-        S.step("Sự kiện #{i} CỔ TỨC CP / THƯỞNG +{q} CP: tồn {hq} CP, giá vốn bình quân giảm còn {w} đ/CP.", {
-          i: idx + 1, q: Num.fmt(t.qty, 0), hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
-        });
+        if (!skipSteps) {
+          S.step("Sự kiện #{i} CỔ TỨC CP / THƯỞNG +{q} CP: tồn {hq} CP, giá vốn bình quân giảm còn {w} đ/CP.", {
+            i: idx + 1, q: Num.fmt(t.qty, 0), hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
+          });
+        }
       } else if (t.side === "DIV_CASH") {
         const effQty = t.qty > 0 ? t.qty : holdQty;
         const gross = effQty * t.price;
-        const tax = roundHalfUp(gross * divTaxRate);
-        const netDiv = gross - tax;
+        const fee = hasFee ? t.fee : 0;
+        const tax = hasTax ? t.tax : roundHalfUp(gross * divTaxRate);
+        const netDiv = gross - fee - tax;
+        totalFees += fee;
         totalTaxes += tax;
         totalDividends += netDiv;
         realizedPnl += netDiv;
         rows.push({
           idx: idx + 1, date: t.date || "", side: "DIV_CASH", qty: effQty, price: t.price,
-          gross, fee: 0, tax, netCash: netDiv, holdQty, totalCost, wac, realized: netDiv,
+          gross, fee, tax, netCash: netDiv, holdQty, totalCost, wac, realized: netDiv,
         });
-        S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế {r} = {tx} đ) ⇒ thực nhận +{n} đ.", {
-          i: idx + 1, r: Num.pct(divTaxRate, 2), p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
-        });
+        if (!skipSteps) {
+          S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế {r} = {tx} đ) ⇒ thực nhận +{n} đ.", {
+            i: idx + 1, r: Num.pct(divTaxRate, 2), p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
+          });
+        }
       } else {
         if (t.qty > holdQty) {
           return {
-            error: T("Lệnh #{i}: bán {s} CP vượt số đang nắm giữ ({h} CP).", { i: parsed.trades.indexOf(t) + 1, s: Num.fmt(t.qty, 0), h: Num.fmt(holdQty, 0) }),
+            error: T("Lệnh #{i}: bán {s} CP vượt số đang nắm giữ ({h} CP).", { i: t.line || parsed.trades.indexOf(t) + 1, s: Num.fmt(t.qty, 0), h: Num.fmt(holdQty, 0) }),
             badField: "tradesText",
           };
         }
         const gross = t.qty * t.price;
-        const fee = roundHalfUp(gross * feeRate);
+        const fee = hasFee ? t.fee : roundHalfUp(gross * feeRate);
         totalFees += fee;
         const divSold = Math.min(t.qty, divShares);
         const { base: divBase, tax: divTax } = dividendTax(divSold, t.price, divTaxRate);
         divShares -= divSold;
-        divStockTax += divTax;
-        if (divTax > 0) {
+        const baseTax = roundHalfUp(gross * sellTaxRate);
+        let tax, addedDivTax = 0;
+        if (hasTax) {
+          const missingDivTax = divTax > 0 && (t.tax < divTax || (baseTax > 0 && Math.abs(t.tax - baseTax) <= Math.max(5, Math.round(baseTax * 0.05))));
+          if (missingDivTax) {
+            tax = t.tax + divTax;
+            addedDivTax = divTax;
+            divTaxNotes.push(T("Dòng {i}: thuế thực tế ({a} đ) chưa gồm thuế {r} khi bán {q} CP cổ tức / thưởng ({d} đ) — đã cộng thêm.", {
+              i: t.line || idx + 1, a: Num.fmt(t.tax, 0), r: Num.pct(divTaxRate, 2), q: Num.fmt(divSold, 0), d: Num.fmt(divTax, 0),
+            }));
+          } else {
+            tax = t.tax;
+          }
+        } else {
+          tax = baseTax + divTax;
+          addedDivTax = divTax;
+        }
+        divStockTax += addedDivTax;
+        if (!skipSteps && addedDivTax > 0) {
           S.step("Thuế đầu tư vốn khi bán {q} CP cổ tức / thưởng = {q} × {p} đ × {r} = {x} đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4: tính trên mệnh giá, hoặc giá bán nếu thấp hơn; CP cổ tức được tính là bán trước).", {
-            q: Num.fmt(divSold, 0), p: Num.fmt(divBase, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTax, 0),
+            q: Num.fmt(divSold, 0), p: Num.fmt(divBase, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(addedDivTax, 0),
           });
         }
-        const tax = roundHalfUp(gross * sellTaxRate) + divTax;
         totalTaxes += tax;
         const netProceeds = gross - fee - tax;
         totalSoldNet += netProceeds;
@@ -11326,11 +11455,13 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
           idx: idx + 1, date: t.date || "", side: "SELL", qty: t.qty, price: t.price,
           gross, fee, tax, netCash: netProceeds, holdQty, totalCost, wac, realized: pnl,
         });
-        S.step("Lệnh #{i} BÁN {q} CP @ {p} đ ({m}, phí {f} đ, thuế {tx} đ): thu ròng {net} đ − giá vốn {c} đ = lãi/lỗ {pl} đ; còn {hq} CP (giá vốn {w} đ).", {
-          i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), m: costMethod.toUpperCase(), f: Num.fmt(fee, 0), tx: Num.fmt(tax, 0),
-          net: Num.fmt(netProceeds, 0), c: Num.fmt(costOfSold, 0), pl: Num.fmt(pnl, 0),
-          hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
-        });
+        if (!skipSteps) {
+          S.step("Lệnh #{i} BÁN {q} CP @ {p} đ ({m}, phí {f} đ, thuế {tx} đ): thu ròng {net} đ − giá vốn {c} đ = lãi/lỗ {pl} đ; còn {hq} CP (giá vốn {w} đ).", {
+            i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), m: costMethod.toUpperCase(), f: Num.fmt(fee, 0), tx: Num.fmt(tax, 0),
+            net: Num.fmt(netProceeds, 0), c: Num.fmt(costOfSold, 0), pl: Num.fmt(pnl, 0),
+            hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
+          });
+        }
       }
     }
 
@@ -11348,9 +11479,10 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
     }
     const totalPnl = realizedPnl + (unrealizedPnl || 0);
 
-    const usedFees = trades.filter(t => t.side === "BUY" || t.side === "SELL").map(t => t.feeRate ?? defaultFeeRate);
+    const usedFees = trades.filter(t => !(typeof t.fee === "number" && Number.isFinite(t.fee)) && (t.side === "BUY" || t.side === "SELL")).map(t => t.feeRate ?? defaultFeeRate);
     if (deductEstSellCost) usedFees.push(defaultFeeRate);
-    const warnings = [...parsed.notes, ...orderNotes, ...lowFeeWarnings(Math.min(...usedFees))];
+    const feeWarns = usedFees.length ? lowFeeWarnings(Math.min(...usedFees)) : [];
+    const warnings = [...parsed.notes, ...orderNotes, ...divTaxNotes, ...feeWarns];
     if (divTaxDue > 0 && !(deductEstSellCost && marketValue != null)) {
       warnings.push(T("Còn {q} CP cổ tức / thưởng chưa bán: khi bán sẽ nộp thêm {r} thuế đầu tư vốn, khoảng {x} đ, chưa trừ vào lãi / lỗ ở đây.", {
         q: Num.fmt(divShares, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTaxDue, 0),
@@ -11558,6 +11690,347 @@ const EquityFeesWac = (() => {
 
   const wacAndPnl = createEquityWac({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings, parseTradesText });
   return { dividendTax, EXCHANGE_FEE_RATE, roundHalfUp, toJd, toVn, toIso, sideBreakdown, lowFeeWarnings, tradeFee, parseTradesText, wacAndPnl };
+})();
+// Pure multi-symbol portfolio P&L engine: parses statements (incl. Stock Price Board CSV VI/EN), orders by date + RANK, delegates cost basis to EquityFeesWac.wacAndPnl.
+const PortfolioPnl = (() => {
+  const MAX_TRADES = 5000;
+  // Same-day ordering matches vn-stock-price-board Ledger.RANK so both tools agree.
+  const RANK = Object.freeze({ DIV_CASH: 0, DIV_STOCK: 0, RIGHTS: 0, OPEN: 1, BUY: 2, SELL: 2 });
+  const COLS = {
+    date: /^(ngay(\s*(gd|giao dich|khop))?|(trade\s*)?date)$/,
+    type: /^(loai(\s*(lenh|gd|giao dich))?|chieu|mua\s*\/\s*ban|side|type|order type)$/,
+    sym: /^(ma(\s*(ck|cp|chung khoan))?|symbol|ticker|code|stock)$/,
+    qty: /^(so(\s*cp|\s*luong)|khoi luong|kl|sl|qty|quantity|volume|shares)$/,
+    price: /^((don\s*)?gia(\s*khop)?(\s*\([^)]*\))?|(unit\s*)?price(\s*\([^)]*\))?)$/,
+    fee: /^phi(\s*\([^)]*\))?$|^fee(\s*\([^)]*\))?$/,
+    tax: /^thue(\s*\([^)]*\))?$|^tax(\s*\([^)]*\))?$/,
+  };
+  const ORDER = ["date", "type", "sym", "qty", "price", "fee", "tax"];
+  const NEED = ["date", "type", "sym", "qty", "price"];
+  const LABELS = { date: "Ngày GD", type: "Loại", sym: "Mã", qty: "KL", price: "Giá", fee: "Phí", tax: "Thuế" };
+  const PRICE_COLS = {
+    sym: /^(ma(\s*(ck|cp|chung khoan))?|symbol|ticker|code|stock)$/,
+    price: /^(gia(\s*(tt|thi truong|hien tai))?(\s*\([^)]*\))?|(market\s*)?price(\s*\([^)]*\))?)$/,
+  };
+  const SYM_RE = /^[A-Z0-9]{2,10}$/;
+  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").trim().toLowerCase().replace(/\s+/g, " ");
+  const headerUnit = h => {
+    const f = fold(h);
+    if (!f) return "";
+    if (/nghin|thousand|1000|x1,000|\(k\b/.test(f)) return "k";
+    if (/\((d|dong|vnd)\)/.test(f)) return "d";
+    return "";
+  };
+
+  function normalizeType(raw, letterB = "") {
+    const s = fold(raw);
+    if (!s) return "";
+    if (s === "b") return letterB;
+    if (/^(so du dau|open(ing)?\s*bal|open$)/.test(s)) return "OPEN";
+    if (/^(quyen mua|rights|pht)\b/.test(s)) return "RIGHTS";
+    if (/^(div_cash|cash\s*div|ct_tien)/.test(s) || /^co tuc.*\b(tien|tm)\b/.test(s)) return "DIV_CASH";
+    if (/^(cp thuong|co phieu thuong|div_stock|stock\s*div|bonus|ct_cp)/.test(s) || /^co tuc.*\b(cp|co phieu|thuong)\b/.test(s)) return "DIV_STOCK";
+    if (/^(mua|buy|m)\b/.test(s)) return "BUY";
+    if (/^(ban|sell|s)\b/.test(s)) return "SELL";
+    return "";
+  }
+
+  function letterBOf(raws) {
+    const ws = raws.map(fold);
+    const vn = ws.some(w => /^(mua|m|ban)$/.test(w));
+    const en = ws.some(w => /^(buy|sell|s)$/.test(w));
+    return vn === en ? "" : vn ? "SELL" : "BUY";
+  }
+
+  function parseCharge(tbl, row, key, gross) {
+    const raw = tbl.text(row, key).trim();
+    if (!raw) return { empty: true, value: null };
+    if (/%$/.test(raw)) {
+      const r = tbl.rate(row, key);
+      if (!Number.isFinite(r.value) || r.value < 0 || r.value > 100) return { error: true };
+      return { empty: false, value: EquityFeesWac.roundHalfUp(gross * r.value / 100) };
+    }
+    const n = tbl.num(row, key);
+    if (!Number.isFinite(n.value) || n.value < 0) return { error: true };
+    return { empty: false, value: n.value };
+  }
+
+  function parseMarketPrices(text, unitMode = "auto") {
+    const prices = new Map(), notes = [], errors = [];
+    const s = String(text ?? "").trim();
+    if (!s) return { prices, notes, errors, unit: "d" };
+    const tbl = PasteTable.table(s, {
+      cols: PRICE_COLS,
+      order: ["sym", "price"],
+      need: ["sym", "price"],
+      labels: { sym: "Mã", price: "Giá" },
+      min: 2,
+    });
+    const hdrU = headerUnit(tbl.header("price"));
+    const useMode = unitMode === "k" || unitMode === "d" ? unitMode : hdrU || "auto";
+    const readPx = useMode === "k" ? (r => tbl.rate(r, "price").value) : (r => tbl.num(r, "price").value);
+    const rawRows = [];
+    for (const row of tbl.rows) {
+      if (row.problem) { errors.push(row.problem); continue; }
+      const sym = tbl.text(row, "sym").trim().toUpperCase();
+      if (!SYM_RE.test(sym)) { errors.push(T("Dòng giá {n}: mã “{s}” không hợp lệ.", { n: row.n, s: tbl.text(row, "sym") })); continue; }
+      const px = readPx(row);
+      if (!Number.isFinite(px) || px <= 0) { errors.push(T("Dòng giá {n}: giá của {s} phải lớn hơn 0.", { n: row.n, s: sym })); continue; }
+      rawRows.push({ n: row.n, sym, px });
+    }
+    const unit = useMode === "auto"
+      ? (rawRows.length && rawRows.every(r => r.px < 1000) ? "k" : "d")
+      : useMode;
+    if (useMode === "auto" && unit === "k" && rawRows.length) {
+      notes.push(T("Giá thị trường đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000)."));
+    }
+    for (const r of rawRows) {
+      if (prices.has(r.sym)) notes.push(T("Dòng giá {n}: trùng mã {s}, dùng giá mới nhất.", { n: r.n, s: r.sym }));
+      prices.set(r.sym, unit === "k" ? r.px * 1000 : r.px);
+    }
+    notes.push(...tbl.notes());
+    return { prices, notes, errors, unit };
+  }
+
+  function parseStatement(text, unitMode = "auto") {
+    const cleanText = String(text ?? "").replace(/^\uFEFF/, "");
+    if (!cleanText.trim()) return { error: T("Vui lòng nhập ít nhất 1 giao dịch trong bảng sao kê."), badField: "statementText" };
+    const tbl = PasteTable.table(cleanText, {
+      cols: COLS,
+      order: ORDER,
+      need: NEED,
+      optionalFrom: 5,
+      labels: LABELS,
+      min: 5,
+    });
+    if (!tbl.rows.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch trong bảng sao kê."), badField: "statementText" };
+    if (tbl.rows.length > MAX_TRADES) {
+      return { error: T("Tối đa {m} lệnh mỗi lần tính (hiện có {n} dòng).", { m: Num.fmt(MAX_TRADES, 0), n: Num.fmt(tbl.rows.length, 0) }), badField: "statementText" };
+    }
+    const badHeader = tbl.rows.find(r => r.problem);
+    if (badHeader && tbl.rows.length === 1) return { error: badHeader.problem, badField: "statementText" };
+
+    const hdrU = headerUnit(tbl.header("price"));
+    const useMode = unitMode === "k" || unitMode === "d" ? unitMode : hdrU || "auto";
+    const readPx = useMode === "k" ? (r => tbl.rate(r, "price").value) : (r => tbl.num(r, "price").value);
+    const letterB = letterBOf(tbl.rows.map(r => tbl.text(r, "type")));
+    const draft = [], notes = [...tbl.notes()], rowErrors = [];
+
+    for (const row of tbl.rows) {
+      const n = row.n;
+      if (row.problem) { rowErrors.push(row.problem); continue; }
+      const rawType = tbl.text(row, "type");
+      const type = normalizeType(rawType, letterB);
+      if (!type) {
+        const msg = fold(rawType) === "b"
+          ? T("Dòng {n}: chữ “B” có thể là Mua hoặc Bán — hãy ghi rõ Mua / Bán.", { n })
+          : T("Dòng {n}: loại lệnh “{s}” không hợp lệ.", { n, s: rawType });
+        rowErrors.push(msg); continue;
+      }
+      const sym = tbl.text(row, "sym").trim().toUpperCase();
+      if (!SYM_RE.test(sym)) { rowErrors.push(T("Dòng {n}: mã “{s}” không hợp lệ.", { n, s: tbl.text(row, "sym") })); continue; }
+      const dateStr = tbl.text(row, "date").trim();
+      let jd = null;
+      if (dateStr) {
+        jd = tbl.date(row, "date", EquityFeesWac.toJd);
+        if (!Number.isInteger(jd)) { rowErrors.push(T("Dòng {n}: ngày “{d}” chưa đúng dd/mm/yyyy hoặc yyyy-mm-dd.", { n, d: dateStr })); continue; }
+      } else if (type !== "OPEN") {
+        rowErrors.push(T("Dòng {n}: thiếu ngày giao dịch.", { n })); continue;
+      }
+      const qtyRaw = tbl.text(row, "qty").trim();
+      const qty = qtyRaw ? tbl.num(row, "qty").value : (type === "DIV_CASH" ? 0 : NaN);
+      if (type === "DIV_CASH") {
+        if (qtyRaw && (!Number.isInteger(qty) || qty <= 0)) { rowErrors.push(T("Dòng {n}: khối lượng phải là số nguyên dương.", { n })); continue; }
+      } else if (!Number.isInteger(qty) || qty <= 0) {
+        rowErrors.push(T("Dòng {n}: khối lượng phải là số nguyên dương.", { n })); continue;
+      }
+      const rawPrice = type === "DIV_STOCK" ? 0 : readPx(row);
+      if (type !== "DIV_STOCK" && (!Number.isFinite(rawPrice) || rawPrice <= 0)) {
+        rowErrors.push(T("Dòng {n}: đơn giá phải lớn hơn 0.", { n })); continue;
+      }
+      draft.push({ row, n, sym, jd, date: jd ? EquityFeesWac.toVn(jd) : "", type, qty, rawPrice });
+    }
+    if (rowErrors.length) return { error: rowErrors[0], errors: rowErrors, badField: "statementText" };
+    if (!draft.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch trong bảng sao kê."), badField: "statementText" };
+
+    const corePrices = draft.filter(d => d.type !== "DIV_STOCK" && d.type !== "DIV_CASH").map(d => d.rawPrice);
+    const checkPrices = corePrices.length ? corePrices : draft.filter(d => d.type !== "DIV_STOCK").map(d => d.rawPrice);
+    const unit = useMode === "auto"
+      ? (checkPrices.length && checkPrices.every(v => v < 1000) ? "k" : "d")
+      : useMode;
+    if (useMode === "auto" && unit === "k" && checkPrices.length) {
+      notes.push(T("Mọi giá trong bảng đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000). Nếu là đồng, hãy đổi ô Đơn vị giá."));
+    } else if (unitMode === "auto" && hdrU === "k") {
+      notes.push(T("Đang đọc giá theo nghìn đồng (×1.000) theo tiêu đề cột."));
+    }
+
+    const trades = [];
+    for (const d of draft) {
+      const price = d.type === "DIV_STOCK" ? 0 : (unit === "k" ? d.rawPrice * 1000 : d.rawPrice);
+      const gross = d.qty * price;
+      const feeP = parseCharge(tbl, d.row, "fee", gross);
+      const taxP = parseCharge(tbl, d.row, "tax", gross);
+      if (feeP.error) return { error: T("Dòng {n}: phí không hợp lệ.", { n: d.n }), badField: "statementText" };
+      if (taxP.error) return { error: T("Dòng {n}: thuế không hợp lệ.", { n: d.n }), badField: "statementText" };
+      const fee = feeP.empty ? (d.type === "OPEN" ? 0 : null) : feeP.value;
+      const tax = taxP.empty ? (d.type === "OPEN" ? 0 : null) : taxP.value;
+      trades.push({
+        line: d.n, sym: d.sym, jd: d.jd, date: d.date,
+        rawSide: d.type,
+        side: d.type === "OPEN" ? "BUY" : d.type,
+        qty: d.qty, price, feeRate: null, fee, tax,
+      });
+    }
+
+    return { trades, unit, notes, error: null };
+  }
+
+  function sortTrades(list) {
+    const jds = list.map(t => t.jd).filter(Number.isInteger);
+    const steps = jds.slice(1).map((jd, i) => jd - jds[i]);
+    const down = steps.filter(d => d < 0).length;
+    const up = steps.filter(d => d > 0).length;
+    const reversed = down > up;
+    const base = reversed ? [...list].reverse() : [...list];
+    const sorted = base.map((t, i) => ({ t, i })).sort((a, b) => {
+      const ad = Number.isInteger(a.t.jd), bd = Number.isInteger(b.t.jd);
+      if (ad !== bd) return ad ? 1 : -1;
+      if (ad && a.t.jd !== b.t.jd) return a.t.jd - b.t.jd;
+      return (RANK[a.t.rawSide] ?? 2) - (RANK[b.t.rawSide] ?? 2) || a.i - b.i;
+    }).map(x => x.t);
+    return { trades: sorted, notes: reversed ? [T("Các lệnh đã được xếp lại theo ngày (cũ trước, mới sau) trước khi tính giá vốn.")] : [] };
+  }
+
+  function periodKey(vnDate, kind) {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(vnDate || "");
+    if (!m) return "—";
+    return kind === "year" ? m[3] : `${m[3]}-${m[2]}`;
+  }
+
+  function addBucket(map, key, row) {
+    let b = map.get(key);
+    if (!b) { b = { key, realizedTrades: 0, dividends: 0, total: 0, sellCount: 0, winCount: 0 }; map.set(key, b); }
+    if (row.side === "DIV_CASH") b.dividends += row.realized;
+    else {
+      b.realizedTrades += row.realized;
+      b.sellCount++;
+      if (row.realized > 0) b.winCount++;
+    }
+    b.total = b.realizedTrades + b.dividends;
+  }
+
+  function compute(p, opts = {}) {
+    const parsed = parseStatement(p.statementText, p.priceUnit || "auto");
+    if (parsed.error) return { error: parsed.error, badField: parsed.badField };
+    const mkt = parseMarketPrices(p.marketPricesText, p.priceUnit || "auto");
+    if (mkt.errors.length) return { error: mkt.errors[0], badField: "marketPricesText" };
+
+    const { trades, notes: orderNotes } = sortTrades(parsed.trades);
+    const bySym = new Map();
+    for (const t of trades) {
+      let arr = bySym.get(t.sym);
+      if (!arr) { arr = []; bySym.set(t.sym, arr); }
+      arr.push(t);
+    }
+
+    const common = {
+      brokerFeeRate: p.brokerFeeRate,
+      sellTaxRate: p.sellTaxRate ?? 0.001,
+      divTaxRate: p.divTaxRate ?? 0.05,
+      deductEstSellCost: Boolean(p.deductEstSellCost),
+      costMethod: p.costMethod === "fifo" ? "fifo" : "wac",
+      preserveOrder: true,
+      skipSteps: opts.skipSteps !== false,
+    };
+
+    const symbols = [], symbolErrors = [], missingPrices = [], warnings = [...parsed.notes, ...orderNotes, ...mkt.notes];
+    const monthly = new Map(), yearly = new Map();
+    const totals = {
+      tradeCount: trades.length, symbolCount: bySym.size, validCount: 0, errorCount: 0,
+      holdQty: 0, cost: 0, marketValue: null, realizedTrades: 0, dividends: 0,
+      realizedAll: 0, unrealized: null, totalPnl: 0, fees: 0, taxes: 0, divStockTax: 0,
+    };
+
+    const warnSeen = new Set();
+    const addWarn = msg => { if (msg && !warnSeen.has(msg)) { warnSeen.add(msg); warnings.push(msg); } };
+
+    for (const [sym, list] of [...bySym.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)) {
+      const mp = mkt.prices.has(sym) ? mkt.prices.get(sym) : "";
+      const r = EquityFeesWac.wacAndPnl({ ...common, trades: list, marketPrice: mp });
+      if (r.error) {
+        symbolErrors.push({ sym, error: r.error });
+        totals.errorCount++;
+        addWarn(T("Mã {s}: {e} (các mã khác vẫn tính).", { s: sym, e: r.error }));
+        continue;
+      }
+      const v = r.value;
+      if (v.holdQty > 0 && mp === "") missingPrices.push(sym);
+      const realizedTrades = v.realizedPnl - v.totalDividends;
+      const entry = {
+        sym, tradeCount: list.length, trades: list, holdQty: v.holdQty, totalCost: v.totalCost,
+        wac: v.wac, marketPrice: mp === "" ? null : mp, marketValue: v.marketValue,
+        realizedTrades, dividends: v.totalDividends, realizedAll: v.realizedPnl,
+        unrealized: v.unrealizedPnl, totalPnl: v.totalPnl,
+        fees: v.totalFees, taxes: v.totalTaxes, divStockTax: v.divStockTax,
+        rows: v.rows, steps: r.steps, formula: r.formula, warnings: r.warnings,
+      };
+      symbols.push(entry);
+      for (const w of r.warnings) addWarn(w);
+      for (const row of v.rows) {
+        if (row.side === "SELL" || row.side === "DIV_CASH") {
+          addBucket(monthly, periodKey(row.date, "month"), row);
+          addBucket(yearly, periodKey(row.date, "year"), row);
+        }
+      }
+      totals.validCount++;
+      totals.holdQty += v.holdQty;
+      totals.cost += v.totalCost;
+      totals.realizedTrades += realizedTrades;
+      totals.dividends += v.totalDividends;
+      totals.realizedAll += v.realizedPnl;
+      totals.fees += v.totalFees;
+      totals.taxes += v.totalTaxes;
+      totals.divStockTax += v.divStockTax;
+      if (v.marketValue != null) totals.marketValue = (totals.marketValue || 0) + v.marketValue;
+      if (v.unrealizedPnl != null) totals.unrealized = (totals.unrealized || 0) + v.unrealizedPnl;
+      totals.totalPnl += v.totalPnl;
+    }
+
+    for (const s of symbols) s.costWeight = totals.cost > 0 ? s.totalCost / totals.cost : null;
+    if (missingPrices.length) {
+      addWarn(T("Thiếu giá thị trường cho {list} — chỉ tính lãi/lỗ đã chốt.", { list: missingPrices.join(", ") }));
+    }
+
+    const sortBuckets = map => [...map.values()].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    return {
+      value: {
+        costMethod: common.costMethod,
+        priceUnit: parsed.unit,
+        symbols,
+        symbolErrors,
+        missingPrices,
+        monthly: sortBuckets(monthly),
+        yearly: sortBuckets(yearly),
+        totals,
+        detailParams: { ...common, skipSteps: false },
+      },
+      warnings,
+      error: null,
+    };
+  }
+
+  function symbolDetail(symEntry, detailParams) {
+    if (!symEntry) return null;
+    return EquityFeesWac.wacAndPnl({
+      ...detailParams,
+      trades: symEntry.trades,
+      marketPrice: symEntry.marketPrice ?? "",
+      preserveOrder: true,
+      skipSteps: false,
+    });
+  }
+
+  return { MAX_TRADES, RANK, parseStatement, parseMarketPrices, sortTrades, compute, symbolDetail };
 })();
 // Pure JS equity engine (part 2): ex-rights price adjustment, exchange limits/tick validation, margin call/force sell, cash & stock dividends.
 const EquityActions = (() => {
@@ -12283,6 +12756,20 @@ const EquityForm = (() => {
         continue;
       }
 
+      if (f.type === "multiline" && f.wide) {
+        const lab = document.createElement("label"); lab.htmlFor = id; lab.style.gridColumn = "1 / -1"; lab.textContent = T(f.label);
+        const el = document.createElement("textarea"); el.id = id; el.rows = f.rows || 6; el.className = "eq-csv-raw";
+        el.style.gridColumn = "1 / -1"; el.value = shownVal(f, vals[f.k]);
+        if (f.placeholder) el.placeholder = T(f.placeholder);
+        const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k; echo.style.gridColumn = "1 / -1";
+        el.addEventListener("input", () => { vals[f.k] = storedVal(f, el.value); updateVisibility(); onChange(); });
+        grid.append(lab, el, echo);
+        const nodes = [lab, el, echo];
+        if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
+        rows.push({ f, nodes });
+        continue;
+      }
+
       const lab = document.createElement("label"), fld = document.createElement("div");
       lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
       const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k;
@@ -12649,6 +13136,286 @@ const EquityCalcsTrading = (() => {
   };
 
   return { specs: [tradeFeeSpec, wacSpec, dividendSpec] };
+})();
+// Equity tab calculator: Multi-symbol portfolio P&L (paste statement once, no storage, click symbol for full WAC/FIFO steps).
+const EquityCalcsPortfolioPnl = (() => {
+  const { defaults, renderForm, syncBadFields, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes } = EquityForm;
+  const DEF_STATEMENT = [
+    "Trade date,Type,Ticker,Quantity,Price (thousand VND),Fee (VND),Tax (VND)",
+    ",Opening balance,AAA,1000,20,0,0",
+    "15/01/2026,Buy,AAA,1000,24,36000,0",
+    "20/01/2026,Buy,BBB,2000,30,90000,0",
+    "05/02/2026,Stock dividend / bonus,AAA,200,0,0,0",
+    "10/02/2026,Cash dividend / coupon,BBB,2000,1.5,0,150000",
+    "12/03/2026,Sell,AAA,500,28,21000,14000",
+    "18/03/2026,Buy,CCC,1500,18.5,41625,0",
+    "25/03/2026,Sell,BBB,1000,33,49500,33000",
+  ].join("\n");
+  const DEF_PRICES = "AAA; 29,5\nBBB; 34";
+
+  let selectedSym = "";
+  let periodTab = "month";
+
+  const sideLabel = s => s === "OPEN" ? T("Số dư đầu") : s === "BUY" ? T("MUA") : s === "SELL" ? T("BÁN") : s === "DIV_CASH" ? T("Cổ tức tiền") : s === "DIV_STOCK" ? T("Cổ tức CP") : T("Quyền mua");
+  const numCell = (v, d = 0) => (v == null || !Number.isFinite(v) ? "—" : Num.fmt(v, d));
+  const pnlCls = v => (v == null || !Number.isFinite(v) || v === 0 ? "" : v > 0 ? "eq-pos" : "eq-neg");
+
+  function renderDetailCard(holder, symEntry, detailParams, onClose) {
+    holder.replaceChildren();
+    if (!symEntry) return;
+    const det = PortfolioPnl.symbolDetail(symEntry, detailParams);
+    if (!det || det.error) return;
+    const card = document.createElement("div"); card.className = "eq-port-detail";
+    const bar = document.createElement("div"); bar.className = "eq-tbl-bar";
+    const h3 = document.createElement("h3");
+    h3.textContent = T("Lời giải từng bước — mã {s} ({n} lệnh)", { s: symEntry.sym, n: det.value.rows.length });
+    const close = document.createElement("button"); close.type = "button"; close.textContent = T("✕ Đóng chi tiết");
+    close.onclick = onClose;
+    bar.append(h3, close);
+    card.append(bar);
+
+    const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid";
+    const thead = document.createElement("thead"), hr = document.createElement("tr");
+    for (const h of ["#", "Ngày", "Chiều", "KL", "Giá", "Phí", "Thuế", "Tồn", "Giá vốn BQ", "Lãi/lỗ"]) {
+      const th = document.createElement("th"); th.textContent = T(h); hr.append(th);
+    }
+    thead.append(hr);
+    const tbody = document.createElement("tbody");
+    for (const x of det.value.rows) {
+      const tr = document.createElement("tr");
+      const cells = [
+        [String(x.idx), ""], [x.date || "—", "l"], [sideLabel(x.side), "l"],
+        [Num.fmt(x.qty, 0), ""], [Num.fmt(x.price, 0), ""], [Num.fmt(x.fee, 0), ""], [Num.fmt(x.tax, 0), ""],
+        [Num.fmt(x.holdQty, 0), ""], [Num.fmt(x.wac, 2), ""],
+        [x.side === "SELL" || x.side === "DIV_CASH" ? Num.fmt(x.realized, 0) : "—", x.side === "SELL" || x.side === "DIV_CASH" ? pnlCls(x.realized) : ""],
+      ];
+      for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+      tbody.append(tr);
+    }
+    tbl.append(thead, tbody); wrap.append(tbl); card.append(wrap);
+
+    if (det.steps && det.steps.length) {
+      const ol = document.createElement("ol"); ol.className = "steps eq-port-steps";
+      for (const s of det.steps) { const li = document.createElement("li"); li.textContent = s; ol.append(li); }
+      card.append(ol);
+    }
+    holder.append(card);
+  }
+
+  function renderPeriodSection(box, data) {
+    if (!data.monthly.length && !data.yearly.length) return;
+    const bar = document.createElement("div"); bar.className = "eq-tbl-bar";
+    const left = document.createElement("div"); left.className = "eq-port-ptabs";
+    const h3 = document.createElement("h3"); h3.textContent = T("Lãi/lỗ đã chốt theo kỳ");
+    const seg = document.createElement("span"); seg.className = "seg";
+    const bMonth = document.createElement("button"); bMonth.type = "button"; bMonth.textContent = T("Theo tháng");
+    const bYear = document.createElement("button"); bYear.type = "button"; bYear.textContent = T("Theo năm");
+    left.append(h3, seg); seg.append(bMonth, bYear);
+    const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
+    bar.append(left, csvBtn);
+
+    const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+    const draw = () => {
+      bMonth.classList.toggle("on", periodTab === "month");
+      bYear.classList.toggle("on", periodTab === "year");
+      const rows = periodTab === "year" ? data.yearly : data.monthly;
+      wrap.replaceChildren();
+      const tbl = document.createElement("table"); tbl.className = "grid";
+      const thead = document.createElement("thead"), hr = document.createElement("tr");
+      for (const h of [periodTab === "year" ? "Năm" : "Tháng", "Lãi/lỗ bán CK", "Cổ tức tiền", "Tổng đã chốt", "Số lệnh bán", "Lệnh có lãi"]) {
+        const th = document.createElement("th"); th.textContent = T(h); hr.append(th);
+      }
+      thead.append(hr);
+      const tbody = document.createElement("tbody");
+      let sTrade = 0, sDiv = 0, sTot = 0, sSell = 0, sWin = 0;
+      for (const r of rows) {
+        sTrade += r.realizedTrades; sDiv += r.dividends; sTot += r.total; sSell += r.sellCount; sWin += r.winCount;
+        const tr = document.createElement("tr");
+        const cells = [
+          [r.key, "l"],
+          [Num.fmt(r.realizedTrades, 0), pnlCls(r.realizedTrades)],
+          [Num.fmt(r.dividends, 0), pnlCls(r.dividends)],
+          [Num.fmt(r.total, 0), pnlCls(r.total)],
+          [Num.fmt(r.sellCount, 0), ""],
+          [Num.fmt(r.winCount, 0), ""],
+        ];
+        for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+        tbody.append(tr);
+      }
+      const tfoot = document.createElement("tfoot"), fr = document.createElement("tr");
+      for (const [txt, cls] of [
+        [T("Tổng"), "l"],
+        [Num.fmt(sTrade, 0), pnlCls(sTrade)],
+        [Num.fmt(sDiv, 0), pnlCls(sDiv)],
+        [Num.fmt(sTot, 0), pnlCls(sTot)],
+        [Num.fmt(sSell, 0), ""],
+        [Num.fmt(sWin, 0), ""],
+      ]) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; fr.append(td); }
+      tfoot.append(fr);
+      tbl.append(thead, tbody, tfoot); wrap.append(tbl);
+      csvBtn.onclick = () => downloadCsv(
+        periodTab === "year" ? "portfolio-pnl-yearly.csv" : "portfolio-pnl-monthly.csv",
+        [T(periodTab === "year" ? "Năm" : "Tháng"), T("Lãi/lỗ bán CK"), T("Cổ tức tiền"), T("Tổng đã chốt"), T("Số lệnh bán"), T("Lệnh có lãi")],
+        rows.map(r => [r.key, r.realizedTrades, r.dividends, r.total, r.sellCount, r.winCount])
+      );
+    };
+    bMonth.onclick = () => { periodTab = "month"; draw(); };
+    bYear.onclick = () => { periodTab = "year"; draw(); };
+    box.append(bar, wrap);
+    draw();
+  }
+
+  const portfolioPnlSpec = {
+    id: "eq-portfolio-pnl",
+    title: "Lãi/lỗ danh mục nhiều mã",
+    kw: "danh muc nhieu ma sao ke lai lo fifo wac co tuc csv bang gia ck portfolio pnl statement",
+    source: "Thông lệ hạch toán WAC/FIFO tại CTCK · NĐ 253/2026/NĐ-CP Điều 52, 54",
+    docRef: "docs/tools/vn-securities-calculator.md#3.2",
+    noDraft: true,
+    shareWarn: "Link chia sẻ sẽ chứa toàn bộ bảng sao kê lệnh đang dán. Bạn vẫn muốn chép link?",
+    profileSummary: p => T("Phí mặc định mỗi lệnh = {f}", { f: Num.pct(p.brokerFeeRate, 2) }),
+    fields: [
+      { k: "costMethod", label: "Phương pháp tính giá vốn", type: "sel", options: [["wac", "Bình quân gia quyền (WAC — phổ biến CTCK)"], ["fifo", "Nhập trước xuất trước (FIFO)"]], def: "wac" },
+      { k: "priceUnit", label: "Đơn vị giá trong bảng", type: "sel", options: [["auto", "Tự nhận (theo tiêu đề; mọi giá < 1.000 = nghìn đ)"], ["k", "Nghìn đồng (×1.000)"], ["d", "Đồng (đ)"]], def: "auto" },
+      { k: "statementText", label: "Sao kê giao dịch nhiều mã (CSV / Excel, tối đa 5.000 lệnh)", type: "multiline", wide: true, rows: 7, def: DEF_STATEMENT, placeholder: "Ngày GD, Loại, Mã, Số CP, Giá, Phí, Thuế", hint: "Nhận cả file CSV xuất từ Bảng giá CK (VI/EN). Số dư đầu được phép thiếu ngày. Dữ liệu không tự lưu vào trình duyệt." },
+      { k: "marketPricesText", label: "Giá hiện tại từng mã (tuỳ chọn: Mã; Giá)", type: "multiline", opt: true, def: DEF_PRICES, placeholder: "AAA; 29,5\nBBB; 34", hint: "Mỗi dòng 1 mã. Mã đang giữ mà thiếu giá sẽ chỉ tính phần lãi/lỗ đã chốt." },
+      { k: "brokerFeeRate", label: "Phí môi giới mặc định (trống = ⚙ Tham số)", type: "pct", opt: true, def: "", profileKey: "brokerFeeRate" },
+      { k: "sellTaxRate", label: "Thuế TNCN bán cổ phiếu", type: "pct", def: 0.1 },
+      { k: "divTaxRate", label: "Thuế TNCN cổ tức (tiền mặt; CP cổ tức / thưởng khi bán)", type: "pct", def: 5, hint: "Nếu cột Thuế của lệnh bán CP cổ tức thiếu phần 5% theo mệnh giá, tool sẽ cộng thêm và nêu ở ghi chú." },
+      { k: "deductEstSellCost", label: "Trừ phí & thuế bán dự kiến khi tính lãi chưa thực hiện", type: "sel", options: [["no", "Không (theo công thức Q × (P − WAC))"], ["yes", "Có (trừ phí môi giới + thuế bán dự kiến)"]], def: "no" },
+    ],
+    defaults: () => defaults(portfolioPnlSpec),
+    renderInput: (box, vals, onChange, ctx) => renderForm(box, portfolioPnlSpec, vals, onChange, ctx),
+    sanitize: raw => sanitize(portfolioPnlSpec, raw),
+    run(vals, ctx) {
+      const profile = (ctx && ctx.profile) || SecApp.profile();
+      const brokerFeeRate = resolveOptProfile(vals.brokerFeeRate, profile, "brokerFeeRate", 0.0015);
+      const r = PortfolioPnl.compute({
+        statementText: vals.statementText,
+        marketPricesText: vals.marketPricesText,
+        priceUnit: vals.priceUnit || "auto",
+        costMethod: vals.costMethod === "fifo" ? "fifo" : "wac",
+        brokerFeeRate,
+        sellTaxRate: vals.sellTaxRate,
+        divTaxRate: vals.divTaxRate,
+        deductEstSellCost: vals.deductEstSellCost === "yes",
+      }, { skipSteps: true });
+      if (r.error) return failRes(r.badField, r.error);
+      const t = r.value.totals;
+      const results = [
+        R("Tổng lãi / lỗ", t.totalPnl, 0, "đ"),
+        R("Lãi / lỗ đã chốt (bán CK)", t.realizedTrades, 0, "đ"),
+        ...(t.dividends > 0 ? [R("Cổ tức tiền (sau thuế)", t.dividends, 0, "đ")] : []),
+        ...(t.unrealized != null ? [R("Lãi / lỗ chưa chốt", t.unrealized, 0, "đ")] : []),
+        R("Tổng giá vốn còn lại", t.cost, 0, "đ"),
+        ...(t.marketValue != null ? [R("Giá trị thị trường (mã có giá)", t.marketValue, 0, "đ")] : []),
+        ...(t.divStockTax > 0 ? [R("Thuế khi bán CP cổ tức / thưởng", t.divStockTax, 0, "đ")] : []),
+        R("Tổng phí", t.fees, 0, "đ"),
+        R("Tổng thuế", t.taxes, 0, "đ"),
+      ];
+      const meta = t.errorCount
+        ? T("⚠ {ok}/{all} mã · {n} lệnh", { ok: t.validCount, all: t.symbolCount, n: t.tradeCount })
+        : T("✔ {ok} mã · {n} lệnh", { ok: t.validCount, n: t.tradeCount });
+      return { results, steps: [], formula: [], errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: r.value, meta };
+    },
+    renderExtra(box, res) {
+      syncBadFields(portfolioPnlSpec, res.badFields, res.fieldErrors, res.meta);
+      const data = res.extra;
+      if (!data) { renderWarningsAndSource(box, res, portfolioPnlSpec); return; }
+
+      if (data.symbolErrors.length) {
+        const errBox = document.createElement("div"); errBox.className = "errs eq-port-errs";
+        const strong = document.createElement("strong"); strong.textContent = T("Mã gặp lỗi (không cộng vào tổng):");
+        const ul = document.createElement("ul");
+        for (const e of data.symbolErrors) {
+          const li = document.createElement("li"); li.textContent = `${e.sym}: ${e.error}`; ul.append(li);
+        }
+        errBox.append(strong, ul); box.append(errBox);
+      }
+
+      if (data.symbols.length) {
+        if (selectedSym && !data.symbols.some(s => s.sym === selectedSym)) selectedSym = "";
+        const bar = document.createElement("div"); bar.className = "eq-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Tổng hợp theo mã (bấm mã để xem lời giải từng bước)");
+        const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
+        csvBtn.onclick = () => downloadCsv(
+          "portfolio-pnl-by-symbol.csv",
+          [T("Mã"), T("KL còn"), T("Giá vốn BQ"), T("Giá TT"), T("Tổng giá vốn"), T("% vốn"), T("Đã chốt"), T("Cổ tức"), T("Chưa chốt"), T("Tổng lãi/lỗ"), T("Phí"), T("Thuế")],
+          data.symbols.map(s => [
+            s.sym, s.holdQty, s.wac, s.marketPrice ?? "", s.totalCost,
+            s.costWeight != null ? +(s.costWeight * 100).toFixed(2) : "",
+            s.realizedTrades, s.dividends, s.unrealized ?? "", s.totalPnl, s.fees, s.taxes,
+          ])
+        );
+        bar.append(h3, csvBtn);
+
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid eq-port-tbl";
+        const thead = document.createElement("thead"), hr = document.createElement("tr");
+        for (const h of ["Mã", "KL còn", "Giá vốn BQ", "Giá TT", "Tổng vốn", "% vốn", "Đã chốt", "Cổ tức", "Chưa chốt", "Tổng lãi/lỗ", "Phí + thuế"]) {
+          const th = document.createElement("th"); th.textContent = T(h); hr.append(th);
+        }
+        thead.append(hr);
+
+        const detailHolder = document.createElement("div");
+        const tbody = document.createElement("tbody");
+        const refreshDetail = () => {
+          for (const row of tbody.rows) row.classList.toggle("eq-cur", row.dataset.sym === selectedSym);
+          const pick = data.symbols.find(s => s.sym === selectedSym);
+          renderDetailCard(detailHolder, pick, data.detailParams, () => { selectedSym = ""; refreshDetail(); });
+        };
+
+        for (const s of data.symbols) {
+          const tr = document.createElement("tr"); tr.dataset.sym = s.sym;
+          const tdSym = document.createElement("td"); tdSym.className = "l eq-sym-cell";
+          const btn = document.createElement("button"); btn.type = "button"; btn.className = "eq-sym-btn";
+          btn.textContent = s.sym; btn.title = T("Xem lời giải từng bước của {s}", { s: s.sym });
+          btn.onclick = () => { selectedSym = selectedSym === s.sym ? "" : s.sym; refreshDetail(); };
+          tdSym.append(btn); tr.append(tdSym);
+          const cells = [
+            [Num.fmt(s.holdQty, 0), ""],
+            [s.holdQty > 0 ? Num.fmt(s.wac, 2) : "—", ""],
+            [numCell(s.marketPrice, 0), ""],
+            [Num.fmt(s.totalCost, 0), ""],
+            [s.costWeight != null ? Num.pct(s.costWeight, 1) : "—", ""],
+            [Num.fmt(s.realizedTrades, 0), pnlCls(s.realizedTrades)],
+            [Num.fmt(s.dividends, 0), pnlCls(s.dividends)],
+            [numCell(s.unrealized, 0), pnlCls(s.unrealized)],
+            [Num.fmt(s.totalPnl, 0), pnlCls(s.totalPnl)],
+            [Num.fmt(s.fees + s.taxes, 0), ""],
+          ];
+          for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+          tbody.append(tr);
+        }
+
+        const tot = data.totals;
+        const tfoot = document.createElement("tfoot"), fr = document.createElement("tr");
+        for (const [txt, cls] of [
+          [T("Tổng ({n} mã)", { n: tot.validCount }), "l"],
+          [Num.fmt(tot.holdQty, 0), ""],
+          ["—", ""],
+          ["—", ""],
+          [Num.fmt(tot.cost, 0), ""],
+          [tot.cost > 0 ? Num.pct(1, 1) : "—", ""],
+          [Num.fmt(tot.realizedTrades, 0), pnlCls(tot.realizedTrades)],
+          [Num.fmt(tot.dividends, 0), pnlCls(tot.dividends)],
+          [numCell(tot.unrealized, 0), pnlCls(tot.unrealized)],
+          [Num.fmt(tot.totalPnl, 0), pnlCls(tot.totalPnl)],
+          [Num.fmt(tot.fees + tot.taxes, 0), ""],
+        ]) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; fr.append(td); }
+        tfoot.append(fr);
+        tbl.append(thead, tbody, tfoot); wrap.append(tbl);
+        box.append(bar, wrap, detailHolder);
+        refreshDetail();
+      }
+
+      renderPeriodSection(box, data);
+      renderWarningsAndSource(box, res, portfolioPnlSpec);
+    },
+  };
+
+  return { specs: [portfolioPnlSpec] };
 })();
 // Equity tab calculators (4–6): Ex-Rights Price Adjustment, Exchange Limits/Tick Check, and Margin Call / Force Sell.
 const EquityCalcsMarket = (() => {
@@ -13141,6 +13908,29 @@ const EquityCalcsAdvanced = (() => {
       cfg: { brokerFeeRate: 0.0015 },
     },
     {
+      key: "eq-portfolio-pnl",
+      label: "Lãi/lỗ danh mục nhiều mã (sao kê mẫu 3 mã)",
+      calc: "eq-portfolio-pnl",
+      inputs: {
+        costMethod: "wac",
+        priceUnit: "auto",
+        statementText: [
+          "Trade date,Type,Ticker,Quantity,Price (thousand VND),Fee (VND),Tax (VND)",
+          ",Opening balance,AAA,1000,20,0,0",
+          "15/01/2026,Buy,AAA,1000,24,36000,0",
+          "20/01/2026,Buy,BBB,2000,30,90000,0",
+          "05/02/2026,Stock dividend / bonus,AAA,200,0,0,0",
+          "10/02/2026,Cash dividend / coupon,BBB,2000,1.5,0,150000",
+          "12/03/2026,Sell,AAA,500,28,21000,14000",
+          "18/03/2026,Buy,CCC,1500,18.5,41625,0",
+          "25/03/2026,Sell,BBB,1000,33,49500,33000",
+        ].join("\n"),
+        marketPricesText: "AAA; 29.5\nBBB; 34",
+        brokerFeeRate: "", sellTaxRate: 0.001, divTaxRate: 0.05, deductEstSellCost: "no",
+      },
+      cfg: { brokerFeeRate: 0.0015 },
+    },
+    {
       key: "eq-ex-rights",
       label: "Điều chỉnh giá GDKHQ nhiều quyền (E-03)",
       calc: "eq-ex-rights",
@@ -13217,6 +14007,7 @@ const EquityCalcsAdvanced = (() => {
     summary: "Phí & thuế giao dịch, giá vốn bình quân và lãi/lỗ, điều chỉnh giá ngày GDKHQ, trần/sàn/bước giá, ký quỹ (call/force sell), lãi vay/UTTB, đa mã Rtt, DCA & cổ tức.",
     calcs: [
       ...EquityCalcsTrading.specs.slice(0, 2),
+      ...EquityCalcsPortfolioPnl.specs,
       ...EquityCalcsMarket.specs,
       ...EquityCalcsAdvanced.specs,
       EquityCalcsTrading.specs[2],

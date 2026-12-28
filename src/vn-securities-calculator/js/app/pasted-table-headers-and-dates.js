@@ -57,6 +57,7 @@ const PasteColumns = (() => {
     const notes = () => ignored.length ? [T("Bỏ qua cột: {cols}", { cols: ignored.join(", ") }), ...source.notes()] : source.notes();
     return {
       rows, ignored, notes, has: k => mapping ? mapping.has(k) : order.includes(k) && rows.some(r => r.cells.length > order.indexOf(k)),
+      header: k => mapping && mapping.has(k) ? header.cells[mapping.get(k)] : "",
       text: (r, k) => r.cells[order.indexOf(k)] ?? "", num: named(source.num), rate: named(source.rate),
       date: named(source.date), price: named(source.price),
     };
