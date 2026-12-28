@@ -89,7 +89,8 @@ test("shell: multi-profile presets, compare A/B, saved JSON import/export, calen
   assert.equal(rows[0].delta, "+20 đ");
   assert.equal(rows[0].pct, "+20,00%");
 
-  const sc = M.SecTools.saveScenario("Case 1", { v: 1, tab: "bond", calc: "bond-price-from-yield", inputs: {} }, "Bond");
+  const { item: sc, error } = M.SecTools.saveScenario("Case 1", { v: 1, tab: "bond", calc: "bond-price-from-yield", inputs: {} }, "Bond");
+  assert.equal(error, null);
   assert.ok(sc);
   const exported = M.SecTools.exportSavedJson();
   assert.equal(M.SecTools.deleteScenario(sc.id), true);

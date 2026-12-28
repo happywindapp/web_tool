@@ -44,7 +44,8 @@ const SecView = (() => {
     if (!words.length) return [];
     return allSpecs.filter(s => {
       const hay = fold([T(s.title), s.title, s.kw || "", s.id].join(" "));
-      return words.every(w => hay.includes(w));
+      const tokens = hay.split(/[^a-z0-9]+/);
+      return words.every(w => w.length <= 2 ? tokens.includes(w) : hay.includes(w));
     });
   }
 

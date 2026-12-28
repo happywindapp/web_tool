@@ -79,12 +79,13 @@ Dấu ngăn được hiểu theo **cả cột**, không theo ngôn ngữ UI. Đ�
 
 Văn bản dán còn lỗi thì lưới nhập bên cạnh bị khoá (mờ), để sửa lưới cũ không ghi đè lên bảng vừa dán. Đối chiếu CSV có dòng lỗi vẫn tính các dòng còn lại, nhưng dòng tổng và thông báo khi tải / chép đều ghi số dòng chưa tính.
 
-Ngày trong bảng dán theo `dd/mm/yyyy` hoặc `yyyy-mm-dd`. **Giới hạn đã biết:**
+#### 2.1.4. Tiêu đề, ngày và đơn vị
 
-- Bảng Excel kiểu Mỹ `m/d/yyyy` bị đọc nhầm khi cả ngày và tháng ≤ 12.
-- Cột phải đúng thứ tự của từng bảng; chưa nhận tiêu đề để tự xếp lại.
-- Giá gõ theo nghìn đồng (`35.5` thay cho 35.500 đ) được hiểu là 35,5 đ, chưa có cảnh báo.
-- Số viết tắt có dấu phẩy như `-1,250tr` cho kết quả khác nhau giữa UI VI và EN.
+- Đối chiếu CSV nhận tiêu đề tiếng Việt hoặc tiếng Anh trong 5 dòng đầu, khi ít nhất 2 ô khớp tên cột và không ô nào là ngày. Có thể đảo cột, ví dụ `Giá;KL;Mã;Chiều;Sàn`. Cột lạ được liệt kê rồi bỏ qua. Thiếu cột bắt buộc, tiêu đề trùng hoặc dòng lệch số cột đều báo lỗi kèm số dòng. Không có tiêu đề thì dùng thứ tự ghi ở hộp thoại.
+- Ngày ISO `yyyy-mm-dd` giữ nguyên. Với ngày dạng `a/b/yyyy`, nếu có b > 12 thì đọc cả cột theo tháng/ngày và ghi chú. Có a > 12 thì đọc ngày/tháng. Hai dấu hiệu cùng xuất hiện thì báo lỗi dòng. Khi cả hai đều ≤ 12, mặc định ngày/tháng và nhắc kiểm tra nếu bảng dùng dấu phẩy ngăn nghìn.
+- Ô tiền nhận hậu tố `đ`, `₫`, `VND` hoặc `VNĐ`. Nếu cách đọc dấu ngăn nghìn ở ô có hậu tố mâu thuẫn với dấu thập phân của cột thì báo lỗi. Với `k`, `tr`, `tỷ`, đúng 3 chữ số lẻ như `1,250tr` là mơ hồ. Nhập `1,25tr` cho 1.250.000 đ hoặc `1250tr` cho 1.250.000.000 đ. Kết quả giống nhau ở VI và EN.
+- Đối chiếu cổ phiếu, giá vốn, ký quỹ đa mã và rổ ETF cảnh báo khi giá dưới 100 đ hoặc có phần lẻ và dưới 1.000 đ. Với sàn `CW` chỉ xét phần lẻ dưới 1.000 đ. Giá giữ nguyên, không nhân 1.000.
+
 
 ### Danh sách key `?demo=` chính thức (26 mẫu: 21 hợp lệ + 5 lỗi, dữ liệu giả, nội dung English)
 
@@ -397,16 +398,17 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 **Shell & app (`src/vn-securities-calculator/`):**
 - `vn-securities-calculator.template.html` + `styles/vn-securities-calculator.css` + `js/i18n/{en-vn-securities-calculator-shell-strings,en-enhancements-strings}.js`.
 - `js/app/broker-profile-storage-and-dialog.js` (`SecProfile`): đa gói biểu phí CTCK (preset Khách lẻ / VIP / Tự doanh + gói tuỳ chỉnh trong `vn-securities-calculator.profiles`), `shareIncludeCfg`, nút *Đặt lại mặc định ví dụ*.
-- `js/app/scenario-compare-and-saved-presets.js` (`SecTools`): ghim & so sánh kịch bản A vs B, lưu kịch bản cá nhân (`localStorage` + JSON export/import), tự lưu nháp.
-- `js/app/pasted-table-cells-and-numbers.js` (`PasteTable`): tách ô và đọc số cho mọi bảng / chuỗi dán (mục 2.1). Parser mới phải dùng module này, không gọi thẳng `Num.read` trên từng ô.
-- `js/app/trading-calendar-and-export-tools.js` (`SecUtil`): tiện ích tra cứu nhanh `📅 Lịch T+n` + lịch đáo hạn HĐTL cả năm, đối chiếu CSV hàng loạt (`batchEquity` / `batchBond`), chép TSV cho Excel, in/PDF.
-- `js/app/calculator-form-and-solution-view.js` (`SecView`), `js/app/share-link-and-url-intake.js` (`SecLink`), `js/app/securities-calculator-app-and-tab-registry.js` (`SecApp`), `js/app/placeholder-tabs.js`.
+- `js/app/scenario-compare-and-saved-presets.js` (`SecTools`) so sánh theo nhãn ô và hiển thị tỷ lệ theo %. Lưu và nhập JSON hỏi trước khi loại kịch bản vượt giới hạn 40, nêu tên các bản bị loại. Nếu ghi thất bại, hộp thoại báo lỗi và giữ nguyên danh sách.
+- `js/app/pasted-table-headers-and-dates.js` (`PasteColumns`) và `js/app/pasted-table-cells-and-numbers.js` (`PasteTable`): tách ô và đọc số cho mọi bảng / chuỗi dán (mục 2.1). Parser mới phải dùng module này, không gọi thẳng `Num.read` trên từng ô.
+- `js/app/trading-calendar-and-export-tools.js` (`SecUtil`): tiện ích tra cứu nhanh `📅 Lịch T+n` + lịch đáo hạn HĐTL cả năm, mặc định năm hiện tại trong khoảng 2025–2027, chép TSV cho Excel, in/PDF. Giữ tên hàm đối chiếu cũ qua `SecBatch`.
+- `js/app/batch-order-check.js` (`SecBatch`) đối chiếu cổ phiếu và trái phiếu. `js/app/result-table-and-file-export.js` (`SecTable`) dựng bảng, chặn công thức trong ô xuất CSV và TSV.
+- `js/app/calculator-form-and-solution-view.js` (`SecView`, từ khoá tối đa 2 ký tự khớp nguyên từ, hỗ trợ YTC, WAL, amortizing, IV, implied volatility, VN30F), `js/app/share-link-and-url-intake.js` (`SecLink`), `js/app/securities-calculator-app-and-tab-registry.js` (`SecApp`), `js/app/placeholder-tabs.js`.
 
 **4 tab đăng ký độc lập qua `partials/tab-{bond,equity,deriv,fund}-includes.html`:**
-- **Trái phiếu (`bond`, 7 calc):** `js/bond/{day-count-conventions,coupon-schedule,accrued-interest-and-price-yield,duration-convexity-and-floating}.js` (`DayCount`, `CouponSchedule`, `BondPricing`, `BondRisk`); UI `js/ui/{bond-date-input-and-csv,bond-calc-specs-pricing,bond-calc-specs-cashflow-and-duration,bond-calc-specs-floating-and-horizon,bond-tab-register}.js`; CSS `styles/bond-tab.css`; i18n `en-bond-engine-strings.js`, `en-bond-ui-strings.js`.
-- **Cổ phiếu (`equity`, 9 calc):** `js/equity/{equity-fees-and-wac,equity-rights-limits-margin-dividend,equity-margin-cost-portfolio-dca}.js` (`EquityFeesWac`, `EquityActions`, `EquityAdvanced`); UI `js/ui/{equity-form-and-csv,equity-calc-specs-trading,equity-calc-specs-market,equity-calc-specs-advanced,equity-tab-register}.js`; CSS `styles/equity-tab.css`; i18n `en-equity-strings.js`.
+- **Trái phiếu (`bond`, 7 calc):** `js/bond/{day-count-conventions,coupon-schedule,accrued-interest-and-price-yield,duration-convexity-and-floating}.js` (`DayCount`, `CouponSchedule`, `BondPricing`, `BondRisk`); UI `js/ui/{bond-date-input-and-csv,bond-pricing-fields,bond-calc-specs-pricing,bond-calc-specs-cashflow-and-duration,bond-calc-specs-floating-and-horizon,bond-tab-register}.js`; CSS `styles/bond-tab.css`; i18n `en-bond-engine-strings.js`, `en-bond-ui-strings.js`.
+- **Cổ phiếu (`equity`, 9 calc):** `js/equity/{parse-equity-trades,equity-fees-and-wac,equity-rights-limits-margin-dividend,equity-margin-cost-portfolio-dca}.js` (`EquityFeesWac`, `EquityActions`, `EquityAdvanced`); UI `js/ui/{equity-form-and-csv,equity-calc-specs-trading,equity-calc-specs-market,equity-calc-specs-advanced,equity-tab-register}.js`; CSS `styles/equity-tab.css`; i18n `en-equity-strings.js`.
 - **Phái sinh & CW (`deriv`, 8 calc):** `js/derivatives/{futures-contracts-mtm-and-margin,futures-basis-expiry-and-fsp,covered-warrant-pricing-and-bsm,futures-cf-and-beta-hedge}.js` (`DerivFutures`, `DerivBasis`, `DerivCw`, `DerivAdvanced`); UI `js/ui/{derivatives-form-and-csv,derivatives-calc-specs-futures,derivatives-calc-specs-cw,derivatives-calc-specs-advanced,derivatives-tab-register}.js`; CSS `styles/derivatives-tab.css`; i18n `en-derivatives-strings.js`.
-- **Quỹ / ETF / Repo (`fund`, 7 calc):** `js/fund/{fund-nav-redemption-and-inav,fund-performance-and-repo,fund-fifo-and-sip}.js` (`FundNav`, `FundPerfRepo`, `FundAdvanced`); UI `js/ui/{fund-form-and-csv,fund-calc-specs-nav-inav,fund-calc-specs-perf-repo,fund-calc-specs-advanced,fund-tab-register}.js`; CSS `styles/fund-tab.css`; i18n `en-fund-strings.js`.
+- **Quỹ / ETF / Repo (`fund`, 7 calc):** `js/fund/{parse-fund-tables,fund-nav-redemption-and-inav,fund-performance-and-repo,fund-fifo-and-sip}.js` (`FundNav`, `FundPerfRepo`, `FundAdvanced`); UI `js/ui/{fund-form-and-csv,fund-calc-specs-nav-inav,fund-calc-specs-perf-repo,fund-calc-specs-advanced,fund-tab-register}.js`; CSS `styles/fund-tab.css`; i18n `en-fund-strings.js`.
 
 **Link chéo từ tool khác (chỉ tạo `#pako:`, không gọi mạng):**
 - `src/securities-exam-calculator/js/ui/pro-calculator-handoff-link.js` (`ProHandoff`) → nút `↗ Mở bản nghiệp vụ` ở dạng bài trái phiếu, HĐTL, CW, BSM, Repo.
@@ -416,7 +418,7 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 
 **Build & test:**
 - Build: `pwsh scripts/build-single-file-tool.ps1 -Tool vn-securities-calculator` (và `-Check` không `-Tool` khi sửa module dùng chung).
-- Test: `node --test src/vn-securities-calculator/tests/*.test.js` (114 test: 35 ca đối chiếu, bảng dán VI/EN, 4 tab UI, share privacy, i18n coverage, link chéo, không trùng global `const`).
+- Test: `node --test src/vn-securities-calculator/tests/*.test.js` (35 ca đối chiếu, bảng dán VI/EN, 4 tab UI, share privacy, i18n coverage, link chéo, không trùng global `const`).
 - Sửa spec (thêm, bỏ, đổi tên phép tính) ⇒ chạy `node scripts/build-home-feature-catalog.js` rồi build `-Tool home-page`, vì ô tìm ở trang chủ lấy danh sách phép tính từ đây.
 
 ---

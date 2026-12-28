@@ -87,7 +87,7 @@ const EquityAdvanced = (() => {
       if (row.problem) return { error: row.problem, badField: "holdingsText" };
       if (cells.length < 4) return { error: T("Dòng {i}: cần ít nhất 4 cột (Mã, KL, Giá TT, Tỷ lệ vay %[, Giá chặn]).", { i }), badField: "holdingsText" };
       const sym = cells[0].toUpperCase();
-      const qty = tbl.num(row, 1).value, price = tbl.num(row, 2).value, cap = tbl.num(row, 4).value;
+      const qty = tbl.num(row, 1).value, price = tbl.price(row, 2).value, cap = tbl.num(row, 4).value;
       const lrRaw = tbl.rate(row, 3);
       const loanRatio = lrRaw.pct || lrRaw.value > 1 ? lrRaw.value / 100 : lrRaw.value;
       if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(loanRatio) || loanRatio < 0 || loanRatio > 1) {

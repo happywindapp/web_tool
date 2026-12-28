@@ -86,7 +86,7 @@ const BondCalcsRiskFlow = (() => {
   const cashflowSpec = {
     id: "bond-cashflow",
     title: "Lịch dòng tiền",
-    kw: "cashflow schedule coupon pv csv dong tien lich tra lai ky le odd first",
+    kw: "wal amortizing cashflow schedule coupon pv csv dong tien lich tra lai ky le odd first",
     source: "TT 107/2020/TT-BTC Điều 13 · Thông lệ chi trả lãi VSDC · Excel COUPDAYS",
     docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
     hasSettlement: true,

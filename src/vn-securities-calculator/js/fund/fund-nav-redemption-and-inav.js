@@ -42,30 +42,8 @@ const FundNav = (() => {
 
   const noOpenTier = last => T("Biểu phí không có dòng “+” cho thời gian nắm giữ từ {d} ngày trở lên: đang dùng mức {r} của bậc cuối.", { d: Num.fmt(last.maxDays, 0), r: Num.pct(last.feeRate, 2) });
 
-  // Parses ETF creation basket lines: "ticker, qty, price" (comma, semicolon, or tab separated).
-  function parseBasketText(text) {
-    const tbl = PasteTable.read(text, { min: 3, max: 3 });
-    const items = [];
-    for (const row of tbl.rows) {
-      const n = row.n, parts = row.cells;
-      if (PasteTable.heading(row, 1, 2) && /mã|ticker|symbol|code/i.test(row.line)) continue;
-      if (row.problem) return { items: [], error: row.problem, badField: "basketText" };
-      if (parts.length < 3) {
-        return { items: [], error: T("Dòng {n} của rổ ETF cần đủ 3 cột: Mã CK, Số lượng, Giá (đ).", { n }), badField: "basketText" };
-      }
-      const ticker = parts[0].toUpperCase();
-      const qty = tbl.num(row, 1).value;
-      const price = tbl.num(row, 2).value;
-      if (!/\p{L}/u.test(ticker)) return { items: [], error: T("Dòng {n}: chưa có mã chứng khoán.", { n }), badField: "basketText" };
-      if (!Number.isFinite(qty) || qty <= 0) return { items: [], error: T("Dòng {n} ({tk}): số lượng phải > 0.", { n, tk: ticker }), badField: "basketText" };
-      if (!Number.isFinite(price) || price < 0) return { items: [], error: T("Dòng {n} ({tk}): giá phải ≥ 0.", { n, tk: ticker }), badField: "basketText" };
-      items.push({ idx: items.length + 1, ticker, qty, price, value: qty * price });
-    }
-    if (!items.length) return { items: [], error: T("Chưa nhập rổ chứng khoán thành phần."), badField: "basketText" };
-    return { items, notes: tbl.notes(), error: null, badField: null };
-  }
+  const { parseBasketText } = FundTables;
 
-  // Calc 1: NAV/CCQ & open-end fund unit subscription (TT 98/2020/TT-BTC Art. 2 & 20).
   function navAndSubscription(p) {
     const s = makeSteps(), warnings = [];
     const mode = p.mode === "from-assets" ? "from-assets" : "direct-nav";

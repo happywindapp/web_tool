@@ -122,7 +122,7 @@ const DerivCalcsFutures = (() => {
   const marginSpec = {
     id: "dv-futures-margin",
     title: "Ký quỹ phái sinh & tỷ lệ TSKQ",
-    kw: "ky quy phai sinh tskq ty le su dung im vsdc canh bao 80% 90% 100% so hop dong toi da",
+    kw: "vn30f ky quy phai sinh tskq ty le su dung im vsdc canh bao 80% 90% 100% so hop dong toi da",
     source: "Quy chế bù trừ thanh toán phái sinh VSDC · QĐ 1541/QĐ-BTC · NĐ 253/2026/NĐ-CP",
     docRef: "docs/tools/vn-securities-calculator.md#3.3.1",
     profileSummary: p => T("IM chỉ số {im} · Phí môi giới {f} đ/HĐ", { im: Num.pct(p.derivImRate, 0), f: Num.fmt(p.derivBrokerFee, 0) }),

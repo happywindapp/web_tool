@@ -89,7 +89,7 @@ const SecApp = (() => {
         SecTools.renderCompare(
           $("outBody"), snapshot(), spec.title, res,
           pinSnap => { if (applyShare(pinSnap)) { render(); say("good", "✔ Đã nạp lại kịch bản A."); } },
-          () => solveNow()
+          () => solveNow(), spec.fields
         );
       }
       lastRes = res; lastTitle = spec.title; setOutBtnsHidden(false);

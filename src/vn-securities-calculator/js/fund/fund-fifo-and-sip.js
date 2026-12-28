@@ -26,7 +26,7 @@ const FundAdvanced = (() => {
       if (PasteTable.heading(row, 1, 2) && /ngày|date|lot|lô/i.test(parts[0])) continue;
       if (row.problem) return fail("lotsText", row.problem);
       if (parts.length < 3) return fail("lotsText", T("Dòng {n} của danh sách lô cần đủ 3 cột: Ngày mua, Số CCQ, NAV mua.", { n }));
-      const jd = toJd(parts[0]);
+      const jd = tbl.date(row, 0);
       const units = tbl.num(row, 1).value;
       const buyNav = tbl.num(row, 2).value;
       if (!Number.isInteger(jd)) return fail("lotsText", T("Dòng {n}: ngày mua không hợp lệ (dd/mm/yyyy).", { n }));

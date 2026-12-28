@@ -54,7 +54,11 @@ const PasteTable = (() => {
     const runs = [];
     for (const c of list) { if (c.glued) runs[runs.length - 1].push(c); else runs.push([c]); }
     const textOf = run => run.map(c => c.text).join(",");
-    const joined = test => runs.flatMap(run => (run.length > 1 && test(textOf(run)) ? [{ text: textOf(run) }] : run));
+    const joined = test => runs.flatMap(run => {
+      const raw = textOf(run);
+      const body = raw.replace(suffix, "");
+      return run.length > 1 && test(body) ? [{ text: raw }] : run;
+    });
     const sure = joined(t => NUMBER.test(t) && !MAYBE_TWO.test(t)), all = joined(t => NUMBER.test(t) || ANY_DECIMALS.test(t));
     const kept = sure.length >= min ? sure : list;
     if (used(kept) > max && all.length >= min) return { list: all, cut: null };
@@ -95,20 +99,28 @@ const PasteTable = (() => {
     return { mark: marks.size === 1 ? [...marks][0] : "", three, size: sizes.reduce((a, b) => a + b, 0) / sizes.length };
   }
 
+  const currency = /(?:vn[dđ]|[đ₫])$/i;
+  const suffix = /\s*(?:vn[dđ]|[đ₫]|k|tr|tỷ|ty|triệu|trieu|bn)$/i;
   function clean(raw) {
-    const s = String(raw ?? "").trim().replace(/[−–]/g, "-").replace(/^([-+(])\s+/, "$1").replace(/\s+(?=[%)])/g, "");
+    const s = String(raw ?? "").trim().replace(currency, "").trim().replace(/[−–]/g, "-").replace(/^([-+(])\s+/, "$1").replace(/\s+(?=[%)])/g, "");
     if (/\d\s+\d/.test(s) && !SPACE_GROUPS.test(s)) return "?"; // two values in one cell
     return s.replace(/\s/g, "").replace(/^\+(?=\S)/, "").replace(/^\(([\d.,]+%?)\)$/, "-$1");
   }
+
+  const ambiguousUnit = s => /^[+-]?\d+[.,]\d{3}(?:k|tr|tỷ|ty|triệu|trieu|bn)$/i.test(s);
 
   // "big" = money, price, quantity: 35,000 is 35 thousand. "rate" = percent, years: 5,500 is five and a half.
   function column(raws, kind) {
     const big = kind === "big", texts = raws.map(clean), bodies = texts.map(s => s.replace(/%$/, "")), { mark, three, size } = evidence(bodies), notes = new Map();
     const values = texts.map((s, i) => {
+      if (ambiguousUnit(s)) return { value: NaN, pct: false };
+      const unit = /^(-?\d+(?:[.,]\d+)?)(k|tr|tỷ|ty|triệu|trieu|bn)$/i.exec(s);
+      if (unit) return { value: Number(unit[1].replace(",", ".")) * Num.read("1" + unit[2]).value, pct: false };
       const body = bodies[i], pct = s !== body, group = ONE_GROUP.exec(body), plain = Num.read(s);
       if ((plain.expr && /\d[-/:÷]\d/.test(s)) || (big && plain.pct)) return { value: NaN, pct: false }; // a date, a time, 1000/1000, 15%
       if (group) {
         const small = Number(body.replace(group[1], ".")), isDecimal = !big || (mark === group[1] && (three || !(size >= Math.log10(Math.abs(small)) + 1.5)));
+        if (big && isDecimal && currency.test(String(raws[i]).trim())) return { value: NaN, pct: false };
         const value = isDecimal ? small : Number(body.replace(group[1], ""));
         const agreed = mark && mark !== group[1], doubted = mark && !isDecimal;
         if (big && !agreed && (doubted || plain.value !== value) && !notes.has(isDecimal)) {
@@ -126,7 +138,7 @@ const PasteTable = (() => {
   }
 
   // → { rows: [{ n, at, first, line, cells, problem }], num(row, i), rate(row, i), notes() }; min/max = column count the caller accepts, min may be a function of the cells.
-  function read(text, { min, max }) {
+  function read(text, { min, max, align }) {
     const rows = [], columns = new Map(), notes = new Map();
     String(text ?? "").normalize("NFC").split(/\r?\n/).forEach((l, k) => {
       if (!l.trim()) return;
@@ -135,6 +147,11 @@ const PasteTable = (() => {
       rows.push({ n, at: rows.length, first: !rows.length, line, cells: cells.map(c => (/^[-−–—]$/.test(c) ? "" : c)), problem });
     });
     if (rows.every(r => r.line.startsWith("\t") && r.cells.length > least(min, r.cells.slice(1)))) rows.forEach(r => r.cells.shift()); // an empty Excel column on the left
+    if (align) align(rows);
+    for (const row of rows) {
+      const unit = row.cells.find(c => ambiguousUnit(clean(c)));
+      if (unit) row.problem = T("Dòng {n}: “{s}” không rõ dấu ngăn. Hãy viết như 1250tr hoặc 1,25tr.", { n: row.n, s: unit });
+    }
     const reader = kind => (row, i) => {
       const key = kind + i;
       if (!columns.has(key)) {
@@ -144,7 +161,25 @@ const PasteTable = (() => {
       }
       return columns.get(key)[row.at];
     };
-    return { rows, num: reader("big"), rate: reader("rate"), notes: () => [...notes.values()] };
+    const num = reader("big");
+    function date(row, i, parse) {
+      const key = "date" + i;
+      if (!columns.has(key)) {
+        const result = PasteColumns.dates(rows.map(r => r.problem ? "" : r.cells[i]), parse);
+        columns.set(key, result.values);
+        if (result.note) notes.set(key, result.note);
+        if (result.ambiguous && rows.some(r => r.cells.some(c => /^-?\d{1,3}(,\d{3})+(?:\.\d+)?$/.test(clean(c)))))
+          notes.set("checkDay", T("Đang đọc ngày/tháng. Bảng dùng dấu phẩy ngăn nghìn, hãy kiểm tra lại thứ tự ngày và tháng."));
+      }
+      return columns.get(key)[row.at];
+    }
+    function price(row, i, cw = false) {
+      const cell = num(row, i), v = cell.value;
+      if (v > 0 && v < 1000 && (!Number.isInteger(v) || (!cw && v < 100)))
+        notes.set("price" + row.n, T("Dòng {n}: giá {v} đ có thể đang ghi theo nghìn đồng. Hãy kiểm tra, giá chưa được nhân 1.000.", { n: row.n, v: Num.fmt(v, 6) }));
+      return cell;
+    }
+    return { rows, num, price, date, rate: reader("rate"), notes: () => [...notes.values()] };
   }
 
   // A min for tables whose optional last column means "none" when it is 0: "26000,0" is then the same row either way.
@@ -170,14 +205,18 @@ const PasteTable = (() => {
     let cut = null;
     for (const seg of src.split(/[;\r\n\t]+|,\s+/).map(s => s.trim())) {
       if (grouped && SPACE_GROUPS.test(seg)) { groups.push(seg); cells.push(seg); continue; }
-      const words = seg.split(/\s+/).map(w => w.replace(/^,+|,+$/g, "")).filter(Boolean);
+      const words = seg.replace(/(\d) +(?=(?:vn[dđ]|[đ₫]|k|tr|tỷ|ty|triệu|trieu|bn)(?:\s|$))/gi, "$1").split(/\s+/).map(w => w.replace(/^,+|,+$/g, "")).filter(Boolean);
       if (big && !cut) cut = cutNumber(words.map(w => ({ text: w, glued: true })), pair => CUT_ZEROS.test(pair) || jumps(pair) || paired(words));
       for (const word of words) {
+        const body = word.replace(suffix, "");
+        if (body !== word && (NUMBER.test(body) || ANY_DECIMALS.test(body))) { cells.push(word); continue; }
         const parts = word.split(",").filter(Boolean), one = parts.length === 2 && (NUMBER.test(word) || (!big && RATE.test(word)));
         if (big && !one && !cut) cut = cutNumber(parts.map(p => ({ text: p, glued: true })), pair => CUT_IN_SERIES.test(pair));
         cells.push(...(one ? [word] : parts));
       }
     }
+    const unit = cells.find(c => ambiguousUnit(clean(c)));
+    if (unit) return { cells, values: [], notes: [], problem: T("“{s}” không rõ dấu ngăn. Hãy viết như 1250tr hoặc 1,25tr.", { s: unit }) };
     const col = column(cells, kind), notes = [...col.notes.values()];
     if (groups.length && !groups.some(g => SURE_GROUPS.test(g))) {
       const [a, b] = groups[0].split(/\s/);
@@ -213,5 +252,5 @@ const PasteTable = (() => {
     return cells.map(r => r.join(sep)).join("\n");
   }
 
-  return { read, orZero, heading, column, series, letterB, side, text, join };
+  return { read, table: PasteColumns.table, dates: PasteColumns.dates, orZero, heading, column, series, letterB, side, text, join };
 })();

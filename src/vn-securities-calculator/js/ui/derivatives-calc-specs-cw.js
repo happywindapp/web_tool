@@ -122,7 +122,7 @@ const DerivCalcsCw = (() => {
   const bsmSpec = {
     id: "dv-cw-bsm",
     title: "CW: Định giá Black-Scholes & Greeks",
-    kw: "cw black scholes merton bsm delta gamma vega theta gia ly thuyet do bien dong sigma",
+    kw: "cw iv implied volatility black scholes merton bsm delta gamma vega theta gia ly thuyet do bien dong sigma",
     source: "Mô hình Black-Scholes-Merton (kiểu Châu Âu)",
     docRef: "docs/tools/vn-securities-calculator.md#3.3.2",
     fields: [

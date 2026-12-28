@@ -186,11 +186,13 @@ const BondCalcsFloatHorizon = (() => {
       hits.push({ n: idx + 1, day: m[1], amount: m[2] });
     });
     const { values, notes } = PasteTable.column(hits.map(h => h.amount), buyDirty >= 1000 ? "big" : "rate");
+    const dates = PasteTable.dates(hits.map(h => h.day));
+    if (dates.note) notes.set("date", dates.note);
     hits.forEach(({ n, day }, k) => {
-      const p = BondForm.parseDate(day), amt = values[k].value;
-      if (p.empty || !Number.isInteger(p.jd)) { errors.push(T("✖ Dòng {n}: ngày “{d}” không hợp lệ.", { n, d: day })); return; }
+      const jd = dates.values[k], amt = values[k].value;
+      if (!Number.isInteger(jd)) { errors.push(T("✖ Dòng {n}: ngày “{d}” không hợp lệ.", { n, d: day })); return; }
       if (!Number.isFinite(amt) || amt < 0) { errors.push(T("✖ Dòng {n}: số tiền coupon không hợp lệ.", { n })); return; }
-      out.push({ jd: p.jd, date: DayCount.toIso(p.jd), amount: amt });
+      out.push({ jd, date: DayCount.toIso(jd), amount: amt });
     });
     return { coupons: out, errors, notes: [...notes.values()] };
   }

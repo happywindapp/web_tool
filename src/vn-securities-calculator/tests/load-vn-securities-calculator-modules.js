@@ -4,7 +4,20 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
-const read = f => fs.readFileSync(path.join(root, f), "utf8");
+const readFile = f => fs.readFileSync(path.join(root, f), "utf8");
+// Older suites pass fixed module lists to map(read). Template-driven suites load every include directly.
+const dependencies = {
+  "js/i18n/en-enhancements-strings.js": ["js/i18n/en-shared-foundation-strings.js"],
+  "js/app/pasted-table-cells-and-numbers.js": ["js/app/pasted-table-headers-and-dates.js"],
+  "js/equity/equity-fees-and-wac.js": ["js/equity/parse-equity-trades.js"],
+  "js/fund/fund-nav-redemption-and-inav.js": ["js/fund/parse-fund-tables.js"],
+  "js/ui/bond-calc-specs-pricing.js": ["js/ui/bond-pricing-fields.js"],
+  "js/app/trading-calendar-and-export-tools.js": ["js/app/result-table-and-file-export.js", "js/app/batch-order-check.js"],
+};
+const read = (f, index, files) => {
+  const extra = files ? (dependencies[f] || []).filter(dep => !files.includes(dep)) : [];
+  return [...extra, f].map(readFile).join("\n;\n");
+};
 
 function loadModules(opts = {}) {
   const store = new Map();
@@ -76,12 +89,15 @@ function loadModules(opts = {}) {
     "js/app/securities-calculator-app-and-tab-registry.js",
     "js/app/placeholder-tabs.js",
   ];
+  if (opts.tabs) for (const tab of ["bond", "equity", "deriv", "fund"]) {
+    for (const [, file] of readFile("partials/tab-" + tab + "-includes.html").matchAll(/@include (js\/\S+\.js)/g)) files.push(file);
+  }
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecUtil, SecView, SecLink, SecApp };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, SecBatch, SecUtil, SecView, SecLink, SecApp };",
     ctx
   );
-  return { ...ctx.__M, store };
+  return { ...ctx.__M, store, localStorage };
 }
 
 module.exports = { loadModules, root, read };
