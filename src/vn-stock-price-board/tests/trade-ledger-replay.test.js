@@ -67,7 +67,11 @@ test("clean: whitelist fields, reject bad rows but hand them back", () => {
 });
 
 test("replay matches EquityFeesWac.wacAndPnl on random trade sequences", () => {
-  const files = ["../../vn-securities-calculator/js/equity/equity-fees-and-wac.js"].map(f => fs.readFileSync(path.join(__dirname, f), "utf8"));
+  const files = [
+    "../../vn-securities-calculator/js/equity/parse-equity-trades.js",
+    "../../vn-securities-calculator/js/equity/equity-wac-and-pnl.js",
+    "../../vn-securities-calculator/js/equity/equity-fees-and-wac.js",
+  ].map(f => fs.readFileSync(path.join(__dirname, f), "utf8"));
   const src = f => fs.readFileSync(path.join(__dirname, "../..", f), "utf8");
   const ctx = vm.createContext({ T: s => s, Num: { fmt: String, pct: String } });
   vm.runInContext(["vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js"].map(src).concat(files).join("\n;\n") + "\n;globalThis.W = EquityFeesWac;", ctx);

@@ -7,6 +7,8 @@ I18n.add({
   "Tối đa 40 kịch bản. Tiếp tục sẽ loại: {names}. Bạn có đồng ý?": "Limit of 40 scenarios. Continuing removes {names}. Proceed?",
   "Đã huỷ. Danh sách kịch bản không đổi.": "Cancelled. Saved scenarios are unchanged.",
   "Không lưu được kịch bản. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save scenarios. Browser storage is full or blocked.",
+  "Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save parameters. Browser storage is full or blocked.",
+  "Không xoá được gói tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not delete fee preset. Browser storage is full or blocked.",
   "Hãy nhập tên kịch bản hợp lệ.": "Enter a valid scenario name.",
   "GTGD": "Trade value",
   "Dòng {n}: “{s}” không rõ dấu ngăn. Hãy viết như 1250tr hoặc 1,25tr.": "Line {n}: ambiguous separator in “{s}”. Use 1250tr or 1.25tr.",

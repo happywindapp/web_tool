@@ -6,7 +6,7 @@ const BatchRunView = (() => {
   const getState = calcId => {
     let st = states.get(calcId);
     if (!st) {
-      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "" };
+      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "", ui: null };
       states.set(calcId, st);
     }
     return st;
@@ -238,7 +238,7 @@ const BatchRunView = (() => {
         onProgress: p => {
           if (st.token !== myToken) return;
           st.prog = p;
-          if (box.contains(progTxt)) syncProgress();
+          if (st.ui && st.ui.box.isConnected) st.ui.syncProgress();
         },
         onDone: result => {
           if (st.token !== myToken) return;
@@ -246,10 +246,10 @@ const BatchRunView = (() => {
           st.cancelReq = false;
           st.result = result;
           st.prog = { done: result.done, total: result.total, okCount: result.okCount, errCount: result.errCount };
-          if (box.contains(resBox)) {
-            syncProgress();
-            syncButtons();
-            renderResultTable(resBox, parsed, result);
+          if (st.ui && st.ui.box.isConnected) {
+            st.ui.syncProgress();
+            st.ui.syncButtons();
+            st.ui.renderResult();
           }
           if (ctx.say) {
             if (result.stopped) ctx.say("muted", "Đã dừng — giữ {d}/{t} dòng ({ok} hợp lệ, {err} lỗi)", { d: result.done, t: result.total, ok: result.okCount, err: result.errCount });
@@ -259,6 +259,12 @@ const BatchRunView = (() => {
       });
     };
 
+    st.ui = {
+      box,
+      syncProgress,
+      syncButtons,
+      renderResult: () => { if (st.parsed && st.result) renderResultTable(resBox, st.parsed, st.result); },
+    };
     syncNotes();
     syncProgress();
     syncButtons();

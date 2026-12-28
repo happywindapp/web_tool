@@ -9,7 +9,8 @@ const vm = require("node:vm");
 const src = f => fs.readFileSync(path.join(__dirname, "../..", f), "utf8"), own = f => src("vn-stock-price-board/js/model/" + f), cal = f => src("vietnamese-lunar-calendar/js/calendar/" + f);
 const ctx = vm.createContext({ T: s => s, Num: { fmt: String, pct: String } });
 vm.runInContext([cal("lunar-solar-conversion-ho-ngoc-duc.js"), cal("vietnam-solar-lunar-holidays.js"), cal("trading-days-vn.js"), own("watchlist-symbol-parser.js"), own("trade-ledger-replay.js"), own("portfolio-positions-math.js"),
-  own("trade-ledger-merge.js"), own("trade-input-parser.js"), own("portfolio-performance-math.js"), own("corporate-action-proposals.js"), src("vn-securities-calculator/js/equity/equity-fees-and-wac.js")].join("\n;\n")
+  own("trade-ledger-merge.js"), own("trade-input-parser.js"), own("portfolio-performance-math.js"), own("corporate-action-proposals.js"),
+  src("vn-securities-calculator/js/equity/parse-equity-trades.js"), src("vn-securities-calculator/js/equity/equity-wac-and-pnl.js"), src("vn-securities-calculator/js/equity/equity-fees-and-wac.js")].join("\n;\n")
   + "\n;globalThis.M = { Ledger, LedgerMerge, TradeInput, PerfMath, CorpAction, EquityFeesWac };", ctx);
 const { Ledger, LedgerMerge, TradeInput, PerfMath, CorpAction, EquityFeesWac } = ctx.M;
 const plain = v => JSON.parse(JSON.stringify(v)), today = "2026-12-27";

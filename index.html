@@ -322,12 +322,12 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
     <div class="card-body">
       <p>Tính nghiệp vụ chứng khoán Việt Nam theo ngày thật, lịch nghỉ sàn và biểu phí.</p>
       <ul class="topics">
-        <li>Trái phiếu TPCP · TPDN · TPRL theo ngày</li>
-        <li>Cổ phiếu: phí thuế · WAC · GDKHQ · ký quỹ</li>
-        <li>Phái sinh VN30F/VGB · chứng quyền CW</li>
-        <li>Quỹ mở · ETF iNAV · XIRR · Repo</li>
+        <li>Trái phiếu TPCP · TPDN · TPRL · hồ sơ mã &amp; kỳ hạn nắm giữ</li>
+        <li>Cổ phiếu: đối chiếu thực tế · WAC/FIFO · danh mục nhiều mã</li>
+        <li>Giải ngược · độ nhạy · chạy hàng loạt · điều chỉnh CW</li>
+        <li>Phái sinh VN30F/VGB · quỹ · ETF iNAV · XIRR · Repo · xuất Excel/.ics</li>
       </ul>
-      <div class="chips"><span>TPCP/TPRL</span><span>T+n</span><span>WAC</span><span>VN30F</span><span>CW</span><span>XIRR</span><span>Repo</span></div>
+      <div class="chips"><span>TPCP/TPRL</span><span>T+n</span><span>WAC/FIFO</span><span>Goal Seek</span><span>CW</span><span>XIRR</span><span>.ics</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -483,10 +483,10 @@ const HOME_EN = {
   "Bài tập chứng khoán": "Securities Exercises",
   "Máy tính chứng khoán chuyên nghiệp": "VN Securities Calculator",
   "Tính nghiệp vụ chứng khoán Việt Nam theo ngày thật, lịch nghỉ sàn và biểu phí.": "Vietnamese securities operations calculator using real dates, exchange holidays and fee schedules.",
-  "Trái phiếu TPCP · TPDN · TPRL theo ngày": "Government, listed & private bonds by real dates",
-  "Cổ phiếu: phí thuế · WAC · GDKHQ · ký quỹ": "Equities: fees & tax · WAC · ex-rights · margin",
-  "Phái sinh VN30F/VGB · chứng quyền CW": "VN30F/VGB futures · covered warrants (CW)",
-  "Quỹ mở · ETF iNAV · XIRR · Repo": "Open-end funds · ETF iNAV · XIRR · Repo",
+  "Trái phiếu TPCP · TPDN · TPRL · hồ sơ mã & kỳ hạn nắm giữ": "Gov., listed & private bonds · bond book & holding-term price",
+  "Cổ phiếu: đối chiếu thực tế · WAC/FIFO · danh mục nhiều mã": "Equities: actual-amount check · WAC/FIFO · multi-symbol P&L",
+  "Giải ngược · độ nhạy · chạy hàng loạt · điều chỉnh CW": "Goal seek · sensitivity · batch run · CW adjustment",
+  "Phái sinh VN30F/VGB · quỹ · ETF iNAV · XIRR · Repo · xuất Excel/.ics": "VN30F/VGB futures · funds · ETF iNAV · XIRR · Repo · Excel/.ics export",
   "Khớp lệnh": "Order matching", "Ký quỹ": "Margin",
   "Bảng giá Crypto & On-chain": "Crypto Market & On-chain Board",
   "Theo dõi giá cổ phiếu Việt Nam trực tiếp. Cần mạng.": "Live Vietnam stock prices. Needs internet.",
@@ -673,7 +673,7 @@ const TOOL_CARDS = {
   "vietnamese-lunar-calendar": { cat: "util", net: "part", kw: "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", demo: "tet" },
   "one-editor": { cat: "dev", net: "part", kw: "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky log sql git history blame symbol definition template mau doi soat reconcile sinh du lieu trace latency p95 dashboard bieu do chart ghi chu lien ket backlink wiki api test postman openapi har execution plan sqlplan explain so schema alter phep cua toi javascript function script custom huong dan guide co gi moi", demo: "markdown" },
   "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc krx ky quy trai phieu dinh gia bang cong thuc formula luyen de trac nghiem drill lich on hom nay review", demo: "ato-hose" },
-  "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", demo: "bond-tpcp-price", since: "2026-12-23" },
+  "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl tin phieu t-bill wac fifo gdkhq vn30f vgb cw etf inav xirr repo phi thue doi chieu reconcile ho so trai phieu bond book giai nguoc goal seek do nhay sensitivity hang loat batch dieu chinh cw ky han nam giu d-bond danh muc portfolio pnl xuat excel ics tra nguoc", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message gop log nhieu nguon merge logs", demo: "bcgd" },
   "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
   "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv format validate convert diff", demo: "json" },

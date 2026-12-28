@@ -129,7 +129,7 @@ const SensView = (() => {
 
   function runAndRender(outArea, ctx, st, ins, outs) {
     const token = ++runToken;
-    const isCancelled = () => token !== runToken;
+    const isCancelled = () => token !== runToken || !outArea.isConnected;
     outArea.innerHTML = "";
     const fx = ins.find(f => f.k === st.xKey);
     const fy = ins.find(f => f.k === st.yKey);

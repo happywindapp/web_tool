@@ -52,9 +52,10 @@ const SecProfile = (() => {
   let saved = readSaved();
   let customProfiles = readCustomProfiles();
   let override = null;
+  let lastSaveOk = true;
 
-  const persist = () => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(saved)); return true; } catch { return false; } };
-  const persistCustom = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(customProfiles)); return true; } catch { return false; } };
+  const persist = (data = saved) => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(data)); return true; } catch { return false; } };
+  const persistCustom = (list = customProfiles) => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(list)); return true; } catch { return false; } };
   const get = () => ({ ...defaults(), ...saved, ...(override || {}) });
   const exportCfg = () => {
     if (!saved.shareIncludeCfg) return undefined;
@@ -65,16 +66,17 @@ const SecProfile = (() => {
   const clearOverride = () => { override = null; };
   const set = partial => {
     const clean = sanitize(partial);
-    if (clean) saved = { ...saved, ...clean };
-    if (partial && typeof partial.shareIncludeCfg === "boolean") saved.shareIncludeCfg = partial.shareIncludeCfg;
+    const next = { ...saved, ...(clean || {}) };
+    if (partial && typeof partial.shareIncludeCfg === "boolean") next.shareIncludeCfg = partial.shareIncludeCfg;
     override = null;
-    persist();
+    if (persist(next)) { saved = next; lastSaveOk = true; }
+    else { lastSaveOk = false; }
     return get();
   };
   const reset = () => {
     saved = { ...defaults(), shareIncludeCfg: true };
     override = null;
-    try { localStorage.removeItem(PROFILE_KEY); } catch { /* storage blocked */ }
+    try { localStorage.removeItem(PROFILE_KEY); lastSaveOk = true; } catch { lastSaveOk = false; }
     return get();
   };
 
@@ -84,15 +86,19 @@ const SecProfile = (() => {
     const cleanCfg = sanitize(rawCfg);
     if (!cleanName || !cleanCfg) return null;
     const item = { id: "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6), name: cleanName, builtin: false, cfg: { ...defaults(), ...cleanCfg } };
-    customProfiles = [item, ...customProfiles.filter(x => x.name !== cleanName)].slice(0, 20);
-    persistCustom();
+    const next = [item, ...customProfiles.filter(x => x.name !== cleanName)].slice(0, 20);
+    if (!persistCustom(next)) { lastSaveOk = false; return null; }
+    customProfiles = next;
+    lastSaveOk = true;
     return item;
   }
   function deleteNamedProfile(id) {
-    const prevLen = customProfiles.length;
-    customProfiles = customProfiles.filter(x => x.id !== id);
-    if (customProfiles.length !== prevLen) { persistCustom(); return true; }
-    return false;
+    const next = customProfiles.filter(x => x.id !== id);
+    if (next.length === customProfiles.length) return false;
+    if (!persistCustom(next)) { lastSaveOk = false; return false; }
+    customProfiles = next;
+    lastSaveOk = true;
+    return true;
   }
   function applyProfile(id) {
     const found = listProfiles().find(x => x.id === id);
@@ -141,7 +147,8 @@ const SecProfile = (() => {
     };
     delProfBtn.onclick = () => {
       if (!profSel.value) return;
-      if (deleteNamedProfile(profSel.value)) renderProfileOptions("");
+      if (deleteNamedProfile(profSel.value)) { err.hidden = true; renderProfileOptions(""); }
+      else { err.textContent = T("Không xoá được gói tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; }
     };
     profRow.append(profSel, delProfBtn, saveAsBtn);
 
@@ -178,6 +185,7 @@ const SecProfile = (() => {
       if (!name || !name.trim()) return;
       const item = saveNamedProfile(name, next);
       if (item) renderProfileOptions(item.id);
+      else { err.textContent = T("Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; }
     };
     renderProfileOptions("");
 
@@ -194,6 +202,8 @@ const SecProfile = (() => {
       const next = readForm();
       if (!next) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
       set({ ...next, shareIncludeCfg: chk.checked });
+      if (!lastSaveOk) { err.textContent = T("Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; return; }
+      err.hidden = true;
       dlg.close();
       if (onChange) onChange("save");
     };
@@ -202,5 +212,5 @@ const SecProfile = (() => {
     dlg.showModal();
   }
 
-  return { FIELDS, BUILTIN_PRESETS, defaults, sanitize, get, exportCfg, set, reset, setOverride, clearOverride, listProfiles, saveNamedProfile, deleteNamedProfile, applyProfile, openDialog, themeStore };
+  return { FIELDS, BUILTIN_PRESETS, defaults, sanitize, get, exportCfg, set, reset, setOverride, clearOverride, listProfiles, saveNamedProfile, deleteNamedProfile, applyProfile, openDialog, themeStore, lastSaveOk: () => lastSaveOk };
 })();

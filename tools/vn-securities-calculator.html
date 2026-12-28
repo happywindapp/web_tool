@@ -747,6 +747,8 @@ I18n.add({
   "Tối đa 40 kịch bản. Tiếp tục sẽ loại: {names}. Bạn có đồng ý?": "Limit of 40 scenarios. Continuing removes {names}. Proceed?",
   "Đã huỷ. Danh sách kịch bản không đổi.": "Cancelled. Saved scenarios are unchanged.",
   "Không lưu được kịch bản. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save scenarios. Browser storage is full or blocked.",
+  "Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save parameters. Browser storage is full or blocked.",
+  "Không xoá được gói tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not delete fee preset. Browser storage is full or blocked.",
   "Hãy nhập tên kịch bản hợp lệ.": "Enter a valid scenario name.",
   "GTGD": "Trade value",
   "Dòng {n}: “{s}” không rõ dấu ngăn. Hãy viết như 1250tr hoặc 1,25tr.": "Line {n}: ambiguous separator in “{s}”. Use 1250tr or 1.25tr.",
@@ -4048,9 +4050,10 @@ const SecProfile = (() => {
   let saved = readSaved();
   let customProfiles = readCustomProfiles();
   let override = null;
+  let lastSaveOk = true;
 
-  const persist = () => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(saved)); return true; } catch { return false; } };
-  const persistCustom = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(customProfiles)); return true; } catch { return false; } };
+  const persist = (data = saved) => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(data)); return true; } catch { return false; } };
+  const persistCustom = (list = customProfiles) => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(list)); return true; } catch { return false; } };
   const get = () => ({ ...defaults(), ...saved, ...(override || {}) });
   const exportCfg = () => {
     if (!saved.shareIncludeCfg) return undefined;
@@ -4061,16 +4064,17 @@ const SecProfile = (() => {
   const clearOverride = () => { override = null; };
   const set = partial => {
     const clean = sanitize(partial);
-    if (clean) saved = { ...saved, ...clean };
-    if (partial && typeof partial.shareIncludeCfg === "boolean") saved.shareIncludeCfg = partial.shareIncludeCfg;
+    const next = { ...saved, ...(clean || {}) };
+    if (partial && typeof partial.shareIncludeCfg === "boolean") next.shareIncludeCfg = partial.shareIncludeCfg;
     override = null;
-    persist();
+    if (persist(next)) { saved = next; lastSaveOk = true; }
+    else { lastSaveOk = false; }
     return get();
   };
   const reset = () => {
     saved = { ...defaults(), shareIncludeCfg: true };
     override = null;
-    try { localStorage.removeItem(PROFILE_KEY); } catch { /* storage blocked */ }
+    try { localStorage.removeItem(PROFILE_KEY); lastSaveOk = true; } catch { lastSaveOk = false; }
     return get();
   };
 
@@ -4080,15 +4084,19 @@ const SecProfile = (() => {
     const cleanCfg = sanitize(rawCfg);
     if (!cleanName || !cleanCfg) return null;
     const item = { id: "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6), name: cleanName, builtin: false, cfg: { ...defaults(), ...cleanCfg } };
-    customProfiles = [item, ...customProfiles.filter(x => x.name !== cleanName)].slice(0, 20);
-    persistCustom();
+    const next = [item, ...customProfiles.filter(x => x.name !== cleanName)].slice(0, 20);
+    if (!persistCustom(next)) { lastSaveOk = false; return null; }
+    customProfiles = next;
+    lastSaveOk = true;
     return item;
   }
   function deleteNamedProfile(id) {
-    const prevLen = customProfiles.length;
-    customProfiles = customProfiles.filter(x => x.id !== id);
-    if (customProfiles.length !== prevLen) { persistCustom(); return true; }
-    return false;
+    const next = customProfiles.filter(x => x.id !== id);
+    if (next.length === customProfiles.length) return false;
+    if (!persistCustom(next)) { lastSaveOk = false; return false; }
+    customProfiles = next;
+    lastSaveOk = true;
+    return true;
   }
   function applyProfile(id) {
     const found = listProfiles().find(x => x.id === id);
@@ -4137,7 +4145,8 @@ const SecProfile = (() => {
     };
     delProfBtn.onclick = () => {
       if (!profSel.value) return;
-      if (deleteNamedProfile(profSel.value)) renderProfileOptions("");
+      if (deleteNamedProfile(profSel.value)) { err.hidden = true; renderProfileOptions(""); }
+      else { err.textContent = T("Không xoá được gói tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; }
     };
     profRow.append(profSel, delProfBtn, saveAsBtn);
 
@@ -4174,6 +4183,7 @@ const SecProfile = (() => {
       if (!name || !name.trim()) return;
       const item = saveNamedProfile(name, next);
       if (item) renderProfileOptions(item.id);
+      else { err.textContent = T("Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; }
     };
     renderProfileOptions("");
 
@@ -4190,6 +4200,8 @@ const SecProfile = (() => {
       const next = readForm();
       if (!next) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
       set({ ...next, shareIncludeCfg: chk.checked });
+      if (!lastSaveOk) { err.textContent = T("Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; return; }
+      err.hidden = true;
       dlg.close();
       if (onChange) onChange("save");
     };
@@ -4198,7 +4210,7 @@ const SecProfile = (() => {
     dlg.showModal();
   }
 
-  return { FIELDS, BUILTIN_PRESETS, defaults, sanitize, get, exportCfg, set, reset, setOverride, clearOverride, listProfiles, saveNamedProfile, deleteNamedProfile, applyProfile, openDialog, themeStore };
+  return { FIELDS, BUILTIN_PRESETS, defaults, sanitize, get, exportCfg, set, reset, setOverride, clearOverride, listProfiles, saveNamedProfile, deleteNamedProfile, applyProfile, openDialog, themeStore, lastSaveOk: () => lastSaveOk };
 })();
 // Scenario A vs B pinning/comparison, personal saved scenarios (localStorage + JSON export/import), and draft auto-save.
 const SecTools = (() => {
@@ -7167,7 +7179,7 @@ const SensView = (() => {
 
   function runAndRender(outArea, ctx, st, ins, outs) {
     const token = ++runToken;
-    const isCancelled = () => token !== runToken;
+    const isCancelled = () => token !== runToken || !outArea.isConnected;
     outArea.innerHTML = "";
     const fx = ins.find(f => f.k === st.xKey);
     const fy = ins.find(f => f.k === st.yKey);
@@ -7555,7 +7567,7 @@ const BatchRunView = (() => {
   const getState = calcId => {
     let st = states.get(calcId);
     if (!st) {
-      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "" };
+      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "", ui: null };
       states.set(calcId, st);
     }
     return st;
@@ -7787,7 +7799,7 @@ const BatchRunView = (() => {
         onProgress: p => {
           if (st.token !== myToken) return;
           st.prog = p;
-          if (box.contains(progTxt)) syncProgress();
+          if (st.ui && st.ui.box.isConnected) st.ui.syncProgress();
         },
         onDone: result => {
           if (st.token !== myToken) return;
@@ -7795,10 +7807,10 @@ const BatchRunView = (() => {
           st.cancelReq = false;
           st.result = result;
           st.prog = { done: result.done, total: result.total, okCount: result.okCount, errCount: result.errCount };
-          if (box.contains(resBox)) {
-            syncProgress();
-            syncButtons();
-            renderResultTable(resBox, parsed, result);
+          if (st.ui && st.ui.box.isConnected) {
+            st.ui.syncProgress();
+            st.ui.syncButtons();
+            st.ui.renderResult();
           }
           if (ctx.say) {
             if (result.stopped) ctx.say("muted", "Đã dừng — giữ {d}/{t} dòng ({ok} hợp lệ, {err} lỗi)", { d: result.done, t: result.total, ok: result.okCount, err: result.errCount });
@@ -7808,6 +7820,12 @@ const BatchRunView = (() => {
       });
     };
 
+    st.ui = {
+      box,
+      syncProgress,
+      syncButtons,
+      renderResult: () => { if (st.parsed && st.result) renderResultTable(resBox, st.parsed, st.result); },
+    };
     syncNotes();
     syncProgress();
     syncButtons();
