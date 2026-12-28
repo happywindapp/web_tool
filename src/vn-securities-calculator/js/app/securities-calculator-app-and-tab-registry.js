@@ -69,6 +69,13 @@ const SecApp = (() => {
 
   function pick(spec) { state.tab = spec.tab; state.calc[spec.tab] = spec.id; if ($("find")) $("find").value = ""; render(); }
 
+  function openCalc(id) {
+    const spec = calcById.get(id);
+    if (!spec) return false;
+    pick(spec);
+    return true;
+  }
+
   const setOutBtnsHidden = hide => {
     for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
       const b = $(id);
@@ -315,7 +322,7 @@ const SecApp = (() => {
   }
 
   return {
-    registerTab, setTab, start, say, snapshot, applyShare, loadDemo,
+    registerTab, setTab, openCalc, start, say, snapshot, applyShare, loadDemo,
     profile: () => SecProfile.get(),
     tabs: tabList,
     state: () => ({ tab: state.tab, calc: activeSpec(activeTab())?.id || null, tabCount: tabs.size, calcCount: calcById.size, demoCount: demoByKey.size }),

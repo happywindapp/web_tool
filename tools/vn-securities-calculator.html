@@ -1321,6 +1321,60 @@ I18n.add({
   "Chưa có dữ liệu bảng để chạy.": "No table data to run.",
   "Không có dòng dữ liệu nào dưới dòng tiêu đề.": "No data rows found below the header row.",
 });
+// English translations for Phase 07: Covered warrant (CW) adjustment under corporate actions.
+I18n.add({
+  "Giá tham chiếu trước GDKHQ phải lớn hơn 0.": "Reference price before ex-date must be greater than 0.",
+  "Giá tham chiếu sau GDKHQ phải lớn hơn 0.": "Reference price after ex-date must be greater than 0.",
+  "Tỷ lệ chuyển đổi phải lớn hơn 0.": "Conversion ratio must be greater than 0.",
+  "Mã CW": "CW symbol",
+  "K cũ": "Old K",
+  "Tỷ lệ cũ": "Old ratio",
+  "Dòng {n}: thiếu mã CW.": "Line {n}: missing CW symbol.",
+  "Dòng {n}: cần đủ 3 cột (Mã CW, K, tỷ lệ).": "Line {n}: requires 3 columns (CW symbol, K, ratio).",
+  "Dòng {n}: giá thực hiện K “{v}” không hợp lệ (phải > 0).": "Line {n}: strike K “{v}” is invalid (must be > 0).",
+  "Dòng {n}: tỷ lệ chuyển đổi “{v}” không hợp lệ (phải > 0).": "Line {n}: conversion ratio “{v}” is invalid (must be > 0).",
+  "Quy chế không nêu trường hợp này, theo quyết định riêng của Sở.": "The exchange rule does not specify this case; adjustment follows the exchange's separate decision.",
+  "Bảng CW luôn dùng giá tham chiếu đã làm tròn bước giá ({r} đ) để tính hệ số điều chỉnh.": "The CW table always uses the tick-rounded reference price ({r} VND) to compute the adjustment factor.",
+  "Còn sự kiện sau thì nhập tiếp số ở cột chính xác (không làm tròn K ở giữa). K và tỷ lệ chính thức là số tổ chức phát hành công bố trong 24 giờ (mẫu NY.CW-05).": "For a subsequent event, continue with the exact unrounded column (do not round K in between). Official K and ratio are published by the issuer within 24 hours (form NY.CW-05).",
+  "Hệ số điều chỉnh CW = Giá TC sau (đã làm tròn bước giá) / Giá TC trước = {a} / {b} = {f}.": "CW adjustment factor = Adjusted ref (tick-rounded) / Prior ref = {a} / {b} = {f}.",
+  "{sym}: K mới = {ko} × {f} = {ke} → {k} đ; tỷ lệ = {ro} × {f} = {re} → {rn}.": "{sym}: new K = {ko} × {f} = {ke} → {k} VND; ratio = {ro} × {f} = {re} → {rn}.",
+  "Vui lòng nhập đủ ngày GDKHQ, giá TC trước và giá TC sau (hoặc để trống cả 3 ô).": "Please enter ex-date, prior ref price, and adjusted ref price (or leave all 3 blank).",
+  "Ngày GDKHQ không hợp lệ (dd/mm/yyyy).": "Invalid ex-date (dd/mm/yyyy).",
+  "Vui lòng nhập ngày đáo hạn CW để xác định phiên nào nằm trước ngày GDKHQ.": "Please enter the CW maturity date to determine which sessions precede the ex-date.",
+  "Ngày GDKHQ {d} rơi vào ngày nghỉ ({reason}).": "Ex-date {d} falls on a non-trading day ({reason}).",
+  "Ngày GDKHQ ({d}) nằm sau ngày đáo hạn ({m}) nên không ảnh hưởng {n} phiên tính giá thanh toán.": "Ex-date ({d}) is after the maturity date ({m}), so it does not affect the {n} settlement sessions.",
+  "Ngày GDKHQ ({d}) trùng ngày đáo hạn — cả {n} phiên tính giá đều nằm trước ngày GDKHQ và được điều chỉnh.": "Ex-date ({d}) falls on the maturity date — all {n} settlement sessions precede the ex-date and are adjusted.",
+  "Ngày GDKHQ ({d}) nằm trước (hoặc trùng phiên đầu) {n} phiên tính giá nên không có giá đóng cửa nào cần điều chỉnh.": "Ex-date ({d}) is on or before the first of the {n} settlement sessions, so no closing prices need adjustment.",
+  "Ngày GDKHQ ({d}) nằm giữa phiên cuối và ngày đáo hạn — cả {n} phiên tính giá đều nằm trước ngày GDKHQ và được điều chỉnh.": "Ex-date ({d}) is between the last session and maturity date — all {n} settlement sessions precede the ex-date and are adjusted.",
+  "Điều chỉnh giá đóng cửa các phiên trước ngày GDKHQ {d} theo hệ số {a} / {b} = {f}:": "Adjust closing prices of sessions prior to ex-date {d} by factor {a} / {b} = {f}:",
+  "Phiên {s} ({dt}): gốc {o} đ → đã điều chỉnh {v} đ.": "Session {s} ({dt}): raw {o} VND → adjusted {v} VND.",
+  "Phiên {s} ({dt}): {o} đ (giữ nguyên, từ ngày GDKHQ).": "Session {s} ({dt}): {o} VND (unchanged, from ex-date).",
+  "Cảnh báo [CẦN XÁC NHẬN]: QĐ 34/QĐ-SGDHCM Điều 12 khoản 1 chỉ ghi giá đóng cửa trước ngày GDKHQ “được điều chỉnh tương ứng”, không nêu công thức riêng cho từng phiên. Công cụ đang dùng cùng hệ số với K (Giá TC sau / Giá TC trước) — cần đối chiếu thông báo của Sở/TCPH.": "Warning [NEEDS CONFIRMATION]: Decision 34/QD-SGDHCM Art. 12.1 only states prior closing prices are “adjusted correspondingly” without a per-session formula. This tool applies the same factor as K (Adjusted ref / Prior ref) — please verify against the exchange/issuer notice.",
+  "Đảm bảo Giá thực hiện (K) và tỷ lệ chuyển đổi (k) đã là số sau điều chỉnh theo công bố của tổ chức phát hành.": "Ensure the strike price (K) and conversion ratio (k) are already post-adjustment figures published by the issuer.",
+  "Không có phiên nào trong {n} phiên tính giá nằm trước ngày GDKHQ {d} — giữ nguyên chuỗi giá đóng cửa gốc.": "None of the {n} settlement sessions precede ex-date {d} — original closing prices are kept unchanged.",
+  "Chứng quyền trên cổ phiếu này (tuỳ chọn, HOSE)": "Covered warrants on this stock (optional, HOSE)",
+  "Mỗi dòng: Mã CW, K cũ, tỷ lệ cũ (hoặc dán từ Excel có tiêu đề)": "One per line: CW symbol, old K, old ratio (or paste from Excel with header)",
+  "Để trống nếu không tính CW. K và tỷ lệ nhận số lẻ (nhập tiếp cột chính xác nếu có 2 sự kiện liên tiếp).": "Leave blank if not adjusting CW. K and ratio accept decimals (reuse the exact column for consecutive events).",
+  "Điều chỉnh chứng quyền theo ngày GDKHQ (QĐ 34/QĐ-SGDHCM)": "Covered warrant adjustment for ex-date (QD 34/QD-SGDHCM)",
+  "K mới (đ)": "New K (VND)",
+  "K chính xác (đ)": "Exact K (VND)",
+  "Tỷ lệ mới": "New ratio",
+  "Tỷ lệ chính xác": "Exact ratio",
+  "Ngày GDKHQ trong 5 phiên (tuỳ chọn)": "Ex-date within 5 sessions (optional)",
+  "Giá TC trước GDKHQ (tuỳ chọn)": "Ref price before ex-date (optional)",
+  "Giá TC sau GDKHQ (tuỳ chọn)": "Ref price after ex-date (optional)",
+  "Bảng giá đóng cửa 5 phiên (có điều chỉnh GDKHQ)": "5-session closing prices (with ex-date adjustment)",
+  "Giá gốc (đ)": "Raw close (VND)",
+  "Giá tính toán (đ)": "Effective price (VND)",
+  "Đã điều chỉnh": "Adjusted",
+  "Giữ nguyên": "Unchanged",
+  "Giá TC sau (đã làm tròn bước giá) / Giá TC trước": "Adjusted ref (tick-rounded) / Prior ref",
+  "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.": "Underlying just went ex-rights? Use the adjusted K and ratio.",
+  "Mở Điều chỉnh GDKHQ →": "Open Ex-Rights Adjustment →",
+  "Điều chỉnh giá GDKHQ kèm 2 chứng quyền (cổ tức CP 10%)": "Ex-rights adjustment with 2 warrants (10% stock dividend)",
+  "⬇ Xuất CSV": "⬇ Export CSV",
+  "Hệ số điều chỉnh CW (ref sau / ref trước)": "CW adjustment factor (new ref / old ref)",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -2435,6 +2489,219 @@ const PasteTable = (() => {
   }
 
   return { read, table: PasteColumns.table, dates: PasteColumns.dates, orZero, heading, column, series, letterB, side, text, join };
+})();
+// Covered warrant (CW) adjustment under HOSE corporate-action rules (QĐ 34/QĐ-SGDHCM, 2021-01-20, Art. 9 & Art. 12.1).
+const CwAdjust = (() => {
+  const roundHalfUp = x => (x >= 0 ? Math.floor(x + 0.5 + 1e-12) : -Math.floor(-x + 0.5 + 1e-12));
+  const roundDec = (x, d) => { const p = 10 ** d; return roundHalfUp(x * p) / p; };
+  const pad2 = n => String(n).padStart(2, "0");
+  const toVn = jd => { if (!Number.isInteger(jd)) return ""; const s = LunarCal.jdToDate(jd); return `${pad2(s.d)}/${pad2(s.m)}/${s.y}`; };
+
+  function toJd(raw) {
+    if (Number.isInteger(raw)) return raw;
+    const s = String(raw ?? "").trim();
+    if (!s) return NaN;
+    let d, m, y;
+    let hit = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
+    if (hit) { d = +hit[1]; m = +hit[2]; y = +hit[3]; }
+    else {
+      hit = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+      if (!hit) return NaN;
+      y = +hit[1]; m = +hit[2]; d = +hit[3];
+    }
+    if (y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || !LunarCal.validSolar(d, m, y)) return NaN;
+    return LunarCal.jdFromDate(d, m, y);
+  }
+
+  function adjust({ strike, ratio, refBefore, refAfter }) {
+    if (!Number.isFinite(refBefore) || refBefore <= 0) return { error: T("Giá tham chiếu trước GDKHQ phải lớn hơn 0.") };
+    if (!Number.isFinite(refAfter) || refAfter <= 0) return { error: T("Giá tham chiếu sau GDKHQ phải lớn hơn 0.") };
+    if (!Number.isFinite(strike) || strike <= 0) return { error: T("Giá thực hiện (K) phải lớn hơn 0.") };
+    if (!Number.isFinite(ratio) || ratio <= 0) return { error: T("Tỷ lệ chuyển đổi phải lớn hơn 0.") };
+    const factor = refAfter / refBefore;
+    const strikeExact = strike * factor;
+    const ratioExact = ratio * factor;
+    return {
+      strikeExact,
+      strike: roundHalfUp(strikeExact),
+      ratioExact,
+      ratio: roundDec(ratioExact, 4),
+      factor,
+    };
+  }
+
+  const CW_COLS = {
+    symbol: /^(?:ma(?:\s*cw)?|cw|chung\s*quyen|symbol|code|ticker|warrant)$/,
+    strike: /^(?:k(?:\s*cu)?|gia\s*(?:thuc\s*hien|k)(?:\s*cu)?|strike(?:\s*price)?)$/,
+    ratio: /^(?:ty\s*le(?:\s*chuyen\s*doi|\s*cd)?(?:\s*cu)?|k\s*chuyen\s*doi|ratio|conversion\s*ratio|old\s*ratio)$/,
+  };
+
+  function parseCwList(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { items: [], notes: [], error: null };
+    const tbl = PasteTable.table(raw, {
+      cols: CW_COLS,
+      order: ["symbol", "strike", "ratio"],
+      need: ["symbol", "strike", "ratio"],
+      min: 3,
+      labels: { symbol: "Mã CW", strike: "K cũ", ratio: "Tỷ lệ cũ" },
+    });
+    if (!tbl.rows.length) return { items: [], notes: [], error: null };
+    const items = [];
+    for (const row of tbl.rows) {
+      if (row.problem) return { items: [], notes: tbl.notes(), error: row.problem };
+      const symbol = tbl.text(row, "symbol").trim();
+      if (!symbol) return { items: [], notes: tbl.notes(), error: T("Dòng {n}: thiếu mã CW.", { n: row.n }) };
+      if (row.cells.length < 3 || !tbl.text(row, "strike").trim() || !tbl.text(row, "ratio").trim()) {
+        return { items: [], notes: tbl.notes(), error: T("Dòng {n}: cần đủ 3 cột (Mã CW, K, tỷ lệ).", { n: row.n }) };
+      }
+      const kCell = tbl.num(row, "strike");
+      const rCell = tbl.rate(row, "ratio");
+      if (!Number.isFinite(kCell.value) || kCell.value <= 0) {
+        return { items: [], notes: tbl.notes(), error: T("Dòng {n}: giá thực hiện K “{v}” không hợp lệ (phải > 0).", { n: row.n, v: tbl.text(row, "strike") }) };
+      }
+      if (!Number.isFinite(rCell.value) || rCell.value <= 0) {
+        return { items: [], notes: tbl.notes(), error: T("Dòng {n}: tỷ lệ chuyển đổi “{v}” không hợp lệ (phải > 0).", { n: row.n, v: tbl.text(row, "ratio") }) };
+      }
+      items.push({ line: row.n, symbol, strike: kCell.value, ratio: rCell.value });
+    }
+    return { items, notes: tbl.notes(), error: null };
+  }
+
+  function adjustList({ text, refBefore, refAfter, mode, roundToTick }) {
+    const parsed = parseCwList(text);
+    if (parsed.error) return { error: parsed.error, rows: [], notes: parsed.notes, warnings: [], steps: [], formula: [] };
+    if (!parsed.items.length) return { error: null, rows: [], notes: [], warnings: [], steps: [], formula: [] };
+
+    const check = adjust({ strike: 1, ratio: 1, refBefore, refAfter });
+    if (check.error) return { error: check.error, rows: [], notes: parsed.notes, warnings: [], steps: [], formula: [] };
+
+    const factor = check.factor;
+    const rows = parsed.items.map(it => {
+      const a = adjust({ strike: it.strike, ratio: it.ratio, refBefore, refAfter });
+      return {
+        symbol: it.symbol,
+        oldStrike: it.strike,
+        strike: a.strike,
+        strikeExact: a.strikeExact,
+        oldRatio: it.ratio,
+        ratio: a.ratio,
+        ratioExact: a.ratioExact,
+        factor: a.factor,
+      };
+    });
+
+    const warnings = [...parsed.notes];
+    if (mode === "split") {
+      warnings.push(T("Quy chế không nêu trường hợp này, theo quyết định riêng của Sở."));
+    }
+    if (roundToTick === false) {
+      warnings.push(T("Bảng CW luôn dùng giá tham chiếu đã làm tròn bước giá ({r} đ) để tính hệ số điều chỉnh.", { r: Num.fmt(refAfter, 0) }));
+    }
+    warnings.push(T("Còn sự kiện sau thì nhập tiếp số ở cột chính xác (không làm tròn K ở giữa). K và tỷ lệ chính thức là số tổ chức phát hành công bố trong 24 giờ (mẫu NY.CW-05)."));
+
+    const steps = [
+      T("Hệ số điều chỉnh CW = Giá TC sau (đã làm tròn bước giá) / Giá TC trước = {a} / {b} = {f}.", {
+        a: Num.fmt(refAfter, 0), b: Num.fmt(refBefore, 0), f: Num.fmt(factor, 8),
+      }),
+      ...rows.map(r => T("{sym}: K mới = {ko} × {f} = {ke} → {k} đ; tỷ lệ = {ro} × {f} = {re} → {rn}.", {
+        sym: r.symbol,
+        ko: Num.fmt(r.oldStrike, 4),
+        f: Num.fmt(factor, 8),
+        ke: Num.fmt(r.strikeExact, 4),
+        k: Num.fmt(r.strike, 0),
+        ro: Num.fmt(r.oldRatio, 4),
+        re: Num.fmt(r.ratioExact, 6),
+        rn: Num.fmt(r.ratio, 4),
+      })),
+    ];
+    const formula = [true, ...rows.map(() => false)];
+    return { error: null, rows, factor, notes: parsed.notes, warnings, steps, formula };
+  }
+
+  function hasAny(val) {
+    return val !== "" && val != null && String(val).trim() !== "";
+  }
+
+  function adjustSettlementWindow({ closes, windowJds, windowDates, matJd, exDate, refBefore, refAfter }) {
+    const hasEx = hasAny(exDate), hasBef = hasAny(refBefore), hasAft = hasAny(refAfter);
+    if (!hasEx && !hasBef && !hasAft) {
+      return { active: false, closes, factor: 1, rows: null, warnings: [], steps: [], formula: [], error: null };
+    }
+    if (!hasEx) return { error: T("Vui lòng nhập đủ ngày GDKHQ, giá TC trước và giá TC sau (hoặc để trống cả 3 ô)."), badField: "exDate" };
+    if (!hasBef) return { error: T("Vui lòng nhập đủ ngày GDKHQ, giá TC trước và giá TC sau (hoặc để trống cả 3 ô)."), badField: "refBefore" };
+    if (!hasAft) return { error: T("Vui lòng nhập đủ ngày GDKHQ, giá TC trước và giá TC sau (hoặc để trống cả 3 ô)."), badField: "refAfter" };
+
+    const exJd = toJd(exDate);
+    if (!Number.isInteger(exJd)) return { error: T("Ngày GDKHQ không hợp lệ (dd/mm/yyyy)."), badField: "exDate" };
+    if (!Number.isFinite(refBefore) || refBefore <= 0) return { error: T("Giá tham chiếu trước GDKHQ phải lớn hơn 0."), badField: "refBefore" };
+    if (!Number.isFinite(refAfter) || refAfter <= 0) return { error: T("Giá tham chiếu sau GDKHQ phải lớn hơn 0."), badField: "refAfter" };
+    if (!Number.isInteger(matJd) || !windowJds || !windowJds.length) {
+      return { error: T("Vui lòng nhập ngày đáo hạn CW để xác định phiên nào nằm trước ngày GDKHQ."), badField: "maturityDate" };
+    }
+
+    const factor = refAfter / refBefore;
+    const warnings = [], steps = [], formula = [];
+    const exInfo = TradingDays.isTradingDay(exJd);
+    if (exInfo && !exInfo.ok) {
+      warnings.push(T("Ngày GDKHQ {d} rơi vào ngày nghỉ ({reason}).", { d: toVn(exJd), reason: T(exInfo.label || "Ngày nghỉ") }));
+    }
+
+    const firstJd = windowJds[0];
+    const lastJd = windowJds[windowJds.length - 1];
+    let adjCount = 0;
+    const rows = closes.map((orig, i) => {
+      const jd = windowJds[i];
+      const adjusted = jd < exJd;
+      const val = adjusted ? orig * factor : orig;
+      if (adjusted) adjCount++;
+      return { session: i + 1, date: windowDates[i], jd, orig, adjusted, val };
+    });
+
+    if (exJd > matJd) {
+      warnings.push(T("Ngày GDKHQ ({d}) nằm sau ngày đáo hạn ({m}) nên không ảnh hưởng {n} phiên tính giá thanh toán.", { d: toVn(exJd), m: toVn(matJd), n: closes.length }));
+    } else if (exJd === matJd) {
+      warnings.push(T("Ngày GDKHQ ({d}) trùng ngày đáo hạn — cả {n} phiên tính giá đều nằm trước ngày GDKHQ và được điều chỉnh.", { d: toVn(exJd), n: closes.length }));
+    } else if (exJd <= firstJd) {
+      warnings.push(T("Ngày GDKHQ ({d}) nằm trước (hoặc trùng phiên đầu) {n} phiên tính giá nên không có giá đóng cửa nào cần điều chỉnh.", { d: toVn(exJd), n: closes.length }));
+    } else if (exJd > lastJd && exJd < matJd) {
+      warnings.push(T("Ngày GDKHQ ({d}) nằm giữa phiên cuối và ngày đáo hạn — cả {n} phiên tính giá đều nằm trước ngày GDKHQ và được điều chỉnh.", { d: toVn(exJd), n: closes.length }));
+    }
+
+    if (adjCount > 0) {
+      steps.push(T("Điều chỉnh giá đóng cửa các phiên trước ngày GDKHQ {d} theo hệ số {a} / {b} = {f}:", {
+        d: toVn(exJd), a: Num.fmt(refAfter, 0), b: Num.fmt(refBefore, 0), f: Num.fmt(factor, 8),
+      }));
+      formula.push(true);
+      for (const r of rows) {
+        steps.push(r.adjusted
+          ? T("Phiên {s} ({dt}): gốc {o} đ → đã điều chỉnh {v} đ.", { s: r.session, dt: r.date, o: Num.fmt(r.orig, 2), v: Num.fmt(r.val, 2) })
+          : T("Phiên {s} ({dt}): {o} đ (giữ nguyên, từ ngày GDKHQ).", { s: r.session, dt: r.date, o: Num.fmt(r.orig, 2) }));
+        formula.push(false);
+      }
+      warnings.push(T("Cảnh báo [CẦN XÁC NHẬN]: QĐ 34/QĐ-SGDHCM Điều 12 khoản 1 chỉ ghi giá đóng cửa trước ngày GDKHQ “được điều chỉnh tương ứng”, không nêu công thức riêng cho từng phiên. Công cụ đang dùng cùng hệ số với K (Giá TC sau / Giá TC trước) — cần đối chiếu thông báo của Sở/TCPH."));
+      warnings.push(T("Đảm bảo Giá thực hiện (K) và tỷ lệ chuyển đổi (k) đã là số sau điều chỉnh theo công bố của tổ chức phát hành."));
+    } else {
+      steps.push(T("Không có phiên nào trong {n} phiên tính giá nằm trước ngày GDKHQ {d} — giữ nguyên chuỗi giá đóng cửa gốc.", { n: closes.length, d: toVn(exJd) }));
+      formula.push(false);
+    }
+
+    return {
+      active: true,
+      exJd,
+      exDate: toVn(exJd),
+      factor,
+      adjCount,
+      closes: rows.map(r => r.val),
+      rows,
+      warnings,
+      steps,
+      formula,
+      error: null,
+    };
+  }
+
+  return { adjust, parseCwList, adjustList, adjustSettlementWindow, roundHalfUp, roundDec };
 })();
 // Bond day count conventions (Excel basis 0–4: US 30/360, Act/Act ICMA, Act/360, Act/365F, 30E/360) and calendar date helpers.
 const DayCount = (() => {
@@ -6784,6 +7051,13 @@ const SecApp = (() => {
 
   function pick(spec) { state.tab = spec.tab; state.calc[spec.tab] = spec.id; if ($("find")) $("find").value = ""; render(); }
 
+  function openCalc(id) {
+    const spec = calcById.get(id);
+    if (!spec) return false;
+    pick(spec);
+    return true;
+  }
+
   const setOutBtnsHidden = hide => {
     for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
       const b = $(id);
@@ -7030,7 +7304,7 @@ const SecApp = (() => {
   }
 
   return {
-    registerTab, setTab, start, say, snapshot, applyShare, loadDemo,
+    registerTab, setTab, openCalc, start, say, snapshot, applyShare, loadDemo,
     profile: () => SecProfile.get(),
     tabs: tabList,
     state: () => ({ tab: state.tab, calc: activeSpec(activeTab())?.id || null, tabCount: tabs.size, calcCount: calcById.size, demoCount: demoByKey.size }),
@@ -9779,12 +10053,15 @@ const BondCalcsFloatHorizon = (() => {
 
   .eq-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
                  font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  .eq-cw-factor { margin:0 0 6px; font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); }
+  table.grid td.eq-cw-hi { font-weight:650; color:var(--acc); }
   #inMeta.bad { color:var(--bad); font-weight:600; }
   #inMeta.warn { color:var(--warn); font-weight:600; }
   #inMeta.good { color:var(--good); }
 
   @media (max-width: 640px) {
     .eq-pick-wrap { width:2.6em; height:2.5em; }
+    .eq-csv-raw { font-size:16px; }
     table.eq-tr-tbl input, table.eq-tr-tbl select { font-size:15px; min-width:5.5em; }
   }
 </style>
@@ -11690,7 +11967,7 @@ const EquityCalcsMarket = (() => {
   const exRightsSpec = {
     id: "eq-ex-rights",
     title: "Điều chỉnh giá ngày GDKHQ",
-    kw: "gdkhq dieu chinh gia quyen mua co tuc co phieu thuong tach gop ex-rights",
+    kw: "gdkhq dieu chinh gia quyen mua co tuc co phieu thuong tach gop ex-rights cw chung quyen gia thuc hien ty le chuyen doi",
     source: "Quy chế giao dịch niêm yết VNX/HOSE/HNX (KRX 05/05/2025)",
     docRef: "docs/tools/vn-securities-calculator.md#3.2",
     fields: [
@@ -11707,6 +11984,7 @@ const EquityCalcsMarket = (() => {
       { k: "roundToTick", label: "Làm tròn về bước giá khi tính trần/sàn", type: "sel", options: [["yes", "Có — làm tròn bước giá gần nhất"], ["no", "Không — dùng giá thô chưa làm tròn"]], def: "yes" },
       { k: "heldQty", label: "Số CP nắm giữ tại ngày ĐKCC (tuỳ chọn)", type: "num", unit: "CP", opt: true, def: "", showWhen: v => v.mode !== "split" },
       { k: "recordDate", label: "Ngày đăng ký cuối cùng (tuỳ chọn)", type: "date", opt: true, def: "" },
+      { k: "cwList", label: "Chứng quyền trên cổ phiếu này (tuỳ chọn, HOSE)", type: "multiline", opt: true, def: "", showWhen: v => v.exch === "HOSE", placeholder: "Mỗi dòng: Mã CW, K cũ, tỷ lệ cũ (hoặc dán từ Excel có tiêu đề)", hint: "Để trống nếu không tính CW. K và tỷ lệ nhận số lẻ (nhập tiếp cột chính xác nếu có 2 sự kiện liên tiếp)." },
     ],
     defaults: () => defaults(exRightsSpec),
     renderInput: (box, vals, onChange, ctx) => renderForm(box, exRightsSpec, vals, onChange, ctx),
@@ -11757,10 +12035,56 @@ const EquityCalcsMarket = (() => {
           R("Tiền cần nộp mua phát hành thêm", e.buyPay, 0, "đ"),
         );
       }
-      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {} };
+      let cwAdjust = null;
+      const steps = [...r.steps], formula = [...r.formula], warnings = [...r.warnings];
+      if (vals.exch === "HOSE" && String(vals.cwList || "").trim()) {
+        const cwRes = CwAdjust.adjustList({
+          text: vals.cwList, refBefore: vals.prevClose, refAfter: v.roundedAdj,
+          mode: vals.mode, roundToTick: vals.roundToTick !== "no",
+        });
+        if (cwRes.error) return failRes("cwList", cwRes.error);
+        if (cwRes.rows.length) {
+          cwAdjust = cwRes;
+          steps.push(...cwRes.steps);
+          formula.push(...cwRes.formula);
+          warnings.push(...cwRes.warnings);
+        }
+      }
+      return { results, steps, formula, errors: [], warnings, badFields: [], fieldErrors: {}, extra: cwAdjust ? { cwAdjust } : null };
     },
     renderExtra(box, res) {
       syncBadFields(exRightsSpec, res.badFields, res.fieldErrors, "");
+      if (res.extra && res.extra.cwAdjust && res.extra.cwAdjust.rows.length) {
+        const cw = res.extra.cwAdjust;
+        const bar = document.createElement("div"); bar.className = "eq-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Điều chỉnh chứng quyền theo ngày GDKHQ (QĐ 34/QĐ-SGDHCM)");
+        const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Xuất CSV");
+        const headers = ["Mã CW", "K cũ", "K mới (đ)", "K chính xác (đ)", "Tỷ lệ cũ", "Tỷ lệ mới", "Tỷ lệ chính xác"];
+        const csvRows = () => cw.rows.map(x => [x.symbol, x.oldStrike, x.strike, x.strikeExact, x.oldRatio, x.ratio, x.ratioExact]);
+        csvBtn.onclick = () => EquityForm.downloadCsv("cw-adjustment.csv", headers.map(T), csvRows());
+        bar.append(h3, csvBtn);
+        const fNote = document.createElement("div"); fNote.className = "eq-cw-factor";
+        fNote.textContent = `${T("Hệ số điều chỉnh CW (ref sau / ref trước)")}: ${Num.fmt(cw.factor, 8)}`;
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        for (const h of headers) { const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th); }
+        for (const x of cw.rows) {
+          const tr = document.createElement("tr");
+          const cells = [
+            [x.symbol, "l"],
+            [Num.fmt(x.oldStrike, 4), ""],
+            [Num.fmt(x.strike, 0), "eq-cw-hi"],
+            [Num.fmt(x.strikeExact, 4), ""],
+            [Num.fmt(x.oldRatio, 4), ""],
+            [Num.fmt(x.ratio, 4), "eq-cw-hi"],
+            [Num.fmt(x.ratioExact, 6), ""],
+          ];
+          for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+          tbl.tBodies[0].append(tr);
+        }
+        wrap.append(tbl); box.append(bar, fNote, wrap);
+      }
       renderWarningsAndSource(box, res, exRightsSpec);
     },
   };
@@ -12131,7 +12455,18 @@ const EquityCalcsAdvanced = (() => {
       inputs: {
         mode: "rights", exch: "HOSE", prevClose: 81000, cashDiv: 1000, stockDiv: 0,
         bonusRatio: 0.2, rightsRatio: 0.8, issuePrice: 30000, splitOld: 1, splitNew: 2,
-        roundToTick: "yes", heldQty: 1000, recordDate: "24/06/2026",
+        roundToTick: "yes", heldQty: 1000, recordDate: "24/06/2026", cwList: "",
+      },
+    },
+    {
+      key: "eq-ex-rights-cw",
+      label: "Điều chỉnh giá GDKHQ kèm 2 chứng quyền (cổ tức CP 10%)",
+      calc: "eq-ex-rights",
+      inputs: {
+        mode: "rights", exch: "HOSE", prevClose: 31850, cashDiv: 0, stockDiv: 0.1,
+        bonusRatio: 0, rightsRatio: 0, issuePrice: 0, splitOld: 1, splitNew: 2,
+        roundToTick: "yes", heldQty: "", recordDate: "",
+        cwList: "CAAA2601, 29000, 2\nCAAA2602, 32000, 4",
       },
     },
     {
@@ -12241,6 +12576,8 @@ const EquityCalcsAdvanced = (() => {
 
   .dv-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
                  font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  .dv-field-link { margin-top:4px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .dv-link-btn { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); border-radius:5px; }
   #inMeta.bad { color:var(--bad); font-weight:600; }
   #inMeta.warn { color:var(--warn); font-weight:600; }
   #inMeta.good { color:var(--good); }
@@ -13131,15 +13468,29 @@ const DerivCw = (() => {
       warnings.push(T("Theo TT 107/2016/TT-BTC, giá thanh toán là bình quân 05 phiên liền trước ngày đáo hạn (bạn đang nhập {n} phiên).", { n: closes.length }));
     }
 
-    let windowDates = [];
+    let windowDates = [], windowJds = [], matJd = NaN;
     if (String(p.maturityDate ?? "").trim()) {
-      const matJd = toJd(p.maturityDate);
+      matJd = toJd(p.maturityDate);
       if (!Number.isInteger(matJd)) return { error: T("Ngày đáo hạn không hợp lệ (dd/mm/yyyy)."), badField: "maturityDate" };
-      for (let i = closes.length; i >= 1; i--) windowDates.push(toVn(TradingDays.addTradingDays(matJd, -i)));
+      for (let i = closes.length; i >= 1; i--) {
+        const jd = TradingDays.addTradingDays(matJd, -i);
+        windowJds.push(jd);
+        windowDates.push(toVn(jd));
+      }
       S.step("{n} phiên liền trước đáo hạn {m}: {list}.", { n: closes.length, m: toVn(matJd), list: windowDates.join(", ") });
     }
 
-    const settlePrice = closes.reduce((a, x) => a + x, 0) / closes.length;
+    const adj = typeof CwAdjust !== "undefined"
+      ? CwAdjust.adjustSettlementWindow({ closes, windowJds, windowDates, matJd, exDate: p.exDate, refBefore: p.refBefore, refAfter: p.refAfter })
+      : { active: false, closes, factor: 1, rows: null, warnings: [], steps: [], formula: [], error: null };
+    if (adj.error) return { error: adj.error, badField: adj.badField };
+    const effCloses = adj.active ? adj.closes : closes;
+    if (adj.active) {
+      adj.steps.forEach((txt, idx) => { S.steps.push(txt); S.formula.push(Boolean(adj.formula[idx])); });
+      warnings.push(...adj.warnings);
+    }
+
+    const settlePrice = effCloses.reduce((a, x) => a + x, 0) / effCloses.length;
     const rawDiff = type === "call" ? settlePrice - k : k - settlePrice;
     const inTheMoney = rawDiff > 0;
     const payoutPerCw = Math.max(rawDiff, 0) / ratio;
@@ -13148,7 +13499,8 @@ const DerivCw = (() => {
     const tax = roundHalfUp(taxableAmount * taxRate);
     const netPayout = Math.max(0, grossPayout - tax - roundHalfUp(otherFee));
 
-    S.raw(`S_tt = (${closes.map(x => Num.fmt(x, 0)).join(" + ")}) / ${closes.length} = ${Num.fmt(settlePrice, 2)} ${T("đ")}`);
+    const fmtD = adj.active && adj.adjCount > 0 ? 2 : 0;
+    S.raw(`S_tt = (${effCloses.map(x => Num.fmt(x, fmtD)).join(" + ")}) / ${effCloses.length} = ${Num.fmt(settlePrice, 2)} ${T("đ")}`);
     if (inTheMoney) {
       S.raw(`${T("Thanh toán / CW")} = (${type === "call" ? Num.fmt(settlePrice, 2) + " − " + Num.fmt(k, 0) : Num.fmt(k, 0) + " − " + Num.fmt(settlePrice, 2)}) / ${Num.fmt(ratio, 4)} = ${Num.fmt(payoutPerCw, 2)} ${T("đ")}`);
       S.raw(`${T("Tiền trước thuế")} = ${Num.fmt(qty, 0)} × ${Num.fmt(payoutPerCw, 2)} = ${Num.fmt(grossPayout, 0)} ${T("đ")}`);
@@ -13171,7 +13523,12 @@ const DerivCw = (() => {
     }
 
     return {
-      value: { type, k, ratio, qty, closes, windowDates, settlePrice, inTheMoney, payoutPerCw, grossPayout, taxableAmount, tax, otherFee: roundHalfUp(otherFee), netPayout, costSummary },
+      value: {
+        type, k, ratio, qty, closes, effectiveCloses: effCloses, windowDates, settlePrice,
+        inTheMoney, payoutPerCw, grossPayout, taxableAmount, tax, otherFee: roundHalfUp(otherFee),
+        netPayout, costSummary,
+        ...(adj.active ? { adjRows: adj.rows, adjFactor: adj.factor, exDate: adj.exDate, adjCount: adj.adjCount } : {}),
+      },
       steps: S.steps, formula: S.formula, warnings, error: null,
     };
   }
@@ -13588,6 +13945,14 @@ const DerivForm = (() => {
       }
       const nodes = [lab, fld];
       grid.append(lab, fld);
+      if (f.link) {
+        const tip = document.createElement("div"); tip.className = "dv-field-link";
+        const sp = document.createElement("span"); sp.textContent = T(f.link.text) + " ";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "dv-link-btn";
+        btn.textContent = T(f.link.label);
+        btn.onclick = () => { if (typeof SecApp.openCalc === "function") SecApp.openCalc(f.link.calc); };
+        tip.append(sp, btn); fld.append(tip);
+      }
       if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
       rows.push({ f, nodes, syncField });
     }
@@ -13988,7 +14353,7 @@ const DerivCalcsCw = (() => {
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "underlyingPrice", label: "Giá cổ phiếu cơ sở (S)", type: "num", unit: "đ", def: 56000 },
-      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000 },
+      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000, link: { text: "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.", label: "Mở Điều chỉnh GDKHQ →", calc: "eq-ex-rights" } },
       { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 5 },
       { k: "cwPrice", label: "Giá chứng quyền hiện tại (P_CW)", type: "num", unit: "đ", def: 2000 },
       { k: "refUnderlying", label: "Giá tham chiếu CKCS HOSE (trống = lấy S)", type: "num", unit: "đ", opt: true, def: "" },
@@ -14049,11 +14414,14 @@ const DerivCalcsCw = (() => {
     profileSummary: p => T("Phí môi giới CW = {f} (gồm phí Sở 0,018%)", { f: Num.pct(p.brokerFeeRate, 2) }),
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
-      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000 },
+      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000, link: { text: "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.", label: "Mở Điều chỉnh GDKHQ →", calc: "eq-ex-rights" } },
       { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 5 },
       { k: "quantity", label: "Số lượng CW nắm giữ (Q)", type: "num", unit: "CW", def: 1000 },
       { k: "closePrices", label: "Chuỗi giá đóng cửa CKCS 05 phiên liền trước đáo hạn", type: "series", def: "58000, 59000, 60000, 61000, 62000", placeholder: "Nhập 5 giá đóng cửa cách nhau bằng dấu phẩy hoặc xuống dòng" },
       { k: "maturityDate", label: "Ngày đáo hạn CW (tuỳ chọn, tra 5 phiên liền trước)", type: "date", opt: true, def: "20/07/2026" },
+      { k: "exDate", label: "Ngày GDKHQ trong 5 phiên (tuỳ chọn)", type: "date", opt: true, def: "" },
+      { k: "refBefore", label: "Giá TC trước GDKHQ (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "" },
+      { k: "refAfter", label: "Giá TC sau GDKHQ (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "" },
       { k: "taxBase", label: "Căn cứ tính thuế TNCN đáo hạn (0,1%)", type: "sel", options: [["payout", "Trên giá trị thanh toán thực nhận Q×(S_tt−K)/k (mặc định)"], ["underlying", "Trên giá trị CKCS tương ứng Q×S_tt/k"]], def: "payout" },
       { k: "taxRate", label: "Thuế suất TNCN", type: "pct", def: 0.1 },
       { k: "otherFee", label: "Phí khác (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 0 },
@@ -14068,6 +14436,7 @@ const DerivCalcsCw = (() => {
       const r = DerivCw.maturitySettlement({
         type: vals.type, strike: vals.strike, ratio: vals.ratio, quantity: vals.quantity,
         closePrices: vals.closePrices, maturityDate: vals.maturityDate,
+        exDate: vals.exDate, refBefore: vals.refBefore, refAfter: vals.refAfter,
         taxBase: vals.taxBase, taxRate: vals.taxRate, otherFee: vals.otherFee,
         buyPrice: vals.buyPrice, brokerFeeRate,
       });
@@ -14087,10 +14456,35 @@ const DerivCalcsCw = (() => {
           RP("Tỷ suất sinh lời ròng", v.costSummary.roi, 2),
         );
       }
-      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, meta: v.inTheMoney ? T("✔ ITM — Có thanh toán") : T("⚠ OTM — Không nhận tiền") };
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: v.adjRows ? v : null, meta: v.inTheMoney ? T("✔ ITM — Có thanh toán") : T("⚠ OTM — Không nhận tiền") };
     },
     renderExtra(box, res) {
       syncBadFields(settleSpec, res.badFields, res.fieldErrors, res.meta);
+      if (res.extra && res.extra.adjRows && res.extra.adjRows.length) {
+        const bar = document.createElement("div"); bar.className = "dv-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Bảng giá đóng cửa 5 phiên (có điều chỉnh GDKHQ)");
+        bar.append(h3);
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        for (const h of ["Phiên", "Ngày", "Giá gốc (đ)", "Trạng thái", "Giá tính toán (đ)"]) {
+          const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+        }
+        for (const row of res.extra.adjRows) {
+          const tr = document.createElement("tr");
+          if (row.adjusted) tr.className = "dv-shift";
+          const cells = [
+            [String(row.session), ""],
+            [row.date, "l"],
+            [Num.fmt(row.orig, 2), ""],
+            [row.adjusted ? T("Đã điều chỉnh") : T("Giữ nguyên"), "l"],
+            [Num.fmt(row.val, 2), ""],
+          ];
+          for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+          tbl.tBodies[0].append(tr);
+        }
+        wrap.append(tbl); box.append(bar, wrap);
+      }
       renderWarningsAndSource(box, res, settleSpec);
     },
   };
@@ -14104,7 +14498,7 @@ const DerivCalcsCw = (() => {
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "s0", label: "Giá cổ phiếu cơ sở (S0)", type: "num", unit: "đ", def: 92500 },
-      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 100000 },
+      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 100000, link: { text: "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.", label: "Mở Điều chỉnh GDKHQ →", calc: "eq-ex-rights" } },
       { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 4 },
       { k: "r", label: "Lãi suất phi rủi ro gộp liên tục (r / năm)", type: "pct", def: 12 },
       { k: "sigma", label: "Độ biến động σ / năm", type: "pct", def: 52.3 },

@@ -12,7 +12,7 @@ const DerivCalcsCw = (() => {
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "underlyingPrice", label: "Giá cổ phiếu cơ sở (S)", type: "num", unit: "đ", def: 56000 },
-      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000 },
+      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000, link: { text: "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.", label: "Mở Điều chỉnh GDKHQ →", calc: "eq-ex-rights" } },
       { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 5 },
       { k: "cwPrice", label: "Giá chứng quyền hiện tại (P_CW)", type: "num", unit: "đ", def: 2000 },
       { k: "refUnderlying", label: "Giá tham chiếu CKCS HOSE (trống = lấy S)", type: "num", unit: "đ", opt: true, def: "" },
@@ -73,11 +73,14 @@ const DerivCalcsCw = (() => {
     profileSummary: p => T("Phí môi giới CW = {f} (gồm phí Sở 0,018%)", { f: Num.pct(p.brokerFeeRate, 2) }),
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
-      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000 },
+      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 50000, link: { text: "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.", label: "Mở Điều chỉnh GDKHQ →", calc: "eq-ex-rights" } },
       { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 5 },
       { k: "quantity", label: "Số lượng CW nắm giữ (Q)", type: "num", unit: "CW", def: 1000 },
       { k: "closePrices", label: "Chuỗi giá đóng cửa CKCS 05 phiên liền trước đáo hạn", type: "series", def: "58000, 59000, 60000, 61000, 62000", placeholder: "Nhập 5 giá đóng cửa cách nhau bằng dấu phẩy hoặc xuống dòng" },
       { k: "maturityDate", label: "Ngày đáo hạn CW (tuỳ chọn, tra 5 phiên liền trước)", type: "date", opt: true, def: "20/07/2026" },
+      { k: "exDate", label: "Ngày GDKHQ trong 5 phiên (tuỳ chọn)", type: "date", opt: true, def: "" },
+      { k: "refBefore", label: "Giá TC trước GDKHQ (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "" },
+      { k: "refAfter", label: "Giá TC sau GDKHQ (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "" },
       { k: "taxBase", label: "Căn cứ tính thuế TNCN đáo hạn (0,1%)", type: "sel", options: [["payout", "Trên giá trị thanh toán thực nhận Q×(S_tt−K)/k (mặc định)"], ["underlying", "Trên giá trị CKCS tương ứng Q×S_tt/k"]], def: "payout" },
       { k: "taxRate", label: "Thuế suất TNCN", type: "pct", def: 0.1 },
       { k: "otherFee", label: "Phí khác (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 0 },
@@ -92,6 +95,7 @@ const DerivCalcsCw = (() => {
       const r = DerivCw.maturitySettlement({
         type: vals.type, strike: vals.strike, ratio: vals.ratio, quantity: vals.quantity,
         closePrices: vals.closePrices, maturityDate: vals.maturityDate,
+        exDate: vals.exDate, refBefore: vals.refBefore, refAfter: vals.refAfter,
         taxBase: vals.taxBase, taxRate: vals.taxRate, otherFee: vals.otherFee,
         buyPrice: vals.buyPrice, brokerFeeRate,
       });
@@ -111,10 +115,35 @@ const DerivCalcsCw = (() => {
           RP("Tỷ suất sinh lời ròng", v.costSummary.roi, 2),
         );
       }
-      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, meta: v.inTheMoney ? T("✔ ITM — Có thanh toán") : T("⚠ OTM — Không nhận tiền") };
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: v.adjRows ? v : null, meta: v.inTheMoney ? T("✔ ITM — Có thanh toán") : T("⚠ OTM — Không nhận tiền") };
     },
     renderExtra(box, res) {
       syncBadFields(settleSpec, res.badFields, res.fieldErrors, res.meta);
+      if (res.extra && res.extra.adjRows && res.extra.adjRows.length) {
+        const bar = document.createElement("div"); bar.className = "dv-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Bảng giá đóng cửa 5 phiên (có điều chỉnh GDKHQ)");
+        bar.append(h3);
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        for (const h of ["Phiên", "Ngày", "Giá gốc (đ)", "Trạng thái", "Giá tính toán (đ)"]) {
+          const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+        }
+        for (const row of res.extra.adjRows) {
+          const tr = document.createElement("tr");
+          if (row.adjusted) tr.className = "dv-shift";
+          const cells = [
+            [String(row.session), ""],
+            [row.date, "l"],
+            [Num.fmt(row.orig, 2), ""],
+            [row.adjusted ? T("Đã điều chỉnh") : T("Giữ nguyên"), "l"],
+            [Num.fmt(row.val, 2), ""],
+          ];
+          for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+          tbl.tBodies[0].append(tr);
+        }
+        wrap.append(tbl); box.append(bar, wrap);
+      }
       renderWarningsAndSource(box, res, settleSpec);
     },
   };
@@ -128,7 +157,7 @@ const DerivCalcsCw = (() => {
     fields: [
       { k: "type", label: "Loại chứng quyền", type: "sel", options: CW_TYPE_OPTS, def: "call" },
       { k: "s0", label: "Giá cổ phiếu cơ sở (S0)", type: "num", unit: "đ", def: 92500 },
-      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 100000 },
+      { k: "strike", label: "Giá thực hiện (K)", type: "num", unit: "đ", def: 100000, link: { text: "Cổ phiếu vừa qua ngày GDKHQ? Dùng K và tỷ lệ mới.", label: "Mở Điều chỉnh GDKHQ →", calc: "eq-ex-rights" } },
       { k: "ratio", label: "Tỷ lệ chuyển đổi (k CW : 1 CP)", type: "num", rate: true, def: 4 },
       { k: "r", label: "Lãi suất phi rủi ro gộp liên tục (r / năm)", type: "pct", def: 12 },
       { k: "sigma", label: "Độ biến động σ / năm", type: "pct", def: 52.3 },

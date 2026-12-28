@@ -170,6 +170,14 @@ const DerivForm = (() => {
       }
       const nodes = [lab, fld];
       grid.append(lab, fld);
+      if (f.link) {
+        const tip = document.createElement("div"); tip.className = "dv-field-link";
+        const sp = document.createElement("span"); sp.textContent = T(f.link.text) + " ";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "dv-link-btn";
+        btn.textContent = T(f.link.label);
+        btn.onclick = () => { if (typeof SecApp.openCalc === "function") SecApp.openCalc(f.link.calc); };
+        tip.append(sp, btn); fld.append(tip);
+      }
       if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
       rows.push({ f, nodes, syncField });
     }

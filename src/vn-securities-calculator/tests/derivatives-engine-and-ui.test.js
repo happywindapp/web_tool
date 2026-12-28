@@ -9,6 +9,8 @@ const { root, read } = require("./load-vn-securities-calculator-modules.js");
 const DERIV_FILES = [
   "js/i18n/en-derivatives-strings.js",
   "js/i18n/en-enhancements-strings.js",
+  "js/i18n/en-cw-adjustment-strings.js",
+  "js/derivatives/covered-warrant-corporate-action.js",
   "js/derivatives/futures-contracts-mtm-and-margin.js",
   "js/derivatives/futures-basis-expiry-and-fsp.js",
   "js/derivatives/covered-warrant-pricing-and-bsm.js",

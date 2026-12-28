@@ -29,7 +29,18 @@
       inputs: {
         mode: "rights", exch: "HOSE", prevClose: 81000, cashDiv: 1000, stockDiv: 0,
         bonusRatio: 0.2, rightsRatio: 0.8, issuePrice: 30000, splitOld: 1, splitNew: 2,
-        roundToTick: "yes", heldQty: 1000, recordDate: "24/06/2026",
+        roundToTick: "yes", heldQty: 1000, recordDate: "24/06/2026", cwList: "",
+      },
+    },
+    {
+      key: "eq-ex-rights-cw",
+      label: "Điều chỉnh giá GDKHQ kèm 2 chứng quyền (cổ tức CP 10%)",
+      calc: "eq-ex-rights",
+      inputs: {
+        mode: "rights", exch: "HOSE", prevClose: 31850, cashDiv: 0, stockDiv: 0.1,
+        bonusRatio: 0, rightsRatio: 0, issuePrice: 0, splitOld: 1, splitNew: 2,
+        roundToTick: "yes", heldQty: "", recordDate: "",
+        cwList: "CAAA2601, 29000, 2\nCAAA2602, 32000, 4",
       },
     },
     {

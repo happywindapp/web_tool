@@ -39,6 +39,8 @@
 
   .dv-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
                  font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  .dv-field-link { margin-top:4px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .dv-link-btn { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); border-radius:5px; }
   #inMeta.bad { color:var(--bad); font-weight:600; }
   #inMeta.warn { color:var(--warn); font-weight:600; }
   #inMeta.good { color:var(--good); }

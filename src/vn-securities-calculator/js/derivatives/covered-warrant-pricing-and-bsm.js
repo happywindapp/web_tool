@@ -86,15 +86,29 @@ const DerivCw = (() => {
       warnings.push(T("Theo TT 107/2016/TT-BTC, giá thanh toán là bình quân 05 phiên liền trước ngày đáo hạn (bạn đang nhập {n} phiên).", { n: closes.length }));
     }
 
-    let windowDates = [];
+    let windowDates = [], windowJds = [], matJd = NaN;
     if (String(p.maturityDate ?? "").trim()) {
-      const matJd = toJd(p.maturityDate);
+      matJd = toJd(p.maturityDate);
       if (!Number.isInteger(matJd)) return { error: T("Ngày đáo hạn không hợp lệ (dd/mm/yyyy)."), badField: "maturityDate" };
-      for (let i = closes.length; i >= 1; i--) windowDates.push(toVn(TradingDays.addTradingDays(matJd, -i)));
+      for (let i = closes.length; i >= 1; i--) {
+        const jd = TradingDays.addTradingDays(matJd, -i);
+        windowJds.push(jd);
+        windowDates.push(toVn(jd));
+      }
       S.step("{n} phiên liền trước đáo hạn {m}: {list}.", { n: closes.length, m: toVn(matJd), list: windowDates.join(", ") });
     }
 
-    const settlePrice = closes.reduce((a, x) => a + x, 0) / closes.length;
+    const adj = typeof CwAdjust !== "undefined"
+      ? CwAdjust.adjustSettlementWindow({ closes, windowJds, windowDates, matJd, exDate: p.exDate, refBefore: p.refBefore, refAfter: p.refAfter })
+      : { active: false, closes, factor: 1, rows: null, warnings: [], steps: [], formula: [], error: null };
+    if (adj.error) return { error: adj.error, badField: adj.badField };
+    const effCloses = adj.active ? adj.closes : closes;
+    if (adj.active) {
+      adj.steps.forEach((txt, idx) => { S.steps.push(txt); S.formula.push(Boolean(adj.formula[idx])); });
+      warnings.push(...adj.warnings);
+    }
+
+    const settlePrice = effCloses.reduce((a, x) => a + x, 0) / effCloses.length;
     const rawDiff = type === "call" ? settlePrice - k : k - settlePrice;
     const inTheMoney = rawDiff > 0;
     const payoutPerCw = Math.max(rawDiff, 0) / ratio;
@@ -103,7 +117,8 @@ const DerivCw = (() => {
     const tax = roundHalfUp(taxableAmount * taxRate);
     const netPayout = Math.max(0, grossPayout - tax - roundHalfUp(otherFee));
 
-    S.raw(`S_tt = (${closes.map(x => Num.fmt(x, 0)).join(" + ")}) / ${closes.length} = ${Num.fmt(settlePrice, 2)} ${T("đ")}`);
+    const fmtD = adj.active && adj.adjCount > 0 ? 2 : 0;
+    S.raw(`S_tt = (${effCloses.map(x => Num.fmt(x, fmtD)).join(" + ")}) / ${effCloses.length} = ${Num.fmt(settlePrice, 2)} ${T("đ")}`);
     if (inTheMoney) {
       S.raw(`${T("Thanh toán / CW")} = (${type === "call" ? Num.fmt(settlePrice, 2) + " − " + Num.fmt(k, 0) : Num.fmt(k, 0) + " − " + Num.fmt(settlePrice, 2)}) / ${Num.fmt(ratio, 4)} = ${Num.fmt(payoutPerCw, 2)} ${T("đ")}`);
       S.raw(`${T("Tiền trước thuế")} = ${Num.fmt(qty, 0)} × ${Num.fmt(payoutPerCw, 2)} = ${Num.fmt(grossPayout, 0)} ${T("đ")}`);
@@ -126,7 +141,12 @@ const DerivCw = (() => {
     }
 
     return {
-      value: { type, k, ratio, qty, closes, windowDates, settlePrice, inTheMoney, payoutPerCw, grossPayout, taxableAmount, tax, otherFee: roundHalfUp(otherFee), netPayout, costSummary },
+      value: {
+        type, k, ratio, qty, closes, effectiveCloses: effCloses, windowDates, settlePrice,
+        inTheMoney, payoutPerCw, grossPayout, taxableAmount, tax, otherFee: roundHalfUp(otherFee),
+        netPayout, costSummary,
+        ...(adj.active ? { adjRows: adj.rows, adjFactor: adj.factor, exDate: adj.exDate, adjCount: adj.adjCount } : {}),
+      },
       steps: S.steps, formula: S.formula, warnings, error: null,
     };
   }

@@ -10,6 +10,8 @@ const { FakeElement, domGlobals } = require("./fake-dom-for-form-editors.js");
 const EQUITY_FILES = [
   "js/i18n/en-equity-strings.js",
   "js/i18n/en-enhancements-strings.js",
+  "js/i18n/en-cw-adjustment-strings.js",
+  "js/derivatives/covered-warrant-corporate-action.js",
   "js/equity/equity-fees-and-wac.js",
   "js/equity/equity-rights-limits-margin-dividend.js",
   "js/equity/equity-margin-cost-portfolio-dca.js",
@@ -78,8 +80,8 @@ test("equity tab registers all 6 calcs and 6 demos standalone while preserving 4
     [...eq.calcs.map(c => c.id)],
     ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-price-limits", "eq-margin", "eq-margin-cost", "eq-margin-portfolio", "eq-dca-sizing", "eq-dividend"]
   );
-  assert.equal(eq.demos.length, 8);
-  for (const k of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-margin-call", "eq-dividend-cash", "eq-bad-tick", "eq-uttb-tet", "eq-portfolio-rtt"]) {
+  assert.equal(eq.demos.length, 9);
+  for (const k of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-ex-rights-cw", "eq-margin-call", "eq-dividend-cash", "eq-bad-tick", "eq-uttb-tet", "eq-portfolio-rtt"]) {
     assert.ok(eq.demos.some(d => d.key === k), `missing demo ${k}`);
   }
 });
@@ -420,7 +422,7 @@ test("EquityForm.buildCsv & sanitize guard formula injection, locale separators,
 test("all equity demos run cleanly and eq-bad-tick flags orderPrice with ✖", () => {
   const M = loadWithEquityTab({ lang: "vi" });
   const byId = Object.fromEntries(M.SecApp.tabs()[1].calcs.map(c => [c.id, c]));
-  for (const key of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-margin-call", "eq-dividend-cash"]) {
+  for (const key of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-ex-rights-cw", "eq-margin-call", "eq-dividend-cash"]) {
     const d = M.SecApp.loadDemo(key);
     assert.ok(d, `demo ${key}`);
     const res = byId[d.calc].run(M.SecApp.snapshot().inputs, { profile: M.SecProfile.get() });

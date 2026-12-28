@@ -7,7 +7,7 @@ const EquityCalcsMarket = (() => {
   const exRightsSpec = {
     id: "eq-ex-rights",
     title: "Điều chỉnh giá ngày GDKHQ",
-    kw: "gdkhq dieu chinh gia quyen mua co tuc co phieu thuong tach gop ex-rights",
+    kw: "gdkhq dieu chinh gia quyen mua co tuc co phieu thuong tach gop ex-rights cw chung quyen gia thuc hien ty le chuyen doi",
     source: "Quy chế giao dịch niêm yết VNX/HOSE/HNX (KRX 05/05/2025)",
     docRef: "docs/tools/vn-securities-calculator.md#3.2",
     fields: [
@@ -24,6 +24,7 @@ const EquityCalcsMarket = (() => {
       { k: "roundToTick", label: "Làm tròn về bước giá khi tính trần/sàn", type: "sel", options: [["yes", "Có — làm tròn bước giá gần nhất"], ["no", "Không — dùng giá thô chưa làm tròn"]], def: "yes" },
       { k: "heldQty", label: "Số CP nắm giữ tại ngày ĐKCC (tuỳ chọn)", type: "num", unit: "CP", opt: true, def: "", showWhen: v => v.mode !== "split" },
       { k: "recordDate", label: "Ngày đăng ký cuối cùng (tuỳ chọn)", type: "date", opt: true, def: "" },
+      { k: "cwList", label: "Chứng quyền trên cổ phiếu này (tuỳ chọn, HOSE)", type: "multiline", opt: true, def: "", showWhen: v => v.exch === "HOSE", placeholder: "Mỗi dòng: Mã CW, K cũ, tỷ lệ cũ (hoặc dán từ Excel có tiêu đề)", hint: "Để trống nếu không tính CW. K và tỷ lệ nhận số lẻ (nhập tiếp cột chính xác nếu có 2 sự kiện liên tiếp)." },
     ],
     defaults: () => defaults(exRightsSpec),
     renderInput: (box, vals, onChange, ctx) => renderForm(box, exRightsSpec, vals, onChange, ctx),
@@ -74,10 +75,56 @@ const EquityCalcsMarket = (() => {
           R("Tiền cần nộp mua phát hành thêm", e.buyPay, 0, "đ"),
         );
       }
-      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {} };
+      let cwAdjust = null;
+      const steps = [...r.steps], formula = [...r.formula], warnings = [...r.warnings];
+      if (vals.exch === "HOSE" && String(vals.cwList || "").trim()) {
+        const cwRes = CwAdjust.adjustList({
+          text: vals.cwList, refBefore: vals.prevClose, refAfter: v.roundedAdj,
+          mode: vals.mode, roundToTick: vals.roundToTick !== "no",
+        });
+        if (cwRes.error) return failRes("cwList", cwRes.error);
+        if (cwRes.rows.length) {
+          cwAdjust = cwRes;
+          steps.push(...cwRes.steps);
+          formula.push(...cwRes.formula);
+          warnings.push(...cwRes.warnings);
+        }
+      }
+      return { results, steps, formula, errors: [], warnings, badFields: [], fieldErrors: {}, extra: cwAdjust ? { cwAdjust } : null };
     },
     renderExtra(box, res) {
       syncBadFields(exRightsSpec, res.badFields, res.fieldErrors, "");
+      if (res.extra && res.extra.cwAdjust && res.extra.cwAdjust.rows.length) {
+        const cw = res.extra.cwAdjust;
+        const bar = document.createElement("div"); bar.className = "eq-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Điều chỉnh chứng quyền theo ngày GDKHQ (QĐ 34/QĐ-SGDHCM)");
+        const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Xuất CSV");
+        const headers = ["Mã CW", "K cũ", "K mới (đ)", "K chính xác (đ)", "Tỷ lệ cũ", "Tỷ lệ mới", "Tỷ lệ chính xác"];
+        const csvRows = () => cw.rows.map(x => [x.symbol, x.oldStrike, x.strike, x.strikeExact, x.oldRatio, x.ratio, x.ratioExact]);
+        csvBtn.onclick = () => EquityForm.downloadCsv("cw-adjustment.csv", headers.map(T), csvRows());
+        bar.append(h3, csvBtn);
+        const fNote = document.createElement("div"); fNote.className = "eq-cw-factor";
+        fNote.textContent = `${T("Hệ số điều chỉnh CW (ref sau / ref trước)")}: ${Num.fmt(cw.factor, 8)}`;
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        for (const h of headers) { const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th); }
+        for (const x of cw.rows) {
+          const tr = document.createElement("tr");
+          const cells = [
+            [x.symbol, "l"],
+            [Num.fmt(x.oldStrike, 4), ""],
+            [Num.fmt(x.strike, 0), "eq-cw-hi"],
+            [Num.fmt(x.strikeExact, 4), ""],
+            [Num.fmt(x.oldRatio, 4), ""],
+            [Num.fmt(x.ratio, 4), "eq-cw-hi"],
+            [Num.fmt(x.ratioExact, 6), ""],
+          ];
+          for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
+          tbl.tBodies[0].append(tr);
+        }
+        wrap.append(tbl); box.append(bar, fNote, wrap);
+      }
       renderWarningsAndSource(box, res, exRightsSpec);
     },
   };

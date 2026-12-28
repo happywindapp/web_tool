@@ -74,6 +74,7 @@ function loadModules(opts = {}) {
     "js/i18n/en-goal-seek-strings.js",
     "js/i18n/en-sensitivity-strings.js",
     "js/i18n/en-batch-run-strings.js",
+    "js/i18n/en-cw-adjustment-strings.js",
     "../data-workbench/js/core/share-link-codec.js",
     "../data-workbench/js/core/text-utils.js",
     "../securities-exam-calculator/js/core/number-input-parse-and-format.js",
@@ -84,6 +85,7 @@ function loadModules(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
     "js/app/pasted-table-cells-and-numbers.js",
+    "js/derivatives/covered-warrant-corporate-action.js",
     "js/bond/day-count-conventions.js",
     "js/bond/coupon-schedule.js",
     "js/bond/accrued-interest-and-price-yield.js",
@@ -111,7 +113,7 @@ function loadModules(opts = {}) {
   const tabExports = opts.tabs ? ", BondBook, BondBookUi, BondForm, BondPricingFields" : "";
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, SecEnDict, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, LineChartSvg, Sensitivity, SensView, BatchRun, BatchRunView, SecLink, SecApp" + tabExports + " };",
+      "\n;globalThis.__M = { I18n, SecEnDict, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, LineChartSvg, Sensitivity, SensView, BatchRun, BatchRunView, CwAdjust, SecLink, SecApp" + tabExports + " };",
     ctx
   );
   return { ...ctx.__M, store, localStorage };
