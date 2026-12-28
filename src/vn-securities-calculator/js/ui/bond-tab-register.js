@@ -13,6 +13,17 @@
       },
     },
     {
+      key: "bond-tbill",
+      label: "Tín phiếu Kho bạc 182 ngày (zero coupon)",
+      calc: "bond-price-from-yield",
+      inputs: {
+        par: 100000, redemption: "", rate: 0, frequency: "1",
+        issue: "15/06/2026", firstCoupon: "", maturity: "14/12/2026",
+        settleMode: "direct", settlement: "15/06/2026", tradeDate: "15/06/2026", tPlus: "0",
+        basis: "3", recordDate: "", yieldRate: 0.04,
+      },
+    },
+    {
       key: "bond-tpdn-yield",
       label: "TPDN bán niên — tính YTM (GD + T+1)",
       calc: "bond-yield-from-price",

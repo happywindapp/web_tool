@@ -60,7 +60,7 @@
       <div class="scroll" id="inBody"></div>
     </section>
     <section class="pane out-pane">
-      <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copyTsv" title="Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel" hidden>📊 Excel</button><button id="printBtn" title="In hoặc lưu PDF phiếu tính hiện tại" hidden>🖨 In</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button></div>
+      <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button><button id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Xuất bảng Excel TSV, công thức Excel, ca kiểm thử JSON, lịch .ics hoặc in PDF" hidden>⬇ Xuất ▾</button></div>
       <div id="outModes" class="out-modes" role="tablist" hidden></div>
       <div class="scroll" id="outBody" data-i18n-skip></div>
       <div class="scroll" id="outModeBody" data-i18n-skip hidden></div>
@@ -72,6 +72,7 @@
 </footer>
 <dialog id="cfgDlg"></dialog>
 <dialog id="toolDlg"></dialog>
+<div id="exportMenu" class="export-menu" role="menu" hidden></div>
 <script>
 "use strict";
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
@@ -88,6 +89,7 @@
 // @include js/i18n/en-cw-adjustment-strings.js
 // @include js/i18n/en-holding-term-strings.js
 // @include js/i18n/en-portfolio-pnl-strings.js
+// @include js/i18n/en-export-and-tbill-strings.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -112,6 +114,8 @@
 // @include js/app/broker-profile-storage-and-dialog.js
 // @include js/app/scenario-compare-and-saved-presets.js
 // @include js/app/result-table-and-file-export.js
+// @include js/app/ics-calendar-export.js
+// @include js/app/excel-and-test-case-export.js
 // @include js/app/batch-actual-compare.js
 // @include js/app/batch-difference-causes.js
 // @include js/app/batch-results.js

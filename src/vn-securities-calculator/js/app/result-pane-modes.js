@@ -45,10 +45,11 @@ const ResultModes = (() => {
     const isRes = activeId === "results";
     if (outBody) outBody.hidden = !isRes;
     if (modeBody) modeBody.hidden = isRes;
-    for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
+    for (const id of ["copySol", "pinCmp", "exportBtn"]) {
       const b = $(id);
       if (b) b.hidden = !isRes || !lastCtx || !lastCtx.res;
     }
+    if ((!isRes || !lastCtx || !lastCtx.res) && typeof SecExport !== "undefined") SecExport.closeMenu();
   };
 
   function renderBar(ctx) {

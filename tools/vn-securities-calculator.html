@@ -250,7 +250,7 @@
   table.grid th { background:var(--gut); font-weight:600; text-align:center; }
   table.grid td.l { text-align:left; }
 
-  dialog#cfgDlg, dialog#toolDlg { max-width:560px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:14px 16px; }
+  dialog#cfgDlg, dialog#toolDlg { max-width:560px; width:calc(100% - 32px); max-height:92vh; overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:14px 16px; }
   dialog#toolDlg { max-width:860px; }
   dialog#cfgDlg::backdrop, dialog#toolDlg::backdrop { background:rgba(15,23,42,.45); }
   dialog#cfgDlg h3, dialog#toolDlg h3 { margin:0 0 4px; font-size:calc(16px * var(--ui-k, 1)); }
@@ -264,7 +264,9 @@
   .saved-row { display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:6px 10px; background:var(--code); }
   .saved-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
   .saved-meta span { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
-  .cal-out, .batch-out { margin-top:10px; max-height:52vh; overflow:auto; }
+  .cal-out, .batch-out { margin-top:10px; max-height:46vh; overflow:auto; }
+  .cal-out .res.wide { grid-column:1 / -1; }
+  .cal-out .res.wide .val { font-size:calc(16px * var(--ui-k, 1)); }
   dialog#toolDlg:has(.batch-ta) { max-width:1280px; }
   #toolDlg:has(.batch-ta) select { max-width:100%; margin-bottom:6px; }
   .batch-summary { margin:6px 0; line-height:1.5; font-size:13px; }
@@ -288,6 +290,21 @@
   .chart-box { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:12px; background:var(--code); }
   .chart-box h3 { margin:0 0 6px; font-size:calc(13.5px * var(--ui-k, 1)); }
   .chart-box svg { width:100%; height:auto; display:block; }
+
+  .export-menu { position:fixed; z-index:40; min-width:220px; max-width:calc(100vw - 16px); display:grid; gap:2px; padding:4px;
+                 border:1px solid var(--line); border-radius:8px; background:var(--panel); box-shadow:0 10px 28px rgba(15,23,42,.22); }
+  .export-menu[hidden] { display:none; }
+  .export-menu button { text-align:left; border:0; background:transparent; padding:7px 10px; border-radius:6px; font:inherit;
+                        font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); white-space:nowrap; }
+  .export-menu button:hover, .export-menu button:focus-visible { background:var(--hover); }
+  .xl-sep-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); }
+  .xl-sep-row select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .xl-list { display:grid; gap:10px; max-height:56vh; overflow:auto; }
+  .xl-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--code); display:grid; gap:6px; }
+  .xl-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+  .xl-formula { display:block; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel);
+                font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); overflow-wrap:anywhere; user-select:all; }
+  .xl-note { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
 
   @media print {
     header.top, .toolbar, .pane-switch, footer.status, .pane:first-child, .pane > .bar button, .cmp-acts, dialog { display:none !important; }
@@ -461,7 +478,7 @@
       <div class="scroll" id="inBody"></div>
     </section>
     <section class="pane out-pane">
-      <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copyTsv" title="Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel" hidden>📊 Excel</button><button id="printBtn" title="In hoặc lưu PDF phiếu tính hiện tại" hidden>🖨 In</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button></div>
+      <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button><button id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Xuất bảng Excel TSV, công thức Excel, ca kiểm thử JSON, lịch .ics hoặc in PDF" hidden>⬇ Xuất ▾</button></div>
       <div id="outModes" class="out-modes" role="tablist" hidden></div>
       <div class="scroll" id="outBody" data-i18n-skip></div>
       <div class="scroll" id="outModeBody" data-i18n-skip hidden></div>
@@ -476,6 +493,7 @@
 </footer>
 <dialog id="cfgDlg"></dialog>
 <dialog id="toolDlg"></dialog>
+<div id="exportMenu" class="export-menu" role="menu" hidden></div>
 <script>
 "use strict";
 // UI language VI/EN: saved choice (shared by every tool) → browser language; English dictionary is keyed by the Vietnamese text.
@@ -1560,6 +1578,69 @@ I18n.add({
   "Mã {s}: {e} (các mã khác vẫn tính).": "Ticker {s}: {e} (other tickers are still calculated).",
   "Thiếu giá thị trường cho {list} — chỉ tính lãi/lỗ đã chốt.": "Missing market prices for {list} — showing realized P&L only.",
   "Dòng {i}: thuế thực tế ({a} đ) chưa gồm thuế {r} khi bán {q} CP cổ tức / thưởng ({d} đ) — đã cộng thêm.": "Row {i}: actual tax ({a} VND) omits the {r} tax on selling {q} dividend/bonus shares ({d} VND) — added.",
+});
+// English UI strings for Phase 10: Export menu, Excel formulas, dev test-case JSON, .ics calendar, reverse T+n, and T-bill sample.
+I18n.add({
+  "⬇ Xuất ▾": "⬇ Export ▾",
+  "Xuất bảng Excel TSV, công thức Excel, ca kiểm thử JSON, lịch .ics hoặc in PDF": "Export Excel TSV, Excel formulas, dev test-case JSON, .ics calendar, or print PDF",
+  "📊 Chép bảng Excel (TSV)": "📊 Copy Excel table (TSV)",
+  "𝑓x Công thức Excel…": "𝑓x Excel formulas…",
+  "Xem và chép công thức Excel tương đương (có ca đối chiếu chuẩn)": "View and copy equivalent Excel formulas (verified benchmarks only)",
+  "🧪 Chép ca kiểm thử (JSON)": "🧪 Copy test case (JSON)",
+  "Chép dữ liệu đầu vào, tham số và kết quả chưa làm tròn dạng JSON": "Copy inputs, parameters, and unrounded results as JSON",
+  "✔ Đã chép ca kiểm thử JSON.": "✔ Test-case JSON copied.",
+  "📅 Tải lịch .ics": "📅 Download .ics calendar",
+  "Tải sự kiện ngày ĐKCC, trả lãi và đáo hạn dạng .ics": "Download record, coupon payment, and maturity dates as .ics",
+  "🖨 In / Lưu PDF": "🖨 Print / Save PDF",
+  "𝑓x Công thức Excel tương đương": "𝑓x Equivalent Excel formulas",
+  "Chỉ sinh công thức cho các phép tính có ca đối chiếu Excel chuẩn. Dấu ngăn tham số phụ thuộc thiết lập vùng Windows của Excel.": "Generated only for calculations with standard Excel benchmark cases. Argument separator depends on Excel's Windows regional settings.",
+  "Dấu ngăn tham số:": "Argument separator:",
+  "; (dấu chấm phẩy — vùng VN / EU)": "; (semicolon — VN / EU locale)",
+  ", (dấu phẩy — vùng US / UK)": ", (comma — US / UK locale)",
+  "Phép tính hiện tại không có công thức Excel tương đương.": "This calculation does not have an equivalent Excel formula.",
+  "Chép công thức": "Copy formula",
+  "Chép tất cả": "Copy all",
+  "✔ Đã chép công thức Excel.": "✔ Excel formula copied.",
+  "Chép bảng kèm công thức (dán vào ô A1)": "Copy table with formula (paste into A1)",
+  "✔ Đã chép bảng kèm công thức XIRR (dán vào ô A1).": "✔ XIRR table and formula copied (paste into A1).",
+  "Giá sạch (PRICE)": "Clean Price (PRICE)",
+  "Giá sạch kỳ đầu lẻ (ODDFPRICE)": "Odd-first Clean Price (ODDFPRICE)",
+  "Lãi dồn tích (ACCRINT)": "Accrued Interest (ACCRINT)",
+  "Lợi suất đáo hạn (YIELD)": "Yield to Maturity (YIELD)",
+  "Ngày trả lãi trước (COUPPCD)": "Previous coupon date (COUPPCD)",
+  "Ngày trả lãi kế tiếp (COUPNCD)": "Next coupon date (COUPNCD)",
+  "Số ngày kỳ coupon (COUPDAYS)": "Days in coupon period (COUPDAYS)",
+  "Số ngày từ đầu kỳ (COUPDAYBS)": "Days from period start (COUPDAYBS)",
+  "Số ngày đến cuối kỳ (COUPDAYSNC)": "Days to period end (COUPDAYSNC)",
+  "Số kỳ coupon còn lại (COUPNUM)": "Remaining coupon periods (COUPNUM)",
+  "Macaulay Duration (DURATION)": "Macaulay Duration (DURATION)",
+  "Modified Duration (MDURATION)": "Modified Duration (MDURATION)",
+  "Lợi suất theo dòng tiền (XIRR)": "Cashflow return (XIRR)",
+  "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.": "Excel uses par = 100, does not round accrued interest to VND, and does not roll holidays.",
+  "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.": "Excel does not round accrued interest to VND and does not roll holidays.",
+  "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.": "Uses current coupon period PCD and NCD for single-period accrued interest. Excel does not round to VND or roll holidays.",
+  "Excel tính trên 100 mệnh giá (dùng giá sạch Clean Price), không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.": "Excel uses par = 100 (Clean Price), does not round accrued interest to VND, and does not roll holidays.",
+  "Các hàm COUP* trong Excel không dời ngày nghỉ và không xử lý kỳ đầu lẻ.": "Excel COUP* functions do not roll holidays or handle odd first coupons.",
+  "Dán bảng từ ô A1; cột A là ngày dạng DATE(...), cột B là dòng tiền (âm = nạp, dương = rút/cuối kỳ).": "Paste starting at A1; column A uses DATE(...), column B holds cashflows (negative = outflow, positive = inflow).",
+  "📅 .ics": "📅 .ics",
+  "📅 Xuất lịch .ics": "📅 Export .ics",
+  "Tải lịch ngày ĐKCC, trả lãi và đáo hạn dạng .ics": "Download record, coupon payment, and maturity dates as .ics",
+  "✔ Đã tải tệp lịch .ics: {name}": "✔ Downloaded .ics calendar: {name}",
+  "Ngày ĐKCC trái phiếu — kỳ {k}": "Bond record date — period {k}",
+  "Ngày đăng ký cuối cùng hưởng lãi kỳ {k} (ngày trả: {d}).": "Record date for coupon period {k} (payment date: {d}).",
+  "Đáo hạn & trả lãi trái phiếu — kỳ {k}": "Bond maturity & coupon — period {k}",
+  "Trả lãi trái phiếu — kỳ {k}": "Bond coupon payment — period {k}",
+  "Coupon: {c} · Gốc: {p} · Tổng dòng tiền: {t}": "Coupon: {c} · Principal: {p} · Total cashflow: {t}",
+  "Đáo hạn HĐTL VN30F / VN100F ({m})": "VN30F / VN100F futures expiry ({m})",
+  "Ngày giao dịch cuối cùng HĐTL chỉ số VN30F / VN100F.": "Last trading day for VN30F / VN100F index futures.",
+  "Đáo hạn HĐTL VGB 5Y ({m})": "VGB 5Y futures expiry ({m})",
+  "Ngày giao dịch cuối cùng HĐTL TPCP 5 năm.": "Last trading day for 5Y government bond futures.",
+  "Đáo hạn HĐTL VGB 10Y ({m})": "VGB 10Y futures expiry ({m})",
+  "Ngày giao dịch cuối cùng HĐTL TPCP 10 năm.": "Last trading day for 10Y government bond futures.",
+  "Cần về chậm nhất ngày (X)": "Must settle by date (X)",
+  "GD chậm nhất để về ≤ {x}": "Latest trade to settle ≤ {x}",
+  "GD chậm nhất để về ≤ {x} (phiên trước {a})": "Latest trade to settle ≤ {x} (prior session {a})",
+  "Tín phiếu Kho bạc 182 ngày (zero coupon)": "182-day Treasury Bill (zero coupon)",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -4414,6 +4495,347 @@ const SecTable = (() => {
 
   return { guard, render, csv, tsv };
 })();
+// RFC 5545 (.ics) all-day calendar event builder and UTF-8 byte-safe 75-byte line folding.
+const SecIcs = (() => {
+  const ENC = new TextEncoder();
+  const CRLF = "\r\n";
+
+  const pad = (n, w = 2) => String(n).padStart(w, "0");
+
+  function fmtDate(jd) {
+    const p = DayCount.toParts(jd);
+    return `${pad(p.y, 4)}${pad(p.m)}${pad(p.d)}`;
+  }
+
+  function fmtStamp(date = new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    return `${pad(d.getUTCFullYear(), 4)}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  }
+
+  // Sanitizes through SecTable.guard before RFC 5545 TEXT escaping (\ ; , newline).
+  function escapeText(raw) {
+    const guarded = typeof SecTable !== "undefined" ? SecTable.guard(raw) : String(raw ?? "");
+    return guarded
+      .replace(/\\/g, "\\\\")
+      .replace(/\r\n|\r|\n/g, "\\n")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,");
+  }
+
+  // Folds a single content line at 75 UTF-8 octets without splitting multi-byte characters.
+  function foldLine(line) {
+    const s = String(line ?? "");
+    if (ENC.encode(s).length <= 75) return s;
+    const out = [];
+    let cur = "", bytes = 0;
+    for (const ch of s) {
+      const len = ENC.encode(ch).length;
+      if (bytes + len > 75) {
+        out.push(cur);
+        cur = " " + ch;
+        bytes = 1 + len;
+      } else {
+        cur += ch;
+        bytes += len;
+      }
+    }
+    if (cur) out.push(cur);
+    return out.join(CRLF);
+  }
+
+  function safeUid(raw) {
+    const base = String(raw || "event").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+    return `${base || "event"}@vn-securities-calculator.local`;
+  }
+
+  function buildIcs(events, opts = {}) {
+    const stamp = opts.dtstamp ? String(opts.dtstamp) : fmtStamp();
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//web_tool//VN Securities Calculator//VI",
+      "CALSCALE:GREGORIAN",
+    ];
+    for (const ev of events || []) {
+      const jd = DayCount.toJd(ev.jd ?? ev.date);
+      if (!Number.isInteger(jd)) continue;
+      lines.push("BEGIN:VEVENT");
+      lines.push(`UID:${safeUid(ev.uid)}`);
+      lines.push(`DTSTAMP:${stamp}`);
+      lines.push(`DTSTART;VALUE=DATE:${fmtDate(jd)}`);
+      lines.push(`DTEND;VALUE=DATE:${fmtDate(jd + 1)}`);
+      lines.push(`SUMMARY:${escapeText(ev.summary)}`);
+      if (ev.description) lines.push(`DESCRIPTION:${escapeText(ev.description)}`);
+      lines.push("END:VEVENT");
+    }
+    lines.push("END:VCALENDAR");
+    return lines.map(foldLine).join(CRLF) + CRLF;
+  }
+
+  // Builds stable events from bond-cashflow rows (record date, coupon pay date, maturity date).
+  function bondCashflowEvents(rows, opts = {}) {
+    const out = [];
+    if (!Array.isArray(rows) || !rows.length) return out;
+    const matTag = opts.maturity ? String(opts.maturity).replace(/[^0-9]/g, "") : fmtDate(rows[rows.length - 1].payDate);
+    for (const r of rows) {
+      if (Number.isInteger(r.recordDate)) {
+        out.push({
+          uid: `bond-rec-${matTag}-k${r.k}-${fmtDate(r.recordDate)}`,
+          jd: r.recordDate,
+          summary: T("Ngày ĐKCC trái phiếu — kỳ {k}", { k: r.k }),
+          description: T("Ngày đăng ký cuối cùng hưởng lãi kỳ {k} (ngày trả: {d}).", { k: r.k, d: DayCount.toVn(r.payDate) }),
+        });
+      }
+      if (Number.isInteger(r.payDate)) {
+        const isMat = r.principal > 0;
+        out.push({
+          uid: `bond-pay-${matTag}-k${r.k}-${fmtDate(r.payDate)}`,
+          jd: r.payDate,
+          summary: isMat ? T("Đáo hạn & trả lãi trái phiếu — kỳ {k}", { k: r.k }) : T("Trả lãi trái phiếu — kỳ {k}", { k: r.k }),
+          description: T("Coupon: {c} · Gốc: {p} · Tổng dòng tiền: {t}", {
+            c: Num.fmt(r.coupon, opts.dec ?? 2),
+            p: Num.fmt(r.principal, opts.dec ?? 2),
+            t: Num.fmt(r.cf, opts.dec ?? 2),
+          }),
+        });
+      }
+    }
+    return out;
+  }
+
+  // Builds stable events from SecUtil.yearExpirySchedule(year).
+  function futuresExpiryEvents(year, rows) {
+    const out = [];
+    for (let i = 0; i < (rows || []).length; i++) {
+      const r = rows[i];
+      const mm = String(i + 1).padStart(2, "0");
+      const add = (code, dateStr, title, desc) => {
+        if (!dateStr || dateStr === "—") return;
+        const jd = DayCount.toJd(dateStr);
+        if (!Number.isInteger(jd)) return;
+        out.push({
+          uid: `fut-${code}-${year}${mm}-${fmtDate(jd)}`,
+          jd,
+          summary: title,
+          description: desc,
+        });
+      };
+      add("idx", r.idxDate, T("Đáo hạn HĐTL VN30F / VN100F ({m})", { m: r.month }), T("Ngày giao dịch cuối cùng HĐTL chỉ số VN30F / VN100F."));
+      add("vgb5", r.vgb5Date, T("Đáo hạn HĐTL VGB 5Y ({m})", { m: r.month }), T("Ngày giao dịch cuối cùng HĐTL TPCP 5 năm."));
+      add("vgb10", r.vgb10Date, T("Đáo hạn HĐTL VGB 10Y ({m})", { m: r.month }), T("Ngày giao dịch cuối cùng HĐTL TPCP 10 năm."));
+    }
+    return out;
+  }
+
+  function download(filename, events, opts = {}) {
+    if (!events || !events.length) return false;
+    Dom.download(buildIcs(events, opts), filename, "text/calendar;charset=utf-8");
+    if (typeof SecApp !== "undefined") SecApp.say("good", "✔ Đã tải tệp lịch .ics: {name}", { name: filename });
+    return true;
+  }
+
+  return { fmtDate, fmtStamp, escapeText, foldLine, buildIcs, bondCashflowEvents, futuresExpiryEvents, download };
+})();
+// Excel formula export (benchmark-verified functions only), dev test-case JSON export, and Result pane Export menu.
+const SecExport = (() => {
+  const defaultSep = () => (I18n.lang === "en" ? "," : ";");
+  const decSep = sep => (sep === ";" ? "," : ".");
+
+  function fmtNum(x, dec = 6, sep = defaultSep()) {
+    if (typeof x !== "number" || !Number.isFinite(x)) return "";
+    const fixed = Number(x.toFixed(dec));
+    const s = String(fixed);
+    return decSep(sep) === "," ? s.replace(".", ",") : s;
+  }
+
+  function fmtDate(input, sep = defaultSep()) {
+    const jd = DayCount.toJd(input);
+    if (!Number.isInteger(jd)) return "";
+    const p = DayCount.toParts(jd);
+    return `DATE(${p.y}${sep}${p.m}${sep}${p.d})`;
+  }
+
+  const fnCall = (name, args, sep = defaultSep()) => `=${name}(${args.join(sep)})`;
+
+  function cleanProfile(profile) {
+    const src = profile && typeof profile === "object" ? profile : {};
+    const out = {};
+    if (typeof SecProfile !== "undefined" && Array.isArray(SecProfile.FIELDS)) {
+      for (const f of SecProfile.FIELDS) {
+        if (typeof src[f.k] === "number" && Number.isFinite(src[f.k])) out[f.k] = src[f.k];
+      }
+    }
+    return out;
+  }
+
+  function todayIso() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  // Test-case JSON with raw unrounded numeric expected values for cross-system verification.
+  function buildTestCase(spec, vals, res, profile, dateIso = todayIso()) {
+    const expected = ((res && res.results) || []).map(r => ({
+      label: r.label,
+      value: r.text != null ? r.text : r.v,
+    }));
+    const inputs = (() => {
+      try { return structuredClone(vals || {}); }
+      catch { return { ...(vals || {}) }; }
+    })();
+    return {
+      tool: "vn-securities-calculator",
+      calc: spec ? spec.id : "",
+      inputs,
+      profile: cleanProfile(profile),
+      expected,
+      date: dateIso,
+    };
+  }
+
+  function excelItems(spec, vals, res, ctx, sep = defaultSep()) {
+    if (!spec || typeof spec.excel !== "function" || !res || (res.errors && res.errors.length)) return [];
+    const items = spec.excel(vals, res, ctx, sep);
+    return Array.isArray(items) ? items.filter(it => it && it.formula) : [];
+  }
+
+  function formatExcelCopy(items) {
+    const lines = [];
+    for (const it of items || []) {
+      const lbl = SecTable.guard(T(it.label || ""));
+      lines.push(`${lbl}: ${it.formula}`);
+      if (it.note) lines.push(SecTable.guard(T(it.note)));
+    }
+    return lines.join("\n");
+  }
+
+  function openExcelDialog(spec, vals, res, ctx) {
+    const dlg = $("toolDlg");
+    if (!dlg) return;
+    let sep = defaultSep();
+    dlg.innerHTML = "";
+    const h3 = document.createElement("h3"); h3.textContent = T("𝑓x Công thức Excel tương đương");
+    const sub = document.createElement("p"); sub.className = "dlg-sub";
+    sub.textContent = T("Chỉ sinh công thức cho các phép tính có ca đối chiếu Excel chuẩn. Dấu ngăn tham số phụ thuộc thiết lập vùng Windows của Excel.");
+
+    const sepRow = document.createElement("div"); sepRow.className = "xl-sep-row";
+    const sepLbl = document.createElement("label"); sepLbl.textContent = T("Dấu ngăn tham số:");
+    const sepSel = document.createElement("select");
+    sepSel.add(new Option(T("; (dấu chấm phẩy — vùng VN / EU)"), ";"));
+    sepSel.add(new Option(T(", (dấu phẩy — vùng US / UK)"), ","));
+    sepSel.value = sep;
+    sepRow.append(sepLbl, sepSel);
+
+    const list = document.createElement("div"); list.className = "xl-list";
+
+    const renderList = () => {
+      list.innerHTML = "";
+      const items = excelItems(spec, vals, res, ctx, sep);
+      if (!items.length) {
+        const empty = document.createElement("p"); empty.className = "muted";
+        empty.textContent = T("Phép tính hiện tại không có công thức Excel tương đương.");
+        list.append(empty);
+        return;
+      }
+      for (const it of items) {
+        const card = document.createElement("div"); card.className = "xl-card";
+        const head = document.createElement("div"); head.className = "xl-head";
+        const title = document.createElement("b"); title.textContent = SecTable.guard(T(it.label));
+        const cp = document.createElement("button"); cp.type = "button"; cp.textContent = T("Chép công thức");
+        cp.onclick = async () => {
+          const ok = await Dom.copy(it.formula);
+          SecApp.say(ok ? "good" : "bad", ok ? "✔ Đã chép công thức Excel." : "Trình duyệt chặn clipboard — chưa chép được.");
+        };
+        head.append(title, cp);
+        const pre = document.createElement("code"); pre.className = "xl-formula"; pre.textContent = it.formula;
+        card.append(head, pre);
+        if (it.note) {
+          const note = document.createElement("div"); note.className = "xl-note"; note.textContent = T(it.note);
+          card.append(note);
+        }
+        if (it.sheetRows && it.sheetRows.length) {
+          const tsvBtn = document.createElement("button"); tsvBtn.type = "button";
+          tsvBtn.textContent = T("Chép bảng kèm công thức (dán vào ô A1)");
+          tsvBtn.onclick = async () => {
+            const tsv = it.sheetRows.map(row => row.map(c => (typeof c === "string" && !c.startsWith("=")) ? SecTable.guard(c) : String(c ?? "")).join("\t")).join("\n");
+            const ok = await Dom.copy(tsv);
+            SecApp.say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng kèm công thức XIRR (dán vào ô A1)." : "Trình duyệt chặn clipboard — chưa chép được.");
+          };
+          const tblWrap = document.createElement("div"); tblWrap.className = "tbl-wrap";
+          const tbl = document.createElement("table"); tbl.className = "grid";
+          tbl.innerHTML = "<tbody></tbody>";
+          for (const row of it.sheetRows) {
+            const tr = document.createElement("tr");
+            for (const c of row) {
+              const td = document.createElement("td"); td.className = "l";
+              td.textContent = String(c ?? "");
+              tr.append(td);
+            }
+            tbl.tBodies[0].append(tr);
+          }
+          tblWrap.append(tbl);
+          card.append(tsvBtn, tblWrap);
+        }
+        list.append(card);
+      }
+    };
+    sepSel.onchange = () => { sep = sepSel.value === "," ? "," : ";"; renderList(); };
+
+    const acts = document.createElement("div"); acts.className = "dlg-acts";
+    const cpAll = document.createElement("button"); cpAll.type = "button"; cpAll.textContent = T("Chép tất cả");
+    cpAll.onclick = async () => {
+      const ok = await Dom.copy(formatExcelCopy(excelItems(spec, vals, res, ctx, sep)));
+      SecApp.say(ok ? "good" : "bad", ok ? "✔ Đã chép công thức Excel." : "Trình duyệt chặn clipboard — chưa chép được.");
+    };
+    const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push main"; closeBtn.textContent = T("Đóng");
+    closeBtn.onclick = () => dlg.close();
+    acts.append(cpAll, closeBtn);
+    dlg.append(h3, sub, sepRow, list, acts);
+    renderList();
+    dlg.showModal();
+  }
+
+  let outsideHandler = null, keyHandler = null;
+  function closeMenu() {
+    const menu = $("exportMenu"), btn = $("exportBtn");
+    if (menu) { menu.hidden = true; menu.innerHTML = ""; }
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (outsideHandler) { document.removeEventListener("pointerdown", outsideHandler, true); outsideHandler = null; }
+    if (keyHandler) { document.removeEventListener("keydown", keyHandler); keyHandler = null; }
+  }
+
+  function toggleMenu(btn, actions) {
+    const menu = $("exportMenu");
+    if (!menu || !btn) return;
+    if (!menu.hidden) { closeMenu(); return; }
+    menu.innerHTML = "";
+    for (const a of actions || []) {
+      if (!a) continue;
+      const item = document.createElement("button");
+      item.type = "button"; item.setAttribute("role", "menuitem");
+      item.textContent = T(a.label);
+      if (a.title) item.title = T(a.title);
+      item.onclick = () => { closeMenu(); a.run(); };
+      menu.append(item);
+    }
+    if (!menu.childElementCount) return;
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    const r = btn.getBoundingClientRect();
+    const mw = Math.max(210, menu.offsetWidth || 220);
+    const left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
+    const top = Math.min(window.innerHeight - (menu.offsetHeight || 160) - 8, r.bottom + 4);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${Math.max(8, top)}px`;
+    outsideHandler = e => { if (!menu.contains(e.target) && !btn.contains(e.target)) closeMenu(); };
+    keyHandler = e => { if (e.key === "Escape") closeMenu(); };
+    document.addEventListener("pointerdown", outsideHandler, true);
+    document.addEventListener("keydown", keyHandler);
+  }
+
+  return { defaultSep, fmtNum, fmtDate, fnCall, cleanProfile, buildTestCase, excelItems, formatExcelCopy, openExcelDialog, closeMenu, toggleMenu };
+})();
 const BatchActual = (() => {
   const columns = {
     totalFee: /^(phi (tt|thuc te)|actual fee)$/,
@@ -4918,7 +5340,35 @@ const SecUtil = (() => {
     return rows;
   }
 
-  function lookupCalendar(tradeStr, fromStr, toStr, recordStr) {
+  // Latest trading day T such that T+n <= target date X (if X is closed, anchor to preceding trading day first).
+  function reverseTPlus(targetInput, n) {
+    const xJd = DayCount.toJd(targetInput);
+    if (!Number.isInteger(xJd) || !Number.isInteger(n) || n < 1 || n > 10) return null;
+    const anchor = TradingDays.adjust(xJd, "preceding");
+    if (!Number.isInteger(anchor)) return null;
+    return TradingDays.addTradingDays(anchor, -n);
+  }
+
+  function reverseLookup(targetStr) {
+    const xJd = DayCount.toJd(targetStr);
+    if (!Number.isInteger(xJd)) return null;
+    const st = TradingDays.isTradingDay(xJd);
+    const anchor = TradingDays.adjust(xJd, "preceding");
+    const t1 = TradingDays.addTradingDays(anchor, -1);
+    const t2 = TradingDays.addTradingDays(anchor, -2);
+    const t3 = TradingDays.addTradingDays(anchor, -3);
+    return {
+      target: DayCount.toVn(xJd),
+      ok: Boolean(st && st.ok),
+      holiday: st && st.label ? st.label : "",
+      anchor: DayCount.toVn(anchor),
+      t1: DayCount.toVn(t1),
+      t2: DayCount.toVn(t2),
+      t3: DayCount.toVn(t3),
+    };
+  }
+
+  function lookupCalendar(tradeStr, fromStr, toStr, recordStr, revStr) {
     const tJd = DayCount.toJd(tradeStr);
     let tInfo = null;
     if (Number.isInteger(tJd)) {
@@ -4943,7 +5393,8 @@ const SecUtil = (() => {
       const lastCumJd = TradingDays.addTradingDays(exJd, -1);
       recInfo = { record: DayCount.toVn(rJd), exDate: DayCount.toVn(exJd), lastCum: DayCount.toVn(lastCumJd) };
     }
-    return { tInfo, spanInfo, recInfo };
+    const revInfo = revStr != null ? reverseLookup(revStr) : null;
+    return { tInfo, spanInfo, recInfo, revInfo };
   }
 
   const expiryYear = (year = new Date().getFullYear()) => Math.max(2025, Math.min(2027, year));
@@ -4968,6 +5419,7 @@ const SecUtil = (() => {
       return inp;
     };
     const inTrade = mkInput("Ngày giao dịch (T)", defDate);
+    const inRev = mkInput("Cần về chậm nhất ngày (X)", "20/06/2026");
     const inFrom = mkInput("Đếm phiên từ ngày", "13/02/2026");
     const inTo = mkInput("Đếm phiên đến ngày", "27/02/2026");
     const inRec = mkInput("Ngày ĐKCC (suy GDKHQ)", "24/06/2026");
@@ -4980,18 +5432,22 @@ const SecUtil = (() => {
     const out = document.createElement("div"); out.className = "cal-out";
     const render = () => {
       out.innerHTML = "";
-      const lk = lookupCalendar(inTrade.value, inFrom.value, inTo.value, inRec.value);
+      const lk = lookupCalendar(inTrade.value, inFrom.value, inTo.value, inRec.value, inRev.value);
       const cards = document.createElement("div"); cards.className = "results";
-      const addCard = (lbl, val, main) => {
-        const c = document.createElement("div"); c.className = "res" + (main ? " main" : "");
+      const addCard = (lbl, val, main, cls = "", raw = false) => {
+        const c = document.createElement("div"); c.className = "res" + (main ? " main" : "") + (cls ? " " + cls : "");
         c.innerHTML = `<div class="lbl"></div><div class="val"></div>`;
-        c.firstChild.textContent = T(lbl); c.lastChild.textContent = val; cards.append(c);
+        c.firstChild.textContent = raw ? lbl : T(lbl); c.lastChild.textContent = val; cards.append(c);
       };
       if (lk.tInfo) {
         const stTxt = lk.tInfo.ok ? T("Phiên giao dịch") : (lk.tInfo.holiday ? T("Nghỉ lễ: {h}", { h: lk.tInfo.holiday }) : T("Cuối tuần (nghỉ)"));
         addCard("Trạng thái ngày T · T+1 · T+2", `${stTxt} · T+1: ${lk.tInfo.t1} · T+2: ${lk.tInfo.t2}`, true);
         addCard("T+0 (điều chỉnh)", lk.tInfo.t0);
         addCard("T+3", lk.tInfo.t3);
+      }
+      if (lk.revInfo) {
+        const revLbl = lk.revInfo.ok ? "GD chậm nhất để về ≤ {x}" : "GD chậm nhất để về ≤ {x} (phiên trước {a})";
+        addCard(T(revLbl, { x: lk.revInfo.target, a: lk.revInfo.anchor }), `T+1: ${lk.revInfo.t1} · T+2: ${lk.revInfo.t2} · T+3: ${lk.revInfo.t3}`, false, "wide", true);
       }
       if (lk.spanInfo) addCard("Số phiên GD / Số ngày lịch", `${lk.spanInfo.tradingDays} / ${lk.spanInfo.calDays}`);
       if (lk.recInfo) addCard("Ngày GDKHQ · GD cuối hưởng quyền", `${lk.recInfo.exDate} · ${lk.recInfo.lastCum}`);
@@ -5014,19 +5470,25 @@ const SecUtil = (() => {
       }
       wrap.append(tbl); out.append(wrap);
     };
-    for (const el of [inTrade, inFrom, inTo, inRec, yrSel]) el.addEventListener("input", render);
+    for (const el of [inTrade, inRev, inFrom, inTo, inRec, yrSel]) el.addEventListener("input", render);
     yrSel.addEventListener("change", render);
 
     const acts = document.createElement("div"); acts.className = "dlg-acts";
+    const icsBtn = document.createElement("button"); icsBtn.type = "button"; icsBtn.textContent = T("📅 Xuất lịch .ics");
+    icsBtn.onclick = () => {
+      if (typeof SecIcs === "undefined") return;
+      const yr = Number(yrSel.value) || expiryYear();
+      SecIcs.download(`futures-expiry-${yr}.ics`, SecIcs.futuresExpiryEvents(yr, yearExpirySchedule(yr)));
+    };
     const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push main"; closeBtn.textContent = T("Đóng");
     closeBtn.onclick = () => dlg.close();
-    acts.append(closeBtn);
+    acts.append(icsBtn, closeBtn);
     dlg.append(h3, sub, grid, out, acts);
     render();
     dlg.showModal();
   }
 
-  return { expiryYear, buildTsv, printSheet, futuresExpiryOfMonth, yearExpirySchedule, lookupCalendar, openCalendarDialog, ...SecBatch };
+  return { expiryYear, buildTsv, printSheet, futuresExpiryOfMonth, yearExpirySchedule, reverseTPlus, reverseLookup, lookupCalendar, openCalendarDialog, ...SecBatch };
 })();
 // Shared view renderer for tab calculators: chips, cross-tab search, typed input forms, result cards + steps, and empty-tab cards.
 const SecView = (() => {
@@ -6101,10 +6563,11 @@ const ResultModes = (() => {
     const isRes = activeId === "results";
     if (outBody) outBody.hidden = !isRes;
     if (modeBody) modeBody.hidden = isRes;
-    for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
+    for (const id of ["copySol", "pinCmp", "exportBtn"]) {
       const b = $(id);
       if (b) b.hidden = !isRes || !lastCtx || !lastCtx.res;
     }
+    if ((!isRes || !lastCtx || !lastCtx.res) && typeof SecExport !== "undefined") SecExport.closeMenu();
   };
 
   function renderBar(ctx) {
@@ -7549,10 +8012,11 @@ const SecApp = (() => {
   }
 
   const setOutBtnsHidden = hide => {
-    for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
+    for (const id of ["copySol", "pinCmp", "exportBtn"]) {
       const b = $(id);
       if (b) b.hidden = hide;
     }
+    if (hide && typeof SecExport !== "undefined") SecExport.closeMenu();
   };
 
   function applyInput(key, value) {
@@ -7745,14 +8209,58 @@ const SecApp = (() => {
         say("good", "✔ Đã ghim kịch bản A — sửa thông số để xem chênh lệch A vs B.");
       };
     }
-    if ($("copyTsv") && typeof SecUtil !== "undefined") {
-      $("copyTsv").onclick = async () => {
-        if (!lastRes) return;
-        const ok = await Dom.copy(SecUtil.buildTsv(lastTitle, lastRes, $("outBody")));
-        say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+    if ($("exportBtn") && typeof SecExport !== "undefined") {
+      $("exportBtn").onclick = () => {
+        const tab = activeTab(), spec = activeSpec(tab);
+        if (!spec || !lastRes) return;
+        const ctx = ctxFor(tab), vals = valsFor(spec);
+        const actions = [];
+        if (typeof SecUtil !== "undefined") {
+          actions.push({
+            label: "📊 Chép bảng Excel (TSV)",
+            title: "Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel",
+            run: async () => {
+              const ok = await Dom.copy(SecUtil.buildTsv(lastTitle, lastRes, $("outBody")));
+              say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+            },
+          });
+        }
+        if (SecExport.excelItems(spec, vals, lastRes, ctx).length) {
+          actions.push({
+            label: "𝑓x Công thức Excel…",
+            title: "Xem và chép công thức Excel tương đương (có ca đối chiếu chuẩn)",
+            run: () => SecExport.openExcelDialog(spec, vals, lastRes, ctx),
+          });
+        }
+        actions.push({
+          label: "🧪 Chép ca kiểm thử (JSON)",
+          title: "Chép dữ liệu đầu vào, tham số và kết quả chưa làm tròn dạng JSON",
+          run: async () => {
+            const json = JSON.stringify(SecExport.buildTestCase(spec, vals, lastRes, ctx.profile), null, 2);
+            const ok = await Dom.copy(json);
+            say(ok ? "good" : "bad", ok ? "✔ Đã chép ca kiểm thử JSON." : "Trình duyệt chặn clipboard — chưa chép được.");
+          },
+        });
+        if (typeof SecIcs !== "undefined" && typeof spec.icsEvents === "function") {
+          const evs = spec.icsEvents(vals, lastRes);
+          if (evs && evs.length) {
+            actions.push({
+              label: "📅 Tải lịch .ics",
+              title: "Tải sự kiện ngày ĐKCC, trả lãi và đáo hạn dạng .ics",
+              run: () => SecIcs.download(`${spec.id}.ics`, evs),
+            });
+          }
+        }
+        if (typeof SecUtil !== "undefined") {
+          actions.push({
+            label: "🖨 In / Lưu PDF",
+            title: "In hoặc lưu PDF phiếu tính hiện tại",
+            run: () => SecUtil.printSheet(),
+          });
+        }
+        SecExport.toggleMenu($("exportBtn"), actions);
       };
     }
-    if ($("printBtn") && typeof SecUtil !== "undefined") $("printBtn").onclick = () => SecUtil.printSheet();
     document.addEventListener("keydown", e => {
       const tag = document.activeElement && document.activeElement.tagName;
       if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
@@ -9560,7 +10068,7 @@ const BondCalcsPricing = (() => {
   const priceSpec = {
     id: "bond-price-from-yield",
     title: "Giá từ lợi suất",
-    kw: "price yield dirty clean accrued tpcp gg tt107 gia trai phieu loi suat",
+    kw: "price yield dirty clean accrued tpcp gg tt107 gia trai phieu loi suat tin phieu t-bill tbill zero coupon",
     source: "TT 107/2020/TT-BTC Điều 13 · TT 30/2019/TT-BTC · Excel PRICE",
     docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
     hasSettlement: true,
@@ -9600,6 +10108,57 @@ const BondCalcsPricing = (() => {
     renderExtra(box, res) {
       BondForm.syncBadFields(priceSpec, res.badFields, res.fieldErrors, res.meta);
       BondForm.renderWarningsAndSource(box, res, priceSpec);
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined") return [];
+      const c = parseBondCore(vals);
+      if (!c.ok || typeof vals.yieldRate !== "number" || !Number.isFinite(vals.yieldRate)) return [];
+      const p = c.params, f = p.frequency, b = p.basis;
+      const s = sep || SecExport.defaultSep();
+      const red100 = (p.redemption / p.par) * 100;
+      const baseNote = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
+      const out = [];
+      if (Number.isInteger(p.issue) && Number.isInteger(p.firstCoupon) && p.settlement < p.firstCoupon) {
+        out.push({
+          label: "Giá sạch kỳ đầu lẻ (ODDFPRICE)",
+          formula: SecExport.fnCall("ODDFPRICE", [
+            SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+            SecExport.fmtDate(p.issue, s), SecExport.fmtDate(p.firstCoupon, s),
+            SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
+            SecExport.fmtNum(red100, 6, s), String(f), String(b),
+          ], s),
+          note: baseNote,
+        });
+      } else {
+        out.push({
+          label: "Giá sạch (PRICE)",
+          formula: SecExport.fnCall("PRICE", [
+            SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+            SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
+            SecExport.fmtNum(red100, 6, s), String(f), String(b),
+          ], s),
+          note: baseNote,
+        });
+      }
+      const pr = BondPricing.priceFromYield({ ...p, yieldRate: vals.yieldRate });
+      if (!pr.error && pr.value && pr.value.info) {
+        const info = pr.value.info;
+        const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
+        const accStart = inFirst ? p.issue : info.pcd;
+        const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
+        out.push({
+          label: "Lãi dồn tích (ACCRINT)",
+          formula: SecExport.fnCall("ACCRINT", [
+            SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
+            SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
+            SecExport.fmtNum(p.par, 4, s), String(f), String(b),
+          ], s),
+          note: inFirst
+            ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
+            : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
+        });
+      }
+      return out;
     },
   };
 
@@ -9692,6 +10251,25 @@ const BondCalcsPricing = (() => {
     renderExtra(box, res) {
       BondForm.syncBadFields(yieldSpec, res.badFields, res.fieldErrors, res.meta);
       BondForm.renderWarningsAndSource(box, res, yieldSpec);
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined") return [];
+      const c = parseBondCore(vals);
+      if (!c.ok || typeof vals.price !== "number" || !Number.isFinite(vals.price) || vals.price <= 0) return [];
+      const p = c.params, s = sep || SecExport.defaultSep();
+      const yr = BondPricing.yieldFromPrice({ ...p, price: vals.price, priceType: vals.priceType === "dirty" ? "dirty" : "clean" });
+      if (yr.error) return [];
+      const pr100 = (yr.clean / p.par) * 100;
+      const red100 = (p.redemption / p.par) * 100;
+      return [{
+        label: "Lợi suất đáo hạn (YIELD)",
+        formula: SecExport.fnCall("YIELD", [
+          SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+          SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(pr100, 6, s),
+          SecExport.fmtNum(red100, 6, s), String(p.frequency), String(p.basis),
+        ], s),
+        note: "Excel tính trên 100 mệnh giá (dùng giá sạch Clean Price), không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.",
+      }];
     },
   };
 
@@ -9818,6 +10396,29 @@ const BondCalcsPricing = (() => {
       BondForm.syncBadFields(settlementSpec, res.badFields, res.fieldErrors, res.meta);
       BondForm.renderWarningsAndSource(box, res, settlementSpec);
     },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined" || vals.priceMode !== "clean") return [];
+      const c = parseBondCore(vals, { needSchedule: true });
+      if (!c.ok) return [];
+      const p = c.params, s = sep || SecExport.defaultSep();
+      const aiRes = BondPricing.accruedInterest(p);
+      if (aiRes.error || !aiRes.info) return [];
+      const info = aiRes.info;
+      const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
+      const accStart = inFirst ? p.issue : info.pcd;
+      const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
+      return [{
+        label: "Lãi dồn tích (ACCRINT)",
+        formula: SecExport.fnCall("ACCRINT", [
+          SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
+          SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
+          SecExport.fmtNum(p.par, 4, s), String(p.frequency), String(p.basis),
+        ], s),
+        note: inFirst
+          ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
+          : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
+      }];
+    },
   };
 
   return { FREQ_OPTS, BASIS_OPTS, SETTLE_MODE_OPTS, TPLUS_OPTS, settlementFields, coreBondFields, parseBondCore, failResult, prependTradeStep, specs: [priceSpec, yieldSpec, settlementSpec] };
@@ -9856,7 +10457,13 @@ const BondCalcsRiskFlow = (() => {
       ]);
       BondForm.downloadCsv("bond-cashflow.csv", headers, csvRows);
     };
-    bar.append(h, btn);
+    const icsBtn = document.createElement("button"); icsBtn.type = "button"; icsBtn.textContent = T("📅 .ics");
+    icsBtn.title = T("Tải lịch ngày ĐKCC, trả lãi và đáo hạn dạng .ics");
+    icsBtn.onclick = () => {
+      if (typeof SecIcs === "undefined") return;
+      SecIcs.download("bond-cashflow.ics", SecIcs.bondCashflowEvents(rows, { dec }));
+    };
+    bar.append(h, icsBtn, btn);
 
     const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
     const tbl = document.createElement("table"); tbl.className = "grid";
@@ -10005,6 +10612,26 @@ const BondCalcsRiskFlow = (() => {
       renderCashflowTable(box, res.extra);
       BondForm.renderWarningsAndSource(box, res, cashflowSpec);
     },
+    icsEvents(vals, res) {
+      if (typeof SecIcs === "undefined" || !res || !res.extra || !res.extra.rows) return [];
+      return SecIcs.bondCashflowEvents(res.extra.rows, { dec: res.extra.dec, maturity: vals && vals.maturity });
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined") return [];
+      const c = BondCalcsPricing.parseBondCore(vals);
+      if (!c.ok) return [];
+      const p = c.params, s = sep || SecExport.defaultSep();
+      const args = [SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s), String(p.frequency), String(p.basis)];
+      const note = "Các hàm COUP* trong Excel không dời ngày nghỉ và không xử lý kỳ đầu lẻ.";
+      return [
+        { label: "Ngày trả lãi trước (COUPPCD)", formula: SecExport.fnCall("COUPPCD", args, s), note },
+        { label: "Ngày trả lãi kế tiếp (COUPNCD)", formula: SecExport.fnCall("COUPNCD", args, s), note },
+        { label: "Số ngày kỳ coupon (COUPDAYS)", formula: SecExport.fnCall("COUPDAYS", args, s), note },
+        { label: "Số ngày từ đầu kỳ (COUPDAYBS)", formula: SecExport.fnCall("COUPDAYBS", args, s), note },
+        { label: "Số ngày đến cuối kỳ (COUPDAYSNC)", formula: SecExport.fnCall("COUPDAYSNC", args, s), note },
+        { label: "Số kỳ coupon còn lại (COUPNUM)", formula: SecExport.fnCall("COUPNUM", args, s), note },
+      ];
+    },
   };
 
   function renderShockTable(box, extra) {
@@ -10101,6 +10728,22 @@ const BondCalcsRiskFlow = (() => {
       BondForm.syncBadFields(durationSpec, res.badFields, res.fieldErrors, res.meta);
       renderShockTable(box, res.extra);
       BondForm.renderWarningsAndSource(box, res, durationSpec);
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined") return [];
+      const c = BondCalcsPricing.parseBondCore(vals);
+      if (!c.ok || typeof vals.yieldRate !== "number" || !Number.isFinite(vals.yieldRate)) return [];
+      const p = c.params, s = sep || SecExport.defaultSep();
+      const args = [
+        SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+        SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
+        String(p.frequency), String(p.basis),
+      ];
+      const note = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
+      return [
+        { label: "Macaulay Duration (DURATION)", formula: SecExport.fnCall("DURATION", args, s), note },
+        { label: "Modified Duration (MDURATION)", formula: SecExport.fnCall("MDURATION", args, s), note },
+      ];
     },
   };
 
@@ -10672,6 +11315,17 @@ const BondCalcsHoldingTerm = (() => {
         issue: "15/06/2024", firstCoupon: "", maturity: "15/06/2029",
         settleMode: "direct", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
         basis: "1", recordDate: "", yieldRate: 0.055,
+      },
+    },
+    {
+      key: "bond-tbill",
+      label: "Tín phiếu Kho bạc 182 ngày (zero coupon)",
+      calc: "bond-price-from-yield",
+      inputs: {
+        par: 100000, redemption: "", rate: 0, frequency: "1",
+        issue: "15/06/2026", firstCoupon: "", maturity: "14/12/2026",
+        settleMode: "direct", settlement: "15/06/2026", tradeDate: "15/06/2026", tPlus: "0",
+        basis: "3", recordDate: "", yieldRate: 0.04,
       },
     },
     {
@@ -18252,6 +18906,26 @@ const FundCalcsPerfRepo = (() => {
         bar.append(h3, csvBtn); wrap.append(tbl); box.append(bar, wrap);
       }
       renderWarningsAndSource(box, res, perfSpec);
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined" || vals.perfMode !== "xirr") return [];
+      const rows = res && res.extra && res.extra.kind === "xirr" && res.extra.v ? res.extra.v.rows : [];
+      if (!rows.length) return [];
+      const s = sep || SecExport.defaultSep();
+      const endRow = rows.length + 1;
+      const formula = SecExport.fnCall("XIRR", [`B2:B${endRow}`, `A2:A${endRow}`], s);
+      const sheetRows = [[T("Ngày"), T("Dòng tiền")]];
+      for (const r of rows) {
+        const jd = DayCount.toJd(r.date);
+        sheetRows.push([Number.isInteger(jd) ? "=" + SecExport.fmtDate(jd, s) : SecTable.guard(r.date), SecExport.fmtNum(r.amount, 6, s)]);
+      }
+      sheetRows.push(["XIRR", formula]);
+      return [{
+        label: "Lợi suất theo dòng tiền (XIRR)",
+        formula,
+        note: "Dán bảng từ ô A1; cột A là ngày dạng DATE(...), cột B là dòng tiền (âm = nạp, dương = rút/cuối kỳ).",
+        sheetRows,
+      }];
     },
   };
 

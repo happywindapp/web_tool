@@ -77,6 +77,7 @@ function loadModules(opts = {}) {
     "js/i18n/en-cw-adjustment-strings.js",
     "js/i18n/en-holding-term-strings.js",
     "js/i18n/en-portfolio-pnl-strings.js",
+    "js/i18n/en-export-and-tbill-strings.js",
     "../data-workbench/js/core/share-link-codec.js",
     "../data-workbench/js/core/text-utils.js",
     "../securities-exam-calculator/js/core/number-input-parse-and-format.js",
@@ -87,6 +88,8 @@ function loadModules(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
     "js/app/pasted-table-cells-and-numbers.js",
+    "js/app/ics-calendar-export.js",
+    "js/app/excel-and-test-case-export.js",
     "js/derivatives/covered-warrant-corporate-action.js",
     "js/bond/day-count-conventions.js",
     "js/bond/coupon-schedule.js",
@@ -116,7 +119,7 @@ function loadModules(opts = {}) {
   const tabExports = opts.tabs ? ", BondBook, BondBookUi, BondForm, BondPricingFields, EquityFeesWac, PortfolioPnl" : "";
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, SecEnDict, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, BondHoldingTerm, SecProfile, SecTools, SecTable, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, LineChartSvg, Sensitivity, SensView, BatchRun, BatchRunView, CwAdjust, SecLink, SecApp" + tabExports + " };",
+      "\n;globalThis.__M = { I18n, SecEnDict, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, BondHoldingTerm, SecProfile, SecTools, SecTable, SecIcs, SecExport, BatchActual, BatchCauses, BatchResults, SecBatch, SecUtil, SecView, CalcRunner, GoalSeek, ResultModes, GoalSeekView, LineChartSvg, Sensitivity, SensView, BatchRun, BatchRunView, CwAdjust, SecLink, SecApp" + tabExports + " };",
     ctx
   );
   return { ...ctx.__M, store, localStorage };

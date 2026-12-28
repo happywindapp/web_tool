@@ -51,7 +51,35 @@ const SecUtil = (() => {
     return rows;
   }
 
-  function lookupCalendar(tradeStr, fromStr, toStr, recordStr) {
+  // Latest trading day T such that T+n <= target date X (if X is closed, anchor to preceding trading day first).
+  function reverseTPlus(targetInput, n) {
+    const xJd = DayCount.toJd(targetInput);
+    if (!Number.isInteger(xJd) || !Number.isInteger(n) || n < 1 || n > 10) return null;
+    const anchor = TradingDays.adjust(xJd, "preceding");
+    if (!Number.isInteger(anchor)) return null;
+    return TradingDays.addTradingDays(anchor, -n);
+  }
+
+  function reverseLookup(targetStr) {
+    const xJd = DayCount.toJd(targetStr);
+    if (!Number.isInteger(xJd)) return null;
+    const st = TradingDays.isTradingDay(xJd);
+    const anchor = TradingDays.adjust(xJd, "preceding");
+    const t1 = TradingDays.addTradingDays(anchor, -1);
+    const t2 = TradingDays.addTradingDays(anchor, -2);
+    const t3 = TradingDays.addTradingDays(anchor, -3);
+    return {
+      target: DayCount.toVn(xJd),
+      ok: Boolean(st && st.ok),
+      holiday: st && st.label ? st.label : "",
+      anchor: DayCount.toVn(anchor),
+      t1: DayCount.toVn(t1),
+      t2: DayCount.toVn(t2),
+      t3: DayCount.toVn(t3),
+    };
+  }
+
+  function lookupCalendar(tradeStr, fromStr, toStr, recordStr, revStr) {
     const tJd = DayCount.toJd(tradeStr);
     let tInfo = null;
     if (Number.isInteger(tJd)) {
@@ -76,7 +104,8 @@ const SecUtil = (() => {
       const lastCumJd = TradingDays.addTradingDays(exJd, -1);
       recInfo = { record: DayCount.toVn(rJd), exDate: DayCount.toVn(exJd), lastCum: DayCount.toVn(lastCumJd) };
     }
-    return { tInfo, spanInfo, recInfo };
+    const revInfo = revStr != null ? reverseLookup(revStr) : null;
+    return { tInfo, spanInfo, recInfo, revInfo };
   }
 
   const expiryYear = (year = new Date().getFullYear()) => Math.max(2025, Math.min(2027, year));
@@ -101,6 +130,7 @@ const SecUtil = (() => {
       return inp;
     };
     const inTrade = mkInput("Ngày giao dịch (T)", defDate);
+    const inRev = mkInput("Cần về chậm nhất ngày (X)", "20/06/2026");
     const inFrom = mkInput("Đếm phiên từ ngày", "13/02/2026");
     const inTo = mkInput("Đếm phiên đến ngày", "27/02/2026");
     const inRec = mkInput("Ngày ĐKCC (suy GDKHQ)", "24/06/2026");
@@ -113,18 +143,22 @@ const SecUtil = (() => {
     const out = document.createElement("div"); out.className = "cal-out";
     const render = () => {
       out.innerHTML = "";
-      const lk = lookupCalendar(inTrade.value, inFrom.value, inTo.value, inRec.value);
+      const lk = lookupCalendar(inTrade.value, inFrom.value, inTo.value, inRec.value, inRev.value);
       const cards = document.createElement("div"); cards.className = "results";
-      const addCard = (lbl, val, main) => {
-        const c = document.createElement("div"); c.className = "res" + (main ? " main" : "");
+      const addCard = (lbl, val, main, cls = "", raw = false) => {
+        const c = document.createElement("div"); c.className = "res" + (main ? " main" : "") + (cls ? " " + cls : "");
         c.innerHTML = `<div class="lbl"></div><div class="val"></div>`;
-        c.firstChild.textContent = T(lbl); c.lastChild.textContent = val; cards.append(c);
+        c.firstChild.textContent = raw ? lbl : T(lbl); c.lastChild.textContent = val; cards.append(c);
       };
       if (lk.tInfo) {
         const stTxt = lk.tInfo.ok ? T("Phiên giao dịch") : (lk.tInfo.holiday ? T("Nghỉ lễ: {h}", { h: lk.tInfo.holiday }) : T("Cuối tuần (nghỉ)"));
         addCard("Trạng thái ngày T · T+1 · T+2", `${stTxt} · T+1: ${lk.tInfo.t1} · T+2: ${lk.tInfo.t2}`, true);
         addCard("T+0 (điều chỉnh)", lk.tInfo.t0);
         addCard("T+3", lk.tInfo.t3);
+      }
+      if (lk.revInfo) {
+        const revLbl = lk.revInfo.ok ? "GD chậm nhất để về ≤ {x}" : "GD chậm nhất để về ≤ {x} (phiên trước {a})";
+        addCard(T(revLbl, { x: lk.revInfo.target, a: lk.revInfo.anchor }), `T+1: ${lk.revInfo.t1} · T+2: ${lk.revInfo.t2} · T+3: ${lk.revInfo.t3}`, false, "wide", true);
       }
       if (lk.spanInfo) addCard("Số phiên GD / Số ngày lịch", `${lk.spanInfo.tradingDays} / ${lk.spanInfo.calDays}`);
       if (lk.recInfo) addCard("Ngày GDKHQ · GD cuối hưởng quyền", `${lk.recInfo.exDate} · ${lk.recInfo.lastCum}`);
@@ -147,17 +181,23 @@ const SecUtil = (() => {
       }
       wrap.append(tbl); out.append(wrap);
     };
-    for (const el of [inTrade, inFrom, inTo, inRec, yrSel]) el.addEventListener("input", render);
+    for (const el of [inTrade, inRev, inFrom, inTo, inRec, yrSel]) el.addEventListener("input", render);
     yrSel.addEventListener("change", render);
 
     const acts = document.createElement("div"); acts.className = "dlg-acts";
+    const icsBtn = document.createElement("button"); icsBtn.type = "button"; icsBtn.textContent = T("📅 Xuất lịch .ics");
+    icsBtn.onclick = () => {
+      if (typeof SecIcs === "undefined") return;
+      const yr = Number(yrSel.value) || expiryYear();
+      SecIcs.download(`futures-expiry-${yr}.ics`, SecIcs.futuresExpiryEvents(yr, yearExpirySchedule(yr)));
+    };
     const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push main"; closeBtn.textContent = T("Đóng");
     closeBtn.onclick = () => dlg.close();
-    acts.append(closeBtn);
+    acts.append(icsBtn, closeBtn);
     dlg.append(h3, sub, grid, out, acts);
     render();
     dlg.showModal();
   }
 
-  return { expiryYear, buildTsv, printSheet, futuresExpiryOfMonth, yearExpirySchedule, lookupCalendar, openCalendarDialog, ...SecBatch };
+  return { expiryYear, buildTsv, printSheet, futuresExpiryOfMonth, yearExpirySchedule, reverseTPlus, reverseLookup, lookupCalendar, openCalendarDialog, ...SecBatch };
 })();

@@ -77,10 +77,11 @@ const SecApp = (() => {
   }
 
   const setOutBtnsHidden = hide => {
-    for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
+    for (const id of ["copySol", "pinCmp", "exportBtn"]) {
       const b = $(id);
       if (b) b.hidden = hide;
     }
+    if (hide && typeof SecExport !== "undefined") SecExport.closeMenu();
   };
 
   function applyInput(key, value) {
@@ -273,14 +274,58 @@ const SecApp = (() => {
         say("good", "✔ Đã ghim kịch bản A — sửa thông số để xem chênh lệch A vs B.");
       };
     }
-    if ($("copyTsv") && typeof SecUtil !== "undefined") {
-      $("copyTsv").onclick = async () => {
-        if (!lastRes) return;
-        const ok = await Dom.copy(SecUtil.buildTsv(lastTitle, lastRes, $("outBody")));
-        say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+    if ($("exportBtn") && typeof SecExport !== "undefined") {
+      $("exportBtn").onclick = () => {
+        const tab = activeTab(), spec = activeSpec(tab);
+        if (!spec || !lastRes) return;
+        const ctx = ctxFor(tab), vals = valsFor(spec);
+        const actions = [];
+        if (typeof SecUtil !== "undefined") {
+          actions.push({
+            label: "📊 Chép bảng Excel (TSV)",
+            title: "Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel",
+            run: async () => {
+              const ok = await Dom.copy(SecUtil.buildTsv(lastTitle, lastRes, $("outBody")));
+              say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+            },
+          });
+        }
+        if (SecExport.excelItems(spec, vals, lastRes, ctx).length) {
+          actions.push({
+            label: "𝑓x Công thức Excel…",
+            title: "Xem và chép công thức Excel tương đương (có ca đối chiếu chuẩn)",
+            run: () => SecExport.openExcelDialog(spec, vals, lastRes, ctx),
+          });
+        }
+        actions.push({
+          label: "🧪 Chép ca kiểm thử (JSON)",
+          title: "Chép dữ liệu đầu vào, tham số và kết quả chưa làm tròn dạng JSON",
+          run: async () => {
+            const json = JSON.stringify(SecExport.buildTestCase(spec, vals, lastRes, ctx.profile), null, 2);
+            const ok = await Dom.copy(json);
+            say(ok ? "good" : "bad", ok ? "✔ Đã chép ca kiểm thử JSON." : "Trình duyệt chặn clipboard — chưa chép được.");
+          },
+        });
+        if (typeof SecIcs !== "undefined" && typeof spec.icsEvents === "function") {
+          const evs = spec.icsEvents(vals, lastRes);
+          if (evs && evs.length) {
+            actions.push({
+              label: "📅 Tải lịch .ics",
+              title: "Tải sự kiện ngày ĐKCC, trả lãi và đáo hạn dạng .ics",
+              run: () => SecIcs.download(`${spec.id}.ics`, evs),
+            });
+          }
+        }
+        if (typeof SecUtil !== "undefined") {
+          actions.push({
+            label: "🖨 In / Lưu PDF",
+            title: "In hoặc lưu PDF phiếu tính hiện tại",
+            run: () => SecUtil.printSheet(),
+          });
+        }
+        SecExport.toggleMenu($("exportBtn"), actions);
       };
     }
-    if ($("printBtn") && typeof SecUtil !== "undefined") $("printBtn").onclick = () => SecUtil.printSheet();
     document.addEventListener("keydown", e => {
       const tag = document.activeElement && document.activeElement.tagName;
       if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {

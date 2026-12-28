@@ -32,7 +32,13 @@ const BondCalcsRiskFlow = (() => {
       ]);
       BondForm.downloadCsv("bond-cashflow.csv", headers, csvRows);
     };
-    bar.append(h, btn);
+    const icsBtn = document.createElement("button"); icsBtn.type = "button"; icsBtn.textContent = T("📅 .ics");
+    icsBtn.title = T("Tải lịch ngày ĐKCC, trả lãi và đáo hạn dạng .ics");
+    icsBtn.onclick = () => {
+      if (typeof SecIcs === "undefined") return;
+      SecIcs.download("bond-cashflow.ics", SecIcs.bondCashflowEvents(rows, { dec }));
+    };
+    bar.append(h, icsBtn, btn);
 
     const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
     const tbl = document.createElement("table"); tbl.className = "grid";
@@ -181,6 +187,26 @@ const BondCalcsRiskFlow = (() => {
       renderCashflowTable(box, res.extra);
       BondForm.renderWarningsAndSource(box, res, cashflowSpec);
     },
+    icsEvents(vals, res) {
+      if (typeof SecIcs === "undefined" || !res || !res.extra || !res.extra.rows) return [];
+      return SecIcs.bondCashflowEvents(res.extra.rows, { dec: res.extra.dec, maturity: vals && vals.maturity });
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined") return [];
+      const c = BondCalcsPricing.parseBondCore(vals);
+      if (!c.ok) return [];
+      const p = c.params, s = sep || SecExport.defaultSep();
+      const args = [SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s), String(p.frequency), String(p.basis)];
+      const note = "Các hàm COUP* trong Excel không dời ngày nghỉ và không xử lý kỳ đầu lẻ.";
+      return [
+        { label: "Ngày trả lãi trước (COUPPCD)", formula: SecExport.fnCall("COUPPCD", args, s), note },
+        { label: "Ngày trả lãi kế tiếp (COUPNCD)", formula: SecExport.fnCall("COUPNCD", args, s), note },
+        { label: "Số ngày kỳ coupon (COUPDAYS)", formula: SecExport.fnCall("COUPDAYS", args, s), note },
+        { label: "Số ngày từ đầu kỳ (COUPDAYBS)", formula: SecExport.fnCall("COUPDAYBS", args, s), note },
+        { label: "Số ngày đến cuối kỳ (COUPDAYSNC)", formula: SecExport.fnCall("COUPDAYSNC", args, s), note },
+        { label: "Số kỳ coupon còn lại (COUPNUM)", formula: SecExport.fnCall("COUPNUM", args, s), note },
+      ];
+    },
   };
 
   function renderShockTable(box, extra) {
@@ -277,6 +303,22 @@ const BondCalcsRiskFlow = (() => {
       BondForm.syncBadFields(durationSpec, res.badFields, res.fieldErrors, res.meta);
       renderShockTable(box, res.extra);
       BondForm.renderWarningsAndSource(box, res, durationSpec);
+    },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined") return [];
+      const c = BondCalcsPricing.parseBondCore(vals);
+      if (!c.ok || typeof vals.yieldRate !== "number" || !Number.isFinite(vals.yieldRate)) return [];
+      const p = c.params, s = sep || SecExport.defaultSep();
+      const args = [
+        SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+        SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
+        String(p.frequency), String(p.basis),
+      ];
+      const note = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
+      return [
+        { label: "Macaulay Duration (DURATION)", formula: SecExport.fnCall("DURATION", args, s), note },
+        { label: "Modified Duration (MDURATION)", formula: SecExport.fnCall("MDURATION", args, s), note },
+      ];
     },
   };
 

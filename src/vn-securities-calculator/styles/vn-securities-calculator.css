@@ -154,7 +154,7 @@
   table.grid th { background:var(--gut); font-weight:600; text-align:center; }
   table.grid td.l { text-align:left; }
 
-  dialog#cfgDlg, dialog#toolDlg { max-width:560px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:14px 16px; }
+  dialog#cfgDlg, dialog#toolDlg { max-width:560px; width:calc(100% - 32px); max-height:92vh; overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:14px 16px; }
   dialog#toolDlg { max-width:860px; }
   dialog#cfgDlg::backdrop, dialog#toolDlg::backdrop { background:rgba(15,23,42,.45); }
   dialog#cfgDlg h3, dialog#toolDlg h3 { margin:0 0 4px; font-size:calc(16px * var(--ui-k, 1)); }
@@ -168,7 +168,9 @@
   .saved-row { display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:6px 10px; background:var(--code); }
   .saved-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
   .saved-meta span { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
-  .cal-out, .batch-out { margin-top:10px; max-height:52vh; overflow:auto; }
+  .cal-out, .batch-out { margin-top:10px; max-height:46vh; overflow:auto; }
+  .cal-out .res.wide { grid-column:1 / -1; }
+  .cal-out .res.wide .val { font-size:calc(16px * var(--ui-k, 1)); }
   dialog#toolDlg:has(.batch-ta) { max-width:1280px; }
   #toolDlg:has(.batch-ta) select { max-width:100%; margin-bottom:6px; }
   .batch-summary { margin:6px 0; line-height:1.5; font-size:13px; }
@@ -192,6 +194,21 @@
   .chart-box { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:12px; background:var(--code); }
   .chart-box h3 { margin:0 0 6px; font-size:calc(13.5px * var(--ui-k, 1)); }
   .chart-box svg { width:100%; height:auto; display:block; }
+
+  .export-menu { position:fixed; z-index:40; min-width:220px; max-width:calc(100vw - 16px); display:grid; gap:2px; padding:4px;
+                 border:1px solid var(--line); border-radius:8px; background:var(--panel); box-shadow:0 10px 28px rgba(15,23,42,.22); }
+  .export-menu[hidden] { display:none; }
+  .export-menu button { text-align:left; border:0; background:transparent; padding:7px 10px; border-radius:6px; font:inherit;
+                        font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); white-space:nowrap; }
+  .export-menu button:hover, .export-menu button:focus-visible { background:var(--hover); }
+  .xl-sep-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); }
+  .xl-sep-row select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .xl-list { display:grid; gap:10px; max-height:56vh; overflow:auto; }
+  .xl-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--code); display:grid; gap:6px; }
+  .xl-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+  .xl-formula { display:block; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel);
+                font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); overflow-wrap:anywhere; user-select:all; }
+  .xl-note { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
 
   @media print {
     header.top, .toolbar, .pane-switch, footer.status, .pane:first-child, .pane > .bar button, .cmp-acts, dialog { display:none !important; }

@@ -9,6 +9,7 @@ const { root, read } = require("./load-vn-securities-calculator-modules.js");
 const BOND_UI_FILES = [
   "js/i18n/en-bond-ui-strings.js",
   "js/i18n/en-holding-term-strings.js",
+  "js/i18n/en-export-and-tbill-strings.js",
   "js/ui/bond-date-input-and-csv.js",
   "js/ui/bond-calc-specs-pricing.js",
   "js/ui/bond-calc-specs-cashflow-and-duration.js",
@@ -73,7 +74,7 @@ function loadWithBondTab(opts = {}) {
 
 const near = (a, b, tol = 1e-4, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ""}: got ${a}, want ${b}`);
 
-test("bond tab registers all 8 calcs and 8 demos while preserving 4-tab order", () => {
+test("bond tab registers all 8 calcs and 9 demos while preserving 4-tab order", () => {
   const M = loadWithBondTab({ lang: "vi" });
   assert.deepEqual([...M.SecApp.tabs().map(t => t.id)], ["bond", "equity", "deriv", "fund"]);
   const bond = M.SecApp.tabs()[0];
@@ -81,8 +82,9 @@ test("bond tab registers all 8 calcs and 8 demos while preserving 4-tab order", 
     [...bond.calcs.map(c => c.id)],
     ["bond-price-from-yield", "bond-yield-from-price", "bond-settlement", "bond-cashflow", "bond-duration", "bond-floating", "bond-horizon", "bond-holding-term"]
   );
-  assert.equal(bond.demos.length, 8);
+  assert.equal(bond.demos.length, 9);
   assert.ok(bond.demos.some(d => d.key === "bond-tpcp-price"));
+  assert.ok(bond.demos.some(d => d.key === "bond-tbill"));
   assert.ok(bond.demos.some(d => d.key === "bond-holding-term"));
   assert.ok(bond.demos.some(d => d.key === "bond-bad-dates"));
   assert.ok(bond.demos.some(d => d.key === "bond-bad-price"));

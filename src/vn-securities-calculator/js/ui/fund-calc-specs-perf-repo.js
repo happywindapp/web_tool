@@ -165,6 +165,26 @@ const FundCalcsPerfRepo = (() => {
       }
       renderWarningsAndSource(box, res, perfSpec);
     },
+    excel(vals, res, ctx, sep) {
+      if (typeof SecExport === "undefined" || vals.perfMode !== "xirr") return [];
+      const rows = res && res.extra && res.extra.kind === "xirr" && res.extra.v ? res.extra.v.rows : [];
+      if (!rows.length) return [];
+      const s = sep || SecExport.defaultSep();
+      const endRow = rows.length + 1;
+      const formula = SecExport.fnCall("XIRR", [`B2:B${endRow}`, `A2:A${endRow}`], s);
+      const sheetRows = [[T("Ngày"), T("Dòng tiền")]];
+      for (const r of rows) {
+        const jd = DayCount.toJd(r.date);
+        sheetRows.push([Number.isInteger(jd) ? "=" + SecExport.fmtDate(jd, s) : SecTable.guard(r.date), SecExport.fmtNum(r.amount, 6, s)]);
+      }
+      sheetRows.push(["XIRR", formula]);
+      return [{
+        label: "Lợi suất theo dòng tiền (XIRR)",
+        formula,
+        note: "Dán bảng từ ô A1; cột A là ngày dạng DATE(...), cột B là dòng tiền (âm = nạp, dương = rút/cuối kỳ).",
+        sheetRows,
+      }];
+    },
   };
 
   const repoSpec = {
