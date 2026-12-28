@@ -74,7 +74,7 @@ const ViewBar = (() => {
   const TOGGLES = [
     ["right", "→ Chuyển tab sang view phải"], ["left", "← Chuyển tab sang view trái"], ["swap", "⇄ Đổi chỗ tab 2 bên"], ["clone", "⧉ Clone tab sang bên kia"],
     ["compare", "≠ So sánh"], ["cmp", "↑ ↓ ⇒ ⇐ khi đang so sánh"], ["sync", "🔗 Cuộn đồng bộ"], ["op", "⇢ Chạy phép đang chọn"], ["format", "✨ Format ra view kia"],
-    ["preview", "👁 Preview"], ["translate", "🌐 Dịch"], ["run", "▶ Chạy HTML / JS"], ["new", "+ Ghi chú"], ["max", "⛶ Phóng to 1 bên"], ["even", "⚖ Chia đều 50:50"],
+    ["preview", "👁 Preview"], ["translate", "🌐 Dịch"], ["run", "▶ Chạy HTML / JS"], ["new", "+ Ghi chú"], ["max", "⛶ Phóng to 1 bên"], ["even", "⚖ Tỷ lệ 50:50 / 75:25 / 25:75"],
   ];
 
   // ⚙ Settings ▸ View bar, like the toolbar: one toggle per button; separators hide around an empty group, all off ⇒ the bar narrows to its grip.
@@ -106,7 +106,7 @@ const ViewBar = (() => {
     C("cmpCopyLeft", "So sánh: chép khối ở con trỏ view phải sang view trái", "Ctrl+k Shift+ArrowLeft", () => copyBlock(1), cmp);
     C("scrollSync", "Cuộn đồng bộ 2 view (bật / tắt)", "Ctrl+k l", () => { ScrollSync.toggle(); sync(); }, bar);
     C("maximizeSide", "Phóng to bên đang chọn / hiện lại 2 bên", "Ctrl+k m", maximize, bar);
-    C("evenSplit", "Chia đều 2 view (50:50)", "Ctrl+k =", () => Actions.setSplit("50:50"));
+    C("evenSplit", "Tỷ lệ 2 view: 50:50 → 75:25 → 25:75 (tỷ lệ khác ⇒ về 50:50)", "Ctrl+k =", () => Actions.setSplit(Split.nextPreset()));
   }
 
   function init() {
@@ -115,7 +115,7 @@ const ViewBar = (() => {
       right: () => move(1), left: () => move(-1), swap, clone,
       compare, prev: () => Compare.jump(-1), next: () => Compare.jump(1), ltr: () => copyBlock(0), rtl: () => copyBlock(1),
       sync: () => { ScrollSync.toggle(); sync(); }, op: () => Actions.run(), format: run("format"), preview: run("preview"), translate: run("translate"),
-      run: run("run-code"), new: () => Actions.newNote(Views.focused), max: maximize, even: () => Actions.setSplit("50:50"),
+      run: run("run-code"), new: () => Actions.newNote(Views.focused), max: maximize, even: () => Actions.setSplit(Split.nextPreset()),
     };
     for (const [k, f] of Object.entries(on)) btn(k).onclick = f;
     initVisibility();

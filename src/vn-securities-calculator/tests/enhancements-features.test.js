@@ -138,13 +138,17 @@ test("batch CSV: Excel tables, quoted cells and decimal commas give the same amo
 test("batch CSV: a line it cannot read for sure becomes an error, never a guessed order", () => {
   const M = loadAll({ lang: "vi" });
   const eq = line => M.SecUtil.batchEquity(line, { brokerFeeRate: 0.0015 });
+  const usDate = eq("AAA, BUY, HOSE, 1000, 35000, 06/15/2026");
+  assert.equal(usDate.errors.length, 0);
+  assert.equal(usDate.rows[0].t2, "17/06/2026");
+  assert.match(usDate.notes.join(" "), /tháng\/ngày/);
   for (const [line, why] of [
     ["AAA,BUY,HOSE,1,500,35,000,15/06/2026", /không rõ/],
     ["AAA, HOLD, HOSE, 1000, 35000", /chiều/],
     ["SELL, MBB, HOSE, 1000, 35000", /chiều/],
     ["AAA, B, HOSE, 1000, 35000", /có thể là Buy/],
     ["AAA, BUY, NYSE, 1000, 35000", /sàn/],
-    ["AAA, BUY, HOSE, 1000, 35000, 06/15/2026", /ngày/],
+    ["AAA, BUY, HOSE, 1000, 35000, 06/31/2026", /ngày/],
     ["AAA, BUY, HOSE, 1000.5, 35000", /không hợp lệ/],
   ]) {
     const r = eq(line);
@@ -208,7 +212,8 @@ test("pasted Excel tables: portfolio margin, CTD list and fund lots read 35,000 
     assert.equal(port.value.totalLoanVal, 5000 * 30000 * 0.5 + 3000 * 54000 * 0.4);
     assert.equal(M.EquityAdvanced.portfolioMargin({ holdingsText: "KLB, 1000, 20000, 30", cashBalance: 0, debt: 1e6 }).value.totalMv, 20000000, "a ticker is not mistaken for the header");
     const held = holdingsText => { const r = M.EquityAdvanced.portfolioMargin({ holdingsText, cashBalance: 0, debt: 1e8 }); return r.error ? "?" : [...r.value.items].map(x => [x.qty, x.price, x.loanRatio, x.cap]); };
-    for (const cap of ["30000đ", "#N/A", "-30000", "17/06/2026"]) assert.equal(held(`AAA\t5000\t32000\t50\t${cap}`), "?", `${lang} ${cap}: an unreadable cap price is not dropped`);
+    assert.deepEqual(held("AAA\t5000\t32000\t50\t30000đ"), [[5000, 32000, 0.5, 30000]], lang);
+    for (const cap of ["30000xyz", "#N/A", "-30000", "17/06/2026"]) assert.equal(held(`AAA\t5000\t32000\t50\t${cap}`), "?", `${lang} ${cap}: an unreadable cap price is not dropped`);
     assert.equal(held("AAA,5000,32000,45,5"), "?", "45,5 may be the ratio, so 5 is not taken as the cap price");
     assert.deepEqual(held("AAA, 5000, 32000, 45,0\nBBB,1.000,132.000,50,120.000"), [[5000, 32000, 0.45, null], [1000, 132000, 0.5, 120000]], lang);
 

@@ -66,7 +66,7 @@ const PasteTable = (() => {
     return { list: kept, cut: doubt ? { a: doubt[0].text, b: doubt[1].text } : null };
   }
 
-  function cellsOf(raw, min, max) {
+  function cellsOf(raw, min, max, optionalFrom) {
     const bare = raw.replace(/"[^"]*"/g, ""), sep = ["\t", ";"].find(s => bare.includes(s));
     if (sep) return { cells: split(raw, sep).map(c => c.text), cut: null };
     const line = joinHardSpaces(raw).replace(/(\d) +(?=%)/g, "$1"), words = line.trim().split(/\s+/);
@@ -81,6 +81,8 @@ const PasteTable = (() => {
       ? (over || extra) && CUT_BY_SPACE.test(pair)
       : !(over && last && /\|0+$/.test(pair)) // ",00" past the last column changes nothing
         && ((over && CUT_WHEN_TOO_MANY.test(pair)) || (!spaced && last && extra && CUT_AT_END.test(pair) && !(dotGroups && /\|\d{3}\.\d{3}$/.test(pair))))));
+    if (!cut && optionalFrom && !spaced && list.length > optionalFrom)
+      cut = cutNumber(list.slice(optionalFrom), pair => CUT_BY_SPACE.test(pair));
     return { cells: list.map(c => c.text), cut };
   }
 
@@ -138,11 +140,11 @@ const PasteTable = (() => {
   }
 
   // → { rows: [{ n, at, first, line, cells, problem }], num(row, i), rate(row, i), notes() }; min/max = column count the caller accepts, min may be a function of the cells.
-  function read(text, { min, max, align }) {
+  function read(text, { min, max, align, optionalFrom }) {
     const rows = [], columns = new Map(), notes = new Map();
     String(text ?? "").normalize("NFC").split(/\r?\n/).forEach((l, k) => {
       if (!l.trim()) return;
-      const line = l.replace(/^[^\S\t]+|[^\S\t]+$/g, ""), n = k + 1, { cells, cut } = cellsOf(line, min, max);
+      const line = l.replace(/^[^\S\t]+|[^\S\t]+$/g, ""), n = k + 1, { cells, cut } = cellsOf(line, min, max, optionalFrom);
       const problem = cut ? T("Dòng {n}: không rõ “{a}” và “{b}” là một số hay hai cột. Hãy dán thẳng từ Excel, ngăn cột bằng dấu chấm phẩy, hoặc viết số liền như 35000.", { n, ...cut }) : "";
       rows.push({ n, at: rows.length, first: !rows.length, line, cells: cells.map(c => (/^[-−–—]$/.test(c) ? "" : c)), problem });
     });

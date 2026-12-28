@@ -111,17 +111,32 @@ const Split = (() => {
 
   const set = r => { apply(r); Prefs.set("split", ratio); };
 
+  const cols3 = a => a === 0.5 ? [1, 1, 1] : a < 0.5 ? [1, 1, 2] : [2, 1, 1];
+
   // Toolbar "25:75": split-bar layouts → column widths; 3 columns → 25:25:50 / 50:25:25; 2 rows → row heights; 2×2 → column widths.
   function preset(pair) {
     const a = parseInt(pair, 10) / 100, b = 1 - a, L = Views.layout;
     if (Layouts.get(L)?.bar) return set(a);
-    if (L === "3c") fr.c = a === b ? [1, 1, 1] : a < b ? [1, 1, 2] : [2, 1, 1];
+    if (L === "3c") fr.c = cols3(a);
     else if (L === "2r") fr.r = [a, b];
     else if (L === "4g") fr.c = [a, b, 1];
     else return;
     applyTracks();
     Prefs.set("tracks-" + L, fr);
   }
-  const api = { init, gapAt, set, preset, maximize, onMax: null, ratio: () => ratio, get maxed() { return max; } };
+
+  // Whether the current layout shows this preset (to the nearest percent, so a drag that looks like 50:50 counts).
+  function isAt(pair) {
+    const a = parseInt(pair, 10) / 100, L = Views.layout;
+    const same = (list, want) => { const sum = l => l.reduce((x, y) => x + y, 0); return list.every((v, i) => Math.abs(v / sum(list) - want[i] / sum(want)) < 0.005); };
+    if (Layouts.get(L)?.bar) return max == null && same([ratio, 1 - ratio], [a, 1 - a]);
+    if (L === "3c") return same(fr.c, cols3(a));
+    if (L === "2r") return same(fr.r, [a, 1 - a]);
+    return L === "4g" && same(fr.c.slice(0, 2), [a, 1 - a]);
+  }
+
+  // ⚖: 50:50 → 75:25 → 25:75 → 50:50; any other ratio or a maximized side → 50:50.
+  const nextPreset = () => isAt("50:50") ? "75:25" : isAt("75:25") ? "25:75" : "50:50";
+  const api = { init, gapAt, set, preset, nextPreset, maximize, onMax: null, ratio: () => ratio, get maxed() { return max; } };
   return api;
 })();

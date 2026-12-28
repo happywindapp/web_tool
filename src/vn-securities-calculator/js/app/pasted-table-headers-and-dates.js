@@ -18,7 +18,7 @@ const PasteColumns = (() => {
   }
 
   const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
-  function table(input, { cols, order, need, min = need.length, labels = {} }) {
+  function table(input, { cols, order, need, min = need.length, optionalFrom, labels = {} }) {
     const ignored = [], keys = Object.keys(cols);
     let header, mapping;
     function align(rows) {
@@ -51,7 +51,7 @@ const PasteColumns = (() => {
         });
       }
     }
-    const source = PasteTable.read(input, { min, max: order.length, align });
+    const source = PasteTable.read(input, { min, max: order.length, optionalFrom, align });
     const rows = source.rows;
     const named = fn => (row, key, ...rest) => fn(row, order.indexOf(key), ...rest);
     const notes = () => ignored.length ? [T("Bỏ qua cột: {cols}", { cols: ignored.join(", ") }), ...source.notes()] : source.notes();

@@ -169,6 +169,17 @@
   .saved-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
   .saved-meta span { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
   .cal-out, .batch-out { margin-top:10px; max-height:52vh; overflow:auto; }
+  dialog#toolDlg:has(.batch-ta) { max-width:1280px; }
+  #toolDlg:has(.batch-ta) select { max-width:100%; margin-bottom:6px; }
+  .batch-summary { margin:6px 0; line-height:1.5; font-size:13px; }
+  .batch-controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px; }
+  .batch-controls input[type=number] { width:6em; color:var(--ink); background:var(--btn); border:1px solid var(--line); padding:4px; }
+  .batch-out .grid { width:max-content; border-collapse:separate; border-spacing:0; }
+  .batch-out .grid :is(th,td):first-child:not([colspan]) { position:sticky; left:0; min-width:6em; max-width:6em; white-space:normal; overflow-wrap:anywhere; background:var(--panel); }
+  .batch-out .grid tr:not(.tot-row) :is(th,td):nth-child(2) { position:sticky; left:var(--symbol-width); background:var(--gut); }
+  .batch-out .grid td.different { color:var(--bad); font-weight:bold; }
+  .batch-out .grid td.match { color:var(--good); }
+  .batch-out .grid td:last-child { max-width:28em; white-space:normal; }
   .batch-ta { width:100%; font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); margin-top:8px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
   dialog#toolDlg > select { font:inherit; width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
 
@@ -1052,6 +1063,43 @@ I18n.add({
   "⚠ chưa tính {k} dòng lỗi": "⚠ {k} invalid line(s) left out",
   "⚠ Bảng vừa xuất chưa có {k} dòng lỗi.": "⚠ The exported table leaves out {k} invalid line(s).",
 });
+I18n.add({
+  "Tổng": "Total",
+  "Dòng {n}: CP cổ tức phải là số nguyên từ 0 đến KL cổ phiếu bán.": "Line {n}: dividend shares must be a whole number from zero to the number of shares sold.",
+  "Dòng {n}: số thực tế không hợp lệ.": "Line {n}: invalid actual amount.",
+  "Dòng {n}: Giá sạch có vẻ là % mệnh giá. Hãy nhập giá bằng đồng.": "Line {n}: clean price looks like a percentage of par. Enter VND.",
+  "mức phí {r}": "a fee rate of {r}",
+  "phí Sở thu ngoài phí môi giới": "a separate exchange fee",
+  "khác sàn, phí Sở {r}": "another exchange charging {r}",
+  "phí môi giới đã gồm phí Sở": "an exchange fee included in brokerage",
+  "làm tròn phí riêng từng lần khớp": "rounding fees per fill",
+  "basis {b} đến {d}": "basis {b} through {d}",
+  "làm tròn lãi trên cả lô": "rounding interest for the whole lot",
+  "chưa trừ thuế": "no tax withheld",
+  "{n} cổ phiếu cổ tức trong lệnh bán": "{n} dividend shares sold",
+  "chưa trừ thuế cổ phiếu cổ tức": "no dividend share tax withheld",
+  "chưa tính phí": "omitted fees",
+  "chưa tính thuế": "omitted tax",
+  "ngược dấu phí": "a reversed fee sign",
+  "ngược chiều mua/bán": "a reversed trade side",
+  "Có thể do {why}.": "Possibly due to {why}.",
+  " hoặc ": " or ",
+  "Chưa rõ nguyên nhân": "Unknown cause",
+  "Khớp": "Match",
+  "Lệch": "Difference",
+  "Thiếu số": "Missing",
+  "CP cổ tức": "Dividend shares",
+  "Tính": "Calculated",
+  "Thực tế": "Actual",
+  "Gợi ý": "Possible causes",
+  "Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch {v} đ": "Matched {m} · Different {d} · Missing {s} · Total cash difference {v} VND",
+  "Dung sai (đ)": "Tolerance (VND)",
+  "Chỉ dòng lệch": "Differences only",
+  "Cột thêm sau Ngày GD: CP cổ tức, Phí TT, Thuế TT, Tiền TT.": "Optional after trade date: Dividend shares, Actual fee, Actual tax, Actual cash.",
+  "Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.": "Optional after Basis: Actual AI/bond, Actual fee, Actual tax, Actual cash.",
+  "Lệnh mua so theo trị tuyệt đối của Tiền TT. Số thực tế chỉ dùng trong hộp này.": "Buys use the absolute actual cash amount. Actuals stay in this dialog.",
+  "Dung sai phải là số không âm.": "Tolerance must be non-negative."
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -1864,7 +1912,7 @@ const PasteColumns = (() => {
   }
 
   const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
-  function table(input, { cols, order, need, min = need.length, labels = {} }) {
+  function table(input, { cols, order, need, min = need.length, optionalFrom, labels = {} }) {
     const ignored = [], keys = Object.keys(cols);
     let header, mapping;
     function align(rows) {
@@ -1897,7 +1945,7 @@ const PasteColumns = (() => {
         });
       }
     }
-    const source = PasteTable.read(input, { min, max: order.length, align });
+    const source = PasteTable.read(input, { min, max: order.length, optionalFrom, align });
     const rows = source.rows;
     const named = fn => (row, key, ...rest) => fn(row, order.indexOf(key), ...rest);
     const notes = () => ignored.length ? [T("Bỏ qua cột: {cols}", { cols: ignored.join(", ") }), ...source.notes()] : source.notes();
@@ -1977,7 +2025,7 @@ const PasteTable = (() => {
     return { list: kept, cut: doubt ? { a: doubt[0].text, b: doubt[1].text } : null };
   }
 
-  function cellsOf(raw, min, max) {
+  function cellsOf(raw, min, max, optionalFrom) {
     const bare = raw.replace(/"[^"]*"/g, ""), sep = ["\t", ";"].find(s => bare.includes(s));
     if (sep) return { cells: split(raw, sep).map(c => c.text), cut: null };
     const line = joinHardSpaces(raw).replace(/(\d) +(?=%)/g, "$1"), words = line.trim().split(/\s+/);
@@ -1992,6 +2040,8 @@ const PasteTable = (() => {
       ? (over || extra) && CUT_BY_SPACE.test(pair)
       : !(over && last && /\|0+$/.test(pair)) // ",00" past the last column changes nothing
         && ((over && CUT_WHEN_TOO_MANY.test(pair)) || (!spaced && last && extra && CUT_AT_END.test(pair) && !(dotGroups && /\|\d{3}\.\d{3}$/.test(pair))))));
+    if (!cut && optionalFrom && !spaced && list.length > optionalFrom)
+      cut = cutNumber(list.slice(optionalFrom), pair => CUT_BY_SPACE.test(pair));
     return { cells: list.map(c => c.text), cut };
   }
 
@@ -2049,11 +2099,11 @@ const PasteTable = (() => {
   }
 
   // → { rows: [{ n, at, first, line, cells, problem }], num(row, i), rate(row, i), notes() }; min/max = column count the caller accepts, min may be a function of the cells.
-  function read(text, { min, max, align }) {
+  function read(text, { min, max, align, optionalFrom }) {
     const rows = [], columns = new Map(), notes = new Map();
     String(text ?? "").normalize("NFC").split(/\r?\n/).forEach((l, k) => {
       if (!l.trim()) return;
-      const line = l.replace(/^[^\S\t]+|[^\S\t]+$/g, ""), n = k + 1, { cells, cut } = cellsOf(line, min, max);
+      const line = l.replace(/^[^\S\t]+|[^\S\t]+$/g, ""), n = k + 1, { cells, cut } = cellsOf(line, min, max, optionalFrom);
       const problem = cut ? T("Dòng {n}: không rõ “{a}” và “{b}” là một số hay hai cột. Hãy dán thẳng từ Excel, ngăn cột bằng dấu chấm phẩy, hoặc viết số liền như 35000.", { n, ...cut }) : "";
       rows.push({ n, at: rows.length, first: !rows.length, line, cells: cells.map(c => (/^[-−–—]$/.test(c) ? "" : c)), problem });
     });
@@ -3386,6 +3436,212 @@ const SecTable = (() => {
 
   return { guard, render, csv, tsv };
 })();
+const BatchActual = (() => {
+  const columns = {
+    totalFee: /^(phi (tt|thuc te)|actual fee)$/,
+    tax: /^(thue (tt|thuc te)|actual tax)$/,
+    net: /^(tien (tt|thuc te)|actual (net|cash|amount))$/,
+  };
+  const keys = Object.keys(columns);
+  const isNote = (parts, i) => parts.length === i + 1 && /^(khớp |ghi chú|note |partial fill)/i.test(parts[i]);
+  function read(tbl, row, bond) {
+    if (row.cells.slice(bond ? 14 : 10).some(Boolean)) return null;
+    const actual = {};
+    if (bond && isNote(row.cells, 10)) return actual;
+    for (const k of bond ? ["ai", ...keys] : keys) {
+      if (!tbl.text(row, k)) continue;
+      const v = tbl.num(row, k).value;
+      if (!Number.isFinite(v) || (v < 0 && k !== "net")) return null;
+      actual[k] = v;
+    }
+    return actual;
+  }
+
+  function compare(calc, actual, tol = 1) {
+    const diffs = [];
+    for (const [k, value] of Object.entries(actual)) {
+      if (!Number.isFinite(value)) continue;
+      const amount = k === "net" && calc.side === "BUY" ? Math.abs(value) : value;
+      diffs.push({ k, calc: calc[k], actual: value, delta: amount - calc[k] });
+    }
+    const status = !diffs.length ? "missing" : diffs.some(d => Math.abs(d.delta) > tol) ? "different" : "match";
+    return { status, diffs };
+  }
+  return { columns, keys, isNote, read, compare };
+})();
+const BatchCauses = (() => {
+  function fees(x, amount, add, tol) {
+    const { gross, brokerRate, exchFee, qty, market } = x;
+    const rates = EquityFeesWac.EXCHANGE_FEE_RATE;
+    const fee = (g, rate = brokerRate, ex = rates[market], included = true) => market
+      ? EquityFeesWac.sideBreakdown(g, rate, ex, included, 0, 0, false).totalFee
+      : BondPricing.settlementAmount({ dirtyPerBond: g, quantity: 1, bondType: x.bondType.toLowerCase(), brokerFeeRate: rate }).value.totalFee;
+    const target = amount - (market ? 0 : exchFee);
+    const first = market && Math.abs(amount - exchFee) <= tol ? 0 : Math.max(0, Math.ceil((target - tol - 0.5) * 20000 / gross));
+    const last = Math.min(2000, Math.floor((target + tol + 0.5) * 20000 / gross));
+    for (let step = first; step <= last; step++) {
+      const rate = step / 20000;
+      if (rate !== brokerRate) add(fee(gross, rate), T("mức phí {r}", { r: Num.pct(rate, 3) }));
+    }
+    if (market) {
+      add(fee(gross, brokerRate, rates[market], false), T("phí Sở thu ngoài phí môi giới"));
+      const other = rates[market] === rates.HOSE ? rates.UPCOM : rates.HOSE;
+      add(fee(gross, brokerRate, other), T("khác sàn, phí Sở {r}", { r: Num.pct(other, 3) }));
+    } else add(Math.max(exchFee, x.totalFee - exchFee), T("phí môi giới đã gồm phí Sở"));
+    if (Math.abs(amount - x.totalFee) <= 5 && Number.isInteger(qty)) {
+      for (let n = 2; n <= Math.min(12, qty); n++) {
+        const part = Math.floor(qty / n), rest = qty % n, unit = x.price ?? x.dirty;
+        const sum = fee(unit * part) * (n - rest) + (rest ? fee(unit * (part + 1)) * rest : 0);
+        if (add(sum, T("làm tròn phí riêng từng lần khớp"))) break;
+      }
+    }
+  }
+
+  function interest(x, add) {
+    for (let offset = -1; offset <= 2; offset++) {
+      const settlement = x.terms.settlement + offset;
+      for (let basis = 0; basis <= 4; basis++) {
+        if (!offset && basis === x.terms.basis) continue;
+        const ai = BondPricing.accruedInterest({ ...x.terms, basis, settlement });
+        if (!ai.error) add(ai.rounded, T("basis {b} đến {d}", { b: basis, d: DayCount.toVn(settlement) }));
+      }
+    }
+    add(BondPricing.roundHalfUp(x.rawAi * x.qty) / x.qty, T("làm tròn lãi trên cả lô"));
+  }
+
+  function taxes(x, amount, add) {
+    if (x.side !== "SELL") return;
+    add(0, T("chưa trừ thuế"));
+    if (!x.market || x.market === "ETF_CW") return;
+    const tax = n => EquityFeesWac.dividendTax(n, x.price).tax;
+    const base = x.tax - tax(x.dividends);
+    const n = Math.round((amount - base) * x.qty / tax(x.qty));
+    if (n >= 1 && n <= x.qty) add(base + tax(n), T("{n} cổ phiếu cổ tức trong lệnh bán", { n }));
+    if (x.dividends) add(base, T("chưa trừ thuế cổ phiếu cổ tức"));
+  }
+
+  function cash(x, add, actual) {
+    const sign = x.side === "SELL" ? 1 : -1;
+    add(x.net + sign * x.totalFee, T("chưa tính phí"));
+    add(x.net + x.tax, T("chưa tính thuế"));
+    add(x.net + sign * 2 * x.totalFee, T("ngược dấu phí"));
+    const sellTax = x.market
+      ? EquityFeesWac.sideBreakdown(x.gross, x.brokerRate, EquityFeesWac.EXCHANGE_FEE_RATE[x.market], true, 0, 0.001, true).tax
+      : BondPricing.roundHalfUp(x.gross * BondPricing.PIT_SELL);
+    add(sign === 1 ? (actual < 0 ? -1 : 1) * (x.gross + x.totalFee) : x.gross - x.totalFee - sellTax, T("ngược chiều mua/bán"));
+  }
+
+  function explain(x, tol = 1) {
+    const messages = [];
+    for (const d of x.diffs) {
+      if (Math.abs(d.delta) <= tol) continue;
+      const options = [];
+      const amount = d.k === "net" && x.side === "BUY" ? Math.abs(d.actual) : d.actual;
+      const add = (value, label) => {
+        if (!(Math.abs(value - amount) <= tol)) return false;
+        options.push(label);
+        return true;
+      };
+      if (d.k === "ai") interest(x, add);
+      if (d.k === "totalFee") fees(x, amount, add, tol);
+      if (d.k === "tax") taxes(x, amount, add);
+      if (d.k === "net") cash(x, add, d.actual);
+      if (options.length) messages.push(T("Có thể do {why}.", { why: options.join(T(" hoặc ")) }));
+    }
+    return messages.join(" ") || (x.status === "different" ? T("Chưa rõ nguyên nhân") : "");
+  }
+  return { explain };
+})();
+const BatchResults = (() => {
+  const labels = { match: "Khớp", different: "Lệch", missing: "Thiếu số" };
+  const names = { sym: "Mã", bondType: "Loại", side: "Chiều", mkt: "Sàn", qty: "KL", price: "Giá", dividends: "CP cổ tức",
+    dirty: "Giá gộp", gross: "GTGD", exchFee: "Phí Sở", ai: "AI/TP", totalFee: "Tổng phí", tax: "Thuế", net: "Tiền ròng", t2: "Ngày T+2" };
+  function layout(rows, bond) {
+    const present = new Set(rows.flatMap(x => x.diffs.map(d => d.k)));
+    const fields = bond ? ["bondType", "side", "qty", "ai", "dirty"] : ["sym", "side", "mkt", "qty", "price"];
+    if (!bond && rows.some(x => x.dividends)) fields.push("dividends");
+    fields.push("gross", "exchFee", ...BatchActual.keys);
+    if (!bond) fields.push("t2");
+    const cols = [{ title: T(names[fields.shift()]), get: x => x.sym ?? x.bondType },
+      { title: T("Kết quả"), get: x => T(labels[x.status]) }, { title: "#", get: x => x.idx }];
+    for (const k of fields) {
+      const name = T(names[k]), group = present.has(k);
+      cols.push({ title: group ? name + " · " + T("Tính") : name, get: x => x[k], k });
+      if (group) for (const [key, label] of [["actual", "Thực tế"], ["delta", "Lệch"]])
+        cols.push({ title: name + " · " + T(label), get: x => x.diffs.find(d => d.k === k)?.[key] ?? "", delta: key === "delta" });
+    }
+    if (present.size) cols.push({ title: T("Gợi ý"), get: () => "" });
+    return cols;
+  }
+
+  function summary(rows) {
+    const count = { match: 0, different: 0, missing: 0 };
+    let net = 0;
+    for (const x of rows) {
+      count[x.status]++;
+      net += x.diffs.find(d => d.k === "net")?.delta ?? 0;
+    }
+    return T("Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch {v} đ", {
+      m: count.match, d: count.different, s: count.missing, v: Num.fmt(net, 8),
+    });
+  }
+
+  function render(out, result, bond, only, tol, ready) {
+    const cols = layout(result.rows, bond);
+    const rows = only ? result.rows.filter(x => x.status === "different") : result.rows;
+    const headers = cols.map(c => c.title);
+    const data = rows.map(x => cols.map(c => c.get(x)));
+    const info = document.createElement("div"); info.className = "batch-summary";
+    info.textContent = summary(result.rows);
+    out.prepend(info);
+    if (!rows.length) return;
+    const footer = document.createElement("tr"); footer.className = "tot-row";
+    const label = document.createElement("td"); label.colSpan = 3;
+    const totals = document.createElement("div");
+    totals.textContent = T("Tổng ({n} lệnh) · Dòng tiền ròng: {net} đ", { n: result.rows.length, net: Num.fmt(result.totals.netFlow, 0) })
+      + (result.errors.length ? " · " + T("⚠ chưa tính {k} dòng lỗi", { k: result.errors.length }) : "");
+    info.append(totals);
+    label.textContent = T("Tổng");
+    footer.append(label);
+    for (const { k } of cols.slice(3)) {
+      const td = document.createElement("td"), v = result.totals[k === "net" ? "netFlow" : k];
+      if (v != null) td.textContent = Num.fmt(v, 8);
+      footer.append(td);
+    }
+    const formatted = data.map(row => row.map((v, i) => typeof v === "number" && i !== 2
+      ? (cols[i].delta && v > 0 ? "+" : "") + Num.fmt(v, 10) : v));
+    const wrap = SecTable.render(headers, formatted, only ? null : footer);
+    out.append(wrap);
+    const trs = wrap.querySelector("tbody").rows, pending = [];
+    const pin = () => wrap.style.setProperty("--symbol-width", trs[0].cells[0].getBoundingClientRect().width + "px");
+    pin();
+    new ResizeObserver(pin).observe(trs[0].cells[0]);
+    rows.forEach((x, i) => {
+      trs[i].cells[1].className = x.status;
+      if (x.status === "different") pending.push(i);
+    });
+    let pos = 0, lastKey, lastHint;
+    function next() {
+      if (!wrap.isConnected) return;
+      const end = performance.now() + 12;
+      while (pos < pending.length && performance.now() < end) {
+        const i = pending[pos++], x = rows[i];
+        const key = x.terms && x.diffs.length === 1 && x.diffs[0].k === "ai"
+          ? [x.qty, ...Object.values(x.terms), x.diffs[0].actual].join("|") : null;
+        if (!key || key !== lastKey) lastHint = BatchCauses.explain(x, tol);
+        lastKey = key;
+        const hint = lastHint;
+        data[i][cols.length - 1] = hint;
+        trs[i].lastElementChild.textContent = hint;
+      }
+      if (pos < pending.length) setTimeout(next, 0);
+      else ready(headers, data);
+    }
+    if (pending.length) requestAnimationFrame(() => setTimeout(next, 0));
+    else ready(headers, data);
+  }
+  return { layout, summary, render };
+})();
 const SecBatch = (() => {
   // Batch CSV reconciliation for Equity orders or Bond trades.
   const MARKET_ALIAS = new Map([["HOSE", "HOSE"], ["HSX", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCOM"], ["ETF", "ETF_CW"], ["CW", "ETF_CW"], ["ETF/CW", "ETF_CW"], ["ETF_CW", "ETF_CW"]]);
@@ -3393,23 +3649,23 @@ const SecBatch = (() => {
     ? T("Dòng {n}: chữ “{s}” có thể là Buy (mua) hoặc Bán. Hãy ghi rõ BUY / MUA hoặc SELL / BÁN.", { n, s })
     : T("Dòng {n}: chiều “{s}” phải là BUY / MUA hoặc SELL / BÁN.", { n, s }));
 
-  const common = { side: /^(chieu|mua\s*\/\s*ban|side|buy\s*\/\s*sell)$/, qty: /^(kl|sl|khoi luong|so luong|qty|quantity|volume|shares)$/ };
+  const common = { ...BatchActual.columns, side: /^(chieu|mua\s*\/\s*ban|side|buy\s*\/\s*sell)$/, qty: /^(kl|sl|khoi luong|so luong|qty|quantity|volume|shares)$/ };
   const labels = { sym: "Mã", side: "Chiều", market: "Sàn", qty: "KL", price: "Giá", type: "Loại", par: "Mệnh giá", rate: "Coupon%", freq: "f", maturity: "Đáo hạn", settlement: "Thanh toán", clean: "Giá sạch" };
   const equity = {
-    ...common, sym: /^(ma( ck| cp| chung khoan)?|symbol|ticker|code|stock)$/, market: /^(san( gd| giao dich)?|market|exchange)$/,
+    ...common, dividends: /^(cp co tuc|dividend shares)$/, sym: /^(ma( ck| cp| chung khoan)?|symbol|ticker|code|stock)$/, market: /^(san( gd| giao dich)?|market|exchange)$/,
     price: /^(don gia|gia( khop)?|price|unit price)$/, date: /^(ngay( gd| giao dich)?|date|trade date)$/,
   };
   const bond = {
-    ...common, type: /^(loai( tp| trai phieu)?|type|bond type)$/, par: /^(menh gia|par|face value)$/,
+    ...common, ai: /^(ai\/tp (tt|thuc te)|actual ai(\/bond)?)$/, type: /^(loai( tp| trai phieu)?|type|bond type)$/, par: /^(menh gia|par|face value)$/,
     rate: /^(coupon( rate)?|lai suat)\s*%?$/, freq: /^(f|tan suat|freq|frequency)$/,
     maturity: /^(ngay )?dao han$|^maturity( date)?$/, settlement: /^(ngay )?thanh toan$|^settlement( date)?$/,
     clean: /^(gia sach|clean( price)?)$/, basis: /^basis$/,
   };
 
-  function batchEquity(text, profile) {
+  function batchEquity(text, profile, tol = 1) {
     const brokerRate = profile && Number.isFinite(profile.brokerFeeRate) ? profile.brokerFeeRate : 0.0015;
-    const order = ["sym", "side", "market", "qty", "price", "date"];
-    const tbl = PasteTable.table(text, { cols: equity, order, need: order.slice(0, 5), labels, min: cells => cells.slice(5).some(PasteColumns.isDate) ? 6 : 5 });
+    const order = ["sym", "side", "market", "qty", "price", "date", "dividends", ...BatchActual.keys];
+    const tbl = PasteTable.table(text, { cols: equity, optionalFrom: 6, order, need: order.slice(0, 5), labels, min: cells => cells.slice(5).some(PasteColumns.isDate) ? 6 : 5 });
     const letterB = PasteTable.letterB(tbl.rows.map(r => tbl.text(r, "side")));
     const rows = [], errors = [];
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
@@ -3428,20 +3684,29 @@ const SecBatch = (() => {
         errors.push(T("Dòng {n}: khối lượng hoặc giá không hợp lệ.", { n })); return;
       }
       if (dateStr && !Number.isInteger(jd)) { errors.push(T("Dòng {n}: ngày “{d}” phải có dạng dd/mm/yyyy.", { n, d: parts[5] })); return; }
+      const dividends = parts[6] && !BatchActual.isNote(parts, 6) ? tbl.num(row, "dividends").value : 0;
+      if (!Number.isInteger(dividends) || dividends < 0 || dividends > qty || (dividends && (side !== "SELL" || market === "ETF_CW"))) {
+        errors.push(T("Dòng {n}: CP cổ tức phải là số nguyên từ 0 đến KL cổ phiếu bán.", { n })); return;
+      }
+      const actual = BatchActual.read(tbl, row, false);
+      if (!actual) { errors.push(T("Dòng {n}: số thực tế không hợp lệ.", { n })); return; }
       const b = EquityFeesWac.sideBreakdown(qty * price, brokerRate, EquityFeesWac.EXCHANGE_FEE_RATE[market], true, 0, 0.001, side === "SELL");
-      const { gross, exchangeFee: exchFee, totalFee, tax } = b;
+      const { gross, exchangeFee: exchFee, totalFee } = b;
+      const tax = b.tax + EquityFeesWac.dividendTax(dividends, price).tax;
       const net = side === "SELL" ? gross - totalFee - tax : gross + totalFee;
       const t2 = dateStr ? DayCount.toVn(TradingDays.addTradingDays(jd, 2)) : "—";
       totGross += gross; totFee += totalFee; totExch += exchFee; totTax += tax; totNet += (side === "SELL" ? net : -net);
-      rows.push({ idx: rows.length + 1, sym, side, mkt, qty, price, gross, exchFee, totalFee, tax, net, t2 });
+      const x = { idx: rows.length + 1, sym, side, mkt, qty, price, gross, exchFee, totalFee, tax, net, t2, dividends, brokerRate, market };
+      rows.push(Object.assign(x, BatchActual.compare(x, actual, tol)));
     });
     return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
   }
 
-  function batchBond(text, profile) {
+  function batchBond(text, profile, tol = 1) {
     const brokerRate = profile && Number.isFinite(profile.bondBrokerFeeRate) ? profile.bondBrokerFeeRate : 0.0002;
-    const order = ["type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis"];
-    const tbl = PasteTable.table(text, { cols: bond, order, need: order.slice(0, 9), labels, min: cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9 });
+    let lastTerms, lastInterest;
+    const order = ["type", "side", "qty", "par", "rate", "freq", "maturity", "settlement", "clean", "basis", "ai", ...BatchActual.keys];
+    const tbl = PasteTable.table(text, { cols: bond, optionalFrom: 10, order, need: order.slice(0, 9), labels, min: cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9 });
     const letterB = PasteTable.letterB(tbl.rows.map(r => tbl.text(r, "side")));
     const rows = [], errors = [];
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
@@ -3459,14 +3724,26 @@ const SecBatch = (() => {
       if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(par) || par <= 0 || !Number.isFinite(clean) || clean <= 0 || !Number.isInteger(matJd) || !Number.isInteger(setJd)) {
         errors.push(T("Dòng {n}: dữ liệu số hoặc ngày không hợp lệ.", { n })); return;
       }
-      const aiRes = BondPricing.accruedInterest({ par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd });
+      if (par >= 10000 && clean >= 20 && clean <= 300) {
+        errors.push(T("Dòng {n}: Giá sạch có vẻ là % mệnh giá. Hãy nhập giá bằng đồng.", { n })); return;
+      }
+      const actual = BatchActual.read(tbl, row, true);
+      if (!actual) { errors.push(T("Dòng {n}: số thực tế không hợp lệ.", { n })); return; }
+      const terms = { par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd };
+      const key = Object.values(terms).join("|");
+      if (key !== lastTerms) {
+        lastTerms = key;
+        lastInterest = BondPricing.accruedInterest(terms);
+      }
+      const aiRes = lastInterest;
       if (aiRes.error) { errors.push(T("Dòng {n}: {m}", { n, m: aiRes.error })); return; }
       const dirty = clean + aiRes.rounded;
       const st = BondPricing.settlementAmount({ dirtyPerBond: dirty, quantity: qty, side, bondType, brokerFeeRate: brokerRate, includeExchangeInBroker: false });
       if (st.error) { errors.push(T("Dòng {n}: {m}", { n, m: st.error })); return; }
       const v = st.value;
       totGross += v.gross; totExch += v.exchangeFee; totFee += v.totalFee; totTax += v.tax; totNet += (side === "sell" ? v.net : -v.net);
-      rows.push({ idx: rows.length + 1, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net });
+      const x = { idx: rows.length + 1, terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
+      rows.push(Object.assign(x, BatchActual.compare(x, actual, tol)));
     });
     return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
   }
@@ -3491,59 +3768,70 @@ const SecBatch = (() => {
     modeSel.add(new Option(T("Trái phiếu: Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, Basis"), "bond"));
     const ta = document.createElement("textarea"); ta.rows = 6; ta.className = "batch-ta"; ta.value = DEF_EQ;
     const out = document.createElement("div"); out.className = "batch-out";
-    let lastCsv = "", lastTsv = "", skipped = 0;
+    ta.autocomplete = "off";
+    const help = document.createElement("p"); help.className = "dlg-sub";
+    const controls = document.createElement("div"); controls.className = "batch-controls";
+    const tolerance = document.createElement("input"), only = document.createElement("input");
+    tolerance.type = "number"; tolerance.value = "1"; tolerance.min = "0"; tolerance.step = "any";
+    only.type = "checkbox";
+    for (const [input, title] of [[tolerance, T("Dung sai (đ)")], [only, T("Chỉ dòng lệch")]]) {
+      const label = document.createElement("label");
+      label.append(input, " " + title);
+      controls.append(label);
+    }
+    let headers, data, skipped;
+    const reset = () => {
+      headers = data = null;
+      csvBtn.disabled = tsvBtn.disabled = true;
+      out.replaceChildren();
+    };
 
     const runBatch = () => {
-      out.innerHTML = "";
-      lastCsv = lastTsv = "";
+      reset();
+      if (!ta.isConnected) return;
       const isBond = modeSel.value === "bond";
-      const r = isBond ? batchBond(ta.value, profile) : batchEquity(ta.value, profile);
+      help.textContent = (isBond ? T("Cột thêm sau Basis: AI/TP TT, Phí TT, Thuế TT, Tiền TT.")
+        : T("Cột thêm sau Ngày GD: CP cổ tức, Phí TT, Thuế TT, Tiền TT.")) + " " + T("Lệnh mua so theo trị tuyệt đối của Tiền TT. Số thực tế chỉ dùng trong hộp này.");
+      const tol = tolerance.valueAsNumber;
+      if (!Number.isFinite(tol) || tol < 0) { out.textContent = T("Dung sai phải là số không âm."); return; }
+      const r = (isBond ? batchBond : batchEquity)(ta.value, profile, tol);
       skipped = r.errors.length;
       for (const [cls, msgs] of [["errs", r.errors], ["eq-warn", r.notes]]) {
         if (!msgs.length) continue;
         const e = document.createElement("div"); e.className = cls; e.textContent = msgs.join(" "); out.append(e);
       }
       if (!r.rows.length) return;
-      const headers = batchHeaders[modeSel.value];
-      const dataRows = r.rows.map(x => isBond
-        ? [x.idx, x.bondType, x.side, x.qty, x.ai, x.dirty, x.gross, x.exchFee, x.totalFee, x.tax, x.net]
-        : [x.idx, x.sym, x.side, x.mkt, x.qty, x.price, x.gross, x.exchFee, x.totalFee, x.tax, x.net, x.t2]);
-      lastCsv = SecTable.csv(headers, dataRows);
-      lastTsv = SecTable.tsv(headers, dataRows);
-
-      const totTr = document.createElement("tr"); totTr.className = "tot-row";
-      const tdLbl = document.createElement("td"); tdLbl.colSpan = 6; tdLbl.className = "l";
-      tdLbl.textContent = T("Tổng ({n} lệnh) · Dòng tiền ròng: {net} đ", { n: r.rows.length, net: Num.fmt(r.totals.netFlow, 0) }) + (skipped ? " · " + T("⚠ chưa tính {k} dòng lỗi", { k: skipped }) : "");
-      totTr.append(tdLbl);
-      for (const v of [r.totals.gross, r.totals.exchFee, r.totals.totalFee, r.totals.tax, r.totals.netFlow]) {
-        const td = document.createElement("td"); td.textContent = Num.fmt(v, 0); totTr.append(td);
-      }
-      if (!isBond) { const td = document.createElement("td"); td.textContent = "—"; totTr.append(td); }
-      out.append(SecTable.render(headers, dataRows, totTr));
+      BatchResults.render(out, r, isBond, only.checked, tol, (h, rows) => {
+        headers = h; data = rows;
+        csvBtn.disabled = tsvBtn.disabled = false;
+      });
     };
 
     modeSel.onchange = () => { ta.value = modeSel.value === "bond" ? DEF_BOND : DEF_EQ; runBatch(); };
-    ta.addEventListener("input", Dom.debounce(runBatch, 180));
+    const refresh = Dom.debounce(runBatch, 180);
+    for (const el of [ta, tolerance]) el.oninput = () => { reset(); refresh(); };
+    only.onchange = runBatch;
+    dlg.addEventListener("close", () => { ta.value = ""; reset(); }, { once: true });
 
     const acts = document.createElement("div"); acts.className = "dlg-acts";
     const warnSkipped = () => say("warn", "⚠ Bảng vừa xuất chưa có {k} dòng lỗi.", { k: skipped });
     const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
     csvBtn.onclick = () => {
-      if (!lastCsv) return;
-      Dom.download(lastCsv, modeSel.value === "bond" ? "batch-bond-check.csv" : "batch-equity-check.csv", "text/csv;charset=utf-8");
+      if (!data) return;
+      Dom.download(SecTable.csv(headers, data), modeSel.value === "bond" ? "batch-bond-check.csv" : "batch-equity-check.csv", "text/csv;charset=utf-8");
       if (skipped) warnSkipped();
     };
     const tsvBtn = document.createElement("button"); tsvBtn.type = "button"; tsvBtn.textContent = T("📊 Chép cho Excel");
     tsvBtn.onclick = async () => {
-      if (!lastTsv) return;
-      const ok = await Dom.copy(lastTsv);
+      if (!data) return;
+      const ok = await Dom.copy(SecTable.tsv(headers, data));
       if (ok && skipped) warnSkipped();
       else say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng đối chiếu dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
     };
     const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push main"; closeBtn.textContent = T("Đóng");
     closeBtn.onclick = () => dlg.close();
     acts.append(csvBtn, tsvBtn, closeBtn);
-    dlg.append(h3, sub, modeSel, ta, out, acts);
+    dlg.append(h3, sub, modeSel, help, ta, controls, out, acts);
     runBatch();
     dlg.showModal();
   }
@@ -6433,6 +6721,187 @@ const EquityTrades = (() => {
 
   return { parseTradesText };
 })();
+const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings, parseTradesText }) => {
+  // Broker statements often list the newest trade first; same-day trades keep the order they happened in.
+  function inDateOrder(list) {
+    const jds = list.map(t => t.jd).filter(Number.isInteger), steps = jds.slice(1).map((jd, i) => jd - jds[i]);
+    const down = steps.filter(d => d < 0).length;
+    if (!down) return { trades: list, notes: [] };
+    if (jds.length < list.length) return { trades: list, notes: [T("Có lệnh thiếu ngày nên tool tính theo đúng thứ tự dòng, trong khi ngày của các lệnh chưa tăng dần. Hãy kiểm tra lại thứ tự.")] };
+    const base = down > steps.filter(d => d > 0).length ? [...list].reverse() : [...list];
+    return { trades: base.sort((a, b) => a.jd - b.jd), notes: [T("Các lệnh đã được xếp lại theo ngày (cũ trước, mới sau) trước khi tính giá vốn.")] };
+  }
+
+  function wacAndPnl(p) {
+    const defaultFeeRate = p.brokerFeeRate;
+    const sellTaxRate = p.sellTaxRate ?? 0.001;
+    const divTaxRate = p.divTaxRate ?? 0.05;
+    const marketPrice = p.marketPrice;
+    const deductEstSellCost = Boolean(p.deductEstSellCost);
+    const costMethod = p.costMethod === "fifo" ? "fifo" : "wac";
+    if (!Number.isFinite(defaultFeeRate) || defaultFeeRate < 0 || defaultFeeRate > 0.1) {
+      return { error: T("Tỷ lệ phí môi giới phải từ 0% đến 10%."), badField: "brokerFeeRate" };
+    }
+    if (!Number.isFinite(sellTaxRate) || sellTaxRate < 0 || sellTaxRate > 0.1) {
+      return { error: T("Thuế suất bán phải từ 0% đến 10%."), badField: "sellTaxRate" };
+    }
+    if (!Number.isFinite(divTaxRate) || divTaxRate < 0 || divTaxRate > 0.5) {
+      return { error: T("Thuế suất cổ tức phải từ 0% đến 50%."), badField: "divTaxRate" };
+    }
+    if (marketPrice != null && marketPrice !== "" && (!Number.isFinite(marketPrice) || marketPrice <= 0)) {
+      return { error: T("Giá thị trường hiện tại phải lớn hơn 0."), badField: "marketPrice" };
+    }
+    const parsed = Array.isArray(p.trades) ? { trades: p.trades, notes: [] } : parseTradesText(p.tradesText);
+    if (parsed.error) return { error: parsed.error, badField: "tradesText" };
+    const { trades, notes: orderNotes } = inDateOrder(parsed.trades);
+    if (!trades.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch mua hoặc bán."), badField: "tradesText" };
+
+    const S = makeStepBuf();
+    const rows = [];
+    const lots = []; // FIFO queue: { qty, unitCost }
+    let holdQty = 0, totalCost = 0, wac = 0;
+    let divShares = 0, divStockTax = 0; // stock-dividend / bonus shares not sold yet, and the 5% tax paid on the sold ones
+    let realizedPnl = 0, totalFees = 0, totalTaxes = 0, totalBoughtCost = 0, totalSoldNet = 0, totalDividends = 0;
+
+    for (let idx = 0; idx < trades.length; idx++) {
+      const t = trades[idx];
+      const feeRate = t.feeRate != null ? t.feeRate : defaultFeeRate;
+      if (t.side === "BUY" || t.side === "RIGHTS") {
+        const gross = t.qty * t.price;
+        const fee = t.side === "RIGHTS" ? 0 : roundHalfUp(gross * feeRate);
+        totalFees += fee;
+        const cashOut = gross + fee;
+        totalBoughtCost += cashOut;
+        holdQty += t.qty;
+        totalCost += cashOut;
+        lots.push({ qty: t.qty, unitCost: cashOut / t.qty });
+        wac = holdQty > 0 ? totalCost / holdQty : 0;
+        rows.push({
+          idx: idx + 1, date: t.date || "", side: t.side, qty: t.qty, price: t.price,
+          gross, fee, tax: 0, netCash: -cashOut, holdQty, totalCost, wac, realized: 0,
+        });
+        S.step("Lệnh #{i} {s} {q} CP @ {p} đ (phí {f} đ): tồn {hq} CP, tổng giá vốn = {tc} đ ⇒ giá vốn BQ = {w} đ/CP.", {
+          i: idx + 1, s: t.side === "RIGHTS" ? T("QUYỀN MUA") : T("MUA"), q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0),
+          f: Num.fmt(fee, 0), hq: Num.fmt(holdQty, 0), tc: Num.fmt(totalCost, 0), w: Num.fmt(wac, 2),
+        });
+      } else if (t.side === "DIV_STOCK") {
+        holdQty += t.qty;
+        divShares += t.qty;
+        lots.push({ qty: t.qty, unitCost: 0 });
+        wac = holdQty > 0 ? totalCost / holdQty : 0;
+        rows.push({
+          idx: idx + 1, date: t.date || "", side: "DIV_STOCK", qty: t.qty, price: 0,
+          gross: 0, fee: 0, tax: 0, netCash: 0, holdQty, totalCost, wac, realized: 0,
+        });
+        S.step("Sự kiện #{i} CỔ TỨC CP / THƯỞNG +{q} CP: tồn {hq} CP, giá vốn bình quân giảm còn {w} đ/CP.", {
+          i: idx + 1, q: Num.fmt(t.qty, 0), hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
+        });
+      } else if (t.side === "DIV_CASH") {
+        const effQty = t.qty > 0 ? t.qty : holdQty;
+        const gross = effQty * t.price;
+        const tax = roundHalfUp(gross * divTaxRate);
+        const netDiv = gross - tax;
+        totalTaxes += tax;
+        totalDividends += netDiv;
+        realizedPnl += netDiv;
+        rows.push({
+          idx: idx + 1, date: t.date || "", side: "DIV_CASH", qty: effQty, price: t.price,
+          gross, fee: 0, tax, netCash: netDiv, holdQty, totalCost, wac, realized: netDiv,
+        });
+        S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế {r} = {tx} đ) ⇒ thực nhận +{n} đ.", {
+          i: idx + 1, r: Num.pct(divTaxRate, 2), p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
+        });
+      } else {
+        if (t.qty > holdQty) {
+          return {
+            error: T("Lệnh #{i}: bán {s} CP vượt số đang nắm giữ ({h} CP).", { i: parsed.trades.indexOf(t) + 1, s: Num.fmt(t.qty, 0), h: Num.fmt(holdQty, 0) }),
+            badField: "tradesText",
+          };
+        }
+        const gross = t.qty * t.price;
+        const fee = roundHalfUp(gross * feeRate);
+        totalFees += fee;
+        const divSold = Math.min(t.qty, divShares);
+        const { base: divBase, tax: divTax } = dividendTax(divSold, t.price, divTaxRate);
+        divShares -= divSold;
+        divStockTax += divTax;
+        if (divTax > 0) {
+          S.step("Thuế đầu tư vốn khi bán {q} CP cổ tức / thưởng = {q} × {p} đ × {r} = {x} đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4: tính trên mệnh giá, hoặc giá bán nếu thấp hơn; CP cổ tức được tính là bán trước).", {
+            q: Num.fmt(divSold, 0), p: Num.fmt(divBase, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTax, 0),
+          });
+        }
+        const tax = roundHalfUp(gross * sellTaxRate) + divTax;
+        totalTaxes += tax;
+        const netProceeds = gross - fee - tax;
+        totalSoldNet += netProceeds;
+        let costOfSold = 0;
+        if (costMethod === "fifo") {
+          let rem = t.qty;
+          while (rem > 0 && lots.length) {
+            const head = lots[0];
+            const take = Math.min(rem, head.qty);
+            costOfSold += take * head.unitCost;
+            head.qty -= take;
+            rem -= take;
+            if (head.qty <= 0) lots.shift();
+          }
+          totalCost = lots.reduce((a, b) => a + b.qty * b.unitCost, 0);
+          holdQty -= t.qty;
+          wac = holdQty > 0 ? totalCost / holdQty : 0;
+        } else {
+          costOfSold = t.qty === holdQty ? totalCost : t.qty * wac;
+          holdQty -= t.qty;
+          totalCost = holdQty === 0 ? 0 : totalCost - costOfSold;
+          if (holdQty === 0) wac = 0;
+        }
+        const pnl = netProceeds - costOfSold;
+        realizedPnl += pnl;
+        rows.push({
+          idx: idx + 1, date: t.date || "", side: "SELL", qty: t.qty, price: t.price,
+          gross, fee, tax, netCash: netProceeds, holdQty, totalCost, wac, realized: pnl,
+        });
+        S.step("Lệnh #{i} BÁN {q} CP @ {p} đ ({m}, phí {f} đ, thuế {tx} đ): thu ròng {net} đ − giá vốn {c} đ = lãi/lỗ {pl} đ; còn {hq} CP (giá vốn {w} đ).", {
+          i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), m: costMethod.toUpperCase(), f: Num.fmt(fee, 0), tx: Num.fmt(tax, 0),
+          net: Num.fmt(netProceeds, 0), c: Num.fmt(costOfSold, 0), pl: Num.fmt(pnl, 0),
+          hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
+        });
+      }
+    }
+
+    const divTaxDue = dividendTax(divShares, marketPrice || undefined, divTaxRate).tax;
+    let marketValue = null, unrealizedPnl = null, estExitCost = 0;
+    if (holdQty > 0 && Number.isFinite(marketPrice) && marketPrice > 0) {
+      marketValue = holdQty * marketPrice;
+      estExitCost = deductEstSellCost ? roundHalfUp(marketValue * defaultFeeRate) + roundHalfUp(marketValue * sellTaxRate) + divTaxDue : 0;
+      unrealizedPnl = marketValue - estExitCost - totalCost;
+      S.step("Lãi / lỗ chưa thực hiện tại thị giá {mp} đ: {mv} đ{ec} − giá vốn còn lại {tc} đ = {up} đ.", {
+        mp: Num.fmt(marketPrice, 0), mv: Num.fmt(marketValue, 0),
+        ec: deductEstSellCost ? T(" − phí & thuế bán dự kiến {c} đ", { c: Num.fmt(estExitCost, 0) }) : "",
+        tc: Num.fmt(totalCost, 0), up: Num.fmt(unrealizedPnl, 0),
+      });
+    }
+    const totalPnl = realizedPnl + (unrealizedPnl || 0);
+
+    const usedFees = trades.filter(t => t.side === "BUY" || t.side === "SELL").map(t => t.feeRate ?? defaultFeeRate);
+    if (deductEstSellCost) usedFees.push(defaultFeeRate);
+    const warnings = [...parsed.notes, ...orderNotes, ...lowFeeWarnings(Math.min(...usedFees))];
+    if (divTaxDue > 0 && !(deductEstSellCost && marketValue != null)) {
+      warnings.push(T("Còn {q} CP cổ tức / thưởng chưa bán: khi bán sẽ nộp thêm {r} thuế đầu tư vốn, khoảng {x} đ, chưa trừ vào lãi / lỗ ở đây.", {
+        q: Num.fmt(divShares, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTaxDue, 0),
+      }));
+    }
+
+    return {
+      value: {
+        costMethod, rows, holdQty, totalCost, wac, realizedPnl, unrealizedPnl, totalPnl,
+        totalDividends, divStockTax, marketValue, estExitCost, totalFees, totalTaxes, totalBoughtCost, totalSoldNet,
+      },
+      steps: S.steps, formula: S.formula, warnings, error: null,
+    };
+  }
+
+  return wacAndPnl;
+};
 // Pure JS equity engine (part 1): trading fees/taxes + T+n settlement date + Weighted Average Cost (WAC) & P&L.
 const EquityFeesWac = (() => {
   const EXCHANGE_FEE_RATE = Object.freeze({
@@ -6442,6 +6911,10 @@ const EquityFeesWac = (() => {
     ETF_CW: 0.00018,
   });
   const PAR_VALUE = 10000; // par of listed shares, the base of the 5% tax on stock dividends
+  function dividendTax(qty, price = PAR_VALUE, rate = 0.05) {
+    const base = Math.min(PAR_VALUE, price);
+    return { base, tax: roundHalfUp(qty * base * rate) };
+  }
   const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
   const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
   const pad2 = n => String(n).padStart(2, "0");
@@ -6617,185 +7090,8 @@ const EquityFeesWac = (() => {
 
   const { parseTradesText } = EquityTrades;
 
-  // Broker statements often list the newest trade first; same-day trades keep the order they happened in.
-  function inDateOrder(list) {
-    const jds = list.map(t => t.jd).filter(Number.isInteger), steps = jds.slice(1).map((jd, i) => jd - jds[i]);
-    const down = steps.filter(d => d < 0).length;
-    if (!down) return { trades: list, notes: [] };
-    if (jds.length < list.length) return { trades: list, notes: [T("Có lệnh thiếu ngày nên tool tính theo đúng thứ tự dòng, trong khi ngày của các lệnh chưa tăng dần. Hãy kiểm tra lại thứ tự.")] };
-    const base = down > steps.filter(d => d > 0).length ? [...list].reverse() : [...list];
-    return { trades: base.sort((a, b) => a.jd - b.jd), notes: [T("Các lệnh đã được xếp lại theo ngày (cũ trước, mới sau) trước khi tính giá vốn.")] };
-  }
-
-  function wacAndPnl(p) {
-    const defaultFeeRate = p.brokerFeeRate;
-    const sellTaxRate = p.sellTaxRate ?? 0.001;
-    const divTaxRate = p.divTaxRate ?? 0.05;
-    const marketPrice = p.marketPrice;
-    const deductEstSellCost = Boolean(p.deductEstSellCost);
-    const costMethod = p.costMethod === "fifo" ? "fifo" : "wac";
-    if (!Number.isFinite(defaultFeeRate) || defaultFeeRate < 0 || defaultFeeRate > 0.1) {
-      return { error: T("Tỷ lệ phí môi giới phải từ 0% đến 10%."), badField: "brokerFeeRate" };
-    }
-    if (!Number.isFinite(sellTaxRate) || sellTaxRate < 0 || sellTaxRate > 0.1) {
-      return { error: T("Thuế suất bán phải từ 0% đến 10%."), badField: "sellTaxRate" };
-    }
-    if (!Number.isFinite(divTaxRate) || divTaxRate < 0 || divTaxRate > 0.5) {
-      return { error: T("Thuế suất cổ tức phải từ 0% đến 50%."), badField: "divTaxRate" };
-    }
-    if (marketPrice != null && marketPrice !== "" && (!Number.isFinite(marketPrice) || marketPrice <= 0)) {
-      return { error: T("Giá thị trường hiện tại phải lớn hơn 0."), badField: "marketPrice" };
-    }
-    const parsed = Array.isArray(p.trades) ? { trades: p.trades, notes: [] } : parseTradesText(p.tradesText);
-    if (parsed.error) return { error: parsed.error, badField: "tradesText" };
-    const { trades, notes: orderNotes } = inDateOrder(parsed.trades);
-    if (!trades.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch mua hoặc bán."), badField: "tradesText" };
-
-    const S = makeStepBuf();
-    const rows = [];
-    const lots = []; // FIFO queue: { qty, unitCost }
-    let holdQty = 0, totalCost = 0, wac = 0;
-    let divShares = 0, divStockTax = 0; // stock-dividend / bonus shares not sold yet, and the 5% tax paid on the sold ones
-    let realizedPnl = 0, totalFees = 0, totalTaxes = 0, totalBoughtCost = 0, totalSoldNet = 0, totalDividends = 0;
-
-    for (let idx = 0; idx < trades.length; idx++) {
-      const t = trades[idx];
-      const feeRate = t.feeRate != null ? t.feeRate : defaultFeeRate;
-      if (t.side === "BUY" || t.side === "RIGHTS") {
-        const gross = t.qty * t.price;
-        const fee = t.side === "RIGHTS" ? 0 : roundHalfUp(gross * feeRate);
-        totalFees += fee;
-        const cashOut = gross + fee;
-        totalBoughtCost += cashOut;
-        holdQty += t.qty;
-        totalCost += cashOut;
-        lots.push({ qty: t.qty, unitCost: cashOut / t.qty });
-        wac = holdQty > 0 ? totalCost / holdQty : 0;
-        rows.push({
-          idx: idx + 1, date: t.date || "", side: t.side, qty: t.qty, price: t.price,
-          gross, fee, tax: 0, netCash: -cashOut, holdQty, totalCost, wac, realized: 0,
-        });
-        S.step("Lệnh #{i} {s} {q} CP @ {p} đ (phí {f} đ): tồn {hq} CP, tổng giá vốn = {tc} đ ⇒ giá vốn BQ = {w} đ/CP.", {
-          i: idx + 1, s: t.side === "RIGHTS" ? T("QUYỀN MUA") : T("MUA"), q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0),
-          f: Num.fmt(fee, 0), hq: Num.fmt(holdQty, 0), tc: Num.fmt(totalCost, 0), w: Num.fmt(wac, 2),
-        });
-      } else if (t.side === "DIV_STOCK") {
-        holdQty += t.qty;
-        divShares += t.qty;
-        lots.push({ qty: t.qty, unitCost: 0 });
-        wac = holdQty > 0 ? totalCost / holdQty : 0;
-        rows.push({
-          idx: idx + 1, date: t.date || "", side: "DIV_STOCK", qty: t.qty, price: 0,
-          gross: 0, fee: 0, tax: 0, netCash: 0, holdQty, totalCost, wac, realized: 0,
-        });
-        S.step("Sự kiện #{i} CỔ TỨC CP / THƯỞNG +{q} CP: tồn {hq} CP, giá vốn bình quân giảm còn {w} đ/CP.", {
-          i: idx + 1, q: Num.fmt(t.qty, 0), hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
-        });
-      } else if (t.side === "DIV_CASH") {
-        const effQty = t.qty > 0 ? t.qty : holdQty;
-        const gross = effQty * t.price;
-        const tax = roundHalfUp(gross * divTaxRate);
-        const netDiv = gross - tax;
-        totalTaxes += tax;
-        totalDividends += netDiv;
-        realizedPnl += netDiv;
-        rows.push({
-          idx: idx + 1, date: t.date || "", side: "DIV_CASH", qty: effQty, price: t.price,
-          gross, fee: 0, tax, netCash: netDiv, holdQty, totalCost, wac, realized: netDiv,
-        });
-        S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế {r} = {tx} đ) ⇒ thực nhận +{n} đ.", {
-          i: idx + 1, r: Num.pct(divTaxRate, 2), p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
-        });
-      } else {
-        if (t.qty > holdQty) {
-          return {
-            error: T("Lệnh #{i}: bán {s} CP vượt số đang nắm giữ ({h} CP).", { i: parsed.trades.indexOf(t) + 1, s: Num.fmt(t.qty, 0), h: Num.fmt(holdQty, 0) }),
-            badField: "tradesText",
-          };
-        }
-        const gross = t.qty * t.price;
-        const fee = roundHalfUp(gross * feeRate);
-        totalFees += fee;
-        const divSold = Math.min(t.qty, divShares), divBase = Math.min(PAR_VALUE, t.price);
-        const divTax = roundHalfUp(divSold * divBase * divTaxRate);
-        divShares -= divSold;
-        divStockTax += divTax;
-        if (divTax > 0) {
-          S.step("Thuế đầu tư vốn khi bán {q} CP cổ tức / thưởng = {q} × {p} đ × {r} = {x} đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4: tính trên mệnh giá, hoặc giá bán nếu thấp hơn; CP cổ tức được tính là bán trước).", {
-            q: Num.fmt(divSold, 0), p: Num.fmt(divBase, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTax, 0),
-          });
-        }
-        const tax = roundHalfUp(gross * sellTaxRate) + divTax;
-        totalTaxes += tax;
-        const netProceeds = gross - fee - tax;
-        totalSoldNet += netProceeds;
-        let costOfSold = 0;
-        if (costMethod === "fifo") {
-          let rem = t.qty;
-          while (rem > 0 && lots.length) {
-            const head = lots[0];
-            const take = Math.min(rem, head.qty);
-            costOfSold += take * head.unitCost;
-            head.qty -= take;
-            rem -= take;
-            if (head.qty <= 0) lots.shift();
-          }
-          totalCost = lots.reduce((a, b) => a + b.qty * b.unitCost, 0);
-          holdQty -= t.qty;
-          wac = holdQty > 0 ? totalCost / holdQty : 0;
-        } else {
-          costOfSold = t.qty === holdQty ? totalCost : t.qty * wac;
-          holdQty -= t.qty;
-          totalCost = holdQty === 0 ? 0 : totalCost - costOfSold;
-          if (holdQty === 0) wac = 0;
-        }
-        const pnl = netProceeds - costOfSold;
-        realizedPnl += pnl;
-        rows.push({
-          idx: idx + 1, date: t.date || "", side: "SELL", qty: t.qty, price: t.price,
-          gross, fee, tax, netCash: netProceeds, holdQty, totalCost, wac, realized: pnl,
-        });
-        S.step("Lệnh #{i} BÁN {q} CP @ {p} đ ({m}, phí {f} đ, thuế {tx} đ): thu ròng {net} đ − giá vốn {c} đ = lãi/lỗ {pl} đ; còn {hq} CP (giá vốn {w} đ).", {
-          i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), m: costMethod.toUpperCase(), f: Num.fmt(fee, 0), tx: Num.fmt(tax, 0),
-          net: Num.fmt(netProceeds, 0), c: Num.fmt(costOfSold, 0), pl: Num.fmt(pnl, 0),
-          hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
-        });
-      }
-    }
-
-    const divTaxDue = roundHalfUp(divShares * Math.min(PAR_VALUE, marketPrice || PAR_VALUE) * divTaxRate);
-    let marketValue = null, unrealizedPnl = null, estExitCost = 0;
-    if (holdQty > 0 && Number.isFinite(marketPrice) && marketPrice > 0) {
-      marketValue = holdQty * marketPrice;
-      estExitCost = deductEstSellCost ? roundHalfUp(marketValue * defaultFeeRate) + roundHalfUp(marketValue * sellTaxRate) + divTaxDue : 0;
-      unrealizedPnl = marketValue - estExitCost - totalCost;
-      S.step("Lãi / lỗ chưa thực hiện tại thị giá {mp} đ: {mv} đ{ec} − giá vốn còn lại {tc} đ = {up} đ.", {
-        mp: Num.fmt(marketPrice, 0), mv: Num.fmt(marketValue, 0),
-        ec: deductEstSellCost ? T(" − phí & thuế bán dự kiến {c} đ", { c: Num.fmt(estExitCost, 0) }) : "",
-        tc: Num.fmt(totalCost, 0), up: Num.fmt(unrealizedPnl, 0),
-      });
-    }
-    const totalPnl = realizedPnl + (unrealizedPnl || 0);
-
-    const usedFees = trades.filter(t => t.side === "BUY" || t.side === "SELL").map(t => t.feeRate ?? defaultFeeRate);
-    if (deductEstSellCost) usedFees.push(defaultFeeRate);
-    const warnings = [...parsed.notes, ...orderNotes, ...lowFeeWarnings(Math.min(...usedFees))];
-    if (divTaxDue > 0 && !(deductEstSellCost && marketValue != null)) {
-      warnings.push(T("Còn {q} CP cổ tức / thưởng chưa bán: khi bán sẽ nộp thêm {r} thuế đầu tư vốn, khoảng {x} đ, chưa trừ vào lãi / lỗ ở đây.", {
-        q: Num.fmt(divShares, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTaxDue, 0),
-      }));
-    }
-
-    return {
-      value: {
-        costMethod, rows, holdQty, totalCost, wac, realizedPnl, unrealizedPnl, totalPnl,
-        totalDividends, divStockTax, marketValue, estExitCost, totalFees, totalTaxes, totalBoughtCost, totalSoldNet,
-      },
-      steps: S.steps, formula: S.formula, warnings, error: null,
-    };
-  }
-
-  return { EXCHANGE_FEE_RATE, roundHalfUp, toJd, toVn, toIso, sideBreakdown, lowFeeWarnings, tradeFee, parseTradesText, wacAndPnl };
+  const wacAndPnl = createEquityWac({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings, parseTradesText });
+  return { dividendTax, EXCHANGE_FEE_RATE, roundHalfUp, toJd, toVn, toIso, sideBreakdown, lowFeeWarnings, tradeFee, parseTradesText, wacAndPnl };
 })();
 // Pure JS equity engine (part 2): ex-rights price adjustment, exchange limits/tick validation, margin call/force sell, cash & stock dividends.
 const EquityActions = (() => {

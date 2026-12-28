@@ -48,6 +48,52 @@ async function check(browser, lang, mobile) {
   const result = await p.$eval(".batch-out", el => el.textContent);
   for (const label of ["KLB", "17/06/2026", lang === "en" ? "Trade value" : "GTGD"]) assert.ok(result.includes(label), result);
   await fit();
+  const ready = () => p.waitForSelector("#toolDlg .dlg-acts button:first-child:enabled", { timeout: 4000 });
+  for (const theme of ["light", "dark"]) {
+    await p.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+    await p.select("#toolDlg select", "equity");
+    await type(".batch-ta", "AAA;SELL;HOSE;1000;38000;;;57001;38000;37905000\nBBB;SELL;HOSE;1000;38000;;;38000\nCCC;BUY;HOSE;1;38123.45");
+    await ready();
+    await fit();
+    const grid = await p.$eval(".batch-out .tbl-wrap", wrap => {
+      const rows = [...wrap.querySelectorAll("tbody tr:not(.tot-row)")];
+      const left = () => [...rows[0].cells].slice(0, 2).map(c => c.getBoundingClientRect().left);
+      const before = left();
+      wrap.scrollLeft = wrap.scrollWidth;
+      return { before, after: left(), states: rows.map(r => r.cells[1].className), text: wrap.textContent };
+    });
+    assert.deepEqual(grid.before, grid.after);
+    assert.deepEqual(grid.states, ["match", "different", "missing"]);
+    assert.ok(grid.text.includes(lang === "vi" ? "38.123,45" : "38,123.45"), grid.text);
+    await click(".batch-controls input[type=checkbox]");
+    await ready();
+    assert.equal(await p.$$eval(".batch-out tbody tr", es => es.length), 1);
+    await type(".batch-controls input[type=number]", "0");
+    await ready();
+    assert.equal(await p.$$eval(".batch-out tbody tr", es => es.length), 2);
+    await click(".batch-controls input[type=checkbox]");
+    await type(".batch-controls input[type=number]", "1");
+    await p.select("#toolDlg select", "bond");
+    await type(".batch-ta", "tprl;SELL;10;100000000;9,5;2;15/09/2028;19/06/2026;100500000;3;2506944");
+    await ready();
+    await fit();
+    const exports = await p.evaluate(async () => {
+      const values = [], { download, copy } = Dom;
+      Dom.download = Dom.copy = value => { values.push(value); return true; };
+      try {
+        const buttons = document.querySelectorAll("#toolDlg .dlg-acts button");
+        buttons[0].click(); buttons[1].click();
+      } finally { Object.assign(Dom, { download, copy }); }
+      return values;
+    });
+    assert.equal(exports.length, 2);
+    for (const value of exports) {
+      assert.ok(value.includes("8314") && value.includes("2506944"));
+      assert.equal((value.match(/basis [024] /g) || []).length, 3);
+      assert.ok(value.includes(lang === "vi" ? "Có thể do" : "Possibly due to"));
+    }
+    assert.ok(await p.evaluate(() => !JSON.stringify([SecApp.snapshot(), localStorage, sessionStorage, location.href]).includes("2506944")));
+  }
   await type(".batch-ta", "AAA;BUY;HOSE;1;1,250tr");
   await p.waitForSelector(".batch-out .errs");
   assert.equal(await p.$(".batch-out table"), null);

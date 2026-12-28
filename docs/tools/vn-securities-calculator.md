@@ -87,6 +87,20 @@ Văn bản dán còn lỗi thì lưới nhập bên cạnh bị khoá (mờ), đ
 - Đối chiếu cổ phiếu, giá vốn, ký quỹ đa mã và rổ ETF cảnh báo khi giá dưới 100 đ hoặc có phần lẻ và dưới 1.000 đ. Với sàn `CW` chỉ xét phần lẻ dưới 1.000 đ. Giá giữ nguyên, không nhân 1.000.
 
 
+#### 2.1.5. Đối chiếu số thực tế trong 📑 Đối chiếu CSV
+
+| Bảng | Cột thêm theo thứ tự khi không có tiêu đề |
+|---|---|
+| Cổ phiếu, sau Ngày GD | `CP cổ tức` (Dividend shares), `Phí TT` (Actual fee), `Thuế TT` (Actual tax), `Tiền TT` (Actual cash) |
+| Trái phiếu, sau Basis | `AI/TP TT` (Actual AI/bond), `Phí TT`, `Thuế TT`, `Tiền TT` |
+
+Giữ ô trống cho cột bỏ qua hoặc dùng tiêu đề để đảo và bỏ cột. Ví dụ `AAA;SELL;HOSE;1000;38000;;;38000;88000;37905000`. CP cổ tức là số nguyên trong khoảng 0 đến số cổ phiếu bán. Thuế 5% dùng chung `EquityFeesWac.dividendTax` với WAC, kể cả khi giá bán dưới mệnh giá. Giá sạch 20–300 với mệnh giá ≥ 10.000 đ bị báo lỗi dòng vì có thể là % mệnh giá.
+
+- Lệch = thực tế trừ số tính. Tiền mua lấy trị tuyệt đối khi so, vẫn giữ dấu gốc trong cột thực tế. Ô trống bỏ qua, số 0 có so. Khớp khi từng khoản có số đều nằm trong dung sai (mặc định 1 đ). Thiếu số khi cả dòng không có khoản nào để so. Tổng tiền lệch cộng riêng chênh lệch Tiền TT trên toàn bảng.
+- Chỉ tính gợi ý sau khi hiện bảng, theo mẻ cho dòng lệch. Mỗi câu bắt đầu bằng “Có thể do” và gom các phương án tính lại khớp trong dung sai. Không khớp phương án nào thì ghi “Chưa rõ nguyên nhân”. Đây là các giả thuyết cần đối chiếu lại với sao kê.
+- Thử phí môi giới theo bước 0,005% trong phạm vi 0–10%, cách thu phí Sở, sàn khác và làm tròn theo lần khớp (thử chia gần đều 2–12 lần cho chênh lệch đến 5 đ). Thử thuế cổ tức, chưa trừ thuế, bỏ phí hoặc thuế, đảo dấu phí và đảo chiều lệnh. Lãi dồn tích thử basis 0–4 từ ngày thanh toán −1 đến +2 ngày và làm tròn cả lô.
+- “Chỉ dòng lệch” lọc cả bảng và dữ liệu xuất. CSV/TSV xuất theo yêu cầu sau khi tính xong gợi ý. Hộp thoại không đưa số thực tế vào snapshot chia sẻ, nháp hay bộ nhớ lưu trữ. Đóng hộp sẽ xoá dữ liệu đối chiếu.
+
 ### Danh sách key `?demo=` chính thức (26 mẫu: 21 hợp lệ + 5 lỗi, dữ liệu giả, nội dung English)
 
 - **Tab `bond` (7 mẫu — 5 hợp lệ, 2 lỗi):** `bond-tpcp-price` (TPCP chuẩn trả lãi năm TT 107), `bond-tpdn-yield` (TPDN bán niên — YTM từ ngày GD + T+1), `bond-tprl-settle` (TPRL thanh toán T+0 — phí Sở QĐ 1541 & thuế bán NĐ 253), `bond-tprl-float` (TPRL lãi thả nổi + kỳ trả rơi cuối tuần), `bond-odd-first` (kỳ đầu lẻ short stub — lịch dòng tiền & CSV), `bond-bad-dates` (mẫu lỗi: ngày đáo hạn trước ngày thanh toán), `bond-bad-price` (mẫu lỗi: giá trái phiếu âm).
@@ -401,12 +415,12 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 - `js/app/scenario-compare-and-saved-presets.js` (`SecTools`) so sánh theo nhãn ô và hiển thị tỷ lệ theo %. Lưu và nhập JSON hỏi trước khi loại kịch bản vượt giới hạn 40, nêu tên các bản bị loại. Nếu ghi thất bại, hộp thoại báo lỗi và giữ nguyên danh sách.
 - `js/app/pasted-table-headers-and-dates.js` (`PasteColumns`) và `js/app/pasted-table-cells-and-numbers.js` (`PasteTable`): tách ô và đọc số cho mọi bảng / chuỗi dán (mục 2.1). Parser mới phải dùng module này, không gọi thẳng `Num.read` trên từng ô.
 - `js/app/trading-calendar-and-export-tools.js` (`SecUtil`): tiện ích tra cứu nhanh `📅 Lịch T+n` + lịch đáo hạn HĐTL cả năm, mặc định năm hiện tại trong khoảng 2025–2027, chép TSV cho Excel, in/PDF. Giữ tên hàm đối chiếu cũ qua `SecBatch`.
-- `js/app/batch-order-check.js` (`SecBatch`) đối chiếu cổ phiếu và trái phiếu. `js/app/result-table-and-file-export.js` (`SecTable`) dựng bảng, chặn công thức trong ô xuất CSV và TSV.
+- `js/app/batch-order-check.js` (`SecBatch`) đối chiếu cổ phiếu và trái phiếu. `batch-actual-compare.js` so số thực tế, `batch-difference-causes.js` tính lại các giả thuyết, `batch-results.js` dựng bảng và chuẩn bị xuất. `js/app/result-table-and-file-export.js` (`SecTable`) dựng bảng, chặn công thức trong ô xuất CSV và TSV.
 - `js/app/calculator-form-and-solution-view.js` (`SecView`, từ khoá tối đa 2 ký tự khớp nguyên từ, hỗ trợ YTC, WAL, amortizing, IV, implied volatility, VN30F), `js/app/share-link-and-url-intake.js` (`SecLink`), `js/app/securities-calculator-app-and-tab-registry.js` (`SecApp`), `js/app/placeholder-tabs.js`.
 
 **4 tab đăng ký độc lập qua `partials/tab-{bond,equity,deriv,fund}-includes.html`:**
 - **Trái phiếu (`bond`, 7 calc):** `js/bond/{day-count-conventions,coupon-schedule,accrued-interest-and-price-yield,duration-convexity-and-floating}.js` (`DayCount`, `CouponSchedule`, `BondPricing`, `BondRisk`); UI `js/ui/{bond-date-input-and-csv,bond-pricing-fields,bond-calc-specs-pricing,bond-calc-specs-cashflow-and-duration,bond-calc-specs-floating-and-horizon,bond-tab-register}.js`; CSS `styles/bond-tab.css`; i18n `en-bond-engine-strings.js`, `en-bond-ui-strings.js`.
-- **Cổ phiếu (`equity`, 9 calc):** `js/equity/{parse-equity-trades,equity-fees-and-wac,equity-rights-limits-margin-dividend,equity-margin-cost-portfolio-dca}.js` (`EquityFeesWac`, `EquityActions`, `EquityAdvanced`); UI `js/ui/{equity-form-and-csv,equity-calc-specs-trading,equity-calc-specs-market,equity-calc-specs-advanced,equity-tab-register}.js`; CSS `styles/equity-tab.css`; i18n `en-equity-strings.js`.
+- **Cổ phiếu (`equity`, 9 calc):** `js/equity/{parse-equity-trades,equity-wac-and-pnl,equity-fees-and-wac,equity-rights-limits-margin-dividend,equity-margin-cost-portfolio-dca}.js` (`EquityFeesWac`, `EquityActions`, `EquityAdvanced`); UI `js/ui/{equity-form-and-csv,equity-calc-specs-trading,equity-calc-specs-market,equity-calc-specs-advanced,equity-tab-register}.js`; CSS `styles/equity-tab.css`; i18n `en-equity-strings.js`.
 - **Phái sinh & CW (`deriv`, 8 calc):** `js/derivatives/{futures-contracts-mtm-and-margin,futures-basis-expiry-and-fsp,covered-warrant-pricing-and-bsm,futures-cf-and-beta-hedge}.js` (`DerivFutures`, `DerivBasis`, `DerivCw`, `DerivAdvanced`); UI `js/ui/{derivatives-form-and-csv,derivatives-calc-specs-futures,derivatives-calc-specs-cw,derivatives-calc-specs-advanced,derivatives-tab-register}.js`; CSS `styles/derivatives-tab.css`; i18n `en-derivatives-strings.js`.
 - **Quỹ / ETF / Repo (`fund`, 7 calc):** `js/fund/{parse-fund-tables,fund-nav-redemption-and-inav,fund-performance-and-repo,fund-fifo-and-sip}.js` (`FundNav`, `FundPerfRepo`, `FundAdvanced`); UI `js/ui/{fund-form-and-csv,fund-calc-specs-nav-inav,fund-calc-specs-perf-repo,fund-calc-specs-advanced,fund-tab-register}.js`; CSS `styles/fund-tab.css`; i18n `en-fund-strings.js`.
 
