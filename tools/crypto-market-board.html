@@ -470,6 +470,23 @@
   .cs-wrap { overflow-x:auto; }
   .cs-t th, .cs-t td { white-space:nowrap; } .cs-t th.r, .cs-t td.r { text-align:right; } .cs-t th[data-s] { cursor:pointer; user-select:none; }
   .cs-t tbody tr { cursor:pointer; } .cs-t td.cs-chips { white-space:normal; min-width:220px; }
+  .str-head { flex-wrap:wrap; gap:2px 8px; }
+  .str-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:4px 12px; }
+  .str-status { font-size:calc(12px * var(--ui-k, 1)); }
+  .str-sum { margin:2px 12px 4px; font-size:calc(12.5px * var(--ui-k, 1)); line-height:1.45; }
+  .str-scroll { overflow-x:auto; margin:2px 0; }
+  .str-t { min-width:580px; }
+  .str-t th, .str-t td { white-space:nowrap; }
+  .str-t th.r, .str-t td.r { text-align:right; }
+  .str-sub { font-size:calc(11px * var(--ui-k, 1)); line-height:1.3; }
+  .str-dot { font-style:normal; } .str-dot.up { color:var(--up); } .str-dot.down { color:var(--down); } .str-dot.warn { color:#eab308; }
+  .str-win.ok { color:var(--up); font-weight:600; } .str-win.no { color:var(--down); font-weight:600; }
+  .str-low { opacity:.6; }
+  .str-tag { display:inline-block; margin-left:3px; padding:0 4px; border:1px solid var(--line); border-radius:4px; font-size:calc(10px * var(--ui-k, 1)); color:var(--muted); font-weight:400; }
+  .str-zero td { opacity:.5; }
+  table.str-t tr.str-base td { border-top:2px solid var(--line); color:var(--muted); }
+  .sa-hint { margin:0 12px 6px; font-size:calc(12px * var(--ui-k, 1)); }
+  .sa-hint:empty { display:none; }
   @media (max-width: 640px) { .cs-within { font-size:calc(16px * var(--ui-k, 1)); } }
   /* "DeFi & Doanh thu" tab (df- prefix). */
   .df { padding-bottom: 12px; }
@@ -2327,6 +2344,38 @@ I18n.add({
   "Giá cảnh báo phải lớn hơn 0.": "Alert price must be greater than 0.",
   "Đã đạt giới hạn 100 cảnh báo.": "Reached the 100-alert limit.",
   "Đã tạo cảnh báo {sym} {op} {p}.": "Created alert: {sym} {op} {p}.",
+});
+// English for the coin signal track-record section and alert-dialog hint.
+I18n.add({
+  "Kiểm chứng tín hiệu (tối đa 5 năm)": "Signal track record (up to 5 years)",
+  "so với mọi ngày cùng kỳ": "vs all days in the same window",
+  "▶ Kiểm chứng tín hiệu": "▶ Check signal track record",
+  "Đang tải nến ngày lịch sử…": "Loading daily candle history…",
+  "Chưa đủ lịch sử giá (cần ≥ 260 nến ngày đã đóng).": "Not enough price history (≥ 260 closed daily candles required).",
+  "Không tải được nến để kiểm chứng tín hiệu.": "Could not load candles for the signal track record.",
+  "{n} nến ngày đã đóng ({a} – {b})": "{n} closed daily candles ({a} – {b})",
+  "Sau {n} ngày": "After {n} days",
+  "Số lần": "Count",
+  "Lần gần nhất": "Last time",
+  "Mọi ngày (tham chiếu)": "All days (baseline)",
+  "không hướng": "no direction",
+  "đúng {p}%": "{p}% right",
+  "{k} lần không chồng (cách nhau ≥ {h} ngày) / {n} lần": "{k} non-overlapping (≥ {h} days apart) / {n} total",
+  "TB {a} · TV {m}": "Avg {a} · Med {m}",
+  "TB {a}": "Avg {a}",
+  "TV {m} · tăng {p}%": "Med {m} · up {p}%",
+  "k.chồng {k}/{n}": "indep. {k}/{n}",
+  "Nổi bật nhất (sau 20 ngày, đủ mẫu): “{s}” — TB {a} (mọi ngày {m}, Δ {d}), đúng hướng {w}% ({k} lần không chồng).":
+    "Standout (20 days, enough samples): “{s}” — avg {a} (all days {m}, Δ {d}), {w}% right direction ({k} non-overlapping).",
+  "Chưa có tín hiệu nào đủ mẫu (≥ 5 lần không chồng) và vượt trội rõ so với mọi ngày sau 20 ngày.":
+    "No signal has enough samples (≥ 5 non-overlapping) and a clear edge over all days after 20 days.",
+  "Dữ liệu ngày {a} – {b} ({n} nến đã đóng)": "Daily data {a} – {b} ({n} closed candles)",
+  "Chỉ dùng nến ngày đã đóng, không nhìn trước tương lai. Δ = chênh lệch trung bình so với mọi ngày cùng kỳ (con số chính). Tín hiệu cách nhau < N ngày bị chồng; dưới 5 lần không chồng sẽ làm mờ và ghi “ít mẫu”, không tô màu. Chưa trừ phí, quá khứ không bảo đảm tương lai, không phải lời khuyên đầu tư.":
+    "Uses closed daily candles only, with no look-ahead. Δ = average return minus all days in the same window (primary metric). Signals < N days apart overlap; fewer than 5 non-overlapping occurrences are dimmed and labeled “low sample” without color coding. Before fees; past results do not guarantee the future; not investment advice.",
+  "Trên {s}: 0 lần trong kỳ đã kiểm chứng.": "On {s}: 0 occurrences in the tested window.",
+  "Trên {s}: {n} lần (chưa đủ 20 ngày để chốt).": "On {s}: {n} occurrences (not enough 20-day data to settle).",
+  "Trên {s}: {n} lần (ít mẫu), sau 20 ngày {a} (mọi ngày {b})": "On {s}: {n} times (low sample), 20d {a} (all days {b})",
+  "Trên {s}: {n} lần, sau 20 ngày {a} (mọi ngày {b})": "On {s}: {n} times, 20d {a} (all days {b})",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -4238,6 +4287,23 @@ const CoinSignals = (() => {
     return out.sort((p, q) => p.barsAgo - q.barsAgo);
   }
 
+  // → indices where `key` occurred (or { key: indices } for all 11 keys when omitted, computing calc once).
+  function history(bars, key) {
+    if (!key) {
+      const out = Object.fromEntries(KEYS.map(k => [k, []]));
+      if (!bars || bars.length < 30) return out;
+      const x = calc(bars);
+      for (let i = 29; i < bars.length; i++) {
+        for (const k of KEYS) if (hasEvent(x, k, i)) out[k].push(i);
+      }
+      return out;
+    }
+    if (!KEYS.includes(key) || !bars || bars.length < 30) return [];
+    const x = calc(bars), out = [];
+    for (let i = 29; i < bars.length; i++) if (hasEvent(x, key, i)) out.push(i);
+    return out;
+  }
+
   // → null when < 30 bars; withScore adds the daily TechOutlook score (heavier).
   function snapshot(bars, withScore = true) {
     if (!bars || bars.length < 30) return null;
@@ -4251,7 +4317,116 @@ const CoinSignals = (() => {
   // Drops the still-forming last bar; bar.time is the open time shifted by tz seconds (Spot.TZ).
   const closed = (bars, interval, tz = 0, nowMs = Date.now()) => bars.length && nowMs / 1000 + tz < bars[bars.length - 1].time + SECONDS[interval] ? bars.slice(0, -1) : bars;
 
-  return { META, KEYS, SECONDS, events, snapshot, closed };
+  return { META, KEYS, SECONDS, events, history, snapshot, closed };
+})();
+// Pure: forward returns 5 / 20 / 60 days after each of the 11 CoinSignals events on closed daily bars, vs all days in the same window.
+const CoinSignalTrack = (() => {
+  const H = [5, 20, 60], YEARS = 5, MIN_BARS = 260, MIN_INDEP = 5, DAY = 86400;
+  const DIR = {
+    goldenCross: "up", crossUp200: "up", macdUp: "up", rsiExitOversold: "up", breakout20: "up",
+    deathCross: "down", crossDown200: "down", macdDown: "down", rsiExitOverbought: "down", breakdown20: "down",
+    volSpike: "none",
+  };
+
+  function median(sorted) {
+    const m = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
+  }
+
+  function countIndep(indices, h) {
+    let n = 0, last = -Infinity;
+    for (const i of indices) if (i - last >= h) { n++; last = i; }
+    return n;
+  }
+
+  function fwd(bars, i, h) {
+    if (i + h >= bars.length) return null;
+    const c0 = bars[i].close, c1 = bars[i + h].close;
+    return Number.isFinite(c0) && c0 > 0 && Number.isFinite(c1) ? (c1 / c0 - 1) * 100 : null;
+  }
+
+  function baseStat(vals) {
+    if (!vals.length) return null;
+    const sorted = vals.slice().sort((a, b) => a - b);
+    return {
+      n: vals.length,
+      avg: vals.reduce((s, r) => s + r, 0) / vals.length,
+      median: median(sorted),
+      up: vals.filter(r => r > 0).length / vals.length * 100,
+    };
+  }
+
+  function eventStat(pairs, h, dir, baseAvg) {
+    if (!pairs.length) return null;
+    const vals = pairs.map(p => p.r), sorted = vals.slice().sort((a, b) => a - b);
+    const avg = vals.reduce((s, r) => s + r, 0) / vals.length;
+    const up = vals.filter(r => r > 0).length / vals.length * 100;
+    const down = vals.filter(r => r < 0).length / vals.length * 100;
+    const nIndep = countIndep(pairs.map(p => p.i), h);
+    return {
+      n: pairs.length,
+      nIndep,
+      avg,
+      median: median(sorted),
+      up,
+      win: dir === "up" ? up : dir === "down" ? down : null,
+      excess: baseAvg == null ? null : avg - baseAvg,
+      lowSample: nIndep < MIN_INDEP,
+    };
+  }
+
+  // bars: ascending daily candles → null when < 260 closed bars.
+  function run(bars, opt = {}) {
+    if (!Array.isArray(bars) || !bars.length) return null;
+    const years = Number.isFinite(opt.years) && opt.years > 0 ? Math.min(YEARS, opt.years) : YEARS;
+    const tz = Number.isFinite(opt.tz) ? opt.tz : 0;
+    const nowMs = Number.isFinite(opt.nowMs) ? opt.nowMs : Date.now();
+    const closed = CoinSignals.closed(bars, "1d", tz, nowMs);
+    if (closed.length < MIN_BARS) return null;
+
+    const cutoff = closed[closed.length - 1].time - years * 365.25 * DAY;
+    const first = closed.findIndex(b => b.time >= cutoff);
+    const start = first < 0 ? 0 : first;
+    const allHist = CoinSignals.history(closed);
+
+    const base = {};
+    for (const h of H) {
+      const vals = [];
+      for (let i = start; i + h < closed.length; i++) {
+        const r = fwd(closed, i, h);
+        if (r !== null) vals.push(r);
+      }
+      base[h] = baseStat(vals);
+    }
+
+    const order = new Map(CoinSignals.KEYS.map((k, idx) => [k, idx]));
+    const rows = CoinSignals.KEYS.map(key => {
+      const dir = DIR[key] || "none";
+      const indices = (allHist[key] || []).filter(i => i >= start);
+      const hMap = {};
+      for (const h of H) {
+        const pairs = [];
+        for (const i of indices) {
+          const r = fwd(closed, i, h);
+          if (r !== null) pairs.push({ i, r });
+        }
+        hMap[h] = eventStat(pairs, h, dir, base[h] ? base[h].avg : null);
+      }
+      return { key, dir, n: indices.length, last: indices.length ? closed[indices[indices.length - 1]].time : 0, h: hMap };
+    }).sort((a, b) => b.n - a.n || order.get(a.key) - order.get(b.key));
+
+    return {
+      from: closed[start].time,
+      to: closed[closed.length - 1].time,
+      bars: closed.length,
+      usedBars: closed.length - start,
+      years,
+      base,
+      rows,
+    };
+  }
+
+  return { run, H, YEARS, MIN_BARS, MIN_INDEP, DIR };
 })();
 // Pure screener rules: preset criteria, match of one coin (snapshot + events + row) against criteria, sorting.
 const ScreenerRules = (() => {
@@ -10936,6 +11111,135 @@ const CoinChart = (() => {
 
   return { init, show, openDialog, toggleInd, set: raw => { st = clean({ ...(raw && typeof raw === "object" ? raw : {}), mine: st ? st.mine : true }); save(); bars(); data.key = ""; load(); }, get: () => st, relabel: () => { ChartMine.relabel(); bars(); if (dlgOpen) head(); }, bars: () => data.bars, symbol: () => sym };
 })();
+// Track-record section under OutlookView's signal table (on demand, cached 30 min per coin) + 1-line hint for the 🔔 alert dialog.
+const CoinSignalTrackView = (() => {
+  const TTL = 30 * 60e3, LIMIT = 2000;
+  const cache = new Map();
+  let seq = 0, curSym = "";
+  const e = s => Dom.esc(s ?? "");
+  const day = t => t ? new Date(t * 1000).toISOString().slice(0, 10).split("-").reverse().join("/") : "—";
+  const spct = (v, d = 1) => v == null || !Number.isFinite(v) ? "—" : Fmt.signed(v, d) + "%";
+  const tone = v => v > 0 ? "up" : v < 0 ? "down" : "";
+  const getCached = sym => { const h = cache.get(String(sym || "").toUpperCase()); return h && Date.now() - h.at < TTL ? h.res : null; };
+
+  function cell(s, h) {
+    if (!s) return `<td class="muted">—</td>`;
+    const ex = s.excess == null ? "—" : `Δ ${spct(s.excess)}`;
+    const exCls = s.lowSample ? "" : tone(s.excess);
+    const winCls = s.lowSample || s.win == null ? "" : s.win >= 60 ? "ok" : s.win <= 40 ? "no" : "";
+    const winTxt = s.win == null ? T("không hướng") : T("đúng {p}%", { p: Fmt.en(s.win, 0) });
+    const tip = T("{k} lần không chồng (cách nhau ≥ {h} ngày) / {n} lần", { k: s.nIndep, h, n: s.n });
+    return `<td class="${s.lowSample ? "str-low" : ""}">`
+      + `<div><b class="${exCls}">${e(ex)}</b>${s.lowSample ? ` <span class="str-tag">${e(T("ít mẫu"))}</span>` : ""}</div>`
+      + `<div class="muted str-sub">${e(T("TB {a} · TV {m}", { a: spct(s.avg), m: spct(s.median) }))}</div>`
+      + `<div class="muted str-sub"><span class="str-win ${winCls}">${e(winTxt)}</span> · <span title="${e(tip)}">${e(T("k.chồng {k}/{n}", { k: s.nIndep, n: s.n }))}</span></div>`
+      + `</td>`;
+  }
+
+  function best(rows) {
+    const scored = rows.filter(r => r.dir !== "none" && r.h[20] && !r.h[20].lowSample && r.h[20].win != null && r.h[20].excess != null)
+      .map(r => ({ r, edge: r.dir === "up" ? r.h[20].excess : -r.h[20].excess }))
+      .filter(x => x.edge > 0 && x.r.h[20].win >= 55)
+      .sort((a, b) => b.edge - a.edge || b.r.h[20].win - a.r.h[20].win);
+    return scored.length ? scored[0].r : null;
+  }
+
+  function resultsHtml(res) {
+    const H = CoinSignalTrack.H, b = best(res.rows);
+    const sum = b
+      ? T("Nổi bật nhất (sau 20 ngày, đủ mẫu): “{s}” — TB {a} (mọi ngày {m}, Δ {d}), đúng hướng {w}% ({k} lần không chồng).", {
+        s: T(CoinSignals.META[b.key][0]), a: spct(b.h[20].avg), m: spct(res.base[20].avg), d: spct(b.h[20].excess),
+        w: Fmt.en(b.h[20].win, 0), k: b.h[20].nIndep,
+      })
+      : T("Chưa có tín hiệu nào đủ mẫu (≥ 5 lần không chồng) và vượt trội rõ so với mọi ngày sau 20 ngày.");
+    const head = `<tr><th>${e(T("Tín hiệu"))}</th><th class="r">${e(T("Số lần"))}</th>${H.map(h => `<th>${e(T("Sau {n} ngày", { n: h }))}</th>`).join("")}<th>${e(T("Lần gần nhất"))}</th></tr>`;
+    const body = res.rows.map(r => {
+      const meta = CoinSignals.META[r.key] || [r.key, ""];
+      const dot = r.dir === "up" ? "up" : r.dir === "down" ? "down" : "warn";
+      return `<tr class="${r.n ? "" : "str-zero"}" title="${e(T(meta[1]))}">`
+        + `<td><i class="str-dot ${dot}">●</i> ${e(T(meta[0]))}</td>`
+        + `<td class="r">${r.n}</td>`
+        + H.map(h => cell(r.h[h], h)).join("")
+        + `<td class="muted">${e(day(r.last))}</td></tr>`;
+    }).join("");
+    const baseRow = `<tr class="str-base"><td>${e(T("Mọi ngày (tham chiếu)"))}</td><td class="r">${res.usedBars}</td>`
+      + H.map(h => {
+        const x = res.base[h];
+        if (!x) return `<td>—</td>`;
+        return `<td><div><b>${e(T("TB {a}", { a: spct(x.avg) }))}</b></div>`
+          + `<div class="muted str-sub">${e(T("TV {m} · tăng {p}%", { m: spct(x.median), p: Fmt.en(x.up, 0) }))}</div></td>`;
+      }).join("")
+      + `<td></td></tr>`;
+    const span = T("Dữ liệu ngày {a} – {b} ({n} nến đã đóng)", { a: day(res.from), b: day(res.to), n: res.usedBars });
+    const note = T("Chỉ dùng nến ngày đã đóng, không nhìn trước tương lai. Δ = chênh lệch trung bình so với mọi ngày cùng kỳ (con số chính). Tín hiệu cách nhau < N ngày bị chồng; dưới 5 lần không chồng sẽ làm mờ và ghi “ít mẫu”, không tô màu. Chưa trừ phí, quá khứ không bảo đảm tương lai, không phải lời khuyên đầu tư.");
+    return `<p class="str-sum">${e(sum)} <span class="muted">${e(span)}</span></p>`
+      + `<div class="str-scroll"><table class="dtable str-t"><thead>${head}</thead><tbody>${body}${baseRow}</tbody></table></div>`
+      + `<p class="sc-note">${e(note)}</p>`;
+  }
+
+  function show(box, res) {
+    const btn = box.querySelector("button"), status = box.querySelector(".str-status"), out = box.querySelector(".str-out");
+    if (!btn || !status || !out) return;
+    btn.disabled = false;
+    btn.textContent = T("▶ Chạy lại kiểm chứng");
+    status.textContent = T("{n} nến ngày đã đóng ({a} – {b})", { n: res.usedBars, a: day(res.from), b: day(res.to) });
+    out.innerHTML = resultsHtml(res);
+  }
+
+  async function run(box, tok, sym, pair) {
+    const btn = box.querySelector("button"), status = box.querySelector(".str-status"), out = box.querySelector(".str-out");
+    if (!btn || !status || !out) return;
+    btn.disabled = true;
+    status.textContent = T("Đang tải nến ngày lịch sử…");
+    try {
+      const raw = await Spot.klines(pair, "1d", LIMIT);
+      if (tok !== seq || sym !== curSym || !box.isConnected) return;
+      const res = CoinSignalTrack.run(raw, { tz: Spot.TZ, years: CoinSignalTrack.YEARS });
+      if (!res) {
+        btn.disabled = false;
+        status.textContent = "";
+        out.innerHTML = `<p class="muted pad">${e(T("Chưa đủ lịch sử giá (cần ≥ 260 nến ngày đã đóng)."))}</p>`;
+        return;
+      }
+      cache.set(sym.toUpperCase(), { at: Date.now(), res });
+      show(box, res);
+    } catch (err) {
+      if (tok !== seq || sym !== curSym || !box.isConnected) return;
+      console.warn("CoinSignalTrackView.run - load klines fail", pair, err.message);
+      btn.disabled = false;
+      status.textContent = "";
+      out.innerHTML = `<div class="errbox">${e(T("Không tải được nến để kiểm chứng tín hiệu."))} <button type="button" class="str-retry">${e(T("Thử lại"))}</button></div>`;
+      const retry = out.querySelector(".str-retry");
+      if (retry) retry.addEventListener("click", () => run(box, tok, sym, pair));
+    }
+  }
+
+  function mount(el, sym, pair) {
+    if (!el || !pair) return;
+    const tok = ++seq, key = String(sym || "").toUpperCase();
+    curSym = key;
+    el.innerHTML = `<div class="dsec str-head"><b>${e(T("Kiểm chứng tín hiệu (tối đa 5 năm)"))}</b><span class="muted">${e(T("so với mọi ngày cùng kỳ"))}</span></div>`
+      + `<div class="str-bar"><button type="button" class="main">${e(T("▶ Kiểm chứng tín hiệu"))}</button><span class="muted str-status"></span></div><div class="str-out"></div>`;
+    const hit = getCached(key);
+    if (hit) show(el, hit);
+    el.querySelector("button").addEventListener("click", () => run(el, tok, key, pair));
+  }
+
+  function hint(sym, signal, interval) {
+    if (interval !== "1d" || !CoinSignals.KEYS.includes(signal)) return "";
+    const s = String(sym || "").toUpperCase(), res = getCached(s);
+    if (!res) return "";
+    const row = res.rows.find(r => r.key === signal);
+    if (!row || !row.n) return T("Trên {s}: 0 lần trong kỳ đã kiểm chứng.", { s });
+    const h20 = row.h[20], b20 = res.base[20];
+    if (!h20 || !b20) return T("Trên {s}: {n} lần (chưa đủ 20 ngày để chốt).", { s, n: row.n });
+    return h20.lowSample
+      ? T("Trên {s}: {n} lần (ít mẫu), sau 20 ngày {a} (mọi ngày {b})", { s, n: h20.n, a: spct(h20.avg), b: spct(b20.avg) })
+      : T("Trên {s}: {n} lần, sau 20 ngày {a} (mọi ngày {b})", { s, n: h20.n, a: spct(h20.avg), b: spct(b20.avg) });
+  }
+
+  return { mount, cancel: () => { seq++; }, getCached, hint };
+})();
 // Under the chart: rule-based technical read (TechOutlook score −100…+100) on 1h / 4h / 1D candles — trend label, RSI, ADX, ATR,
 // support / resistance, pivots, the daily signal list, and how often price rose after past bars with a similar score.
 const OutlookView = (() => {
@@ -10979,6 +11283,7 @@ const OutlookView = (() => {
 
   async function open(s) {
     sym = s;
+    CoinSignalTrackView.cancel();
     const my = ++seq, el = $("dOutlook"), pair = Coins.pair(s);
     if (!pair) { el.innerHTML = ""; return; }
     el.innerHTML = `<div class="dsec"><b>${e(T("Nhận định kỹ thuật"))}</b></div><p class="pad muted">${e(T("Đang tính…"))}</p>`;
@@ -10986,7 +11291,8 @@ const OutlookView = (() => {
       const list = await frames(pair);
       if (my !== seq) return;
       el.innerHTML = `<div class="dsec"><b>${e(T("Nhận định kỹ thuật"))}</b><span class="muted">${e(T("theo quy tắc, không phải lời khuyên đầu tư"))}</span></div>`
-        + `<div class="ol-grid">${list.map(card).join("")}</div>` + signals(list[2].f);
+        + `<div class="ol-grid">${list.map(card).join("")}</div>` + signals(list[2].f) + `<div id="dSigTrack"></div>`;
+      CoinSignalTrackView.mount($("dSigTrack"), s, pair);
     } catch (err) {
       if (my !== seq) return;
       console.warn("OutlookView.open - load klines fail", s, err.message);
@@ -10994,7 +11300,7 @@ const OutlookView = (() => {
     }
   }
 
-  return { open, close: () => { seq++; } };
+  return { open, close: () => { seq++; CoinSignalTrackView.cancel(); } };
 })();
 // "Khuyến nghị" tab: CoinAdvice on 4h / 1D / 1W Binance candles + funding, Fear & Greed, BTC trend — action, when to buy / sell,
 // buy / sell zones, stop-loss per horizon, and other key notes. Rule-based, refreshed each time the tab opens (1-min cache).
@@ -11504,10 +11810,18 @@ const SignalAlertsUI = (() => {
       + `<label>${e(T("Khung nến"))}<select id="saIv">${SignalAlertRule.INTERVALS.map(v => opt(v, IV[v])).join("")}</select></label>`
       + `<label>${e(T("Khung thời gian"))}<select id="saHz" disabled>${Object.entries(SignalAlertRule.HORIZONS).map(([k, l]) => opt(k, T(l))).join("")}</select></label>`
       + `<button class="main" data-a="sadd">${e(T("Thêm cảnh báo"))}</button></div>`
+      + `<p class="muted sa-hint" id="saTrackHint"></p>`
       + (list.length ? `<table class="dtable"><tbody>${list.map(a => `<tr title="${e(tip(a))}"><td>${e(desc(a))}</td><td class="${a.fired ? "muted" : "good"}">${e(a.fired ? T("Đã kích hoạt {t}", { t: new Date(a.fired).toLocaleString(I18n.lang) }) : T("Đang theo dõi"))}</td>`
         + `<td>${a.fired ? `<button data-a="srearm" data-id="${e(a.id)}">${e(T("Bật lại"))}</button>` : ""} <button data-a="sdel" data-id="${e(a.id)}">🗑</button></td></tr>`).join("")}</tbody></table>`
         : `<p class="muted">${e(T("Chưa có cảnh báo tín hiệu nào."))}</p>`)
       + `<p class="muted">${e(T("Cảnh báo tín hiệu kiểm tra mỗi 5 phút khi trang đang mở (kể cả tab ẩn) và ngay sau khi thêm; tín hiệu nến chỉ tính khi nến đã đóng cửa, mỗi nến báo tối đa 1 lần. Khung nến không áp dụng cho cảnh báo vùng mua / bán."))}</p>`;
+  }
+
+  // Show the cached 1D track-record summary next to the alert form.
+  function syncHint() {
+    const el = $("saTrackHint"), symEl = $("saSym"), sigEl = $("saSig"), ivEl = $("saIv");
+    if (!el || !symEl || !sigEl || !ivEl) return;
+    el.textContent = CoinSignalTrackView.hint(CoinParse.norm(symEl.value), sigEl.value, ivEl.value);
   }
 
   // Disable the select that does not apply to the chosen signal.
@@ -11515,6 +11829,7 @@ const SignalAlertsUI = (() => {
     const sig = $("saSig"); if (!sig) return;
     const zone = Object.hasOwn(SignalAlertRule.ZONES, sig.value);
     $("saIv").disabled = zone; $("saHz").disabled = !zone;
+    syncHint();
   }
 
   // → true when the click was handled here (caller re-renders).
@@ -11530,7 +11845,7 @@ const SignalAlertsUI = (() => {
     return true;
   }
 
-  return { html, desc, tip, click, syncSelects };
+  return { html, desc, tip, click, syncSelects, syncHint };
 })();
 // 🔔 price + technical-signal alerts dialog (add / re-arm / delete, browser notifications) + in-page toasts when an alert fires.
 const PersonalUI = (() => {
@@ -11644,7 +11959,11 @@ const PersonalUI = (() => {
     $("toolDlg").addEventListener("click", onClick);
     $("toolDlg").addEventListener("change", ev => {
       if (ev.target.id === "saSig") SignalAlertsUI.syncSelects();
+      else if (ev.target.id === "saIv" || ev.target.id === "saSym") SignalAlertsUI.syncHint();
       if (ev.target.id === "alSound") Prefs.set("alertSound", ev.target.checked);
+    });
+    $("toolDlg").addEventListener("input", ev => {
+      if (ev.target.id === "saSym") SignalAlertsUI.syncHint();
     });
     SignalPoll.start();
     setInterval(pollFundingAlerts, 60e3); setTimeout(pollFundingAlerts, 12e3);

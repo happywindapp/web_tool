@@ -41,6 +41,7 @@ const OutlookView = (() => {
 
   async function open(s) {
     sym = s;
+    CoinSignalTrackView.cancel();
     const my = ++seq, el = $("dOutlook"), pair = Coins.pair(s);
     if (!pair) { el.innerHTML = ""; return; }
     el.innerHTML = `<div class="dsec"><b>${e(T("Nhận định kỹ thuật"))}</b></div><p class="pad muted">${e(T("Đang tính…"))}</p>`;
@@ -48,7 +49,8 @@ const OutlookView = (() => {
       const list = await frames(pair);
       if (my !== seq) return;
       el.innerHTML = `<div class="dsec"><b>${e(T("Nhận định kỹ thuật"))}</b><span class="muted">${e(T("theo quy tắc, không phải lời khuyên đầu tư"))}</span></div>`
-        + `<div class="ol-grid">${list.map(card).join("")}</div>` + signals(list[2].f);
+        + `<div class="ol-grid">${list.map(card).join("")}</div>` + signals(list[2].f) + `<div id="dSigTrack"></div>`;
+      CoinSignalTrackView.mount($("dSigTrack"), s, pair);
     } catch (err) {
       if (my !== seq) return;
       console.warn("OutlookView.open - load klines fail", s, err.message);
@@ -56,5 +58,5 @@ const OutlookView = (() => {
     }
   }
 
-  return { open, close: () => { seq++; } };
+  return { open, close: () => { seq++; CoinSignalTrackView.cancel(); } };
 })();

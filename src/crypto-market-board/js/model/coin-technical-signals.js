@@ -57,6 +57,23 @@ const CoinSignals = (() => {
     return out.sort((p, q) => p.barsAgo - q.barsAgo);
   }
 
+  // → indices where `key` occurred (or { key: indices } for all 11 keys when omitted, computing calc once).
+  function history(bars, key) {
+    if (!key) {
+      const out = Object.fromEntries(KEYS.map(k => [k, []]));
+      if (!bars || bars.length < 30) return out;
+      const x = calc(bars);
+      for (let i = 29; i < bars.length; i++) {
+        for (const k of KEYS) if (hasEvent(x, k, i)) out[k].push(i);
+      }
+      return out;
+    }
+    if (!KEYS.includes(key) || !bars || bars.length < 30) return [];
+    const x = calc(bars), out = [];
+    for (let i = 29; i < bars.length; i++) if (hasEvent(x, key, i)) out.push(i);
+    return out;
+  }
+
   // → null when < 30 bars; withScore adds the daily TechOutlook score (heavier).
   function snapshot(bars, withScore = true) {
     if (!bars || bars.length < 30) return null;
@@ -70,5 +87,5 @@ const CoinSignals = (() => {
   // Drops the still-forming last bar; bar.time is the open time shifted by tz seconds (Spot.TZ).
   const closed = (bars, interval, tz = 0, nowMs = Date.now()) => bars.length && nowMs / 1000 + tz < bars[bars.length - 1].time + SECONDS[interval] ? bars.slice(0, -1) : bars;
 
-  return { META, KEYS, SECONDS, events, snapshot, closed };
+  return { META, KEYS, SECONDS, events, history, snapshot, closed };
 })();

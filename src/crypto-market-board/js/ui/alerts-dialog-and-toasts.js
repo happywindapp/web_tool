@@ -110,7 +110,11 @@ const PersonalUI = (() => {
     $("toolDlg").addEventListener("click", onClick);
     $("toolDlg").addEventListener("change", ev => {
       if (ev.target.id === "saSig") SignalAlertsUI.syncSelects();
+      else if (ev.target.id === "saIv" || ev.target.id === "saSym") SignalAlertsUI.syncHint();
       if (ev.target.id === "alSound") Prefs.set("alertSound", ev.target.checked);
+    });
+    $("toolDlg").addEventListener("input", ev => {
+      if (ev.target.id === "saSym") SignalAlertsUI.syncHint();
     });
     SignalPoll.start();
     setInterval(pollFundingAlerts, 60e3); setTimeout(pollFundingAlerts, 12e3);

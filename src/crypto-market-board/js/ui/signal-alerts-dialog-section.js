@@ -17,10 +17,18 @@ const SignalAlertsUI = (() => {
       + `<label>${e(T("Khung nến"))}<select id="saIv">${SignalAlertRule.INTERVALS.map(v => opt(v, IV[v])).join("")}</select></label>`
       + `<label>${e(T("Khung thời gian"))}<select id="saHz" disabled>${Object.entries(SignalAlertRule.HORIZONS).map(([k, l]) => opt(k, T(l))).join("")}</select></label>`
       + `<button class="main" data-a="sadd">${e(T("Thêm cảnh báo"))}</button></div>`
+      + `<p class="muted sa-hint" id="saTrackHint"></p>`
       + (list.length ? `<table class="dtable"><tbody>${list.map(a => `<tr title="${e(tip(a))}"><td>${e(desc(a))}</td><td class="${a.fired ? "muted" : "good"}">${e(a.fired ? T("Đã kích hoạt {t}", { t: new Date(a.fired).toLocaleString(I18n.lang) }) : T("Đang theo dõi"))}</td>`
         + `<td>${a.fired ? `<button data-a="srearm" data-id="${e(a.id)}">${e(T("Bật lại"))}</button>` : ""} <button data-a="sdel" data-id="${e(a.id)}">🗑</button></td></tr>`).join("")}</tbody></table>`
         : `<p class="muted">${e(T("Chưa có cảnh báo tín hiệu nào."))}</p>`)
       + `<p class="muted">${e(T("Cảnh báo tín hiệu kiểm tra mỗi 5 phút khi trang đang mở (kể cả tab ẩn) và ngay sau khi thêm; tín hiệu nến chỉ tính khi nến đã đóng cửa, mỗi nến báo tối đa 1 lần. Khung nến không áp dụng cho cảnh báo vùng mua / bán."))}</p>`;
+  }
+
+  // Show the cached 1D track-record summary next to the alert form.
+  function syncHint() {
+    const el = $("saTrackHint"), symEl = $("saSym"), sigEl = $("saSig"), ivEl = $("saIv");
+    if (!el || !symEl || !sigEl || !ivEl) return;
+    el.textContent = CoinSignalTrackView.hint(CoinParse.norm(symEl.value), sigEl.value, ivEl.value);
   }
 
   // Disable the select that does not apply to the chosen signal.
@@ -28,6 +36,7 @@ const SignalAlertsUI = (() => {
     const sig = $("saSig"); if (!sig) return;
     const zone = Object.hasOwn(SignalAlertRule.ZONES, sig.value);
     $("saIv").disabled = zone; $("saHz").disabled = !zone;
+    syncHint();
   }
 
   // → true when the click was handled here (caller re-renders).
@@ -43,5 +52,5 @@ const SignalAlertsUI = (() => {
     return true;
   }
 
-  return { html, desc, tip, click, syncSelects };
+  return { html, desc, tip, click, syncSelects, syncHint };
 })();
