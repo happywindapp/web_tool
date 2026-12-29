@@ -433,7 +433,7 @@
 <section class="panel" data-wb-panel="convert" hidden>
   <div class="toolbar">
     <label class="btn">Mở file…<input id="cv-file" type="file"></label>
-    <label>Từ <select id="cv-from"><option value="auto">Tự nhận diện</option><option value="json">JSON</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="xml">XML</option><option value="yaml">YAML</option><option value="toml">TOML</option><option value="env">.env</option><option value="jsonl">JSONL (NDJSON)</option><option value="query">Query String</option></select></label>
+    <label>Từ <select id="cv-from"><option value="auto">Tự nhận diện</option><option value="json">JSON</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="xml">XML</option><option value="yaml">YAML</option><option value="toml">TOML</option><option value="env">.env</option><option value="jsonl">JSONL (NDJSON)</option><option value="query">Query String</option><option value="sql">SQL INSERT</option><option value="markdown">Bảng Markdown</option></select></label>
     <button id="cv-swap" title="Đưa kết quả về ô nguồn và đảo chiều chuyển đổi">⇄</button>
     <label>Sang <select id="cv-to">
       <optgroup data-og="data" label="Data">
@@ -449,27 +449,27 @@
     <select id="cv-indent" title="Thụt lề kết quả"><option value="2">Thụt 2 dấu cách</option><option value="4">Thụt 4 dấu cách</option><option value="tab">Thụt bằng Tab</option></select>
     <select id="cv-delim" data-show="from:csv|to:csv" title="Dấu phân cách CSV (đọc và ghi)"><option value="auto">Dấu phân cách: tự nhận diện</option><option value=",">Dấu phẩy ,</option><option value=";">Chấm phẩy ;</option><option value="tab">Tab</option><option value="|">Dấu |</option></select>
     <label class="chk" data-show="from:csv,tsv"><input id="cv-header" type="checkbox" checked>Dòng đầu là tiêu đề</label>
-    <label class="chk" data-show="from:csv,tsv,xml,env,query" title="&quot;123&quot; → số, &quot;true&quot; → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi."><input id="cv-infer" type="checkbox" checked>Tự đoán kiểu số / true / false</label>
-    <select id="cv-num" data-show="from:csv,tsv" title="Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi."><option value="json">Số: 1234.5 (JSON)</option><option value="vn">Số: 1.234,5 (VN)</option><option value="en">Số: 1,234.5 (EN)</option></select>
+    <label class="chk" data-show="from:csv,tsv,xml,env,query,markdown" title="&quot;123&quot; → số, &quot;true&quot; → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi."><input id="cv-infer" type="checkbox" checked>Tự đoán kiểu số / true / false</label>
+    <select id="cv-num" data-show="from:csv,tsv,markdown" title="Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi."><option value="json">Số: 1234.5 (JSON)</option><option value="vn">Số: 1.234,5 (VN)</option><option value="en">Số: 1,234.5 (EN)</option></select>
     <label class="chk" data-show="from:csv,tsv|to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Object lồng → cột &quot;a.b&quot;; đọc CSV thì cột &quot;a.b&quot; → object lồng"><input id="cv-flatten" type="checkbox" checked>Làm phẳng khóa lồng (a.b)</label>
     <label id="cv-explode-wrap" hidden>Tách hàng theo <select id="cv-explode" title="Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)"><option value="">Không</option></select></label>
     <label id="cv-explode-idx-wrap" class="chk" hidden title="Thêm cột &lt;mảng&gt;.# đánh số thứ tự phần tử từ 1"><input id="cv-explode-idx" type="checkbox">Cột thứ tự (#)</label>
     <button id="cv-cols-btn" data-show="to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Chọn hoặc ẩn bớt cột khi xuất dạng bảng / SQL">Chọn cột</button>
     <span data-show="from:xml|to:xml">XML: gốc <input id="cv-root" type="text" class="short" value="root"> mục <input id="cv-item" type="text" class="short" value="item"> tiền tố thuộc tính <input id="cv-attr" type="text" class="short" value="@"></span>
-    <select id="cv-sql" data-show="to:sql,sqlddl,sqlupd" title="Hệ quản trị CSDL — quyết định cách đặt nháy tên cột, thoát chuỗi và giá trị boolean"><option value="postgresql">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option><option value="sqlserver">SQL Server</option><option value="sqlite">SQLite</option></select>
+    <select id="cv-sql" data-show="from:sql|to:sql,sqlddl,sqlupd" title="Hệ quản trị CSDL — quyết định cách đặt nháy tên cột, thoát chuỗi và giá trị boolean"><option value="postgresql">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option><option value="sqlserver">SQL Server</option><option value="sqlite">SQLite</option></select>
     <label data-show="to:sql,sqlddl,sqlupd">Tên bảng <input id="cv-table" type="text" class="short" value="my_table"></label>
     <label data-show="to:sqlupd" title="Cột khóa dùng trong mệnh đề WHERE (nhiều cột ngăn bằng dấu phẩy)">Cột khóa <input id="cv-sql-key" type="text" class="short" placeholder="id"></label>
     <label data-show="to:jsonschema,go,ts,cs,java,cpp">Tên kiểu <input id="cv-typename" type="text" class="short" value="Root"></label>
     <span class="sep"></span>
     <button id="cv-run" class="main" title="Ctrl+Enter" data-pane-go="1">Chuyển đổi</button>
     <button id="cv-clear" data-pane-go="0">Xoá</button>
-    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="explode">Tách mảng con</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option><option value="toml">TOML → JSON</option><option value="env">.env → JSON</option><option value="jsonl">JSONL → CSV</option><option value="query">Query String → JSON</option></select>
+    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="explode">Tách mảng con</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option><option value="toml">TOML → JSON</option><option value="env">.env → JSON</option><option value="jsonl">JSONL → CSV</option><option value="query">Query String → JSON</option><option value="sql">SQL INSERT → JSON</option><option value="markdown">Markdown → JSON</option></select>
   </div>
   <div class="seg pane-switch"><button>Dữ liệu nguồn</button><button>Kết quả</button></div>
   <div class="work pane-scroller">
     <section class="pane">
       <div class="bar"><b>Dữ liệu nguồn</b><span class="muted" id="cv-fname">dán nội dung hoặc kéo thả file vào đây</span></div>
-      <div class="ed"><textarea id="cv-src" class="code" spellcheck="false" placeholder="Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String vào đây…"></textarea></div>
+      <div class="ed"><textarea id="cv-src" class="code" spellcheck="false" placeholder="Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / bảng Markdown vào đây…"></textarea></div>
     </section>
     <section class="pane">
       <div class="bar" id="cv-out-bar"><b>Kết quả</b><button id="cv-apply" data-pane-go="0">← Áp về nguồn</button>
@@ -1382,6 +1382,18 @@ I18n.add({
   "Tách mảng con": "Explode nested array",
   "Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)": "Pick 1 nested array to explode into rows (no cross-join across multiple arrays)",
   "Thêm cột <mảng>.# đánh số thứ tự phần tử từ 1": "Add <array>.# column numbering elements from 1",
+  // Phase 03: read SQL INSERT and Markdown table
+  "Không tìm thấy bảng Markdown hợp lệ (cần hàng phân cách |---|).": "No valid Markdown table found (requires |---| separator row).",
+  "Tìm thấy {n} bảng Markdown → chỉ lấy bảng đầu tiên": "Found {n} Markdown tables → using the first table only",
+  "Bỏ qua câu SQL không phải INSERT: {head}": "Skipped non-INSERT SQL statement: {head}",
+  "Bỏ qua câu INSERT thiếu tên bảng": "Skipped INSERT statement missing table name",
+  "Bỏ qua câu INSERT … SELECT (chỉ hỗ trợ VALUES)": "Skipped INSERT … SELECT (only VALUES is supported)",
+  "Bỏ qua câu INSERT không có mệnh đề VALUES": "Skipped INSERT statement without a VALUES clause",
+  "Tuple VALUES bị thiếu dấu đóng ngoặc )": "VALUES tuple is missing closing )",
+  "Không tìm thấy câu INSERT … VALUES nào.": "No INSERT … VALUES statements found.",
+  "Giữ nguyên văn {n} biểu thức/hàm SQL dạng chuỗi (vd: {ex})": "Kept {n} SQL expression(s)/function(s) verbatim as text (e.g. {ex})",
+  "Có {n} bảng trong SQL → gom thành object theo tên bảng": "Found {n} tables in SQL → grouped into an object keyed by table name",
+  "Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / bảng Markdown vào đây…": "Paste JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / Markdown table here…",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -2508,7 +2520,7 @@ const Detect = (() => {
     html: "html htm xhtml shtml",
     csv: "csv", tsv: "tsv tab", yaml: "yaml yml",
     toml: "toml", env: "env", jsonl: "jsonl ndjson", query: "qs",
-    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl",
+    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl", markdown: "md markdown",
   };
 
   function byExt(name, allowed) {
@@ -2531,7 +2543,7 @@ const Detect = (() => {
   }
 
   function data(text, name = "") {
-    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query"]);
+    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query", "sql", "markdown"]);
     if (k) return k;
     const t = head(text);
     const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -2539,6 +2551,12 @@ const Detect = (() => {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
     const first = lines[0] || "";
+    // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
+    if (/^(--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(t.slice(0, 4000))) return "sql";
+    // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
+    for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
+      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$/.test(lines[i + 1])) return "markdown";
+    }
     // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
     if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";
     if (/^[\[{]/.test(t)) return "json";
@@ -5096,6 +5114,286 @@ const SqlExtra = (() => {
 
   return { ddl, update };
 })();
+// Text-only SQL INSERT parser (never executes or connects to any DB). Keeps big numbers raw, skips non-INSERT statements with line numbers.
+const SqlInsertReader = (() => {
+  function unescEscape(raw) {
+    let out = "";
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw[i];
+      if (c === "'" && raw[i + 1] === "'") { out += "'"; i++; continue; }
+      if (c !== "\\") { out += c; continue; }
+      const n = raw[++i];
+      if (n === undefined) { out += "\\"; break; }
+      out += ({ n: "\n", r: "\r", t: "\t", b: "\b", "0": "\0", "\\": "\\", "'": "'", '"': '"' }[n] ?? n);
+    }
+    return out;
+  }
+
+  function tokenize(src, dialect) {
+    const toks = [], len = src.length, isMysql = dialect === "mysql";
+    let i = 0, line = 1;
+    const readQuoted = (q, allowBs) => {
+      const startLine = line, start = i++;
+      let raw = "";
+      while (i < len) {
+        const c = src[i];
+        if (c === "\n") line++;
+        if (allowBs && c === "\\") { raw += c + (src[++i] ?? ""); if (src[i] === "\n") line++; i++; continue; }
+        if (c === q) {
+          if (src[i + 1] === q) { raw += q + q; i += 2; continue; }
+          i++;
+          return { t: "str", raw, start, end: i, line: startLine };
+        }
+        raw += c; i++;
+      }
+      return { t: "str", raw, start, end: i, line: startLine };
+    };
+    while (i < len) {
+      const c = src[i];
+      if (c === " " || c === "\t" || c === "\r") { i++; continue; }
+      if (c === "\n") { line++; i++; continue; }
+      if (c === "-" && src[i + 1] === "-") { while (i < len && src[i] !== "\n") i++; continue; }
+      if (isMysql && c === "#") { while (i < len && src[i] !== "\n") i++; continue; }
+      if (c === "/" && src[i + 1] === "*") {
+        i += 2;
+        while (i < len && !(src[i] === "*" && src[i + 1] === "/")) { if (src[i] === "\n") line++; i++; }
+        i += 2; continue;
+      }
+      if (c === "(" || c === ")" || c === "," || c === ";" || c === "." || c === "-") {
+        toks.push({ t: "sym", v: c, start: i, end: i + 1, line }); i++; continue;
+      }
+      if (c === '"' || c === "`" || c === "[") {
+        const close = c === "[" ? "]" : c, startLine = line, start = i++;
+        let v = "";
+        while (i < len) {
+          if (src[i] === "\n") line++;
+          if (src[i] === close) {
+            if (src[i + 1] === close) { v += close; i += 2; continue; }
+            i++; break;
+          }
+          v += src[i++];
+        }
+        toks.push({ t: "id", v, start, end: i, line: startLine }); continue;
+      }
+      if ((c === "N" || c === "n" || c === "E" || c === "e") && src[i + 1] === "'") {
+        const prefix = c.toUpperCase(), start = i++;
+        const tok = readQuoted("'", prefix === "E" || (isMysql && prefix !== "N"));
+        tok.v = (prefix === "E" || (isMysql && prefix !== "N")) ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
+        tok.start = start; toks.push(tok); continue;
+      }
+      if (c === "'") {
+        const tok = readQuoted("'", isMysql);
+        tok.v = isMysql ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
+        toks.push(tok); continue;
+      }
+      if (c >= "0" && c <= "9") {
+        const start = i;
+        while (i < len && src[i] >= "0" && src[i] <= "9") i++;
+        if (src[i] === "." && src[i + 1] >= "0" && src[i + 1] <= "9") { i++; while (i < len && src[i] >= "0" && src[i] <= "9") i++; }
+        if ((src[i] === "e" || src[i] === "E") && (/[0-9]/.test(src[i + 1] || "") || ((src[i + 1] === "+" || src[i + 1] === "-") && /[0-9]/.test(src[i + 2] || "")))) {
+          i++; if (src[i] === "+" || src[i] === "-") i++;
+          while (i < len && src[i] >= "0" && src[i] <= "9") i++;
+        }
+        toks.push({ t: "num", v: src.slice(start, i), start, end: i, line }); continue;
+      }
+      if (/[A-Za-z_$]/.test(c)) {
+        const start = i;
+        while (i < len && /[\w$]/.test(src[i])) i++;
+        toks.push({ t: "word", v: src.slice(start, i), start, end: i, line }); continue;
+      }
+      toks.push({ t: "other", v: c, start: i, end: i + 1, line }); i++;
+    }
+    return toks;
+  }
+
+  function splitStatements(toks) {
+    const out = [];
+    let cur = [], depth = 0;
+    for (const tk of toks) {
+      if (tk.t === "sym" && tk.v === "(") depth++;
+      else if (tk.t === "sym" && tk.v === ")" && depth > 0) depth--;
+      if (tk.t === "sym" && tk.v === ";" && depth === 0) {
+        if (cur.length) { out.push(cur); cur = []; }
+        continue;
+      }
+      cur.push(tk);
+    }
+    if (cur.length) out.push(cur);
+    return out;
+  }
+
+  const isWord = (tk, w) => tk && tk.t === "word" && tk.v.toUpperCase() === w;
+  const isSym = (tk, s) => tk && tk.t === "sym" && tk.v === s;
+
+  function parseValueSlice(src, slice, exprInfo) {
+    if (!slice.length) return null;
+    if (slice.length === 1) {
+      const tk = slice[0];
+      if (tk.t === "str") return tk.v;
+      if (tk.t === "num") return new Val.Num(tk.v);
+      if (isWord(tk, "NULL")) return null;
+      if (isWord(tk, "TRUE")) return true;
+      if (isWord(tk, "FALSE")) return false;
+    } else if (slice.length === 2 && isSym(slice[0], "-") && slice[1].t === "num") {
+      return new Val.Num("-" + slice[1].v);
+    }
+    const raw = src.slice(slice[0].start, slice[slice.length - 1].end).trim();
+    exprInfo.count++;
+    if (!exprInfo.example) exprInfo.example = raw.slice(0, 60);
+    return raw;
+  }
+
+  function parseTuple(src, st, pos, exprInfo) {
+    if (!isSym(st[pos], "(")) return null;
+    pos++;
+    const vals = [];
+    let start = pos, depth = 0;
+    while (pos < st.length) {
+      const tk = st[pos];
+      if (isSym(tk, "(")) depth++;
+      else if (isSym(tk, ")")) {
+        if (depth === 0) { vals.push(parseValueSlice(src, st.slice(start, pos), exprInfo)); return { vals, next: pos + 1 }; }
+        depth--;
+      } else if (isSym(tk, ",") && depth === 0) {
+        vals.push(parseValueSlice(src, st.slice(start, pos), exprInfo));
+        start = pos + 1;
+      }
+      pos++;
+    }
+    return null;
+  }
+
+  function parse(text, { dialect = "postgresql" } = {}) {
+    const src = TextUtil.stripBom(text);
+    const stmts = splitStatements(tokenize(src, dialect));
+    const tables = new Map(), fixes = [], notes = [], exprInfo = { count: 0, example: "" };
+    for (const st of stmts) {
+      const line = st[0].line;
+      let p = 0;
+      if (!isWord(st[p], "INSERT")) {
+        const head = src.slice(st[0].start, st[Math.min(2, st.length - 1)].end).replace(/\s+/g, " ").slice(0, 40);
+        fixes.push({ line, col: 1, msg: T("Bỏ qua câu SQL không phải INSERT: {head}", { head }) });
+        continue;
+      }
+      p++;
+      if (isWord(st[p], "OR") && (isWord(st[p + 1], "REPLACE") || isWord(st[p + 1], "IGNORE"))) p += 2;
+      while (["IGNORE", "LOW_PRIORITY", "HIGH_PRIORITY", "DELAYED"].includes(st[p]?.t === "word" ? st[p].v.toUpperCase() : "")) p++;
+      if (isWord(st[p], "INTO")) p++;
+      const parts = [];
+      while (p < st.length && (st[p].t === "id" || st[p].t === "word")) {
+        parts.push(st[p].v); p++;
+        if (isSym(st[p], ".")) p++; else break;
+      }
+      if (!parts.length) { fixes.push({ line, col: 1, msg: T("Bỏ qua câu INSERT thiếu tên bảng") }); continue; }
+      const tableName = parts.join(".");
+      let cols = null;
+      if (isSym(st[p], "(") && !isWord(st[p + 1], "SELECT")) {
+        p++; cols = [];
+        while (p < st.length && !isSym(st[p], ")")) {
+          if (st[p].t === "id" || st[p].t === "word") cols.push(st[p].v);
+          p++;
+          if (isSym(st[p], ",")) p++;
+        }
+        if (isSym(st[p], ")")) p++;
+      }
+      if (isWord(st[p], "SELECT") || isWord(st[p], "WITH") || (isSym(st[p], "(") && isWord(st[p + 1], "SELECT"))) {
+        fixes.push({ line, col: 1, msg: T("Bỏ qua câu INSERT … SELECT (chỉ hỗ trợ VALUES)") });
+        continue;
+      }
+      if (!isWord(st[p], "VALUES") && !isWord(st[p], "VALUE")) {
+        fixes.push({ line, col: 1, msg: T("Bỏ qua câu INSERT không có mệnh đề VALUES") });
+        continue;
+      }
+      p++;
+      if (!tables.has(tableName)) tables.set(tableName, []);
+      const rows = tables.get(tableName);
+      while (p < st.length && isSym(st[p], "(")) {
+        const tup = parseTuple(src, st, p, exprInfo);
+        if (!tup) { fixes.push({ line: st[p].line, col: 1, msg: T("Tuple VALUES bị thiếu dấu đóng ngoặc )") }); break; }
+        p = tup.next;
+        const rowCols = cols || tup.vals.map((_, i) => `col${i + 1}`);
+        const obj = {};
+        rowCols.forEach((c, i) => Val.put(obj, c, i < tup.vals.length ? tup.vals[i] : null));
+        for (let i = rowCols.length; i < tup.vals.length; i++) Val.put(obj, `col${i + 1}`, tup.vals[i]);
+        rows.push(obj);
+        if (isSym(st[p], ",")) p++; else break;
+      }
+    }
+    if (!tables.size) throw new Error(T("Không tìm thấy câu INSERT … VALUES nào."));
+    if (exprInfo.count) notes.push(T("Giữ nguyên văn {n} biểu thức/hàm SQL dạng chuỗi (vd: {ex})", { n: exprInfo.count, ex: exprInfo.example }));
+    if (tables.size === 1) return { value: [...tables.values()][0], fixes, notes };
+    notes.push(T("Có {n} bảng trong SQL → gom thành object theo tên bảng", { n: tables.size }));
+    const out = {};
+    for (const [k, v] of tables.entries()) Val.put(out, k, v);
+    return { value: out, fixes, notes };
+  }
+
+  return { parse };
+})();
+// GFM Markdown table reader: handles |---| alignments, escaped \|, <br> → newline, missing outer pipes, takes first table + note.
+const MarkdownTableReader = (() => {
+  const SEP_ROW = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?\s*$/;
+
+  function splitRow(line) {
+    let s = line.trim();
+    if (s.startsWith("|")) s = s.slice(1);
+    if (s.endsWith("|") && !isEscaped(s, s.length - 1)) s = s.slice(0, -1);
+    const cells = [];
+    let cur = "";
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === "\\" && s[i + 1] === "|") { cur += "|"; i++; continue; }
+      if (c === "|") { cells.push(cur); cur = ""; continue; }
+      cur += c;
+    }
+    cells.push(cur);
+    return cells.map(x => x.trim().replace(/<br\s*\/?>/gi, "\n"));
+  }
+
+  function isEscaped(s, idx) {
+    let n = 0;
+    for (let i = idx - 1; i >= 0 && s[i] === "\\"; i--) n++;
+    return (n & 1) === 1;
+  }
+
+  function looksTable(text) {
+    const lines = TextUtil.stripBom(text).split(/\r?\n/);
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (lines[i].includes("|") && SEP_ROW.test(lines[i + 1])) return true;
+    }
+    return false;
+  }
+
+  function findTables(lines) {
+    const tables = [];
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (!lines[i].includes("|") || !SEP_ROW.test(lines[i + 1])) continue;
+      const head = splitRow(lines[i]);
+      const body = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim() && lines[j].includes("|") && !SEP_ROW.test(lines[j])) {
+        body.push(splitRow(lines[j]));
+        j++;
+      }
+      tables.push([head, ...body]);
+      i = j - 1;
+    }
+    return tables;
+  }
+
+  function parse(text, { infer = true, numStyle = "json" } = {}) {
+    const lines = TextUtil.stripBom(text).split(/\r?\n/);
+    const tables = findTables(lines);
+    if (!tables.length) throw new Error(T("Không tìm thấy bảng Markdown hợp lệ (cần hàng phân cách |---|)."));
+    const notes = [];
+    if (tables.length > 1) notes.push(T("Tìm thấy {n} bảng Markdown → chỉ lấy bảng đầu tiên", { n: tables.length }));
+    const t = TableShape.fromTable(tables[0], { header: true, infer, unflatten: false, numStyle });
+    notes.push(...t.notes);
+    return { value: t.value, fixes: [], notes };
+  }
+
+  return { looksTable, parse };
+})();
 // JSON (tolerant AST) → Go struct / TypeScript interface / C# class / Java class / C++ struct: types inferred from the sample, array items merged, keys missing in some items optional.
 const TypeGen = (() => {
   const words = s => String(s).replace(/([a-z\d])([A-Z])/g, "$1 $2").split(/[^A-Za-z\d]+/).filter(Boolean);
@@ -5314,6 +5612,8 @@ const Convert = (() => {
     if (from === "env") { const r = ExtraFormats.envParse(text, o.infer); notes.push(...r.notes); return r; }
     if (from === "jsonl") { const r = ExtraFormats.jsonlParse(text); notes.push(...r.notes); return r; }
     if (from === "query") { const r = ExtraFormats.queryParse(text, o.infer); notes.push(...r.notes); return r; }
+    if (from === "sql" && typeof SqlInsertReader !== "undefined") { const r = SqlInsertReader.parse(text, { dialect: o.sqlDialect }); notes.push(...r.notes); return r; }
+    if (from === "markdown" && typeof MarkdownTableReader !== "undefined") { const r = MarkdownTableReader.parse(text, { infer: o.infer, numStyle: o.numStyle }); notes.push(...r.notes); return r; }
     if (from === "yaml") {
       let docs;
       const seen = { zeros: 0 };
@@ -5379,7 +5679,7 @@ const Convert = (() => {
     return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }
 
-  return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query"] };
+  return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query", "sql", "markdown"] };
 })();
 // Myers O(ND) diff over two arrays (=== compare) → ops [{op:"eq"|"del"|"ins", a?, b?}]; null when edit distance > limit.
 const SeqDiff = (() => {
@@ -5715,6 +6015,8 @@ const DEMOS = {
     env: { name: ".env.sample", text: `# App config\nAPP_ENV=staging\nPORT=8080\nENABLE_CACHE=true\nDB_URL="postgres://user:pass@localhost:5432/demo"` },
     jsonl: { name: "events.jsonl", text: `{"id":1,"event":"login","user":"alice","ok":true}\n{"id":2,"event":"order","user":"bob","amount":250000}\n{"id":3,"event":"logout","user":"alice","ok":true}` },
     query: { name: "webhook.qs", text: `?symbol=VNM&side=BUY&qty=1000&price=61200&tags[]=vip&tags[]=margin` },
+    sql: { name: "seed-orders.sql", text: `-- Sample SQL INSERT seed\nCREATE TABLE ignored (id INT);\nINSERT INTO "public"."orders" ("id", "symbol", "qty", "price", "active", "note") VALUES\n  (1234567890123456789, 'HPG', 1000, 27.50, TRUE, 'O''Brien order'),\n  (2, 'VNM', 200, 61.20, FALSE, NULL);\nUPDATE orders SET qty = 300 WHERE id = 2;` },
+    markdown: { name: "orders.md", text: `| id | symbol | side | note |\n| ---: | --- | --- | --- |\n| 1234567890123456789 | HPG | BUY | batch \\| 1<br>urgent |\n| 2 | VNM | SELL | take profit |` },
   },
   csv: {
     csv: { name: "customers.csv", text: `No,Full name,Customer ID,Balance,Note\n1,Alice Nguyen,C000123,15000000,"VIP customer, priority"\n2,Bob Tran,C000002,250000\n3,Carol "Le",C000003,1200000,ok\n4,Dave Pham,C000004,98000000,"unclosed quote` },
@@ -6443,7 +6745,7 @@ const FmtTools = (() => {
     jsonschema: "JSON Schema", ts: "TypeScript", go: "Go struct", cs: "C# class", java: "Java class", cpp: "C++ struct" };
   const label = k => T(LABEL[k] || k);
   const FROM = Convert.FROM;
-  const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
+  const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json", sql: "json", markdown: "json" };
   const AUTO_LIMIT = 500 * 1024;
   let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "";
 
