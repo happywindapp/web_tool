@@ -48,6 +48,18 @@
 .csv-note { margin:6px 0 0; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
 .csv-note.warn { color:var(--down); }
 
+.perf-cards { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.perf-sub { display:block; margin-top:2px; font-style:normal; font-size:calc(10.5px * var(--ui-k, 1)); color:var(--muted); font-weight:400; line-height:1.25; }
+.perf-how { margin:6px 12px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); font-size:calc(12px * var(--ui-k, 1)); }
+.perf-how summary { cursor:pointer; font-weight:600; color:var(--acc); }
+.perf-how ul { margin:6px 0 2px; padding-left:18px; line-height:1.45; }
+.perf-how li { margin:3px 0; }
+
+@media (max-width: 640px) {
+  .perf-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  #pfTrueBox .sc-box .clegend > span ~ span { display:inline; }
+}
+
 @media (max-width: 640px) {
   .csv-sec { margin:6px 8px; padding:8px 9px; }
   .csv-map-grid { grid-template-columns:1fr 1fr; }

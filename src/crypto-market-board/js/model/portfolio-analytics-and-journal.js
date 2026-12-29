@@ -15,7 +15,7 @@ const PortfolioMath = (() => {
     const map = new Map();
     for (let i = 0; i < list.length; i++) {
       let tx = list[i];
-      const s = tx.sym, st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0, oversold: 0 };
+      const s = tx.sym, st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0, oversold: 0, closes: [] };
       if (tx.side === "sell" && tx.qty > st.qty * (1 + 1e-9)) {
         // Pull a same-day buy forward when times match or either entry is date-only (00:00 UTC).
         const j = list.findIndex((x, k) => k > i && x.sym === s && x.side === "buy" && canPullBuy(tx, x));
@@ -29,7 +29,9 @@ const PortfolioMath = (() => {
       } else {
         const sold = Math.min(tx.qty, st.qty), dust = tx.qty * 1e-9;
         if (tx.qty - sold > dust) st.oversold += tx.qty - sold;
-        st.realized += sold * (tx.price - st.cost) - fee * sold / tx.qty;
+        const feePart = fee * sold / tx.qty, pnl = sold * (tx.price - st.cost) - feePart;
+        if (sold > Math.max(EPS, dust)) st.closes.push({ sym: s, time: tx.time || 0, qty: sold, price: tx.price, cost: st.cost, fee: feePart, pnl });
+        st.realized += pnl;
         st.qty -= sold;
         if (st.qty <= Math.max(EPS, dust)) { st.qty = 0; st.cost = 0; }
         st.sells++; st.totalSold += tx.qty * tx.price;

@@ -1,6 +1,6 @@
 // Portfolio Analytics & Trade Journal dialog: transaction log (WAC realized/unrealized P&L), equity curve vs BTC, and rebalance planner.
 const PortfolioDlg = (() => {
-  const TABS = [["journal", "Nhật ký giao dịch"], ["equity", "Đường cong & Rủi ro"], ["rebal", "Cân bằng lại"]];
+  const TABS = [["journal", "Nhật ký giao dịch"], ["perf", "Hiệu quả thật"], ["equity", "Đường cong & Rủi ro"], ["rebal", "Cân bằng lại"]];
   const DAYS = [30, 90, 180, 365];
   let tab = "journal", sym = "BTC", days = 90, chart = null, seq = 0, extraUsd = 0, targets = {};
   let filterSym = "", historyLimit = 100, dateText = "";
@@ -71,7 +71,7 @@ const PortfolioDlg = (() => {
         + `${card(T("Beta với BTC"), res.beta == null ? "—" : Fmt.en(res.beta, 2))}`
         + `${card(T("Biến động năm"), res.annualVol == null ? "—" : Fmt.en(res.annualVol, 1) + "%")}</div>`
         + `<div class="cbox sc-box tall"><div class="clegend" id="pfEqL"></div><div class="chost" id="pfEqH"></div></div>`
-        + `<p class="sc-note">${e(T("Ước tính lùi từ vị thế hiện tại (chỉ số gốc = 100, gồm {list}). Không phản ánh các giao dịch mua/bán giữa kỳ.", { list: res.covered.join(", ") }))}</p>`;
+        + `<p class="sc-note">${e(T("Ước tính lùi từ vị thế hiện tại (chỉ số gốc = 100, gồm {list}). Không phản ánh các giao dịch mua/bán giữa kỳ.", { list: res.covered.join(", ") }))} ${e(T("Xem số liệu thật tính theo từng lệnh mua/bán ở tab"))} <button type="button" class="rchip" data-pf="tab" data-v="perf">${e(T("Hiệu quả thật"))}</button>.</p>`;
       if (chart) chart.destroy();
       chart = SeriesChart.create($("pfEqH"), { legend: $("pfEqL"), fmt: v => Fmt.en(v, 1) });
       chart.set([{ title: T("Danh mục (gốc 100)"), type: "area", color: "#14b8a6", data: res.curve.map(c => ({ time: c.time, value: c.idx })) },
@@ -117,12 +117,15 @@ const PortfolioDlg = (() => {
     const dlg = $("toolDlg");
     dlg.dataset.kind = "portfolio";
     if (chart) { chart.destroy(); chart = null; }
+    if (typeof JournalPerfView !== "undefined") JournalPerfView.destroy();
     const body = tab === "journal" ? journalHtml() : tab === "rebal" ? rebalHtml()
+      : tab === "perf" ? `<div id="pfTrueBox"></div>`
       : `<div class="dsec"><b>${e(T("Đường cong tài sản vs BTC"))}</b><span class="seg">${DAYS.map(d => `<button data-pf="days" data-v="${d}"${d === days ? ' class="on"' : ""}>${d}d</button>`).join("")}</span></div><div id="pfEqBox"></div>`;
     dlg.innerHTML = `<div class="dlg-head"><b>📊 ${e(T("Phân tích danh mục & Nhật ký"))}</b><button data-pf="close">✕</button></div>`
       + `<nav class="dtabs">${TABS.map(([k, l]) => `<button data-pf="tab" data-v="${k}"${k === tab ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</nav>`
       + `<div class="dlg-body">${body}</div>`;
     if (tab === "equity") loadEquity();
+    if (tab === "perf" && typeof JournalPerfView !== "undefined") JournalPerfView.load($("pfTrueBox"));
   }
 
   function open(t = "journal", s = "") {
@@ -137,6 +140,7 @@ const PortfolioDlg = (() => {
     if (typeof TxCsvImport !== "undefined") TxCsvImport.init();
     dlg.addEventListener("click", ev => {
       if (dlg.dataset.kind !== "portfolio") return;
+      if (typeof JournalPerfView !== "undefined" && JournalPerfView.handleClick(ev)) return;
       const b = ev.target.closest("[data-pf]");
       if (!b) return;
       const a = b.dataset.pf;
@@ -191,7 +195,7 @@ const PortfolioDlg = (() => {
       const note = $("rbNote");
       if (note) note.innerHTML = rebalSummaryHtml(heldRows().filter(r => r.price > 0));
     });
-    dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } });
+    dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } if (typeof JournalPerfView !== "undefined") JournalPerfView.destroy(); });
     I18n.onChange(() => { if (dlg.open && dlg.dataset.kind === "portfolio") render(); });
   }
 
