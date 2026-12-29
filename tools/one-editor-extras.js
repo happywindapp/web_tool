@@ -25841,8 +25841,7 @@ const SmartAnonPure = (() => {
       });
     }
     if (opts.secondPass !== false) out = replaceKnown(out, session, hitCount);
-    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
-    return { text: out, entries, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
+    return { text: out, get entries() { return [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig })); }, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
   }
 
   function restore(text, session) {
@@ -39023,8 +39022,7 @@ const SmartAnonPure = (() => {
       });
     }
     if (opts.secondPass !== false) out = replaceKnown(out, session, hitCount);
-    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
-    return { text: out, entries, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
+    return { text: out, get entries() { return [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig })); }, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
   }
 
   function restore(text, session) {

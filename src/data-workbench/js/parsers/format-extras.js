@@ -7,8 +7,8 @@ const FormatExtras = (() => {
   const maskText = s => {
     const t = String(s ?? "");
     if (!t) return "***";
-    if (t.includes("@")) { const [u, d] = t.split("@"); return (u.slice(0, 2) || "*") + "***@" + d; }
-    return t.length <= 4 ? "***" : t.slice(0, 2) + "***" + t.slice(-2);
+    if (/^[^\s@]+@(?:[\w-]+\.)+[A-Za-z]{2,}$/.test(t)) { const [u, d] = t.split("@"); return (u.slice(0, 2) || "*") + "***@" + d; }
+    return t.length <= 8 ? "***" : t.slice(0, 2) + "***" + t.slice(-2);
   };
 
   function redactJson(root, keySpec = DEFAULT_REDACT) {

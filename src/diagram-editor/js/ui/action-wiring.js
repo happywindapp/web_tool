@@ -116,7 +116,7 @@ function bindActions() {
   document.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey)) return;
     if (e.key === "Enter") { e.preventDefault(); saveDraft(); render(); }
-    if (e.key.toLowerCase() === "s") { e.preventDefault(); $("btnDl").click(); }
+    if (e.key.toLowerCase() === "s") { e.preventDefault(); if (typeof LinkedFile !== "undefined" && LinkedFile.canOverwrite()) LinkedFile.save(); else $("btnDl").click(); }
   });
   document.querySelectorAll("[data-engine]").forEach(b => { b.onclick = () => { if (b.dataset.engine !== engine.id) switchEngine(b.dataset.engine); }; });
   document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => showEditorTab(b.dataset.tab); });
@@ -144,5 +144,5 @@ function bindActions() {
   document.body.ondragover = e => { e.preventDefault(); document.body.classList.add("drop"); };
   document.body.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove("drop"); };
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind(); ExportMenu.bind(); ExportDialogs.bind();
+  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind(); ExportMenu.bind(); ExportDialogs.bind(); LinkedFile.bind();
 }

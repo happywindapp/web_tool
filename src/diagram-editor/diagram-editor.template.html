@@ -104,7 +104,7 @@
   </nav>
 </header>
 <div class="toolbar">
-  <label class="btn" title="Mở file mã, Markdown nhiều sơ đồ, hoặc ảnh SVG/PNG đã xuất từ tool này">Mở file…<input id="file" type="file"></label>
+  <button id="btnOpenFile" type="button" title="Mở file mã, Markdown nhiều sơ đồ, hoặc ảnh SVG/PNG đã xuất từ tool này">Mở file…</button><input id="file" type="file" hidden>
   <select id="demo" class="demo-picker" title="Nạp sơ đồ mẫu rồi vẽ ngay"></select>
   <span class="sep"></span>
   <span id="engineOpts" class="opts"></span>
@@ -125,6 +125,17 @@
       <button id="btnFind" type="button" title="Tìm & thay thế trong mã (Ctrl+F / Ctrl+H)">🔎</button>
       <button id="btnWrap" type="button" title="Bật / tắt xuống dòng tự động">↩</button>
       <button id="btnMd" title="Chép khối mã để dán vào Markdown">Chép Markdown</button><button id="btnDl" title="Ctrl+S"></button></div>
+    <div id="linkedBar" class="linked-bar" hidden>
+      <span id="linkedName" class="linked-name"></span>
+      <span id="linkedNote" class="linked-note muted" hidden></span>
+      <span class="grow"></span>
+      <button id="btnLinkedReopen" type="button" hidden>Mở lại file…</button>
+      <button id="btnLinkedDiff" type="button" hidden>Xem khác biệt</button>
+      <button id="btnLinkedReload" type="button" hidden>Lấy bản trên đĩa</button>
+      <button id="btnLinkedSave" type="button" class="main" title="Ghi đè vào file đang mở (Ctrl+S)">Lưu</button>
+      <button id="btnLinkedSaveAs" type="button" title="Lưu sang file mới">Lưu thành…</button>
+      <button id="btnLinkedUnlink" type="button" title="Bỏ gắn file (giữ nguyên mã đang soạn)">Bỏ gắn</button>
+    </div>
     <div class="ed" id="edCode"><pre id="gut">1</pre><div class="code-wrap"><pre id="hl"></pre><textarea id="src" spellcheck="false"></textarea></div></div>
     <textarea id="cfg" spellcheck="false" hidden></textarea>
   </section>
@@ -276,6 +287,22 @@
   <div class="bar"><b id="mdTitle">Chọn sơ đồ</b><button id="mdClose" type="button">Đóng</button></div>
   <ol id="mdList"></ol>
 </dialog>
+<dialog id="fileConflictDlg" class="exp-dlg">
+  <div class="bar"><b id="fcTitle">File đã thay đổi trên đĩa</b><button id="fcClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p id="fcMsg" class="exp-hint"></p>
+    <ol id="fcChoices" class="diff-pick-list" hidden></ol>
+    <div id="fcDiff" class="fc-diff" hidden></div>
+    <div class="bar exp-foot">
+      <button id="fcBtnDiff" type="button">Xem khác biệt</button>
+      <span class="grow"></span>
+      <button id="fcBtnCancel" type="button">Huỷ</button>
+      <button id="fcBtnSaveAs" type="button" hidden>Lưu thành…</button>
+      <button id="fcBtnReload" type="button">Lấy bản trên đĩa</button>
+      <button id="fcBtnOverwrite" type="button" class="main">Ghi đè</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="diffDlg">
   <div class="bar">
     <b>So 2 phiên bản schema (bản mới = ô Mã đang mở)</b>
@@ -385,6 +412,7 @@ const $ = id => document.getElementById(id);
 // @include js/core/svg-output-sanitizer.js
 // @include js/core/diagram-image-meta.js
 // @include js/core/markdown-fence-extractor.js
+// @include js/core/linked-file-pure.js
 // @include js/core/pasted-diagram-detect-pure.js
 // @include js/core/mermaid-autofix-pure.js
 // @include ../one-editor/js/core/sql-ddl-tokenizer-pure.js
@@ -482,6 +510,7 @@ const $ = id => document.getElementById(id);
 // @include js/ui/code-editor-enhancements.js
 // @include js/ui/export-menu.js
 // @include js/ui/pdf-html-export-dialog.js
+// @include js/ui/linked-file-session.js
 // @include js/ui/action-wiring.js
 // @include ../one-editor/js/core/two-way-edit-pure.js
 // @include ../one-editor/js/core/selection-sync-pure.js

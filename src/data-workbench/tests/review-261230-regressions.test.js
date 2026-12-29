@@ -64,6 +64,13 @@ test("redact text: long unbroken words do not blow up", () => {
   assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
 });
 
+test("mask with ***: a password holding @ is not cut like an email", () => {
+  const mask = text => M.AnonTool.maskPlainText(text, {}).text;
+  for (const s of ["w0rd", "P@ss"]) assert.ok(!mask('x {"password":"P@ss w0rd!x"}').includes(s), mask('x {"password":"P@ss w0rd!x"}'));
+  assert.equal(mask("password=abc12 ok"), "password=*** ok");
+  assert.equal(mask("mail alice@demo.io"), "mail al***@demo.io");
+});
+
 test("redact JSON: the same value as a number or a key is replaced too", () => {
   assert.deepEqual(JSON.parse(redactAst({ accountNo: "1234567", ref: 1234567, qty: 100 })), { accountNo: "ACCT_01", ref: "ACCT_01", qty: 100 });
   assert.deepEqual(JSON.parse(redactAst({ accountNo: "DEMO001001", map: { DEMO001001: 5 } })), { accountNo: "ACCT_01", map: { ACCT_01: 5 } });
@@ -177,6 +184,7 @@ test("xlsx: time-only and elapsed cells carry no fake date", () => {
   assert.equal(cell(46000, "mmm"), "2025-12-09");
   assert.equal(cell(7, "_-* #,##0 _d_-"), "7");
   assert.equal(cell(1500, "[Red]#,##0"), "1500");
+  assert.equal(cell(1500, "#,##0.00\\ [$USD]"), "1500");
 });
 
 test("pivot bar: the picked value column survives a redraw and resets when columns change", () => {

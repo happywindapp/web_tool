@@ -32,8 +32,8 @@ const XlsxOpen = (() => {
 
   // "h:mm" shows only the time part, "[h]:mm" counts hours past 24; null = the format shows a date.
   function timeOnlyText(serial, z) {
-    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean);
-    if (!elapsed && (/[yd]/i.test(clean.replace(/\[[^\]]*\]/g, "")) || !/[hs]/i.test(clean) || serial < 0)) return null;
+    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean), shown = clean.replace(/\[[^\]]*\]/g, "");
+    if (!elapsed && (/[yd]/i.test(shown) || !/[hs]/i.test(shown) || serial < 0)) return null;
     const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400);
     return (serial < 0 ? "-" : "") + [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(pad2).join(":");
   }

@@ -84,15 +84,17 @@ const DiagramTools = (() => {
   }
 
   // Markdown multi-block picker
-  function pickMarkdownBlock(blocks, name) {
+  function pickMarkdownBlock(blocks, name, onPick) {
     const dlg = $("mdDlg"), list = $("mdList"), esc = Highlight.esc;
     $("mdTitle").textContent = T("Chọn sơ đồ trong “{name}” ({n} khối)", { name, n: blocks.length });
     list.innerHTML = blocks.map((b, i) => `<li><button type="button" data-idx="${i}"><b>${esc(ENGINES[b.engine]?.label || b.lang)}</b> · ${T("dòng {line}", { line: b.line })} <code>${esc(b.preview || b.code.slice(0, 60))}</code></button></li>`).join("");
     list.onclick = e => {
       const btn = e.target.closest("button[data-idx]");
       if (!btn) return;
-      const b = blocks[+btn.dataset.idx];
+      const idx = +btn.dataset.idx;
+      const b = blocks[idx];
       dlg.close();
+      if (typeof onPick === "function") return onPick(idx, b);
       if (b.engine !== engine.id && Object.hasOwn(ENGINES, b.engine)) switchEngine(b.engine, false);
       setState({ code: b.code, config: $("cfg").value }, `${name}#L${b.line}`);
     };

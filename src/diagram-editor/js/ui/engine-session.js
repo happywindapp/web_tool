@@ -101,6 +101,7 @@ function switchEngine(id, run = true) {
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   if (typeof ExportMenu !== "undefined") ExportMenu.close(false);
   applyEngineUi(); paint();
+  if (typeof LinkedFile !== "undefined") { LinkedFile.restoreMeta(id); LinkedFile.syncUi(); }
   saved?.forget();
   fitNext = true;
   cleanUrl();
@@ -109,8 +110,9 @@ function switchEngine(id, run = true) {
 
 function edited() { clearTimeout(timer); timer = setTimeout(() => { saveDraft(); if ($("auto").checked) render(); }, 500); }
 
-function setState({ code, config }, name = "") {
+function setState({ code, config }, name = "", opts = {}) {
   VersionHistory.add(store, $("src").value, $("cfg").value, true);
+  if (!opts.keepLink && typeof LinkedFile !== "undefined") LinkedFile.unlink(engine.id, false);
   $("src").value = code; $("cfg").value = config || engine.defaultConfig;
   fileName = name; $("fname").textContent = T(name);
   syncControls(); paint(); saveDraft(); fitNext = true; render();

@@ -3166,8 +3166,7 @@ const SmartAnonPure = (() => {
       });
     }
     if (opts.secondPass !== false) out = replaceKnown(out, session, hitCount);
-    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
-    return { text: out, entries, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
+    return { text: out, get entries() { return [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig })); }, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
   }
 
   function restore(text, session) {
@@ -3384,8 +3383,8 @@ const FormatExtras = (() => {
   const maskText = s => {
     const t = String(s ?? "");
     if (!t) return "***";
-    if (t.includes("@")) { const [u, d] = t.split("@"); return (u.slice(0, 2) || "*") + "***@" + d; }
-    return t.length <= 4 ? "***" : t.slice(0, 2) + "***" + t.slice(-2);
+    if (/^[^\s@]+@(?:[\w-]+\.)+[A-Za-z]{2,}$/.test(t)) { const [u, d] = t.split("@"); return (u.slice(0, 2) || "*") + "***@" + d; }
+    return t.length <= 8 ? "***" : t.slice(0, 2) + "***" + t.slice(-2);
   };
 
   function redactJson(root, keySpec = DEFAULT_REDACT) {
@@ -4643,8 +4642,8 @@ const XlsxOpen = (() => {
 
   // "h:mm" shows only the time part, "[h]:mm" counts hours past 24; null = the format shows a date.
   function timeOnlyText(serial, z) {
-    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean);
-    if (!elapsed && (/[yd]/i.test(clean.replace(/\[[^\]]*\]/g, "")) || !/[hs]/i.test(clean) || serial < 0)) return null;
+    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean), shown = clean.replace(/\[[^\]]*\]/g, "");
+    if (!elapsed && (/[yd]/i.test(shown) || !/[hs]/i.test(shown) || serial < 0)) return null;
     const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400);
     return (serial < 0 ? "-" : "") + [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(pad2).join(":");
   }

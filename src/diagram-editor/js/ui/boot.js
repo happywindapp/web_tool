@@ -5,6 +5,7 @@ I18n.onChange(() => {
   for (const [k, v] of Object.entries(opts)) $(`opt-${k}`).value = v;
   $("pickSel").value = pick;
   $("fname").textContent = T(fileName); flash("");
+  if (typeof LinkedFile !== "undefined") LinkedFile.syncUi();
   if ($("hist").open) showHistory();
   saved.fill();
   if (engine.external) drawioReport(); else if (!$("src").readOnly) render();
@@ -29,6 +30,7 @@ I18n.onChange(() => {
   engine = ENGINES[Object.hasOwn(ENGINES, known) ? known : "mermaid"]; store = EngineStore.of(engine.id);
   loadDraft();
   applyEngineUi(); paint();
+  if (typeof LinkedFile !== "undefined") { LinkedFile.restoreMeta(engine.id); LinkedFile.syncUi(); }
 
   if (location.hash.length > 1 && await ShareLink.open(location.hash, "từ link chia sẻ")) cleanUrl();
   else if (data) {
