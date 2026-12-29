@@ -10,5 +10,10 @@ const Graphviz = (() => {
     if (r.status !== "success") throw new DiagramError(r.errors.map(e => e.message).join("\n"));
     return r.output;
   }
-  return { ready, svg };
+  function json(dot, engine = "dot") {
+    const r = viz.render(dot, { format: "json", engine });
+    if (r.status !== "success") throw new DiagramError(r.errors.map(e => e.message).join("\n"));
+    return JSON.parse(r.output);
+  }
+  return { ready, svg, json };
 })();

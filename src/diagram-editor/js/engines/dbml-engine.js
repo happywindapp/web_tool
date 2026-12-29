@@ -34,9 +34,7 @@ const DbmlEngine = (() => {
   function setDiff(diff, diffOnly = false) { activeDiff = diff || null; activeDiffOnly = !!diffOnly; }
   function getDiff() { return { diff: activeDiff, diffOnly: activeDiffOnly }; }
 
-  async function render(code, cfg) {
-    const db = parse(code);
-    lastParsed = db;
+  function resolveView(db, cfg) {
     const groups = db.tableGroups || [], warnings = [];
     const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
@@ -58,6 +56,13 @@ const DbmlEngine = (() => {
     ] : null;
     const desired = nearOpt ? nearOpt[0] : cfg.group;
     const valid = opts && opts.some(o => o[0] === desired) ? desired : "all";
+    return { opts, valid, warnings };
+  }
+
+  async function render(code, cfg) {
+    const db = parse(code);
+    lastParsed = db;
+    const { opts, valid, warnings } = resolveView(db, cfg);
     return {
       svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid, diff: activeDiff, diffOnly: activeDiffOnly })),
       type: activeDiff ? T("So sánh schema ({n} bảng)", { n: db.tables.length }) : T("{n} bảng", { n: db.tables.length }),
@@ -67,9 +72,19 @@ const DbmlEngine = (() => {
     };
   }
 
+  async function exportDrawio(code, cfg, name = "DBML ERD") {
+    await ready();
+    const db = parse(code);
+    const { valid, warnings } = resolveView(db, cfg);
+    const effCfg = { ...cfg, group: valid };
+    const dot = DbmlToDot.build(db, { ...effCfg, diff: activeDiff, diffOnly: activeDiffOnly });
+    const out = DotToDrawio.buildWithWarnings(Graphviz.json(dot, "dot"), { kind: "dbml", name, db, cfg: effCfg, diff: activeDiff });
+    return { xml: out.xml, warnings: [...warnings, ...out.warnings] };
+  }
+
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt, setDiff, getDiff,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt, setDiff, getDiff, exportDrawio,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",

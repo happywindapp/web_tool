@@ -72,6 +72,32 @@ function bindExports() {
     catch (e) { flash(T("✖ Không xuất được PNG: {msg}", { msg: e.message }), true); }
   };
   $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value, exportOpts()), T("Đã chép ảnh PNG vào clipboard.")); };
+  const buildDrawio = async name => {
+    if (typeof engine.exportDrawio !== "function") return null;
+    if (!await ensureReady(engine, renderSeq)) return null;
+    return engine.exportDrawio($("src").value, readConfig(), name);
+  };
+  if ($("btnDrawio")) $("btnDrawio").onclick = async () => {
+    const name = baseName();
+    try {
+      const res = await buildDrawio(name);
+      if (!res) return;
+      download(name + ".drawio", new Blob([res.xml], { type: "application/xml;charset=utf-8" }));
+      const warn = res.warnings?.length ? ` ⚠ ${res.warnings.slice(0, 3).join(" · ")}` : "";
+      flash(T("Đã tải file .drawio.") + warn, res.warnings?.length ? "warn" : "good");
+    } catch (e) { flash(T("✖ Không xuất được .drawio: {msg}", { msg: e.message }), true); }
+  };
+  if ($("btnOpenDrawio")) $("btnOpenDrawio").onclick = async () => {
+    const name = baseName();
+    try {
+      const res = await buildDrawio(name);
+      if (!res) return;
+      switchEngine("drawio", false);
+      setState({ code: res.xml, config: ENGINES.drawio.defaultConfig }, name + ".drawio");
+      const warn = res.warnings?.length ? ` ⚠ ${res.warnings.slice(0, 3).join(" · ")}` : "";
+      holdFlash(T("Đã chuyển sang tab draw.io — bấm “Kết nối draw.io” để mở trình soạn.") + warn, res.warnings?.length ? "warn" : "good");
+    } catch (e) { flash(T("✖ Không mở được ở tab draw.io: {msg}", { msg: e.message }), true); }
+  };
 }
 
 function bindSplitter() {
@@ -118,5 +144,5 @@ function bindActions() {
   document.body.ondragover = e => { e.preventDefault(); document.body.classList.add("drop"); };
   document.body.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove("drop"); };
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind();
+  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind(); ExportMenu.bind();
 }

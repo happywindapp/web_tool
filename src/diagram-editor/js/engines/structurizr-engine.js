@@ -37,9 +37,22 @@ const StructurizrEngine = (() => {
     return items;
   }
 
+  async function exportDrawio(code, cfg) {
+    await Graphviz.ready();
+    const { ws, views } = parseWorkspace(code);
+    const pages = [];
+    for (const v of views) {
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
+      if (out.count) pages.push({ kind: "structurizr", id: v.id, name: v.label, ws, view: v, json: Graphviz.json(out.text, "dot") });
+    }
+    if (!pages.length) throw new DiagramError(T("Không có view nào để xuất."));
+    const built = DotToDrawio.buildMulti(pages);
+    return { xml: built.xml, warnings: [...ws.warnings.map(message), ...built.warnings], pageCount: pages.length };
+  }
+
   return {
     id: "structurizr", label: "Structurizr", lib: "Graphviz", ext: ".dsl", accept: ".dsl,.md,.txt", fence: "structurizr",
-    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords, renderAllViews,
+    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords, renderAllViews, exportDrawio,
     placeholder: "Gõ Structurizr DSL, ví dụ: workspace {\n  model {\n    user = person \"User\"\n  }\n}",
     get samples() { return STRUCTURIZR_SAMPLES; },
     firstSample: "banking",

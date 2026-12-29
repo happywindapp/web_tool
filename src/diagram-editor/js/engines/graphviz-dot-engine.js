@@ -16,9 +16,19 @@ const GraphvizDotEngine = (() => {
     }
   }
 
+  async function exportDrawio(code, cfg, name = "Graphviz") {
+    const engine = LAYOUTS.includes(cfg.engine) ? cfg.engine : "dot";
+    try {
+      const out = DotToDrawio.buildWithWarnings(Graphviz.json(code, engine), { kind: "graphviz", name });
+      return { xml: out.xml, warnings: out.warnings };
+    } catch (e) {
+      throw errorOf(String(e?.message || e));
+    }
+  }
+
   return {
     id: "graphviz", label: "Graphviz", lib: "Graphviz", ext: ".dot", accept: ".dot,.gv,.md,.txt", fence: "dot",
-    defaultConfig: "{}", comment: "//.*$|/\\*[\\s\\S]*?\\*/|^\\s*#.*$", keywords, errorOf,
+    defaultConfig: "{}", comment: "//.*$|/\\*[\\s\\S]*?\\*/|^\\s*#.*$", keywords, errorOf, exportDrawio,
     placeholder: "Gõ mã Graphviz DOT, ví dụ: digraph G {\n  A -> B\n}",
     get samples() { return GRAPHVIZ_SAMPLES; },
     firstSample: "flow",

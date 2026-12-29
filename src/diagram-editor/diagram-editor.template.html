@@ -13,6 +13,25 @@
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<div id="exportBackdrop" class="export-backdrop" hidden></div>
+<div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
+  <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
+  <div class="export-opts">
+    <label class="export-opt-row"><span>Cỡ PNG</span><select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select></label>
+    <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
+    <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
+  </div>
+  <div class="export-sep" role="separator"></div>
+  <div class="export-list">
+    <button id="btnPngMenu" type="button" role="menuitem" title="Tải ảnh PNG">Tải PNG</button>
+    <button id="btnSvg" type="button" role="menuitem" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
+    <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
+    <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
+    <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
+    <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
+  </div>
+</div>
 <script>
 { const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!local) document.documentElement.classList.add("hosted");
@@ -61,7 +80,6 @@
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
   <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
   <button id="btnSchemaCheck" hidden aria-expanded="false" title="Kiểm tra chất lượng schema và xuất từ điển dữ liệu">Kiểm tra (0)</button>
-  <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
   <button id="btnRender" class="main" title="Ctrl+Enter" data-pane-go="1">Vẽ</button>
@@ -90,13 +108,8 @@
       <span class="seg"><button id="zOut" title="Thu nhỏ (-)">−</button><button id="zPct" title="Về 100% (1)">100%</button><button id="zIn" title="Phóng to (+)">+</button></span>
       <button id="zFit" title="Vừa khung (0)">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
       <span class="sep"></span>
-      <select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
-      <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
-      <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
-      <button id="btnPng" title="Tải ảnh PNG">Tải PNG</button>
-      <button id="btnSvg" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
-      <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
-      <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
+      <button id="btnPng" type="button" title="Tải ảnh PNG">Tải PNG</button>
+      <button id="btnExportMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu" title="Mở menu xuất ảnh, SVG, gói ZIP và tuỳ chọn">⬇ Xuất ▾</button></div>
     <div id="diffBar" class="diff-bar" hidden>
       <b id="diffSummary"></b>
       <label class="chk"><input id="diffOnlyChk" type="checkbox"> Chỉ hiện chỗ khác</label>
@@ -269,6 +282,25 @@
     </div>
   </div>
 </dialog>
+<div id="exportBackdrop" class="export-backdrop" hidden></div>
+<div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
+  <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
+  <div class="export-opts">
+    <label class="export-opt-row"><span>Cỡ PNG</span><select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select></label>
+    <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
+    <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
+  </div>
+  <div class="export-sep" role="separator"></div>
+  <div class="export-list">
+    <button id="btnPngMenu" type="button" role="menuitem" title="Tải ảnh PNG">Tải PNG</button>
+    <button id="btnSvg" type="button" role="menuitem" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
+    <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
+    <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
+    <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
+    <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
+  </div>
+</div>
 <script>
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
 const $ = id => document.getElementById(id);
@@ -340,6 +372,7 @@ const $ = id => document.getElementById(id);
 // @include js/samples/c4/c4-to-mermaid-plantuml.js
 // @include js/samples/c4/c4-to-d2.js
 // @include js/samples/c4/c4-to-drawio.js
+// @include js/core/graphviz-json-to-drawio-pure.js
 // @include js/samples/c4/c4-to-structurizr.js
 // @include js/samples/c4/c4-sample-registry.js
 // @include js/samples/ddd/ddd-model-digital-banking.js
@@ -380,6 +413,7 @@ const $ = id => document.getElementById(id);
 // @include js/ui/node-isolation.js
 // @include js/ui/preview-navigator.js
 // @include js/ui/code-editor-enhancements.js
+// @include js/ui/export-menu.js
 // @include js/ui/action-wiring.js
 // @include ../one-editor/js/core/two-way-edit-pure.js
 // @include ../one-editor/js/core/selection-sync-pure.js

@@ -258,6 +258,29 @@
   .lbl-pop input { width:200px; min-width:0; flex:1 1 auto; }
   #stage .sync-hit { outline:3px solid rgba(14, 116, 144, .55); outline-offset:2px; border-radius:3px; background:rgba(14, 116, 144, .14); }
   ::highlight(wb-sync-sel) { background-color:rgba(14, 116, 144, .32); }
+
+  #pvPane > .bar { gap:4px; }
+  .export-backdrop { position:fixed; inset:0; z-index:49; background:rgba(15, 23, 42, .38); }
+  .export-backdrop[hidden], .export-menu[hidden] { display:none; }
+  .export-menu { position:fixed; z-index:50; width:260px; max-width:calc(100vw - 16px); overflow-y:auto; padding:8px;
+                 background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px;
+                 box-shadow:0 10px 30px rgba(15, 23, 42, .22); display:flex; flex-direction:column; gap:6px;
+                 font-size:calc(13px * var(--ui-k, 1)); }
+  .export-head { display:none; align-items:center; justify-content:space-between; padding:0 2px 4px; border-bottom:1px solid var(--line); }
+  .export-opts { display:flex; flex-direction:column; gap:6px; padding:2px 4px; }
+  .export-opt-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .export-sep { height:1px; background:var(--line); margin:2px 0; }
+  .export-list { display:flex; flex-direction:column; gap:3px; }
+  .export-list button { width:100%; text-align:left; padding:6px 10px; background:transparent; border-color:transparent; border-radius:6px; }
+  .export-list button:hover, .export-list button:focus-visible { background:var(--hover); border-color:var(--line); }
+  .export-list button[hidden] { display:none; }
+  @media (max-width: 640px) {
+    .export-menu { left:0; right:0; bottom:0; top:auto; width:100%; max-width:100%; max-height:82dvh;
+                   border-radius:14px 14px 0 0; border-bottom:0; padding:12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+                   box-shadow:0 -8px 28px rgba(15, 23, 42, .28); }
+    .export-head { display:flex; }
+    .export-list button { min-height:42px; padding:8px 12px; }
+  }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -349,6 +372,25 @@
   }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<div id="exportBackdrop" class="export-backdrop" hidden></div>
+<div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
+  <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
+  <div class="export-opts">
+    <label class="export-opt-row"><span>Cỡ PNG</span><select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select></label>
+    <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
+    <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
+  </div>
+  <div class="export-sep" role="separator"></div>
+  <div class="export-list">
+    <button id="btnPngMenu" type="button" role="menuitem" title="Tải ảnh PNG">Tải PNG</button>
+    <button id="btnSvg" type="button" role="menuitem" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
+    <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
+    <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
+    <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
+    <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
+  </div>
+</div>
 <script>
 { const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!local) document.documentElement.classList.add("hosted");
@@ -397,7 +439,6 @@
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
   <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
   <button id="btnSchemaCheck" hidden aria-expanded="false" title="Kiểm tra chất lượng schema và xuất từ điển dữ liệu">Kiểm tra (0)</button>
-  <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
   <button id="btnRender" class="main" title="Ctrl+Enter" data-pane-go="1">Vẽ</button>
@@ -426,13 +467,8 @@
       <span class="seg"><button id="zOut" title="Thu nhỏ (-)">−</button><button id="zPct" title="Về 100% (1)">100%</button><button id="zIn" title="Phóng to (+)">+</button></span>
       <button id="zFit" title="Vừa khung (0)">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
       <span class="sep"></span>
-      <select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
-      <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
-      <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
-      <button id="btnPng" title="Tải ảnh PNG">Tải PNG</button>
-      <button id="btnSvg" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
-      <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
-      <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
+      <button id="btnPng" type="button" title="Tải ảnh PNG">Tải PNG</button>
+      <button id="btnExportMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu" title="Mở menu xuất ảnh, SVG, gói ZIP và tuỳ chọn">⬇ Xuất ▾</button></div>
     <div id="diffBar" class="diff-bar" hidden>
       <b id="diffSummary"></b>
       <label class="chk"><input id="diffOnlyChk" type="checkbox"> Chỉ hiện chỗ khác</label>
@@ -608,6 +644,25 @@
     </div>
   </div>
 </dialog>
+<div id="exportBackdrop" class="export-backdrop" hidden></div>
+<div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
+  <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
+  <div class="export-opts">
+    <label class="export-opt-row"><span>Cỡ PNG</span><select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select></label>
+    <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
+    <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
+  </div>
+  <div class="export-sep" role="separator"></div>
+  <div class="export-list">
+    <button id="btnPngMenu" type="button" role="menuitem" title="Tải ảnh PNG">Tải PNG</button>
+    <button id="btnSvg" type="button" role="menuitem" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
+    <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
+    <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
+    <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
+    <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
+  </div>
+</div>
 <script>
 // UI language VI/EN: saved choice (shared by every tool) → browser language; English dictionary is keyed by the Vietnamese text.
 const I18n = (() => {
@@ -1271,6 +1326,20 @@ I18n.add({
   "✖ Không xuất được file Excel: {msg}": "✖ Could not export Excel file: {msg}",
   "Kiểm tra (0)": "Check (0)",
   "Kiểm tra chất lượng schema và xuất từ điển dữ liệu": "Check schema quality and export data dictionary",
+  "⬇ Xuất ▾": "⬇ Export ▾",
+  "Mở menu xuất ảnh, SVG, gói ZIP và tuỳ chọn": "Open export menu for images, SVG, ZIP bundle and options",
+  "Tuỳ chọn xuất": "Export options",
+  "Xuất sơ đồ": "Export diagram",
+  "Cỡ PNG": "PNG scale",
+  "Tải .drawio": "Download .drawio",
+  "Tải file .drawio có ô và đường nối chỉnh sửa được offline": "Download an editable .drawio file for offline editing",
+  "Mở ở tab draw.io": "Open in draw.io tab",
+  "Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)": "Send diagram to draw.io tab (still requires connection consent)",
+  "Đã tải file .drawio.": "Downloaded .drawio file.",
+  "✖ Không xuất được .drawio: {msg}": "✖ Could not export .drawio: {msg}",
+  "Đã chuyển sang tab draw.io — bấm “Kết nối draw.io” để mở trình soạn.": "Sent to draw.io tab — click “Connect draw.io” to open the editor.",
+  "✖ Không mở được ở tab draw.io: {msg}": "✖ Could not open in draw.io tab: {msg}",
+  "Hình Graphviz “{shape}” chưa hỗ trợ — đổi thành hình chữ nhật.": "Graphviz shape “{shape}” is unsupported — converted to rectangle.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -11970,6 +12039,633 @@ const C4ToDrawio = (() => {
 
   return { build, parts: { FRAME, EDGE, vertex, edge, detour, page, layers, spread, classLabel, classHeight } };
 })();
+// Converts Viz.js renderJSON(dot) layout output into editable .drawio XML for DBML, Structurizr (multi-page), and Graphviz.
+const DotToDrawio = (() => {
+  const PT_TO_PX = 96 / 72;
+  const PAD = 24;
+  const DBML_HEAD_H = 28;
+  const DBML_ROW_H = 24;
+  const CLUSTER_PAD_TOP = 26;
+
+  const tr = (s, args) => typeof T === "function" ? T(s, args) : String(s).replace(/\{(\w+)\}/g, (_, k) => args?.[k] ?? `{${k}}`);
+  const stripCtrl = s => String(s ?? "").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+  const escHtml = s => stripCtrl(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const escXml = s => stripCtrl(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const hexColor = (c, d) => /^#[0-9a-f]{3,8}$/i.test(String(c || "").trim()) ? String(c).trim() : d;
+
+  const X11_COLOR = {
+    white: "#ffffff", black: "#000000", red: "#dc2626", green: "#16a34a", blue: "#2563eb",
+    yellow: "#facc15", orange: "#f97316", purple: "#7c3aed", pink: "#ec4899", cyan: "#06b6d4",
+    gray: "#6b7280", grey: "#6b7280", lightgray: "#e5e7eb", lightgrey: "#e5e7eb",
+    darkgray: "#4b5563", darkgrey: "#4b5563", brown: "#92400e", navy: "#1e3a8a", teal: "#0f766e",
+    lightblue: "#dbeafe", lightgreen: "#dcfce7", lightyellow: "#fef9c3", gold: "#eab308",
+    none: "none", transparent: "none",
+  };
+  function parseColor(raw, dflt) {
+    if (!raw) return dflt;
+    const s = String(raw).split(":")[0].trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(s)) return s.length === 9 ? s.slice(0, 7) : s;
+    const lo = s.toLowerCase();
+    if (Object.hasOwn(X11_COLOR, lo)) return X11_COLOR[lo];
+    return dflt;
+  }
+
+  const GV_SHAPES = {
+    box: "rounded=0;",
+    rect: "rounded=0;",
+    rectangle: "rounded=0;",
+    square: "rounded=0;",
+    ellipse: "ellipse;",
+    oval: "ellipse;",
+    circle: "ellipse;",
+    doublecircle: "shape=doubleEllipse;",
+    point: "ellipse;",
+    diamond: "rhombus;",
+    cylinder: "shape=cylinder3;size=10;boundedLbl=1;",
+    hexagon: "shape=hexagon;perimeter=hexagonPerimeter2;",
+    parallelogram: "shape=parallelogram;perimeter=parallelogramPerimeter;",
+    trapezium: "shape=trapezoid;perimeter=trapezoidPerimeter;",
+    invtrapezium: "shape=trapezoid;perimeter=trapezoidPerimeter;direction=west;",
+    triangle: "triangle;direction=north;",
+    invtriangle: "triangle;direction=south;",
+    note: "shape=note;",
+    folder: "shape=folder;tabWidth=36;tabHeight=12;tabPosition=left;",
+    tab: "shape=folder;tabWidth=36;tabHeight=12;tabPosition=left;",
+    component: "shape=component;align=center;",
+    plaintext: "fillColor=none;strokeColor=none;",
+    plain: "fillColor=none;strokeColor=none;",
+    none: "fillColor=none;strokeColor=none;",
+  };
+
+  const C4_SHAPES = {
+    person: "rounded=1;arcSize=30;",
+    cylinder: "shape=cylinder3;size=12;boundedLbl=1;",
+    hexagon: "shape=hexagon;perimeter=hexagonPerimeter2;",
+    ellipse: "ellipse;",
+    circle: "ellipse;",
+    folder: "shape=folder;tabWidth=40;tabHeight=14;tabPosition=left;",
+    component: "shape=component;align=center;",
+  };
+  const C4_DEFAULTS = {
+    person: ["#08427b", "#ffffff"],
+    softwareSystem: ["#1168bd", "#ffffff"],
+    container: ["#438dd5", "#ffffff"],
+    component: ["#85bbf0", "#000000"],
+  };
+  const C4_KIND_LABEL = {
+    person: "Person", softwareSystem: "Software System", container: "Container", component: "Component",
+  };
+
+  const FRAME_CSS = () => (typeof C4ToDrawio !== "undefined" && C4ToDrawio.parts?.FRAME)
+    || "rounded=1;arcSize=2;dashed=1;fillColor=none;strokeColor=#666666;fontColor=#444444;verticalAlign=top;align=left;spacingLeft=8;html=1;container=1;collapsible=0;";
+  const EDGE_CSS = () => (typeof C4ToDrawio !== "undefined" && C4ToDrawio.parts?.EDGE)
+    || "rounded=1;html=1;jumpStyle=arc;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#555555;";
+
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const round = n => Math.round(n * 100) / 100;
+  const parseNums = s => String(s || "").split(",").map(num);
+  const cleanId = s => String(s).replace(/[^A-Za-z0-9_.-]/g, "_");
+
+  function cellVertex(id, htmlVal, style, parent, x, y, w, h) {
+    if (typeof C4ToDrawio !== "undefined" && C4ToDrawio.parts?.vertex) {
+      return C4ToDrawio.parts.vertex(id, stripCtrl(htmlVal), style, parent, round(x), round(y), round(Math.max(1, w)), round(Math.max(1, h)));
+    }
+    return `        <mxCell id="${escXml(id)}" value="${escXml(htmlVal)}" style="${escXml(style)}" vertex="1" parent="${escXml(parent)}"><mxGeometry x="${round(x)}" y="${round(y)}" width="${round(Math.max(1, w))}" height="${round(Math.max(1, h))}" as="geometry"/></mxCell>`;
+  }
+
+  function cellEdge(id, from, to, htmlVal, style, pts) {
+    const body = pts?.length
+      ? `><Array as="points">${pts.map(p => `<mxPoint x="${round(p.x)}" y="${round(p.y)}"/>`).join("")}</Array></mxGeometry>`
+      : "/>";
+    return `        <mxCell id="${escXml(id)}" value="${escXml(htmlVal)}" style="${escXml(style)}" edge="1" parent="1" source="${escXml(from)}" target="${escXml(to)}"><mxGeometry relative="1" as="geometry"${body}</mxCell>`;
+  }
+
+  function wrapDiagram(name, id, cells, w = 1200, h = 800) {
+    const dx = Math.max(800, Math.round(w));
+    const dy = Math.max(600, Math.round(h));
+    return [
+      `  <diagram id="${escXml(id)}" name="${escXml(name)}">`,
+      `    <mxGraphModel dx="${dx}" dy="${dy}" grid="1" gridSize="10" page="0" pageScale="1" math="0" shadow="0">`,
+      "      <root>",
+      `        <mxCell id="0"/>`,
+      `        <mxCell id="1" parent="0"/>`,
+      ...cells,
+      "      </root>",
+      "    </mxGraphModel>",
+      "  </diagram>",
+    ].join("\n");
+  }
+
+  function wrapFile(diagrams) {
+    return ["<mxfile>", ...diagrams, "</mxfile>"].join("\n");
+  }
+
+  function parseBb(json) {
+    const parts = parseNums(json?.bb);
+    if (parts.length === 4 && parts[2] > parts[0] && parts[3] > parts[1]) {
+      return { minX: parts[0], minY: parts[1], maxX: parts[2], maxY: parts[3] };
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const o of json?.objects || []) {
+      if (o.pos) {
+        const [x, y] = parseNums(o.pos), hw = (num(o.width) * 72) / 2, hh = (num(o.height) * 72) / 2;
+        minX = Math.min(minX, x - hw); maxX = Math.max(maxX, x + hw);
+        minY = Math.min(minY, y - hh); maxY = Math.max(maxY, y + hh);
+      }
+    }
+    if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 800, maxY: 600 };
+    return { minX, minY, maxX, maxY };
+  }
+
+  function makeCoords(bb, scaleX = 1, scaleY = 1) {
+    const sx = PT_TO_PX * scaleX, sy = PT_TO_PX * scaleY;
+    const toX = x => (x - bb.minX) * sx + PAD;
+    const toY = y => (bb.maxY - y) * sy + PAD;
+    const wPt = wIn => num(wIn) * 72 * sx;
+    const hPt = hIn => num(hIn) * 72 * sy;
+    const rectNode = o => {
+      const [cx, cy] = parseNums(o.pos);
+      const w = Math.max(8, wPt(o.width)), h = Math.max(8, hPt(o.height));
+      return { x: toX(cx) - w / 2, y: toY(cy) - h / 2, w, h };
+    };
+    const rectBb = str => {
+      const [x1, y1, x2, y2] = parseNums(str);
+      return { x: toX(x1), y: toY(y2), w: Math.max(10, (x2 - x1) * sx), h: Math.max(10, (y2 - y1) * sy) };
+    };
+    return { toX, toY, rectNode, rectBb, width: (bb.maxX - bb.minX) * sx + PAD * 2, height: (bb.maxY - bb.minY) * sy + PAD * 2 };
+  }
+
+  function indexObjects(json) {
+    const byGvid = new Map(), byName = new Map(), parentCluster = new Map(), clusters = [], nodes = [];
+    for (const o of json?.objects || []) {
+      byGvid.set(o._gvid, o);
+      if (o.name) byName.set(o.name, o);
+      if (o.pos) nodes.push(o);
+      else if (o.bb && /^cluster_/.test(o.name || "")) clusters.push(o);
+    }
+    for (const c of clusters) {
+      for (const ng of c.nodes || []) parentCluster.set(ng, c);
+      for (const sg of c.subgraphs || []) {
+        const sub = byGvid.get(sg);
+        if (sub && sub.bb && /^cluster_/.test(sub.name || "")) parentCluster.set(sub._gvid, c);
+      }
+    }
+    return { byGvid, byName, parentCluster, clusters, nodes };
+  }
+
+  function styleHas(o, word) {
+    return String(o?.style || "").split(",").map(s => s.trim().toLowerCase()).includes(word);
+  }
+
+  function idAllocator(prefix = "c") {
+    const used = new Set(["0", "1"]);
+    let seq = 1;
+    return raw => {
+      const base = cleanId(raw || `${prefix}${seq++}`);
+      let id = base;
+      while (!id || used.has(id)) id = `${base}_${seq++}`;
+      used.add(id);
+      return id;
+    };
+  }
+
+  function clusterDepth(c, parentCluster) {
+    let d = 0, cur = parentCluster.get(c._gvid);
+    while (cur && d < 20) { d++; cur = parentCluster.get(cur._gvid); }
+    return d;
+  }
+
+  function resolveClusterParentRect(c, parentCluster, clusterBoxes, clusterIds) {
+    const pc = parentCluster.get(c._gvid);
+    if (!pc || !clusterIds.has(pc._gvid)) return { parent: "1", ox: 0, oy: 0 };
+    const pr = clusterBoxes.get(pc._gvid);
+    return { parent: clusterIds.get(pc._gvid), ox: pr.x, oy: pr.y };
+  }
+
+  function makeNodeParent(o, parentCluster, clusterBoxes, clusterIds) {
+    const pc = parentCluster.get(o._gvid);
+    if (!pc || !clusterIds.has(pc._gvid)) return { parent: "1", ox: 0, oy: 0 };
+    const pr = clusterBoxes.get(pc._gvid);
+    return { parent: clusterIds.get(pc._gvid), ox: pr.x, oy: pr.y };
+  }
+
+  // Ensures inner cluster rectangles stay inside outer cluster frames with room for the title bar.
+  function expandClusterBoxes(clusters, nodes, nodeBoxes, parentCluster) {
+    const clusterBoxes = new Map();
+    for (const c of clusters) {
+      const b = c._rawBox;
+      clusterBoxes.set(c._gvid, { x: b.x, y: b.y, w: b.w, h: b.h });
+    }
+    const ordered = [...clusters].sort((a, b) => clusterDepth(b, parentCluster) - clusterDepth(a, parentCluster));
+    for (const n of nodes) {
+      const c = parentCluster.get(n._gvid);
+      if (!c) continue;
+      const nb = nodeBoxes.get(n._gvid), cb = clusterBoxes.get(c._gvid);
+      if (!nb || !cb) continue;
+      const x1 = Math.min(cb.x, nb.x - 10), y1 = Math.min(cb.y, nb.y - CLUSTER_PAD_TOP);
+      const x2 = Math.max(cb.x + cb.w, nb.x + nb.w + 10), y2 = Math.max(cb.y + cb.h, nb.y + nb.h + 10);
+      cb.x = x1; cb.y = y1; cb.w = x2 - x1; cb.h = y2 - y1;
+    }
+    for (const c of ordered) {
+      const p = parentCluster.get(c._gvid);
+      if (!p) continue;
+      const cb = clusterBoxes.get(c._gvid), pb = clusterBoxes.get(p._gvid);
+      if (!cb || !pb) continue;
+      const x1 = Math.min(pb.x, cb.x - 10), y1 = Math.min(pb.y, cb.y - CLUSTER_PAD_TOP);
+      const x2 = Math.max(pb.x + pb.w, cb.x + cb.w + 10), y2 = Math.max(pb.y + pb.h, cb.y + cb.h + 10);
+      pb.x = x1; pb.y = y1; pb.w = x2 - x1; pb.h = y2 - y1;
+    }
+    return clusterBoxes;
+  }
+
+  function erArrow(rel) {
+    const r = String(rel || "").trim();
+    if (r === "*") return "ERmany";
+    if (r === "1") return "ERone";
+    if (r === "0") return "ERzeroToOne";
+    return "ERone";
+  }
+
+  function buildDbmlPage(json, items, pageId) {
+    const db = items.db || { tables: [], refs: [], enums: [], tableGroups: [] };
+    const cfg = items.cfg || {};
+    const fieldsMode = cfg.fields === "keys" ? "keys" : "all";
+    const diff = items.diff || null;
+    const keyOf = (s, n) => `${s || "public"}.${n}`;
+    const titleOf = t => t.schemaName && t.schemaName !== "public" ? `${t.schemaName}.${t.name}` : t.name;
+    const fks = new Map();
+    const fkEnd = r => r.endpoints[0].relation === "*" || r.endpoints[1].relation !== "*" ? 0 : 1;
+    for (const r of db.refs || []) {
+      const end = r.endpoints[fkEnd(r)], k = keyOf(end.schemaName, end.tableName);
+      if (!fks.has(k)) fks.set(k, new Set());
+      end.fieldNames.forEach(f => fks.get(k).add(f));
+    }
+
+    const idx = indexObjects(json);
+    const bb = parseBb(json);
+    // Compute uniform Y scale so even a 30-column table fits fixed draw.io row heights without overlapping neighbours.
+    let scaleY = 1;
+    const tableVisibleRows = new Map();
+    for (const n of idx.nodes) {
+      const tm = /^t(\d+)$/.exec(n.name || "");
+      const em = /^e(\d+)$/.exec(n.name || "");
+      if (tm && db.tables?.[+tm[1]]) {
+        const t = db.tables[+tm[1]], k = keyOf(t.schemaName, t.name), flags = fks.get(k) || new Set();
+        const rows = t.fields.map((f, i) => ({ f, i })).filter(({ f }) => fieldsMode !== "keys" || f.pk || f.unique || flags.has(f.name));
+        tableVisibleRows.set(n.name, rows);
+        const needH = DBML_HEAD_H + Math.max(1, rows.length) * DBML_ROW_H;
+        const curH = num(n.height) * 72 * PT_TO_PX;
+        if (curH > 0) scaleY = Math.max(scaleY, needH / curH);
+      } else if (em && db.enums?.[+em[1]]) {
+        const e = db.enums[+em[1]];
+        const needH = DBML_HEAD_H + Math.max(1, e.values.length) * DBML_ROW_H;
+        const curH = num(n.height) * 72 * PT_TO_PX;
+        if (curH > 0) scaleY = Math.max(scaleY, needH / curH);
+      }
+    }
+
+    const coords = makeCoords(bb, 1, scaleY);
+    const nodeBoxes = new Map();
+    for (const n of idx.nodes) nodeBoxes.set(n._gvid, coords.rectNode(n));
+    for (const c of idx.clusters) c._rawBox = coords.rectBb(c.bb);
+    const clusterBoxes = expandClusterBoxes(idx.clusters, idx.nodes, nodeBoxes, idx.parentCluster);
+
+    const alloc = idAllocator("db");
+    const cells = [];
+    const clusterIds = new Map();
+    const nodeCellIds = new Map(); // node _gvid -> cell id
+    const portCellIds = new Map(); // "t0:r2" / "t0:l2" -> row cell id
+    const tableNodeByKey = new Map(); // schema.table -> { gvid, cellId, t }
+    const enumCellByName = new Map();
+
+    // Emit clusters (TableGroup) in parent-first order.
+    const sortedClusters = [...idx.clusters].sort((a, b) => clusterDepth(a, idx.parentCluster) - clusterDepth(b, idx.parentCluster));
+    for (const c of sortedClusters) {
+      if (c.name === "cluster_diff_legend" && !diff) continue;
+      const cid = alloc(c.name);
+      clusterIds.set(c._gvid, cid);
+      const gm = /^cluster_(\d+)$/.exec(c.name || "");
+      const g = gm && db.tableGroups?.[+gm[1]];
+      const label = g ? g.name : (c.name === "cluster_diff_legend" ? tr("Chú thích so sánh") : c.name.replace(/^cluster_/, ""));
+      const stroke = hexColor(g?.color || c.color, "#64748b");
+      const { parent, ox, oy } = resolveClusterParentRect(c, idx.parentCluster, clusterBoxes, clusterIds);
+      const box = clusterBoxes.get(c._gvid);
+      const css = `rounded=1;arcSize=4;dashed=1;fillColor=none;strokeColor=${stroke};fontColor=${stroke};verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontStyle=1;html=1;container=1;collapsible=0;`;
+      cells.push(cellVertex(cid, `<b>${escHtml(label)}</b>`, css, parent, box.x - ox, box.y - oy, box.w, box.h));
+    }
+
+    // Emit tables, enums, and diff legend box.
+    for (const n of idx.nodes) {
+      const box = nodeBoxes.get(n._gvid);
+      const { parent, ox, oy } = makeNodeParent(n, idx.parentCluster, clusterBoxes, clusterIds);
+      const tm = /^t(\d+)$/.exec(n.name || "");
+      const em = /^e(\d+)$/.exec(n.name || "");
+      if (tm && db.tables?.[+tm[1]]) {
+        const t = db.tables[+tm[1]], k = keyOf(t.schemaName, t.name), flags = fks.get(k) || new Set();
+        const rows = tableVisibleRows.get(n.name) || [];
+        const tid = alloc(n.name);
+        nodeCellIds.set(n._gvid, tid);
+        tableNodeByKey.set(k, { gvid: n._gvid, nodeName: n.name, cellId: tid, t });
+        const headBg = hexColor(t.headerColor, "#0e7490");
+        const tblH = Math.max(box.h, DBML_HEAD_H + Math.max(1, rows.length) * DBML_ROW_H);
+        const css = `swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=${DBML_HEAD_H};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=${headBg};fontColor=#ffffff;strokeColor=#94a3b8;swimlaneFillColor=#ffffff;html=1;`;
+        cells.push(cellVertex(tid, `<b>${escHtml(titleOf(t))}</b>`, css, parent, box.x - ox, box.y - oy, box.w, tblH));
+        const rowH = rows.length ? Math.max(DBML_ROW_H, (tblH - DBML_HEAD_H) / rows.length) : DBML_ROW_H;
+        if (!rows.length) {
+          cells.push(cellVertex(alloc(`${n.name}_empty`), "", "text;strokeColor=none;fillColor=none;html=1;", tid, 0, DBML_HEAD_H, box.w, rowH));
+        } else {
+          rows.forEach(({ f, i }, ri) => {
+            const rid = alloc(`${n.name}_f${i}`);
+            portCellIds.set(`${n.name}:l${i}`, rid);
+            portCellIds.set(`${n.name}:r${i}`, rid);
+            const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
+            const tagHtml = tags ? `<font color="#b45309" style="font-size:10px">${escHtml(tags)}</font> ` : "";
+            const nameHtml = f.pk ? `<b>${escHtml(f.name)}</b>` : escHtml(f.name);
+            const typeText = `${f.type?.type_name ?? ""}${f.not_null ? " NN" : ""}`;
+            const typeHtml = typeText ? ` <font color="#475569">${escHtml(typeText)}</font>` : "";
+            const rcss = "text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=nowrap;html=1;";
+            cells.push(cellVertex(rid, `${tagHtml}${nameHtml}${typeHtml}`, rcss, tid, 0, DBML_HEAD_H + ri * rowH, box.w, rowH));
+          });
+        }
+      } else if (em && db.enums?.[+em[1]]) {
+        const e = db.enums[+em[1]], eid = alloc(n.name);
+        nodeCellIds.set(n._gvid, eid);
+        enumCellByName.set(e.name, eid);
+        const tblH = Math.max(box.h, DBML_HEAD_H + Math.max(1, e.values.length) * DBML_ROW_H);
+        const css = `swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=${DBML_HEAD_H};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#7c3aed;fontColor=#ffffff;strokeColor=#94a3b8;swimlaneFillColor=#faf5ff;html=1;`;
+        cells.push(cellVertex(eid, `<b>${escHtml(e.name)}</b> «enum»`, css, parent, box.x - ox, box.y - oy, box.w, tblH));
+        const rowH = e.values.length ? Math.max(DBML_ROW_H, (tblH - DBML_HEAD_H) / e.values.length) : DBML_ROW_H;
+        e.values.forEach((v, vi) => {
+          const rcss = "text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;overflow=hidden;rotatable=0;html=1;";
+          cells.push(cellVertex(alloc(`${n.name}_v${vi}`), escHtml(v.name), rcss, eid, 0, DBML_HEAD_H + vi * rowH, box.w, rowH));
+        });
+      } else if (n.name === "diff_leg") {
+        const lid = alloc("diff_leg");
+        nodeCellIds.set(n._gvid, lid);
+        const addLbl = escHtml(tr("Thêm")), delLbl = escHtml(tr("Xoá")), chgLbl = escHtml(tr("Đổi"));
+        const legHtml = `<font color="#15803d"><b>+ ${addLbl}</b></font> · <font color="#b91c1c"><b>− ${delLbl}</b></font> · <font color="#b45309"><b>~ ${chgLbl}</b></font>`;
+        cells.push(cellVertex(lid, legHtml, "rounded=1;fillColor=#ffffff;strokeColor=#cbd5e1;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
+      } else if (/^tdrop\d+$/.test(n.name || "")) {
+        const tid = alloc(n.name);
+        nodeCellIds.set(n._gvid, tid);
+        cells.push(cellVertex(tid, escHtml(n.name), "rounded=0;fillColor=#fff5f5;strokeColor=#b91c1c;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
+      }
+    }
+
+    // Build edges from the DBML model (matching visible tables/ports) so labels & crow's foot are exact.
+    let eSeq = 0;
+    for (const r of db.refs || []) {
+      const from = fkEnd(r), a = r.endpoints[from], b = r.endpoints[1 - from];
+      const ax = tableNodeByKey.get(keyOf(a.schemaName, a.tableName));
+      const bx = tableNodeByKey.get(keyOf(b.schemaName, b.tableName));
+      if (!ax || !bx) continue;
+      const ai = ax.t.fields.findIndex(f => f.name === a.fieldNames[0]);
+      const bi = bx.t.fields.findIndex(f => f.name === b.fieldNames[0]);
+      const src = portCellIds.get(`${ax.nodeName}:r${ai}`) || ax.cellId;
+      const dst = portCellIds.get(`${bx.nodeName}:l${bi}`) || bx.cellId;
+      const sArrow = erArrow(a.relation), eArrow = erArrow(b.relation);
+      const css = `edgeStyle=entityRelationEdgeStyle;rounded=0;html=1;strokeColor=#475569;startArrow=${sArrow};startFill=0;endArrow=${eArrow};endFill=0;fontSize=10;labelBackgroundColor=#ffffff;`;
+      cells.push(cellEdge(alloc(`ref_${eSeq++}`), src, dst, "", css));
+    }
+    if (cfg.enums !== "hide") {
+      for (const x of tableNodeByKey.values()) {
+        x.t.fields.forEach((f, i) => {
+          const eid = enumCellByName.get(f.type?.type_name);
+          if (!eid) return;
+          if (fieldsMode === "keys" && !f.pk) return;
+          const src = portCellIds.get(`${x.nodeName}:r${i}`) || x.cellId;
+          cells.push(cellEdge(alloc(`enum_${eSeq++}`), src, eid, "", "edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#7c3aed;endArrow=open;endFill=0;html=1;"));
+        });
+      }
+    }
+
+    return wrapDiagram(items.name || "DBML ERD", pageId, cells, coords.width, coords.height);
+  }
+
+  function c4StyleOf(tags, bag) {
+    const out = {};
+    for (const t of tags || []) if (Object.hasOwn(bag || {}, t)) Object.assign(out, bag[t]);
+    return out;
+  }
+
+  function buildStructurizrPage(json, items, pageId) {
+    const ws = items.ws || { elements: [], relationships: [], styles: { element: {}, relationship: {} } };
+    const view = items.view || { label: items.name || "View", kind: "systemLandscape", scope: null };
+    const elByUid = new Map((ws.elements || []).map(e => [e.uid, e]));
+    const idx = indexObjects(json);
+    const bb = parseBb(json);
+    const coords = makeCoords(bb, 1, 1);
+
+    const nodeBoxes = new Map();
+    for (const n of idx.nodes) nodeBoxes.set(n._gvid, coords.rectNode(n));
+    for (const c of idx.clusters) c._rawBox = coords.rectBb(c.bb);
+    const clusterBoxes = expandClusterBoxes(idx.clusters, idx.nodes, nodeBoxes, idx.parentCluster);
+
+    const alloc = idAllocator("sz");
+    const cells = [];
+    const clusterIds = new Map();
+    const nodeCellIds = new Map();
+
+    const sortedClusters = [...idx.clusters].sort((a, b) => clusterDepth(a, idx.parentCluster) - clusterDepth(b, idx.parentCluster));
+    for (const c of sortedClusters) {
+      const cid = alloc(c.name);
+      clusterIds.set(c._gvid, cid);
+      const { parent, ox, oy } = resolveClusterParentRect(c, idx.parentCluster, clusterBoxes, clusterIds);
+      const box = clusterBoxes.get(c._gvid);
+      if (c.name === "cluster_legend") {
+        cells.push(cellVertex(cid, `<b>${escHtml("Legend")}</b>`, "rounded=1;fillColor=#f8fafc;strokeColor=#cbd5e1;verticalAlign=top;align=left;spacingLeft=8;html=1;container=1;collapsible=0;", parent, box.x - ox, box.y - oy, box.w, box.h));
+      } else {
+        const scName = view.scope ? `${view.scope.name} [${C4_KIND_LABEL[view.scope.kind] || view.scope.kind}]` : c.name.replace(/^cluster_/, "");
+        cells.push(cellVertex(cid, `<b>${escHtml(scName)}</b>`, FRAME_CSS(), parent, box.x - ox, box.y - oy, box.w, box.h));
+      }
+    }
+
+    for (const n of idx.nodes) {
+      const box = nodeBoxes.get(n._gvid);
+      const { parent, ox, oy } = makeNodeParent(n, idx.parentCluster, clusterBoxes, clusterIds);
+      if (n.name === "sz_legend") {
+        const lid = alloc("sz_legend");
+        nodeCellIds.set(n._gvid, lid);
+        const leg = Object.entries(C4_DEFAULTS).map(([k, [bg, fg]]) =>
+          `<span style="background:${bg};color:${fg};padding:2px 4px"><b>${escHtml(C4_KIND_LABEL[k])}</b></span>`).join(" ");
+        cells.push(cellVertex(lid, leg, "rounded=1;fillColor=#ffffff;strokeColor=#cbd5e1;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
+        continue;
+      }
+      const el = elByUid.get(n.name);
+      const nid = alloc(n.name);
+      nodeCellIds.set(n._gvid, nid);
+      if (!el) {
+        cells.push(cellVertex(nid, escHtml(n.label || n.name), "rounded=1;whiteSpace=wrap;html=1;fillColor=#1168bd;strokeColor=#1168bd;fontColor=#ffffff;", parent, box.x - ox, box.y - oy, box.w, box.h));
+        continue;
+      }
+      const st = c4StyleOf(el.tags, ws.styles?.element);
+      const [defBg, defFg] = C4_DEFAULTS[el.kind] || ["#1168bd", "#ffffff"];
+      const fill = hexColor(st.background, defBg), ink = hexColor(st.color, defFg);
+      const shapeKey = (st.shape || "").toLowerCase();
+      const shapeCss = C4_SHAPES[shapeKey] || (el.kind === "person" ? C4_SHAPES.person : "rounded=1;arcSize=8;");
+      const css = `${shapeCss}whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${fill};fontColor=${ink};`;
+      const kindCap = `[${C4_KIND_LABEL[el.kind] || el.kind}${el.technology ? `: ${el.technology}` : ""}]`;
+      const val = `<b>${escHtml(el.name)}</b><br><font style="font-size:10px">${escHtml(kindCap)}</font>${el.description ? `<br><br>${escHtml(el.description)}` : ""}`;
+      cells.push(cellVertex(nid, val, css, parent, box.x - ox, box.y - oy, box.w, box.h));
+    }
+
+    // Match JSON edges to model relationships (first lifted relationship matching pair wins, mirroring StructurizrViews).
+    const shownByUid = new Map();
+    for (const n of idx.nodes) { const el = elByUid.get(n.name); if (el) shownByUid.set(el.uid, el); }
+    const visibleAncestor = el => { for (let p = el; p; p = p.parent) if (shownByUid.has(p.uid)) return p; return null; };
+    const relMap = new Map();
+    for (const r of ws.relationships || []) {
+      const a = visibleAncestor(r.from), b = visibleAncestor(r.to);
+      if (!a || !b || a === b) continue;
+      const k = `${a.uid}>${b.uid}`;
+      if (!relMap.has(k)) relMap.set(k, r);
+    }
+
+    let eSeq = 0;
+    for (const e of json.edges || []) {
+      const tn = idx.byGvid.get(e.tail), hn = idx.byGvid.get(e.head);
+      const src = nodeCellIds.get(e.tail), dst = nodeCellIds.get(e.head);
+      if (!src || !dst) continue;
+      const r = relMap.get(`${tn?.name}>${hn?.name}`);
+      const st = r ? c4StyleOf(r.tags, ws.styles?.relationship) : {};
+      const col = hexColor(st.color || e.color, "#707070");
+      const dashed = String(st.dashed ?? (styleHas(e, "dashed") ? "true" : "false")).toLowerCase() !== "false";
+      const val = r
+        ? `${escHtml(r.description || "")}${r.technology ? `${r.description ? "<br>" : ""}[${escHtml(r.technology)}]` : ""}`
+        : escHtml(String(e.label || "").replace(/^<|>$/g, ""));
+      const css = `${EDGE_CSS()}strokeColor=${col};fontColor=${col};${dashed ? "dashed=1;" : ""}endArrow=blockThin;endFill=1;`;
+      cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, val, css));
+    }
+
+    return wrapDiagram(view.label || items.name || "Structurizr", pageId, cells, coords.width, coords.height);
+  }
+
+  function mapGvArrow(name, directed) {
+    if (!directed) return "none";
+    const s = String(name || "").toLowerCase();
+    if (!s || s === "normal") return "classic";
+    if (s === "none") return "none";
+    if (s === "open" || s === "vee") return "open";
+    if (s === "diamond" || s === "ediamond") return "diamond";
+    if (s === "dot" || s === "odot") return "oval";
+    return "classic";
+  }
+
+  function stripHtmlLabel(raw) {
+    const s = String(raw ?? "");
+    if (!s) return "";
+    return s.replace(/\\n|\\l|\\r/g, "\n");
+  }
+
+  function buildGraphvizPage(json, items, pageId, warnings) {
+    const idx = indexObjects(json);
+    const bb = parseBb(json);
+    const coords = makeCoords(bb, 1, 1);
+    const directed = json.directed !== false;
+
+    const nodeBoxes = new Map();
+    for (const n of idx.nodes) nodeBoxes.set(n._gvid, coords.rectNode(n));
+    for (const c of idx.clusters) c._rawBox = coords.rectBb(c.bb);
+    const clusterBoxes = expandClusterBoxes(idx.clusters, idx.nodes, nodeBoxes, idx.parentCluster);
+
+    const alloc = idAllocator("gv");
+    const cells = [];
+    const clusterIds = new Map();
+    const nodeCellIds = new Map();
+    const warnedShapes = new Set();
+
+    const sortedClusters = [...idx.clusters].sort((a, b) => clusterDepth(a, idx.parentCluster) - clusterDepth(b, idx.parentCluster));
+    for (const c of sortedClusters) {
+      const cid = alloc(c.name);
+      clusterIds.set(c._gvid, cid);
+      const { parent, ox, oy } = resolveClusterParentRect(c, idx.parentCluster, clusterBoxes, clusterIds);
+      const box = clusterBoxes.get(c._gvid);
+      const stroke = parseColor(c.color, "#64748b"), fg = parseColor(c.fontcolor, stroke);
+      const dashed = styleHas(c, "dashed"), dotted = styleHas(c, "dotted"), rounded = styleHas(c, "rounded");
+      const css = `rounded=${rounded ? 1 : 0};${dashed || dotted ? "dashed=1;" : ""}${dotted ? "dashPattern=1 2;" : ""}fillColor=none;strokeColor=${stroke};fontColor=${fg};verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;html=1;container=1;collapsible=0;`;
+      const rawLbl = c.label && c.label !== "\\N" ? stripHtmlLabel(c.label) : c.name.replace(/^cluster_/, "");
+      cells.push(cellVertex(cid, escHtml(rawLbl).replace(/\n/g, "<br>"), css, parent, box.x - ox, box.y - oy, box.w, box.h));
+    }
+
+    for (const n of idx.nodes) {
+      const box = nodeBoxes.get(n._gvid);
+      const { parent, ox, oy } = makeNodeParent(n, idx.parentCluster, clusterBoxes, clusterIds);
+      const nid = alloc(n.name);
+      nodeCellIds.set(n._gvid, nid);
+      const rawShape = String(n.shape || "ellipse").toLowerCase();
+      let shapeCss = GV_SHAPES[rawShape];
+      if (!shapeCss) {
+        shapeCss = "rounded=0;";
+        if (!warnedShapes.has(rawShape)) {
+          warnedShapes.add(rawShape);
+          warnings.push(tr("Hình Graphviz “{shape}” chưa hỗ trợ — đổi thành hình chữ nhật.", { shape: rawShape }));
+        }
+      }
+      const rounded = styleHas(n, "rounded") && rawShape === "box";
+      if (rounded) shapeCss = "rounded=1;arcSize=14;";
+      const isFilled = styleHas(n, "filled");
+      const fill = rawShape === "plaintext" || rawShape === "plain" || rawShape === "none" ? "none"
+        : isFilled ? parseColor(n.fillcolor || n.color, "#f8fafc") : "#ffffff";
+      const stroke = rawShape === "plaintext" || rawShape === "plain" || rawShape === "none" ? "none"
+        : parseColor(n.color, "#334155");
+      const fg = parseColor(n.fontcolor, "#0f172a");
+      const dashed = styleHas(n, "dashed") ? "dashed=1;" : styleHas(n, "dotted") ? "dashed=1;dashPattern=1 2;" : "";
+      const bold = styleHas(n, "bold") ? "strokeWidth=2;" : "";
+      const w = rawShape === "point" ? Math.max(10, box.w) : box.w;
+      const h = rawShape === "point" ? Math.max(10, box.h) : box.h;
+      const rawLbl = rawShape === "point" ? "" : (n.label === undefined || n.label === "\\N" ? n.name : stripHtmlLabel(n.label));
+      const css = `${shapeCss}${dashed}${bold}whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${stroke};fontColor=${fg};`;
+      cells.push(cellVertex(nid, escHtml(rawLbl).replace(/\n/g, "<br>"), css, parent, box.x - ox, box.y - oy, w, h));
+    }
+
+    let eSeq = 0;
+    for (const e of json.edges || []) {
+      const src = nodeCellIds.get(e.tail), dst = nodeCellIds.get(e.head);
+      if (!src || !dst) continue;
+      const col = parseColor(e.color, "#475569"), fg = parseColor(e.fontcolor, col);
+      const dashed = styleHas(e, "dashed") ? "dashed=1;" : styleHas(e, "dotted") ? "dashed=1;dashPattern=1 2;" : "";
+      const bold = styleHas(e, "bold") ? "strokeWidth=2;" : "";
+      const endArr = mapGvArrow(e.arrowhead, directed);
+      const startArr = e.dir === "both" || e.dir === "back" ? mapGvArrow(e.arrowtail || "normal", true) : "none";
+      const endFill = endArr === "open" || endArr === "none" ? 0 : 1;
+      const startFill = startArr === "open" || startArr === "none" ? 0 : 1;
+      const rawLbl = e.label ? stripHtmlLabel(e.label) : "";
+      const css = `${EDGE_CSS()}${dashed}${bold}strokeColor=${col};fontColor=${fg};startArrow=${startArr};startFill=${startFill};endArrow=${endArr};endFill=${endFill};`;
+      cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, escHtml(rawLbl).replace(/\n/g, "<br>"), css));
+    }
+
+    return wrapDiagram(items.name || json.name || "Graphviz", pageId, cells, coords.width, coords.height);
+  }
+
+  function buildWithWarnings(json, items = {}) {
+    const warnings = [];
+    const kind = items.kind || "graphviz";
+    const pageId = cleanId(items.id || "page-1");
+    let diagram;
+    if (kind === "dbml") diagram = buildDbmlPage(json, items, pageId);
+    else if (kind === "structurizr") diagram = buildStructurizrPage(json, items, pageId);
+    else diagram = buildGraphvizPage(json, items, pageId, warnings);
+    return { xml: wrapFile([diagram]), warnings };
+  }
+
+  function build(json, items = {}) {
+    return buildWithWarnings(json, items).xml;
+  }
+
+  function buildMulti(pages) {
+    const warnings = [];
+    const diagrams = pages.map((p, i) => {
+      const pid = cleanId(p.id || `page-${i + 1}`);
+      if (p.kind === "structurizr") return buildStructurizrPage(p.json, p, pid);
+      if (p.kind === "dbml") return buildDbmlPage(p.json, p, pid);
+      return buildGraphvizPage(p.json, p, pid, warnings);
+    });
+    return { xml: wrapFile(diagrams), warnings };
+  }
+
+  return { build, buildWithWarnings, buildMulti, PT_TO_PX, DBML_HEAD_H, DBML_ROW_H, escHtml, escXml };
+})();
+if (typeof module !== "undefined") module.exports = { DotToDrawio };
 // One workspace per system, four views. Structurizr has no code level, so classes live as components of a helper container shown only at L4.
 const C4ToStructurizr = (() => {
   const VIEW = { context: ["systemContext", "L1-context"], container: ["container", "L2-container"], component: ["component", "L3-component"] };
@@ -12857,7 +13553,12 @@ const Graphviz = (() => {
     if (r.status !== "success") throw new DiagramError(r.errors.map(e => e.message).join("\n"));
     return r.output;
   }
-  return { ready, svg };
+  function json(dot, engine = "dot") {
+    const r = viz.render(dot, { format: "json", engine });
+    if (r.status !== "success") throw new DiagramError(r.errors.map(e => e.message).join("\n"));
+    return JSON.parse(r.output);
+  }
+  return { ready, svg, json };
 })();
 // DBML schema JSON → Graphviz DOT. Node ids are generated, every label goes through esc(), colours are whitelisted: DOT stays safe with untrusted text.
 const DbmlToDot = (() => {
@@ -13127,9 +13828,7 @@ const DbmlEngine = (() => {
   function setDiff(diff, diffOnly = false) { activeDiff = diff || null; activeDiffOnly = !!diffOnly; }
   function getDiff() { return { diff: activeDiff, diffOnly: activeDiffOnly }; }
 
-  async function render(code, cfg) {
-    const db = parse(code);
-    lastParsed = db;
+  function resolveView(db, cfg) {
     const groups = db.tableGroups || [], warnings = [];
     const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
@@ -13151,6 +13850,13 @@ const DbmlEngine = (() => {
     ] : null;
     const desired = nearOpt ? nearOpt[0] : cfg.group;
     const valid = opts && opts.some(o => o[0] === desired) ? desired : "all";
+    return { opts, valid, warnings };
+  }
+
+  async function render(code, cfg) {
+    const db = parse(code);
+    lastParsed = db;
+    const { opts, valid, warnings } = resolveView(db, cfg);
     return {
       svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid, diff: activeDiff, diffOnly: activeDiffOnly })),
       type: activeDiff ? T("So sánh schema ({n} bảng)", { n: db.tables.length }) : T("{n} bảng", { n: db.tables.length }),
@@ -13160,9 +13866,19 @@ const DbmlEngine = (() => {
     };
   }
 
+  async function exportDrawio(code, cfg, name = "DBML ERD") {
+    await ready();
+    const db = parse(code);
+    const { valid, warnings } = resolveView(db, cfg);
+    const effCfg = { ...cfg, group: valid };
+    const dot = DbmlToDot.build(db, { ...effCfg, diff: activeDiff, diffOnly: activeDiffOnly });
+    const out = DotToDrawio.buildWithWarnings(Graphviz.json(dot, "dot"), { kind: "dbml", name, db, cfg: effCfg, diff: activeDiff });
+    return { xml: out.xml, warnings: [...warnings, ...out.warnings] };
+  }
+
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt, setDiff, getDiff,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt, setDiff, getDiff, exportDrawio,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",
@@ -13623,9 +14339,22 @@ const StructurizrEngine = (() => {
     return items;
   }
 
+  async function exportDrawio(code, cfg) {
+    await Graphviz.ready();
+    const { ws, views } = parseWorkspace(code);
+    const pages = [];
+    for (const v of views) {
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
+      if (out.count) pages.push({ kind: "structurizr", id: v.id, name: v.label, ws, view: v, json: Graphviz.json(out.text, "dot") });
+    }
+    if (!pages.length) throw new DiagramError(T("Không có view nào để xuất."));
+    const built = DotToDrawio.buildMulti(pages);
+    return { xml: built.xml, warnings: [...ws.warnings.map(message), ...built.warnings], pageCount: pages.length };
+  }
+
   return {
     id: "structurizr", label: "Structurizr", lib: "Graphviz", ext: ".dsl", accept: ".dsl,.md,.txt", fence: "structurizr",
-    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords, renderAllViews,
+    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords, renderAllViews, exportDrawio,
     placeholder: "Gõ Structurizr DSL, ví dụ: workspace {\n  model {\n    user = person \"User\"\n  }\n}",
     get samples() { return STRUCTURIZR_SAMPLES; },
     firstSample: "banking",
@@ -13655,9 +14384,19 @@ const GraphvizDotEngine = (() => {
     }
   }
 
+  async function exportDrawio(code, cfg, name = "Graphviz") {
+    const engine = LAYOUTS.includes(cfg.engine) ? cfg.engine : "dot";
+    try {
+      const out = DotToDrawio.buildWithWarnings(Graphviz.json(code, engine), { kind: "graphviz", name });
+      return { xml: out.xml, warnings: out.warnings };
+    } catch (e) {
+      throw errorOf(String(e?.message || e));
+    }
+  }
+
   return {
     id: "graphviz", label: "Graphviz", lib: "Graphviz", ext: ".dot", accept: ".dot,.gv,.md,.txt", fence: "dot",
-    defaultConfig: "{}", comment: "//.*$|/\\*[\\s\\S]*?\\*/|^\\s*#.*$", keywords, errorOf,
+    defaultConfig: "{}", comment: "//.*$|/\\*[\\s\\S]*?\\*/|^\\s*#.*$", keywords, errorOf, exportDrawio,
     placeholder: "Gõ mã Graphviz DOT, ví dụ: digraph G {\n  A -> B\n}",
     get samples() { return GRAPHVIZ_SAMPLES; },
     firstSample: "flow",
@@ -13838,6 +14577,9 @@ function applyEngineUi() {
   $("btnCompare").hidden = engine.id !== "dbml";
   $("btnSchemaCheck").hidden = engine.id !== "dbml" || (typeof SchemaCheckPanel !== "undefined" && !SchemaCheckPanel.hasSchema());
   $("btnExportZip").hidden = true;
+  const canDrawio = typeof engine.exportDrawio === "function";
+  if ($("btnDrawio")) $("btnDrawio").hidden = !canDrawio;
+  if ($("btnOpenDrawio")) $("btnOpenDrawio").hidden = !canDrawio;
   fillDemo(); fillControls();
   if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
 }
@@ -13874,6 +14616,7 @@ function switchEngine(id, run = true) {
   if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.clear();
   if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
+  if (typeof ExportMenu !== "undefined") ExportMenu.close(false);
   applyEngineUi(); paint();
   saved?.forget();
   fitNext = true;
@@ -15480,6 +16223,117 @@ const CodeEditor = (() => {
   I18n.onChange(() => { refreshSnippets(); FindReplace.labels(); if (pasteOffer) showPasteHint(pasteOffer.tab, pasteOffer.code); });
   return { refreshSnippets, hidePasteHint };
 })();
+// Export popover menu on desktop, bottom sheet on mobile; keeps original button/control IDs intact in DOM.
+const ExportMenu = (() => {
+  const isMobile = () => window.matchMedia("(max-width: 640px)").matches;
+  const menu = () => $("exportMenu");
+  const trigger = () => $("btnExportMenu");
+  const backdrop = () => $("exportBackdrop");
+
+  function focusables() {
+    const m = menu();
+    if (!m) return [];
+    return [...m.querySelectorAll('button[role="menuitem"], select, input[type="checkbox"]')]
+      .filter(el => !el.hidden && !el.disabled && el.offsetParent !== null);
+  }
+
+  function position() {
+    const m = menu(), btn = trigger();
+    if (!m || !btn) return;
+    if (isMobile()) {
+      m.style.top = m.style.left = m.style.right = m.style.maxHeight = "";
+      return;
+    }
+    const r = btn.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    const width = Math.min(260, vw - 16);
+    const left = Math.max(8, Math.min(vw - width - 8, r.right - width));
+    const below = vh - r.bottom - 12, above = r.top - 12;
+    m.style.left = `${Math.round(left)}px`;
+    m.style.right = "auto";
+    if (below >= 220 || below >= above) {
+      m.style.top = `${Math.round(r.bottom + 6)}px`;
+      m.style.bottom = "auto";
+      m.style.maxHeight = `${Math.max(160, below)}px`;
+    } else {
+      m.style.top = "auto";
+      m.style.bottom = `${Math.round(vh - r.top + 6)}px`;
+      m.style.maxHeight = `${Math.max(160, above)}px`;
+    }
+  }
+
+  function close(restoreFocus = false) {
+    const m = menu(), btn = trigger(), bd = backdrop();
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    if (bd) bd.hidden = true;
+    btn?.setAttribute("aria-expanded", "false");
+    if (restoreFocus) btn?.focus();
+  }
+
+  function open(focusPos = "first") {
+    const m = menu(), btn = trigger(), bd = backdrop();
+    if (!m || !btn || engine.external) return;
+    m.hidden = false;
+    if (bd) bd.hidden = !isMobile();
+    btn.setAttribute("aria-expanded", "true");
+    position();
+    const list = focusables();
+    if (!list.length) return;
+    const target = focusPos === "last" ? list[list.length - 1]
+      : focusPos === "item" ? (m.querySelector('button[role="menuitem"]:not([hidden]):not([disabled])') || list[0])
+      : list[0];
+    target.focus();
+  }
+
+  function toggle() {
+    if (menu()?.hidden) open("item");
+    else close(true);
+  }
+
+  function onMenuKeydown(e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    const active = document.activeElement;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+      if (active?.tagName === "SELECT" && (e.key === "ArrowDown" || e.key === "ArrowUp")) return;
+      const list = focusables();
+      if (!list.length) return;
+      e.preventDefault();
+      let idx = list.indexOf(active);
+      if (e.key === "Home") idx = 0;
+      else if (e.key === "End") idx = list.length - 1;
+      else idx = idx < 0 ? (e.key === "ArrowDown" ? 0 : list.length - 1) : (idx + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+      list[idx].focus();
+    }
+  }
+
+  function bind() {
+    const btn = trigger(), m = menu(), bd = backdrop();
+    if (!btn || !m) return;
+    btn.onclick = toggle;
+    btn.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown") { e.preventDefault(); open("item"); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); open("last"); }
+      else if (e.key === "Escape" && !m.hidden) { e.preventDefault(); close(true); }
+    });
+    if ($("exportClose")) $("exportClose").onclick = () => close(true);
+    if (bd) bd.onclick = () => close(true);
+    m.addEventListener("keydown", onMenuKeydown);
+    m.addEventListener("click", e => {
+      const item = e.target.closest('button[role="menuitem"]');
+      if (item && !item.disabled) close(false);
+    });
+    if ($("btnPngMenu")) $("btnPngMenu").onclick = () => $("btnPng").click();
+    document.addEventListener("pointerdown", e => {
+      if (m.hidden) return;
+      if (m.contains(e.target) || btn.contains(e.target)) return;
+      close(false);
+    }, true);
+    window.addEventListener("resize", () => { if (!m.hidden) { if (bd) bd.hidden = !isMobile(); position(); } });
+    document.querySelectorAll("[data-engine]").forEach(b => b.addEventListener("click", () => close(false)));
+  }
+
+  return { bind, open, close, toggle, isOpen: () => !menu()?.hidden };
+})();
 function openEmbeddedMeta(meta, name) {
   const id = Object.hasOwn(ENGINES, meta.tab) ? meta.tab : engine.id;
   if (id !== engine.id) switchEngine(id, false);
@@ -15554,6 +16408,32 @@ function bindExports() {
     catch (e) { flash(T("✖ Không xuất được PNG: {msg}", { msg: e.message }), true); }
   };
   $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value, exportOpts()), T("Đã chép ảnh PNG vào clipboard.")); };
+  const buildDrawio = async name => {
+    if (typeof engine.exportDrawio !== "function") return null;
+    if (!await ensureReady(engine, renderSeq)) return null;
+    return engine.exportDrawio($("src").value, readConfig(), name);
+  };
+  if ($("btnDrawio")) $("btnDrawio").onclick = async () => {
+    const name = baseName();
+    try {
+      const res = await buildDrawio(name);
+      if (!res) return;
+      download(name + ".drawio", new Blob([res.xml], { type: "application/xml;charset=utf-8" }));
+      const warn = res.warnings?.length ? ` ⚠ ${res.warnings.slice(0, 3).join(" · ")}` : "";
+      flash(T("Đã tải file .drawio.") + warn, res.warnings?.length ? "warn" : "good");
+    } catch (e) { flash(T("✖ Không xuất được .drawio: {msg}", { msg: e.message }), true); }
+  };
+  if ($("btnOpenDrawio")) $("btnOpenDrawio").onclick = async () => {
+    const name = baseName();
+    try {
+      const res = await buildDrawio(name);
+      if (!res) return;
+      switchEngine("drawio", false);
+      setState({ code: res.xml, config: ENGINES.drawio.defaultConfig }, name + ".drawio");
+      const warn = res.warnings?.length ? ` ⚠ ${res.warnings.slice(0, 3).join(" · ")}` : "";
+      holdFlash(T("Đã chuyển sang tab draw.io — bấm “Kết nối draw.io” để mở trình soạn.") + warn, res.warnings?.length ? "warn" : "good");
+    } catch (e) { flash(T("✖ Không mở được ở tab draw.io: {msg}", { msg: e.message }), true); }
+  };
 }
 
 function bindSplitter() {
@@ -15600,7 +16480,7 @@ function bindActions() {
   document.body.ondragover = e => { e.preventDefault(); document.body.classList.add("drop"); };
   document.body.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove("drop"); };
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind();
+  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind(); ExportMenu.bind();
 }
 // Pure helpers for editing in View 2 and syncing back to View 1: minimal diff range, reverse op map, Markmap branch edits, diagram label edits, and JSON/XML tree edits.
 const TwoWayEdit = (() => {

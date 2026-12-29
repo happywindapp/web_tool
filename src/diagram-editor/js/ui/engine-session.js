@@ -60,6 +60,9 @@ function applyEngineUi() {
   $("btnCompare").hidden = engine.id !== "dbml";
   $("btnSchemaCheck").hidden = engine.id !== "dbml" || (typeof SchemaCheckPanel !== "undefined" && !SchemaCheckPanel.hasSchema());
   $("btnExportZip").hidden = true;
+  const canDrawio = typeof engine.exportDrawio === "function";
+  if ($("btnDrawio")) $("btnDrawio").hidden = !canDrawio;
+  if ($("btnOpenDrawio")) $("btnOpenDrawio").hidden = !canDrawio;
   fillDemo(); fillControls();
   if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
 }
@@ -96,6 +99,7 @@ function switchEngine(id, run = true) {
   if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.clear();
   if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
+  if (typeof ExportMenu !== "undefined") ExportMenu.close(false);
   applyEngineUi(); paint();
   saved?.forget();
   fitNext = true;
