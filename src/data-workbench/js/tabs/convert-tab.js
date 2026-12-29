@@ -75,7 +75,7 @@
       if (pickCols && !pickCols.some(c => allCols.includes(c))) pickCols = null;
       updateColsBtn();
     }
-    out.show(r.out, { key: `${r.from}|${to}`, reversible: FROM.includes(to), lossy: true });
+    out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}`, reversible: !r.fromLog && FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
     report.show(r.fixes.length ? T("✔ Đã chuyển {title}. Tự sửa {n} lỗi ở dữ liệu nguồn, xem danh sách bên dưới.", { title, n: r.fixes.length }) : T("✔ Đã chuyển {title}.", { title }),

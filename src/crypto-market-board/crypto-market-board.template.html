@@ -48,6 +48,7 @@
   <button id="share" title="Chép link chứa tab + danh mục + tuỳ chọn (nằm sau dấu #, không gửi lên máy chủ; không kèm vị thế của bạn)">🔗 Chia sẻ link</button>
   <button id="alertsBtn" title="Cảnh báo giá cho các coin (lưu trong trình duyệt này)">🔔 Cảnh báo</button>
   <button id="calcBtn" title="DCA backtest, quy đổi coin ↔ USD ↔ VND, tính giá thanh lý Futures, khối lượng theo rủi ro">🧮 Công cụ</button>
+  <button id="pipBtn" title="Mở cửa sổ giá nổi luôn trên cùng (Document Picture-in-Picture)">⧉ Cửa sổ nổi</button>
   <button id="undo" title="Lấy lại danh mục trước khi nạp mẫu / link chia sẻ" hidden>↶ Khôi phục danh mục trước</button>
   <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
   <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
@@ -69,6 +70,7 @@
     <select id="cur" data-opt><option value="USD">USD</option><option value="VND">VND</option></select></label>
   <label class="chk" title="Hiện cột vị thế của bạn trong ★ Danh mục: số lượng, giá vốn, giá trị, lãi/lỗ"><input type="checkbox" id="pos" data-opt checked>Vị thế</label>
   <label class="chk" title="Hiện biểu đồ nhỏ 7 ngày trong bảng"><input type="checkbox" id="spark" data-opt checked>7 ngày</label>
+  <label class="chk" title="Hiện giá coin đang chọn trên tiêu đề tab trình duyệt (mặc định tắt)"><input type="checkbox" id="titlePrice" data-opt>Giá tiêu đề</label>
   <span class="sep"></span>
   <button id="csv" title="Tải bảng đang xem thành CSV (mở bằng Excel)">⬇ CSV</button>
 </div>
@@ -139,6 +141,7 @@
 // @include js/i18n/en-crypto-chart-mine-strings.js
 // @include js/i18n/en-crypto-signal-track-record-strings.js
 // @include js/i18n/en-crypto-options-strings.js
+// @include js/i18n/en-crypto-floating-window-strings.js
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
@@ -148,6 +151,7 @@
 // @include ../data-workbench/js/core/saved-sessions-local-storage.js
 // @include ../data-workbench/js/core/phone-pane-switcher.js
 // @include js/model/crypto-number-format.js
+// @include js/model/tab-title-and-throttle.js
 // @include js/model/coin-symbol-parser.js
 // @include js/model/crypto-alert-rules.js
 // @include js/model/portfolio-and-trade-calculators.js
@@ -256,6 +260,7 @@
 // @include js/ui/watchlist-save-import-export.js
 // @include js/ui/share-link-and-demo.js
 // @include js/ui/board-app.js
+// @include js/ui/floating-price-window.js
 // @include js/ui/board-controls.js
 Controls.start();
 </script>

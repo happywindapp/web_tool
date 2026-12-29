@@ -2,12 +2,13 @@
 // the viewer picks a slower rate, the socket keeps failing (blocked network) or the page is hidden (60 s, enough for price alerts).
 const Live = (() => {
   const HOSTS = ["wss://stream.binance.com:9443/stream", "wss://data-stream.binance.vision/stream"];
-  const ticks = new Map(), subs = new Map(), tickFns = [], statusFns = [];
+  const ticks = new Map(), subs = new Map(), tickFns = [], rawTickFns = new Set(), statusFns = [];
   let wantAll = false, pairs = new Set(), rate = "live", ws = null, open = false, hi = 0, fails = 0, active = new Set(), msgId = 1;
-  let mode = "off", lastAt = 0, pollTimer = 0, retryTimer = 0, flushTimer = 0, dirty = false, hiddenTimer = 0, sleeping = false;
+  let mode = "off", lastAt = 0, pollTimer = 0, retryTimer = 0, flushTimer = 0, dirty = false, hiddenTimer = 0, sleeping = false, awake = false;
 
   const setMode = m => { if (m !== mode) { mode = m; statusFns.forEach(f => f()); } };
-  function changed() { dirty = true; lastAt = Date.now(); if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = 0; if (dirty) { dirty = false; tickFns.forEach(f => f()); } }, 700); }
+  const notifyRaw = () => { rawTickFns.forEach(f => { try { f(); } catch (e) { console.warn("Live - raw tick handler fail", e); } }); };
+  function changed(raw = false) { dirty = true; lastAt = Date.now(); if (raw) notifyRaw(); if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = 0; if (dirty) { dirty = false; tickFns.forEach(f => f()); } }, 700); }
   const put = t => { if (t.pair && t.pair.endsWith("USDT") && t.last > 0) ticks.set(t.pair, t); };
 
   function desired() {
@@ -45,8 +46,8 @@ const Live = (() => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (!m || !m.stream) return;
       const d = m.data;
-      if (m.stream === "!miniTicker@arr") { for (const t of d) put(Spot.tick(t)); changed(); }
-      else if (m.stream.endsWith("@miniTicker")) { put(Spot.tick(d)); changed(); }
+      if (m.stream === "!miniTicker@arr") { for (const t of d) put(Spot.tick(t)); changed(true); }
+      else if (m.stream.endsWith("@miniTicker")) { put(Spot.tick(d)); changed(true); }
       const fns = subs.get(m.stream);
       if (fns) fns.forEach(f => { try { f(d); } catch (e) { console.warn("Live - stream handler fail", m.stream, e); } });
     };
@@ -74,7 +75,7 @@ const Live = (() => {
     pollTimer = setTimeout(poll, ms);
   }
   async function poll() {
-    try { (await Spot.tickers(wantAll && !sleeping ? null : [...pairs])).forEach(put); changed(); }
+    try { (await Spot.tickers(wantAll && !sleeping ? null : [...pairs])).forEach(put); changed(true); }
     catch (e) { console.warn("Live.poll - REST tickers fail", e.message); }
     schedulePoll();
   }
@@ -89,7 +90,7 @@ const Live = (() => {
     try {
       if (needAll) (await Spot.tickers()).forEach(put);
       else if (fresh.length) (await Spot.tickers(fresh)).forEach(put);
-      if (needAll || fresh.length) changed();
+      if (needAll || fresh.length) changed(true);
     } catch (e) { console.warn("Live.want - REST snapshot fail", e.message); }
   }
 
@@ -102,11 +103,19 @@ const Live = (() => {
 
   function setRate(r) { rate = ["live", "5", "15", "60", "off"].includes(r) ? r : "live"; if (rate !== "live") clearTimeout(retryTimer); sync(); if (rate !== "off" && rate !== "live") poll(); }
 
+  function onRawTick(fn) { rawTickFns.add(fn); return () => rawTickFns.delete(fn); }
+  function keepAwake(on) {
+    awake = !!on;
+    clearTimeout(hiddenTimer);
+    if (awake) { if (sleeping) { sleeping = false; sync(); if (rate !== "off") poll(); } }
+    else if (document.hidden && !sleeping) hiddenTimer = setTimeout(() => { if (!awake && document.hidden) { sleeping = true; sync(); } }, 30000);
+  }
+
   document.addEventListener("visibilitychange", () => {
     clearTimeout(hiddenTimer);
-    if (document.hidden) hiddenTimer = setTimeout(() => { sleeping = true; sync(); }, 30000);
+    if (document.hidden) { if (!awake) hiddenTimer = setTimeout(() => { if (!awake && document.hidden) { sleeping = true; sync(); } }, 30000); }
     else if (sleeping) { sleeping = false; sync(); if (rate !== "off") poll(); }
   });
 
-  return { want, sub, setRate, tick: p => ticks.get(p), onTicks: f => tickFns.push(f), onStatus: f => statusFns.push(f), status: () => ({ mode, at: lastAt }), refresh: poll };
+  return { want, sub, setRate, keepAwake, isAwake: () => awake, tick: p => ticks.get(p), onTicks: f => tickFns.push(f), onRawTick, rawSubCount: () => rawTickFns.size, onStatus: f => statusFns.push(f), status: () => ({ mode, at: lastAt }), refresh: poll };
 })();

@@ -1,5 +1,5 @@
-  .subbars { display:flex; flex-direction:column; }
-  .subbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 16px; background:var(--gut); border-bottom:1px solid var(--line); }
+  .subbars { display:flex; flex-direction:column; min-width:0; max-width:100%; }
+  .subbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 16px; background:var(--gut); border-bottom:1px solid var(--line); min-width:0; max-width:100%; }
   .subbar .grow { flex:1 1 260px; min-width:160px; }
   .subbar-col { flex-direction:column; align-items:stretch; gap:6px; }
   .subbar-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -27,3 +27,12 @@
   .rx-tab th, .rx-tab td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); font-family:var(--mono); }
   .rx-tab th { background:var(--gut); font-family:inherit; }
   .red-warn { color:var(--warn, #b45309); }
+  .log-list { display:flex; flex-direction:column; gap:3px; max-height:140px; overflow-y:auto; overflow-x:hidden; min-width:0; max-width:100%; }
+  .log-item { display:flex; align-items:center; gap:8px; width:100%; max-width:100%; min-width:0; overflow:hidden; text-align:left; padding:3px 8px; border:1px solid var(--line); border-radius:4px; background:var(--panel); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .log-item.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }
+  .log-pos { color:var(--muted); font-family:var(--mono); min-width:3.5em; flex:none; }
+  .log-tag { font-family:var(--mono); font-size:calc(11px * var(--ui-k, 1)); padding:1px 5px; border-radius:4px; background:var(--gut); border:1px solid var(--line); flex:none; }
+  .log-tag.log-xml { color:#0369a1; }
+  .log-tag.log-json { color:#15803d; }
+  .log-prev { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); }
+  #fmt-log-all.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }

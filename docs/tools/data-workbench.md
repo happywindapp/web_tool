@@ -45,7 +45,7 @@ Luật `Detect.markup`:
 3. Theo ký tự đầu (bỏ BOM, khoảng trắng): `{`/`[` → JSON; `<` → HTML nếu mở bằng doctype/`html`/`head`/`body`
    hoặc chứa `div p span table script a`, ngược lại XML; `"`/số/`-`/`true|false|null` → JSON; còn lại → XML.
 
-**Dòng log** (`LogPayload`, chỉ khi dropdown để "Tự nhận diện" và file dán tay hoặc có đuôi `log txt out`): đầu văn bản là mốc giờ, `[NHÃN] …` hoặc chữ thường ⇒ tìm payload JSON hợp lệ hoặc cặp thẻ XML bên trong; phần chữ ngoài payload đổi thành khoảng trắng nên dòng/cột vẫn đúng với nguồn. Nhiều payload ⇒ gộp lại; payload khác loại được đếm và báo; không có payload trọn vẹn ⇒ đọc từ `{"` đầu tiên bằng parser chịu lỗi. Kết quả loại này **không ghi ngược** về nguồn (⇄ khoá). Tối đa 2 triệu ký tự.
+**Dòng log** (`LogPayload`, chỉ khi dropdown để "Tự nhận diện" và file dán tay hoặc có đuôi `log txt out`): đầu văn bản là mốc giờ, `[NHÃN] …` hoặc chữ thường ⇒ `LogPayload.list(text)` tìm cả payload JSON (gồm nhiều dòng và chuỗi JSON bị thoát `"{\"a\":1}"`) lẫn XML (tối đa 500 mục, vượt thì báo); `[INFO]`, `[42]`, `{}`, `[]`, `<init>` không bị nhận là payload; phần chữ ngoài payload đổi thành khoảng trắng nên dòng/cột vẫn đúng với nguồn. Thanh con **Payload trong log** (`FmtLogBar`) cho lọc, bấm 1 mục để format riêng và cuộn ô nguồn tới dòng (desktop), bấm **Tất cả** để gộp lại, hoặc tick **Kèm phần đầu dòng log** để thêm khoá `_log` (tự đổi tên nếu trùng, giữ nguyên số lớn). Không có payload trọn vẹn ⇒ đọc từ `{"` đầu tiên bằng parser chịu lỗi. Tab **Chuyển đổi** cũng dùng `LogPayload` khi nguồn là tự nhận diện và ghi note. Kết quả từ log **không ghi ngược** về nguồn (`⇄` khoá ở cả Format và Chuyển đổi). Tối đa 2 triệu ký tự (cả ca nhiều ngoặc/thẻ không đóng đều dưới 1 giây nhờ `MAX_FAIL_CHARS` + cache `noClose` + tìm nhị phân dòng).
 
 `Detect.data`: dòng đầu `[section]` chỉ là TOML khi dòng kế là `khoá = giá trị` hoặc section khác; `[1]`, `["a"]` vẫn là JSON.
 
@@ -220,7 +220,7 @@ src/data-workbench/
   js/render/      ViewRender
   js/converters/  Val · TableShape · XmlMap · Writers · Convert
   js/diff/        SeqDiff · JsonDiff
-  js/tabs/        DEMOS · format (+ format-tab-two-way: ghi ngược + sửa lá trên cây) · redact-bar-helper (`RedactUi`) · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
+  js/tabs/        DEMOS · format (+ format-tab-two-way: ghi ngược + sửa lá trên cây) · format-log-bar (`FmtLogBar`) · redact-bar-helper (`RedactUi`) · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
   tests/pure-modules.test.js    # node --test, nạp module thuần qua vm (không localStorage/navigator ⇒ VI)
   tests/i18n-dictionary-coverage.test.js  # mọi chuỗi VI ở markup / literal / T() phải có English, placeholder {x} khớp
 ```

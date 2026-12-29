@@ -54,6 +54,16 @@
       </div>
       <div class="muted hint red-warn">Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.</div>
     </div>
+    <div id="fmt-log-bar" class="subbar subbar-col" hidden>
+      <div class="subbar-row">
+        <b>Payload trong log</b>
+        <span id="fmt-log-count" class="muted"></span>
+        <input id="fmt-log-q" type="text" class="grow" placeholder="Lọc theo dòng, loại hoặc nội dung…">
+        <label class="chk" title="Khi gộp hoặc format JSON, thêm khoá _log chứa phần đầu dòng log (tự tránh trùng khoá)"><input id="fmt-log-prefix" type="checkbox">Kèm phần đầu dòng log</label>
+        <button id="fmt-log-all" type="button" class="on" data-pane-go="1">Tất cả</button>
+      </div>
+      <div id="fmt-log-list" class="log-list"></div>
+    </div>
     <div id="fmt-schema-bar" class="subbar subbar-col" hidden>
       <div class="subbar-row">
         <b>JSON Schema</b>

@@ -23,29 +23,49 @@ const DbmlEngine = (() => {
     return db;
   }
 
+  function tableAt(nodeId) {
+    const m = /^t(\d+)$/.exec(String(nodeId || ""));
+    const t = m && lastParsed?.tables?.[+m[1]];
+    if (!t) return null;
+    return { key: DbmlToDot.keyOf(t.schemaName, t.name), title: DbmlToDot.titleOf(t) };
+  }
+
   async function render(code, cfg) {
     const db = parse(code);
     lastParsed = db;
-    const groups = db.tableGroups || [];
-    const opts = groups.length ? [
-      ["all", T("Mọi nhóm ({n} bảng)", { n: db.tables.length })],
+    const groups = db.tableGroups || [], warnings = [];
+    const near = DbmlToDot.parseNear(cfg.group);
+    let nearOpt = null;
+    if (near) {
+      const set = DbmlToDot.visibleTables(db, cfg.group);
+      if (set) {
+        nearOpt = [`near:${near.hops}:${near.tableKey}`, T("Quanh {table} · {n} bước ({count} bảng)", { table: near.display, n: near.hops, count: set.size })];
+      } else {
+        warnings.push(T("Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.", { table: near.display }));
+      }
+    }
+    const opts = groups.length || nearOpt ? [
+      ["all", groups.length ? T("Mọi nhóm ({n} bảng)", { n: db.tables.length }) : T("Mọi bảng ({n} bảng)", { n: db.tables.length })],
+      ...(nearOpt ? [nearOpt] : []),
       ...groups.flatMap(g => [
         [`rel:${g.name}`, T("Nhóm: {name} (+ liên kết)", { name: g.name })],
         [`only:${g.name}`, T("Chỉ nhóm: {name}", { name: g.name })],
       ]),
     ] : null;
-    const valid = opts && opts.some(o => o[0] === cfg.group) ? cfg.group : "all";
+    const desired = nearOpt ? nearOpt[0] : cfg.group;
+    const valid = opts && opts.some(o => o[0] === desired) ? desired : "all";
     return {
       svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid })),
       type: T("{n} bảng", { n: db.tables.length }),
       bg: "#ffffff",
+      warnings,
       pick: opts ? { key: "group", value: valid, title: T("Lọc theo TableGroup"), options: opts } : null,
     };
   }
 
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",

@@ -83,10 +83,19 @@ const Convert = (() => {
 
   function run(text, from, to, opts = {}) {
     const o = { ...DEFAULTS, ...opts }, notes = [];
-    const kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
-    const { value, fixes } = read(text, kind, o, notes);
+    let input = text, fromLog = false, kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
+    if (from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "")) {
+      const lh = LogPayload.extract(text);
+      if (lh) {
+        input = lh.text; kind = lh.kind; fromLog = true;
+        notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+          : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
+          + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : ""));
+      }
+    }
+    const { value, fixes } = read(input, kind, o, notes);
     const w = write(value, to, o, notes);
-    return { out: w.out, cols: w.cols || null, from: kind, fixes, notes };
+    return { out: w.out, cols: w.cols || null, from: kind, fromLog, fixes, notes };
   }
 
   return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query"] };

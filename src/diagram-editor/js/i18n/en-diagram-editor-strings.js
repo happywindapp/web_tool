@@ -392,4 +392,9 @@ I18n.add({
   "Bọc node mindmap có ngoặc bằng [\"…\"]: {old} → {next}.": "Wrapped mindmap node with brackets in [\"…\"]: {old} → {next}.",
   "Đổi giờ trên timeline để tránh trùng dấu “:”: {old} → {next}.": "Replaced time colon on timeline to avoid “:” conflict: {old} → {next}.",
   "Chuyển chú thích %% cuối dòng lên dòng trên.": "Moved inline %% comment to the line above.",
+  "Vẽ lại quanh bảng này ({table}):": "Redraw around this table ({table}):",
+  "{n} bước": "{n} hop(s)",
+  "Quanh {table} · {n} bước ({count} bảng)": "Around {table} · {n} hop(s) ({count} tables)",
+  "Mọi bảng ({n} bảng)": "All tables ({n} tables)",
+  "Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.": "Table “{table}” was not found — showing the full schema.",
 });

@@ -112,6 +112,8 @@ const Controls = (() => {
     CmdPalette.init();
     WatchIO.init();
     Board.setOpts(writeOpts(Prefs.get("opts", {})), false);
+    FloatingWin.init();
+    TitlePrice.init();
     const tab = Prefs.get("tab", "watch"), sel = Prefs.get("sel", "BTC");
     Board.state().tab = Board.TAB_IDS.has(tab) ? tab : "watch";
     if (CoinParse.isSymbol(sel)) Board.state().sel = sel;

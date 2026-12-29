@@ -55,6 +55,10 @@
   .pv-search { position:absolute; top:8px; right:8px; z-index:6; display:flex; gap:4px; align-items:center; padding:6px 8px;
                background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(15, 23, 42, .18); max-width:calc(100% - 16px); }
   .pv-search input { width:180px; min-width:0; }
+  .pv-isolate-bar { position:absolute; top:8px; left:8px; z-index:6; display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:6px 8px;
+                    background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(15, 23, 42, .18);
+                    max-width:calc(100% - 16px); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .pv-isolate-bar[hidden] { display:none; }
   .pv-minimap { position:absolute; right:10px; bottom:10px; z-index:5; width:168px; height:114px; padding:4px;
                 background:color-mix(in srgb, var(--panel) 92%, transparent); border:1px solid var(--line); border-radius:8px;
                 box-shadow:0 4px 14px rgba(15, 23, 42, .16); overflow:hidden; cursor:crosshair; }

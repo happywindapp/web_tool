@@ -6,15 +6,36 @@
   let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], paths = [], treeText = "", redo = () => check();
 
   // The payloads of a pasted log (kind on auto, no data file extension); kept until the text or name changes.
-  let logSeen = { text: null, name: "", hit: null };
-  function log() {
-    if ($("fmt-kind").value !== "auto") return null;
+  let logSeen = { text: null, name: "", scan: null };
+  function logScan(resetSel = false) {
+    if ($("fmt-kind").value !== "auto") { FmtLogBar.update(null, true); return null; }
     const text = ed.value;
-    if (logSeen.text !== text || logSeen.name !== fileName) logSeen = { text, name: fileName, hit: /\.(?!(?:log|txt|out)$)\w+$/i.test(fileName) ? null : LogPayload.extract(text) };
-    return logSeen.hit;
+    if (logSeen.text !== text || logSeen.name !== fileName) {
+      const scan = /\.(?!(?:log|txt|out)$)\w+$/i.test(fileName) ? null : LogPayload.scanRanges(text);
+      logSeen = { text, name: fileName, scan };
+      FmtLogBar.update(scan && scan.items.length ? scan : null, true);
+    } else if (resetSel) FmtLogBar.update(logSeen.scan && logSeen.scan.items.length ? logSeen.scan : null, true);
+    return logSeen.scan && logSeen.scan.items.length ? logSeen.scan : null;
   }
-  const logItem = h => ({ line: h.line, col: h.col, msg: (h.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
-    : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: h.count, k: KIND_LABEL[h.kind] })) + (h.other ? " · " + T("bỏ qua {n} payload khác loại", { n: h.other }) : "") });
+  function log() {
+    const scan = logScan();
+    if (!scan) return null;
+    const sel = FmtLogBar.selectedItems();
+    const built = LogPayload.buildText(ed.value, sel, { withLog: FmtLogBar.withLog() });
+    const other = FmtLogBar.isSingle() ? 0 : scan.items.length - sel.length;
+    return { kind: built.kind, text: built.text, count: sel.length, other, broken: !!sel[0]?.broken, line: sel[0].line, col: sel[0].col, truncated: scan.truncated, renamed: built.renamed, single: FmtLogBar.isSingle() };
+  }
+  const logItem = h => {
+    const base = h.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+      : h.single ? T("Đang chọn 1 payload {k} ở dòng {line} (giữ nguyên dòng/cột nguồn)", { k: KIND_LABEL[h.kind], line: h.line })
+      : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: h.count, k: KIND_LABEL[h.kind] });
+    const extra = [
+      h.other ? T("bỏ qua {n} payload khác loại", { n: h.other }) : "",
+      h.truncated ? T("vượt giới hạn {max} mục — chỉ hiện {max} mục đầu", { max: LogPayload.MAX_ITEMS }) : "",
+      h.renamed ? T("đã đổi tên khoá _log để tránh trùng khoá có sẵn") : "",
+    ].filter(Boolean);
+    return { line: h.line, col: h.col, msg: [base, ...extra].join(" · ") };
+  };
   const source = () => log()?.text ?? ed.value;
   const kind = () => $("fmt-kind").value === "auto" ? log()?.kind || Detect.markup(ed.value, fileName) : $("fmt-kind").value;
   const showKind = () => { $("fmt-kind-now").textContent = ed.value.trim() ? T("Định dạng: {k}", { k: KIND_LABEL[kind()] }) : ""; };
@@ -104,7 +125,7 @@
 
   // New content drops the old result, so a write-back can never put the previous file over it.
   function load(name, text) {
-    fileName = name;
+    fileName = name; logSeen.text = null;
     last = null; model = null; lastKind = "";
     out.show("", { key: "", reversible: false, lossy: true });
     paintTree(""); $("fmt-info").textContent = "";
@@ -184,6 +205,10 @@
         report.show(status, cls, items);
       },
     });
+    FmtLogBar.bind(({ jumpLine }) => {
+      run(last?.mode || "pretty", "force");
+      if (jumpLine && innerWidth > 640) ed.jump(jumpLine);
+    });
     $("fmt-demo").onchange = e => { Workbench.demo("format", e.target.value); e.target.value = ""; };
     Workbench.bindSendTo($("fmt-send"), "format", () => out.value ? { text: out.value, kind: lastKind } : null);
     if (ed.value.trim()) check(); else demo("json");
@@ -193,7 +218,7 @@
     label: "Format JSON · XML · HTML", init, onFile, demo,
     primary: () => run("pretty"),
     receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty", "force"); },
-    relang: () => { showName(); showKind(); out.labels(); FmtTools.relang(); redo(); },
+    relang: () => { showName(); showKind(); out.labels(); FmtTools.relang(); FmtLogBar.relang(); redo(); },
     snapshot: () => ({ text: ed.value }),
     open: p => { load("", p.text); run("pretty", "force"); },
   });

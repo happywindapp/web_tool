@@ -254,4 +254,16 @@ I18n.add({
   "Dữ liệu nhạy cảm (PII)": "Sensitive data (PII)",
   "Danh sách khóa bổ sung ngăn bằng dấu phẩy": "Comma-separated extra key names",
   "Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, SECRET_01…) để đổi về giá trị gốc…": "Paste text containing aliases (ACCT_01, user_01@example.test, SECRET_01…) to restore originals…",
+  // Phase 01: log payload picker
+  "{n}+ payload (chỉ hiện {max} mục đầu)": "{n}+ payloads (showing first {max})",
+  "{n} payload": "{n} payload(s)",
+  "Không có payload nào khớp bộ lọc.": "No payloads match the filter.",
+  "D{n}": "L{n}",
+  "Đang chọn 1 payload {k} ở dòng {line} (giữ nguyên dòng/cột nguồn)": "Selected 1 {k} payload on line {line} (source line/col preserved)",
+  "vượt giới hạn {max} mục — chỉ hiện {max} mục đầu": "exceeds {max} limit — showing first {max}",
+  "đã đổi tên khoá _log để tránh trùng khoá có sẵn": "renamed _log key to avoid collision with an existing key",
+  "Kèm phần đầu dòng log": "Include log prefix",
+  "Tất cả": "All",
+  "Lọc theo dòng, loại hoặc nội dung…": "Filter by line, type or content…",
+  "Khi gộp hoặc format JSON, thêm khoá _log chứa phần đầu dòng log (tự tránh trùng khoá)": "When merging or formatting JSON, add a _log key with the log line prefix (avoids collisions)",
 });

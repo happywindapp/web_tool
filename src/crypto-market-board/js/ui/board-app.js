@@ -112,6 +112,7 @@ const Board = (() => {
     if (changed) syncLive();
     DetailView.render(Coins.row(sym));
     DetailTabs.setSymbol(sym);
+    TitlePrice.refresh(true);
     if (fromUser) PhoneLayout.show(1);
   }
 
@@ -166,7 +167,7 @@ const Board = (() => {
   function setOpts(o, redraw = true) {
     opts = o; Prefs.set("opts", o);
     Currency.set(o.cur); Live.setRate(o.rate);
-    if (redraw) { draw(true); Strip.render(); DetailView.render(Coins.row(S.sel)); if (S.view) S.view.relabel(); }
+    if (redraw) { draw(true); Strip.render(); DetailView.render(Coins.row(S.sel)); FloatingWin.refresh(true); TitlePrice.refresh(true); if (S.view) S.view.relabel(); }
   }
 
   const setFilter = Dom.debounce(v => { filterText = v; draw(); }, 150);
