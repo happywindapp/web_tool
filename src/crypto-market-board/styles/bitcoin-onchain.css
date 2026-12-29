@@ -11,6 +11,10 @@
   .badge.oc-z3 { color:#f97316; border-color:#f97316; } .badge.oc-z4 { color:#ef4444; border-color:#ef4444; }
   .oc-picker { display:flex; padding:2px 8px 6px; }
   .oc-picker .seg { gap:4px; } .oc-picker .oc-pick-sel { display:none; }
+  .oc-val-bar { display:flex; align-items:center; gap:8px; padding:2px 8px 6px; }
+  .oc-val-note { margin:4px 12px 0; } .oc-val-note a { color:var(--acc); }
+  .badge.oc-ref { color:var(--muted); margin-left:4px; font-weight:400; }
+  .oc-ref-row td { background:color-mix(in srgb, var(--panel) 92%, var(--ink)); }
   .oc-wrap .errbox button { min-height:28px; }
   @media (max-width: 640px) {
     .oc-picker .oc-pick-seg { display:none; }

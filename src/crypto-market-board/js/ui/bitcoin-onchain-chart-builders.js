@@ -2,6 +2,7 @@
 const OnchainCharts = (() => {
   const ink = () => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#d1d5db";
   const money = v => Fmt.moneyBig(v);
+  const signedMoney = v => v == null || !Number.isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "-" : "") + Fmt.moneyBig(Math.abs(v));
   const pts = (times, arr, color) => { const o = []; for (let i = 0; i < arr.length; i++) if (arr[i] != null) o.push(color ? { time: times[i], value: arr[i], color: color(arr[i]) } : { time: times[i], value: arr[i] }); return o; };
   const price = A => ({ title: T("Giá BTC"), data: pts(A.times, A.prices), color: ink(), width: 2, fmt: money });
   const line = (title, A, arr, color, extra = {}) => ({ title, data: pts(A.times, arr), color, width: 1.5, fmt: v => Fmt.en(v, 2), ...extra });
@@ -60,6 +61,50 @@ const OnchainCharts = (() => {
       from: (A, X) => X.fg && X.fg.length ? Math.min(...X.fg.map(p => p.t)) : 0,
       note: A => T("Chỉ số Fear & Greed (0–100, trục trái) đặt cạnh giá BTC (trục phải, thang log). Sợ hãi cực độ thường đi cùng giai đoạn giá giảm mạnh, tham lam cực độ đi cùng giai đoạn giá tăng nóng.")
         + (A.now.fg != null ? " " + T("Hiện tại: {v} ({label}).", { v: A.now.fg, label: fgLabel(A.now.fg) }) : "") },
+    { id: "realized", label: "Giá & giá vốn mạng", source: "cm", cmKind: "val", opt: { log: true, fmt: money },
+      series: (A, X) => {
+        const cm = X.cm && X.cm.val;
+        if (!cm || !cm.series.length) return [];
+        const coin = (X.cm && X.cm.coin) || "BTC";
+        const p = cm.series.filter(r => r.price > 0).map(r => ({ time: r.t, value: r.price }));
+        const rp = cm.series.filter(r => r.realizedPrice > 0).map(r => ({ time: r.t, value: r.realizedPrice }));
+        return p.length ? [{ title: T("Giá {coin}", { coin }), data: p, color: ink(), width: 2, fmt: money }, { title: T("Giá vốn mạng"), data: rp, color: "#f59e0b", width: 1.75, dash: true, fmt: money }] : [];
+      },
+      note: (A, X) => {
+        const cm = X.cm && X.cm.val, n = cm && cm.now, coin = (X.cm && X.cm.coin) || "BTC";
+        return T("Giá {coin} đặt cạnh giá vốn mạng (Realized Price = Giá / MVRV). Khi giá xuống dưới giá vốn mạng, thị trường trung bình đang lỗ trên sổ. Đây là quy ước phổ biến, không phải dự báo.", { coin })
+          + (n && n.price != null && n.realizedPrice != null ? " " + T("Hiện tại ({coin}): giá {p}, giá vốn mạng {r}.", { coin, p: Fmt.money(n.price), r: Fmt.money(n.realizedPrice) }) : "")
+          + (n && n.flash ? " " + T("Số ngày mới nhất đang là sơ bộ (flash).") : "")
+          + " " + T("Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.", { coin });
+      } },
+    { id: "mvrv", label: "MVRV Ratio", source: "cm", cmKind: "val", opt: { fmt: v => Fmt.en(v, 2) },
+      series: (A, X) => {
+        const cm = X.cm && X.cm.val;
+        if (!cm || !cm.series.length) return [];
+        const d = cm.series.filter(r => r.t >= OnchainVal.FROM_2013 && r.mvrv > 0).map(r => ({ time: r.t, value: r.mvrv }));
+        return d.length ? [{ title: "MVRV", data: d, color: "#38bdf8", width: 2, fmt: v => Fmt.en(v, 2), levels: [{ price: 1, color: "#22c55e", title: "1" }, { price: 3.5, color: "#ef4444", title: "3.5" }] }] : [];
+      },
+      note: (A, X) => {
+        const cm = X.cm && X.cm.val, n = cm && cm.now, coin = (X.cm && X.cm.coin) || "BTC";
+        return T("MVRV = giá trị thị trường / giá vốn mạng. Ngưỡng tham khảo: < 1 dưới giá vốn, > 3,5 nóng (quy ước phổ biến, không phải dự báo).")
+          + (n && n.mvrv != null ? " " + T("Hiện tại ({coin}): MVRV {m}, phân vị lịch sử {pct}% (từ 2013).", { coin, m: Fmt.en(n.mvrv, 2), pct: n.mvrvPct != null ? Fmt.en(n.mvrvPct, 0) : "–" }) : "")
+          + (n && n.flash ? " " + T("Số ngày mới nhất đang là sơ bộ (flash).") : "")
+          + " " + T("Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.", { coin });
+      } },
+    { id: "exflow", label: "Dòng ròng sàn 7 ngày", source: "cm", cmKind: "flows", opt: { fmt: signedMoney },
+      series: (A, X) => {
+        const cm = X.cm && X.cm.flows;
+        if (!cm || !cm.series.length) return [];
+        const d = cm.series.filter(r => r.net7d != null).map(r => ({ time: r.t, value: r.net7d, color: r.net7d > 0 ? "#ef4444" : "#22c55e" }));
+        return d.length ? [{ title: T("Dòng ròng 7 ngày (USD)"), data: d, type: "hist", color: "#38bdf8", fmt: signedMoney }] : [];
+      },
+      note: (A, X) => {
+        const cm = X.cm && X.cm.flows, n = cm && cm.now, coin = (X.cm && X.cm.coin) || "BTC";
+        return T("Dòng tiền ròng vào sàn (vào − ra, TB 7 ngày) của {coin}, tính bằng USD. Dương = coin vào sàn (áp lực bán tiềm năng); âm = rút khỏi sàn. Số ước tính theo nhãn địa chỉ.", { coin })
+          + (n && n.net7d != null ? " " + T("Hiện tại ({coin}): TB 7 ngày {v}.", { coin, v: signedMoney(n.net7d) }) : "")
+          + (n && n.flash ? " " + T("Số ngày mới nhất đang là sơ bộ (flash).") : "")
+          + " " + T("Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.", { coin });
+      } },
   ];
 
   const byId = id => list.find(c => c.id === id) || list[0];

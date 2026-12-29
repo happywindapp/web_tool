@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://community-api.coinmetrics.io https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
 <title>Bảng giá Crypto &amp; On-chain</title>
 <style>
   :root { --bg:#f8fafc; --panel:#fff; --line:#cbd5e1; --ink:#0f172a; --muted:#64748b; --acc:#0e7490;
@@ -523,6 +523,10 @@
   .badge.oc-z3 { color:#f97316; border-color:#f97316; } .badge.oc-z4 { color:#ef4444; border-color:#ef4444; }
   .oc-picker { display:flex; padding:2px 8px 6px; }
   .oc-picker .seg { gap:4px; } .oc-picker .oc-pick-sel { display:none; }
+  .oc-val-bar { display:flex; align-items:center; gap:8px; padding:2px 8px 6px; }
+  .oc-val-note { margin:4px 12px 0; } .oc-val-note a { color:var(--acc); }
+  .badge.oc-ref { color:var(--muted); margin-left:4px; font-weight:400; }
+  .oc-ref-row td { background:color-mix(in srgb, var(--panel) 92%, var(--ink)); }
   .oc-wrap .errbox button { min-height:28px; }
   @media (max-width: 640px) {
     .oc-picker .oc-pick-seg { display:none; }
@@ -1645,6 +1649,48 @@ I18n.add({
   "Block": "Block", "Thời gian": "Time", "Số giao dịch": "Transactions", "Dung lượng (MB)": "Size (MB)",
   "Trạng thái mạng Bitcoin": "Bitcoin network status", "Nhiệt kế chu kỳ": "Cycle thermometer", "Biểu đồ on-chain": "On-chain charts", "Các block mới nhất": "Latest blocks",
   "Chỉ để tham khảo, không phải lời khuyên đầu tư.": "For reference only, not investment advice.",
+});
+// English for the on-chain valuation & exchange flows section (Coin Metrics Community Data), keyed by Vietnamese source text.
+I18n.add({
+  "On-chain & Dòng tiền": "On-chain & Flows",
+  "Định giá & dòng tiền sàn": "Valuation & exchange flows",
+  "Hy vọng": "Hope",
+  "Lạc quan": "Optimism",
+  "Tin tưởng": "Belief",
+  "Hưng phấn": "Euphoria",
+  "Dưới giá vốn": "Below cost basis",
+  "Bình thường": "Normal",
+  "Tham khảo": "Reference",
+  "Giá vốn mạng": "Realized price",
+  "Dòng ròng sàn (TB 7 ngày)": "Exchange net flow (7d avg)",
+  "Giá trị thị trường / giá vốn mạng; < 1 dưới giá vốn, > 3,5 nóng (tham khảo).": "Market value / realized value; < 1 below cost basis, > 3.5 hot (reference).",
+  "sơ bộ": "preliminary",
+  "Cập nhật {d}": "As of {d}",
+  "Cập nhật {d} · sơ bộ": "As of {d} · preliminary",
+  "Phân vị lịch sử {p}% (từ 2013)": "{p}th pct since 2013",
+  "Vùng: {z}": "Zone: {z}",
+  "Vào: {i} · Ra: {o}": "In: {i} · Out: {o}",
+  "Vào sàn (áp lực bán tiềm năng)": "Inflow (potential sell pressure)",
+  "Rút khỏi sàn": "Outflow from exchanges",
+  "Cân bằng": "Balanced",
+  "Dòng ròng dương = coin vào sàn (áp lực bán tiềm năng), số ước tính theo nhãn địa chỉ.": "Positive net flow = coins entering exchanges (potential sell pressure), estimated from address labels.",
+  "Các vùng MVRV (< 1 dưới giá vốn · > 3,5 nóng) và NUPL (< 0 đầu hàng · 0–0,25 hy vọng · 0,25–0,5 lạc quan · 0,5–0,75 tin tưởng · > 0,75 hưng phấn) là quy ước phổ biến, không phải dự báo.": "MVRV (< 1 below cost basis · > 3.5 hot) and NUPL (< 0 capitulation · 0–0.25 hope · 0.25–0.5 optimism · 0.5–0.75 belief · > 0.75 euphoria) zones are common conventions, not forecasts.",
+  "Nguồn (phi thương mại):": "Source (non-commercial):",
+  "Không tải được định giá Coin Metrics.": "Could not load Coin Metrics valuation.",
+  "Không tải được dòng tiền sàn Coin Metrics.": "Could not load Coin Metrics exchange flows.",
+  "Giá & giá vốn mạng": "Price & realized price",
+  "Dòng ròng sàn 7 ngày": "7d exchange net flow",
+  "Giá {coin}": "{coin} price",
+  "Dòng ròng 7 ngày (USD)": "7d net flow (USD)",
+  "Giá {coin} đặt cạnh giá vốn mạng (Realized Price = Giá / MVRV). Khi giá xuống dưới giá vốn mạng, thị trường trung bình đang lỗ trên sổ. Đây là quy ước phổ biến, không phải dự báo.": "{coin} price alongside realized price (Price / MVRV). When price falls below realized price, the average coin is at an unrealized loss. Common convention, not a forecast.",
+  "MVRV = giá trị thị trường / giá vốn mạng. Ngưỡng tham khảo: < 1 dưới giá vốn, > 3,5 nóng (quy ước phổ biến, không phải dự báo).": "MVRV = market cap / realized cap. Reference thresholds: < 1 below cost basis, > 3.5 hot (common convention, not a forecast).",
+  "Dòng tiền ròng vào sàn (vào − ra, TB 7 ngày) của {coin}, tính bằng USD. Dương = coin vào sàn (áp lực bán tiềm năng); âm = rút khỏi sàn. Số ước tính theo nhãn địa chỉ.": "Exchange net flow (inflow − outflow, 7-day average) for {coin} in USD. Positive = coins entering exchanges (potential sell pressure); negative = leaving exchanges. Estimated from address labels.",
+  "Hiện tại ({coin}): giá {p}, giá vốn mạng {r}.": "Now ({coin}): price {p}, realized price {r}.",
+  "Hiện tại ({coin}): MVRV {m}, phân vị lịch sử {pct}% (từ 2013).": "Now ({coin}): MVRV {m}, {pct}th percentile since 2013.",
+  "Hiện tại ({coin}): TB 7 ngày {v}.": "Now ({coin}): 7d avg {v}.",
+  "Số ngày mới nhất đang là sơ bộ (flash).": "Latest day is marked preliminary (flash).",
+  "Chọn tài sản": "Select asset",
+  "Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.": "Showing {coin} — switch in Valuation & exchange flows.",
 });
 // English for the wallet tab, keyed by the Vietnamese source text.
 I18n.add({
@@ -5536,6 +5582,103 @@ const BtcCycle = (() => {
 
   return { DAY, HALVINGS, ZONES, BANDS, grid, align, sma, ratio, scale, crossUps, rainbow, halvingCycles, drawdown, hashRibbon, stockToFlow, halvingInfo, interp, zoneOf, thermometer, analyze, last, daysSinceGenesis };
 })();
+// Pure on-chain valuation & exchange flow maths (no DOM / network): realized price, NUPL, MVRV percentile since 2013, 7-day net flow average.
+const OnchainVal = (() => {
+  const DAY = 86400;
+  const FROM_2013 = Date.UTC(2013, 0, 1) / 1000;
+  const isPos = v => Number.isFinite(v) && v > 0;
+  const dayKey = t => Math.floor(t / DAY) * DAY;
+
+  const realizedPrice = (price, mvrv) => isPos(price) && isPos(mvrv) ? price / mvrv : null;
+  const nupl = mvrv => isPos(mvrv) ? 1 - 1 / mvrv : null;
+
+  function nuplZone(x) {
+    if (!Number.isFinite(x)) return null;
+    if (x < 0) return { key: "capitulation", label: "Đầu hàng", zone: 0 };
+    if (x < 0.25) return { key: "hope", label: "Hy vọng", zone: 1 };
+    if (x < 0.5) return { key: "optimism", label: "Lạc quan", zone: 2 };
+    if (x < 0.75) return { key: "belief", label: "Tin tưởng", zone: 3 };
+    return { key: "euphoria", label: "Hưng phấn", zone: 4 };
+  }
+
+  function mvrvZone(x) {
+    if (!isPos(x)) return null;
+    if (x < 1) return { key: "undervalued", label: "Dưới giá vốn", zone: 0 };
+    if (x <= 3.5) return { key: "neutral", label: "Bình thường", zone: 2 };
+    return { key: "hot", label: "Nóng", zone: 4 };
+  }
+
+  function mvrvPercentile(rows, current) {
+    if (!isPos(current) || !Array.isArray(rows) || !rows.length) return null;
+    let total = 0, le = 0;
+    for (const r of rows) {
+      if (!r || !Number.isFinite(r.t) || r.t < FROM_2013 || !isPos(r.mvrv)) continue;
+      total++;
+      if (r.mvrv <= current) le++;
+    }
+    return total ? le / total * 100 : null;
+  }
+
+  function dedupeDays(rows) {
+    const m = new Map();
+    for (const r of rows || []) {
+      if (r && Number.isFinite(r.t)) m.set(dayKey(r.t), { ...r, t: dayKey(r.t) });
+    }
+    return [...m.values()].sort((a, b) => a.t - b.t);
+  }
+
+  function analyzeValuation(rows) {
+    const sorted = dedupeDays(rows);
+    if (!sorted.length) return { series: [], now: null };
+    const series = sorted.map(r => {
+      const price = isPos(r.price) ? r.price : null;
+      const mvrv = isPos(r.mvrv) ? r.mvrv : null;
+      return {
+        t: r.t, price, mvrv,
+        realizedPrice: realizedPrice(price, mvrv),
+        nupl: nupl(mvrv),
+        flash: !!r.flash,
+      };
+    });
+    const last = series[series.length - 1];
+    const now = {
+      ...last,
+      mvrvPct: mvrvPercentile(series, last.mvrv),
+      mvrvZone: mvrvZone(last.mvrv),
+      nuplZone: nuplZone(last.nupl),
+    };
+    return { series, now };
+  }
+
+  // Consecutive UTC daily grid so missing days stay null (never 0); trailing 7-day avg averages finite values only.
+  function analyzeFlows(rows) {
+    const sorted = dedupeDays(rows);
+    if (!sorted.length) return { series: [], now: null };
+    const byDay = new Map(sorted.map(r => [r.t, r]));
+    const t0 = sorted[0].t, t1 = sorted[sorted.length - 1].t;
+    const series = [];
+    for (let t = t0; t <= t1; t += DAY) {
+      const r = byDay.get(t);
+      const inUsd = r && Number.isFinite(r.inUsd) ? r.inUsd : null;
+      const outUsd = r && Number.isFinite(r.outUsd) ? r.outUsd : null;
+      const net = inUsd != null && outUsd != null ? inUsd - outUsd : null;
+      const i = series.length;
+      let net7d = null, net7dCount = 0;
+      if (i >= 6) {
+        let sum = 0;
+        for (let k = i - 6; k <= i; k++) {
+          const v = k === i ? net : series[k].net;
+          if (v != null) { sum += v; net7dCount++; }
+        }
+        if (net7dCount > 0) net7d = sum / net7dCount;
+      }
+      series.push({ t, inUsd, outUsd, net, net7d, net7dCount, flash: !!(r && r.flash) });
+    }
+    return { series, now: series[series.length - 1] };
+  }
+
+  return { DAY, FROM_2013, realizedPrice, nupl, nuplZone, mvrvZone, mvrvPercentile, analyzeValuation, analyzeFlows };
+})();
 // Pure Bitcoin wallet math: address shape + type, balances, per-address tx flow, mempool tx summary, whale filter, address-book validation.
 const BtcFlow = (() => {
   const SAT = 1e8, MAX_BOOK = 200;
@@ -6512,6 +6655,79 @@ const BtcData = (() => {
   const fearGreed = () => FearGreed.history(0).then(l => l.map(x => ({ t: Math.floor(x.t / 1000), v: x.v, label: x.label })));
 
   return { history, network, fearGreed };
+})();
+// Coin Metrics Community API v4 client (CC BY-NC 4.0, non-commercial use with attribution):
+// MVRV + PriceUSD full history and Exchange In/Out USD (2 years). Memory cache only (ttl 6h, NO sessionStorage persist).
+const CoinMetrics = (() => {
+  const BASE = "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics";
+  const SOURCE_URL = "https://coinmetrics.io/community-network-data/";
+  const ASSETS = new Set(["btc", "eth"]);
+  const TTL = 6 * 3600e3;
+  const MAX_PAGES = 3;
+  const TWO_YEARS_MS = 2 * 366 * 86400000;
+
+  const checkAsset = a => {
+    const k = String(a || "").toLowerCase();
+    if (!ASSETS.has(k)) throw new Error(`Unsupported Coin Metrics asset: ${k}`);
+    return k;
+  };
+  const toNum = v => {
+    if (v == null || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const toDaySec = iso => {
+    if (typeof iso !== "string" || iso.length < 10) return null;
+    const ms = Date.parse(iso.slice(0, 10) + "T00:00:00Z");
+    return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+  };
+  const startDateTwoYears = () => new Date(Math.floor((Date.now() - TWO_YEARS_MS) / 86400000) * 86400000).toISOString().slice(0, 10);
+
+  async function fetchPages(baseUrl) {
+    const rows = [], seen = new Set();
+    let token = "";
+    for (let i = 0; i < MAX_PAGES; i++) {
+      const url = token ? `${baseUrl}&next_page_token=${encodeURIComponent(token)}` : baseUrl;
+      const json = await Http.json(url, { ttl: TTL, timeout: 30000 });
+      if (!json || !Array.isArray(json.data)) throw new Error("Coin Metrics invalid response");
+      rows.push(...json.data);
+      const next = typeof json.next_page_token === "string" ? json.next_page_token : "";
+      if (!next || seen.has(next)) break;
+      seen.add(next);
+      token = next;
+    }
+    return rows;
+  }
+
+  async function valuation(asset) {
+    const a = checkAsset(asset);
+    const raw = await fetchPages(`${BASE}?assets=${a}&metrics=CapMVRVCur,PriceUSD&page_size=10000`);
+    const out = [];
+    for (const r of raw) {
+      if (!r || typeof r !== "object") continue;
+      const t = toDaySec(r.time), mvrv = toNum(r.CapMVRVCur), price = toNum(r.PriceUSD);
+      if (t == null || (mvrv == null && price == null)) continue;
+      const flash = r["CapMVRVCur-status"] === "flash" || r["PriceUSD-status"] === "flash";
+      out.push({ t, mvrv, price, flash });
+    }
+    return out;
+  }
+
+  async function flows(asset) {
+    const a = checkAsset(asset);
+    const raw = await fetchPages(`${BASE}?assets=${a}&metrics=FlowInExUSD,FlowOutExUSD&start_time=${startDateTwoYears()}&page_size=10000`);
+    const out = [];
+    for (const r of raw) {
+      if (!r || typeof r !== "object") continue;
+      const t = toDaySec(r.time), inUsd = toNum(r.FlowInExUSD), outUsd = toNum(r.FlowOutExUSD);
+      if (t == null || (inUsd == null && outUsd == null)) continue;
+      const flash = r["FlowInExUSD-status"] === "flash" || r["FlowOutExUSD-status"] === "flash";
+      out.push({ t, inUsd, outUsd, flash });
+    }
+    return out;
+  }
+
+  return { valuation, flows, SOURCE_URL, ASSETS: ["btc", "eth"] };
 })();
 // Bitcoin address lookups (mempool.space REST, GET only) + realtime unconfirmed-tx stream (blockchain.info WebSocket).
 const BtcChain = (() => {
@@ -9349,6 +9565,7 @@ const DefiView = (() => {
 const OnchainCharts = (() => {
   const ink = () => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#d1d5db";
   const money = v => Fmt.moneyBig(v);
+  const signedMoney = v => v == null || !Number.isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "-" : "") + Fmt.moneyBig(Math.abs(v));
   const pts = (times, arr, color) => { const o = []; for (let i = 0; i < arr.length; i++) if (arr[i] != null) o.push(color ? { time: times[i], value: arr[i], color: color(arr[i]) } : { time: times[i], value: arr[i] }); return o; };
   const price = A => ({ title: T("Giá BTC"), data: pts(A.times, A.prices), color: ink(), width: 2, fmt: money });
   const line = (title, A, arr, color, extra = {}) => ({ title, data: pts(A.times, arr), color, width: 1.5, fmt: v => Fmt.en(v, 2), ...extra });
@@ -9407,6 +9624,50 @@ const OnchainCharts = (() => {
       from: (A, X) => X.fg && X.fg.length ? Math.min(...X.fg.map(p => p.t)) : 0,
       note: A => T("Chỉ số Fear & Greed (0–100, trục trái) đặt cạnh giá BTC (trục phải, thang log). Sợ hãi cực độ thường đi cùng giai đoạn giá giảm mạnh, tham lam cực độ đi cùng giai đoạn giá tăng nóng.")
         + (A.now.fg != null ? " " + T("Hiện tại: {v} ({label}).", { v: A.now.fg, label: fgLabel(A.now.fg) }) : "") },
+    { id: "realized", label: "Giá & giá vốn mạng", source: "cm", cmKind: "val", opt: { log: true, fmt: money },
+      series: (A, X) => {
+        const cm = X.cm && X.cm.val;
+        if (!cm || !cm.series.length) return [];
+        const coin = (X.cm && X.cm.coin) || "BTC";
+        const p = cm.series.filter(r => r.price > 0).map(r => ({ time: r.t, value: r.price }));
+        const rp = cm.series.filter(r => r.realizedPrice > 0).map(r => ({ time: r.t, value: r.realizedPrice }));
+        return p.length ? [{ title: T("Giá {coin}", { coin }), data: p, color: ink(), width: 2, fmt: money }, { title: T("Giá vốn mạng"), data: rp, color: "#f59e0b", width: 1.75, dash: true, fmt: money }] : [];
+      },
+      note: (A, X) => {
+        const cm = X.cm && X.cm.val, n = cm && cm.now, coin = (X.cm && X.cm.coin) || "BTC";
+        return T("Giá {coin} đặt cạnh giá vốn mạng (Realized Price = Giá / MVRV). Khi giá xuống dưới giá vốn mạng, thị trường trung bình đang lỗ trên sổ. Đây là quy ước phổ biến, không phải dự báo.", { coin })
+          + (n && n.price != null && n.realizedPrice != null ? " " + T("Hiện tại ({coin}): giá {p}, giá vốn mạng {r}.", { coin, p: Fmt.money(n.price), r: Fmt.money(n.realizedPrice) }) : "")
+          + (n && n.flash ? " " + T("Số ngày mới nhất đang là sơ bộ (flash).") : "")
+          + " " + T("Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.", { coin });
+      } },
+    { id: "mvrv", label: "MVRV Ratio", source: "cm", cmKind: "val", opt: { fmt: v => Fmt.en(v, 2) },
+      series: (A, X) => {
+        const cm = X.cm && X.cm.val;
+        if (!cm || !cm.series.length) return [];
+        const d = cm.series.filter(r => r.t >= OnchainVal.FROM_2013 && r.mvrv > 0).map(r => ({ time: r.t, value: r.mvrv }));
+        return d.length ? [{ title: "MVRV", data: d, color: "#38bdf8", width: 2, fmt: v => Fmt.en(v, 2), levels: [{ price: 1, color: "#22c55e", title: "1" }, { price: 3.5, color: "#ef4444", title: "3.5" }] }] : [];
+      },
+      note: (A, X) => {
+        const cm = X.cm && X.cm.val, n = cm && cm.now, coin = (X.cm && X.cm.coin) || "BTC";
+        return T("MVRV = giá trị thị trường / giá vốn mạng. Ngưỡng tham khảo: < 1 dưới giá vốn, > 3,5 nóng (quy ước phổ biến, không phải dự báo).")
+          + (n && n.mvrv != null ? " " + T("Hiện tại ({coin}): MVRV {m}, phân vị lịch sử {pct}% (từ 2013).", { coin, m: Fmt.en(n.mvrv, 2), pct: n.mvrvPct != null ? Fmt.en(n.mvrvPct, 0) : "–" }) : "")
+          + (n && n.flash ? " " + T("Số ngày mới nhất đang là sơ bộ (flash).") : "")
+          + " " + T("Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.", { coin });
+      } },
+    { id: "exflow", label: "Dòng ròng sàn 7 ngày", source: "cm", cmKind: "flows", opt: { fmt: signedMoney },
+      series: (A, X) => {
+        const cm = X.cm && X.cm.flows;
+        if (!cm || !cm.series.length) return [];
+        const d = cm.series.filter(r => r.net7d != null).map(r => ({ time: r.t, value: r.net7d, color: r.net7d > 0 ? "#ef4444" : "#22c55e" }));
+        return d.length ? [{ title: T("Dòng ròng 7 ngày (USD)"), data: d, type: "hist", color: "#38bdf8", fmt: signedMoney }] : [];
+      },
+      note: (A, X) => {
+        const cm = X.cm && X.cm.flows, n = cm && cm.now, coin = (X.cm && X.cm.coin) || "BTC";
+        return T("Dòng tiền ròng vào sàn (vào − ra, TB 7 ngày) của {coin}, tính bằng USD. Dương = coin vào sàn (áp lực bán tiềm năng); âm = rút khỏi sàn. Số ước tính theo nhãn địa chỉ.", { coin })
+          + (n && n.net7d != null ? " " + T("Hiện tại ({coin}): TB 7 ngày {v}.", { coin, v: signedMoney(n.net7d) }) : "")
+          + (n && n.flash ? " " + T("Số ngày mới nhất đang là sơ bộ (flash).") : "")
+          + " " + T("Đang xem {coin} — đổi ở mục Định giá & dòng tiền sàn.", { coin });
+      } },
   ];
 
   const byId = id => list.find(c => c.id === id) || list[0];
@@ -9416,6 +9677,143 @@ const OnchainCharts = (() => {
   }
 
   return { list, byId, build, fgLabel };
+})();
+// Valuation & exchange flows section inside the On-chain tab (BTC | ETH via Coin Metrics Community Data, CC BY-NC 4.0).
+const OnchainValSection = (() => {
+  const DEFAULT_ASSET = "btc";
+  const norm = a => a === "eth" ? "eth" : DEFAULT_ASSET;
+  const fresh = () => ({ val: null, flows: null, errVal: null, errFlows: null });
+  let host = null, onUpdate = null, gen = 0, asset = DEFAULT_ASSET;
+  let store = { btc: fresh(), eth: fresh() };
+
+  const cur = () => store[asset];
+  const btcVal = () => store.btc.val;
+  const state = () => ({ asset, coin: asset.toUpperCase(), ...cur(), btcVal: store.btc.val });
+
+  const card = (label, value, sub, tone = "") =>
+    `<div class="card"><span>${Dom.esc(label)}</span><b class="${tone}">${Dom.esc(value)}</b><em class="muted">${Dom.esc(sub || "")}</em></div>`;
+  const errbox = (msg, kind) =>
+    `<div class="errbox">${Dom.esc(T(msg))}<button data-cm-retry="${kind}">${Dom.esc(T("Thử lại"))}</button></div>`;
+  const signedBig = v => v == null || !Number.isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "-" : "") + Fmt.moneyBig(Math.abs(v));
+
+  function render() {
+    if (!host) return;
+    const s = cur(), v = s.val && s.val.now, f = s.flows && s.flows.now;
+    const toggle = `<div class="seg oc-val-asset" role="group" aria-label="${Dom.esc(T("Chọn tài sản"))}">`
+      + `<button data-cm-asset="btc" class="${asset === "btc" ? "on" : ""}">BTC</button>`
+      + `<button data-cm-asset="eth" class="${asset === "eth" ? "on" : ""}">ETH</button></div>`;
+    const cards = [];
+    if (v) {
+      const asOf = v.flash ? T("Cập nhật {d} · sơ bộ", { d: Fmt.date(v.t * 1000) }) : T("Cập nhật {d}", { d: Fmt.date(v.t * 1000) });
+      cards.push(card(T("Giá vốn mạng"), v.realizedPrice != null ? Fmt.money(v.realizedPrice) : "–", asOf));
+      const pctSub = v.mvrvPct != null ? T("Phân vị lịch sử {p}% (từ 2013)", { p: Fmt.en(v.mvrvPct, 0) }) : asOf;
+      const mTone = v.mvrvZone ? (v.mvrvZone.zone === 0 ? "up" : v.mvrvZone.zone === 4 ? "down" : "") : "";
+      cards.push(card("MVRV", v.mvrv != null ? Fmt.en(v.mvrv, 2) : "–", pctSub, mTone));
+      const nSub = v.nuplZone ? T("Vùng: {z}", { z: T(v.nuplZone.label) }) : asOf;
+      const nTone = v.nuplZone ? (v.nuplZone.zone === 0 ? "up" : v.nuplZone.zone === 4 ? "down" : "") : "";
+      cards.push(card("NUPL", v.nupl != null ? Fmt.en(v.nupl, 3) : "–", nSub, nTone));
+    }
+    if (f) {
+      const fTone = f.net7d > 0 ? "down" : f.net7d < 0 ? "up" : "";
+      const fLabel = f.net7d > 0 ? T("Vào sàn (áp lực bán tiềm năng)") : f.net7d < 0 ? T("Rút khỏi sàn") : T("Cân bằng");
+      const fSub = `${fLabel}${f.flash ? " · " + T("sơ bộ") : ""} · ${T("Vào: {i} · Ra: {o}", { i: f.inUsd != null ? Fmt.moneyBig(f.inUsd) : "–", o: f.outUsd != null ? Fmt.moneyBig(f.outUsd) : "–" })}`;
+      cards.push(card(T("Dòng ròng sàn (TB 7 ngày)"), signedBig(f.net7d), fSub, fTone));
+    }
+    const errs = [];
+    if (!v && s.errVal) errs.push(errbox("Không tải được định giá Coin Metrics.", "val"));
+    if (!f && s.errFlows) errs.push(errbox("Không tải được dòng tiền sàn Coin Metrics.", "flows"));
+    const loading = (!v && !s.errVal) || (!f && !s.errFlows);
+    const body = (cards.length ? `<div class="cards">${cards.join("")}</div>` : "")
+      + (loading && !cards.length ? `<p class="muted pad">${Dom.esc(T("Đang tải…"))}</p>` : "")
+      + errs.join("");
+    const note = `<p class="sc-note oc-val-note">${Dom.esc(T("Dòng ròng dương = coin vào sàn (áp lực bán tiềm năng), số ước tính theo nhãn địa chỉ."))} `
+      + `${Dom.esc(T("Các vùng MVRV (< 1 dưới giá vốn · > 3,5 nóng) và NUPL (< 0 đầu hàng · 0–0,25 hy vọng · 0,25–0,5 lạc quan · 0,5–0,75 tin tưởng · > 0,75 hưng phấn) là quy ước phổ biến, không phải dự báo."))} `
+      + `${Dom.esc(T("Nguồn (phi thương mại):"))} <a href="${Dom.esc(CoinMetrics.SOURCE_URL)}" target="_blank" rel="noopener noreferrer">Coin Metrics Community Data, CC BY-NC 4.0</a>.</p>`;
+    host.innerHTML = `<div class="oc-val-bar">${toggle}</div>${body}${note}`;
+  }
+
+  async function loadKind(a, kind) {
+    const my = gen, target = store[a];
+    if (kind === "val") {
+      try {
+        const rows = await CoinMetrics.valuation(a);
+        if (my !== gen) return;
+        target.val = OnchainVal.analyzeValuation(rows);
+        target.errVal = null;
+      } catch (e) {
+        if (my !== gen) return;
+        if (!target.val) target.errVal = e;
+      }
+    } else {
+      try {
+        const rows = await CoinMetrics.flows(a);
+        if (my !== gen) return;
+        target.flows = OnchainVal.analyzeFlows(rows);
+        target.errFlows = null;
+      } catch (e) {
+        if (my !== gen) return;
+        if (!target.flows) target.errFlows = e;
+      }
+    }
+    if (my !== gen) return;
+    if (a === asset) render();
+    if (onUpdate) onUpdate(a, kind);
+  }
+
+  function loadMissing(a) {
+    const s = store[a];
+    if (!s.val) loadKind(a, "val");
+    if (!s.flows) loadKind(a, "flows");
+  }
+
+  function retry(kind) {
+    const s = cur();
+    if (kind === "val" || kind === "both") { s.errVal = null; loadKind(asset, "val"); }
+    if (kind === "flows" || kind === "both") { s.errFlows = null; loadKind(asset, "flows"); }
+    render();
+  }
+
+  function onClick(e) {
+    const ab = e.target.closest("[data-cm-asset]");
+    if (ab) {
+      const next = norm(ab.dataset.cmAsset);
+      if (next !== asset) {
+        asset = next;
+        Prefs.set("onchain.valAsset", asset);
+        render();
+        loadMissing(asset);
+        if (onUpdate) onUpdate(asset, "switch");
+      }
+      return;
+    }
+    const rb = e.target.closest("[data-cm-retry]");
+    if (rb) retry(rb.dataset.cmRetry);
+  }
+
+  function attach(el, cb) {
+    if (host && host !== el) host.onclick = null;
+    host = el;
+    if (cb) onUpdate = cb;
+    if (host) host.onclick = onClick;
+    render();
+  }
+
+  function mount(el, cb) {
+    gen++;
+    asset = norm(Prefs.get("onchain.valAsset", DEFAULT_ASSET));
+    store = { btc: fresh(), eth: fresh() };
+    attach(el, cb);
+    loadMissing(asset);
+  }
+
+  function unmount() {
+    gen++;
+    if (host) host.onclick = null;
+    host = null;
+    onUpdate = null;
+  }
+
+  return { mount, attach, unmount, render, retry, state, btcVal };
 })();
 // "Bitcoin On-chain" tab: network status cards, cycle thermometer, indicator chart picker, latest blocks. Data via BtcData, maths via BtcCycle, charts via OnchainCharts.
 const OnchainView = (() => {
@@ -9460,10 +9858,12 @@ const OnchainView = (() => {
     if (!S.A) { el.innerHTML = gate("hist", false); return; }
     const th = S.A.thermo, zone = th.score == null ? "" : T(BtcCycle.ZONES[th.zone]);
     const rows = th.rows.map(r => `<tr><td>${Dom.esc(T(MEANING[r.key][0]))}</td><td class="r">${Dom.esc(rowValue(r))}</td><td><span class="badge oc-z${r.zone}">${Dom.esc(T(BtcCycle.ZONES[r.zone]))}</span></td><td class="muted">${Dom.esc(T(MEANING[r.key][1]))}</td></tr>`).join("");
+    const bv = OnchainValSection.btcVal(), mv = bv && bv.now && bv.now.mvrv != null ? bv.now : null;
+    const mvRow = mv ? `<tr class="oc-ref-row"><td>MVRV <span class="badge oc-ref">${Dom.esc(T("Tham khảo"))}</span></td><td class="r">${Dom.esc(Fmt.en(mv.mvrv, 2))}</td><td><span class="badge oc-z${mv.mvrvZone.zone}">${Dom.esc(T(mv.mvrvZone.label))}</span></td><td class="muted">${Dom.esc(T("Giá trị thị trường / giá vốn mạng; < 1 dưới giá vốn, > 3,5 nóng (tham khảo)."))}</td></tr>` : "";
     el.innerHTML = `<div class="oc-score"><div class="oc-meter"><i style="left:${th.score == null ? 0 : Math.round(th.score)}%"></i></div>
       <div class="oc-score-t">${Dom.esc(T("Điểm tổng hợp"))}: <b>${th.score == null ? "–" : Fmt.en(th.score, 0)}/100</b> <span class="badge oc-z${th.zone}">${Dom.esc(zone)}</span>
       <span class="muted">${Dom.esc(T("0 = đáy · 100 = đỉnh"))}</span></div></div>
-      <div class="oc-scroll"><table class="dtable"><thead><tr><th>${Dom.esc(T("Chỉ báo"))}</th><th class="r">${Dom.esc(T("Giá trị"))}</th><th>${Dom.esc(T("Vùng chu kỳ"))}</th><th>${Dom.esc(T("Ý nghĩa"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="oc-scroll"><table class="dtable"><thead><tr><th>${Dom.esc(T("Chỉ báo"))}</th><th class="r">${Dom.esc(T("Giá trị"))}</th><th>${Dom.esc(T("Vùng chu kỳ"))}</th><th>${Dom.esc(T("Ý nghĩa"))}</th></tr></thead><tbody>${rows}${mvRow}</tbody></table></div>`;
   }
 
   function renderPicker() {
@@ -9478,9 +9878,19 @@ const OnchainView = (() => {
     const el = q(".oc-chart");
     killChart();
     if (!el) return;
-    if (!S.A) { el.innerHTML = gate("hist", false); return; }
+    const spec = OnchainCharts.byId(S.id);
+    const cm = OnchainValSection.state();
+    if (spec.source === "cm") {
+      const ok = spec.cmKind === "flows" ? cm.flows : cm.val;
+      const err = spec.cmKind === "flows" ? cm.errFlows : cm.errVal;
+      if (!ok) {
+        const msg = spec.cmKind === "flows" ? T("Không tải được dòng tiền sàn Coin Metrics.") : T("Không tải được định giá Coin Metrics.");
+        el.innerHTML = err ? `<div class="errbox">${Dom.esc(msg)}<button data-act="retry" data-grp="${spec.cmKind === "flows" ? "cmFlows" : "cmVal"}">${Dom.esc(T("Thử lại"))}</button></div>` : loading();
+        return;
+      }
+    } else if (!S.A) { el.innerHTML = gate("hist", false); return; }
     try {
-      const b = OnchainCharts.build(S.id, S.A, S);
+      const b = OnchainCharts.build(S.id, S.A, { ...S, cm });
       if (!b.series.length) { el.innerHTML = `<p class="muted pad">${Dom.esc(T("Chưa có dữ liệu cho biểu đồ này."))}</p><p class="sc-note">${Dom.esc(b.note)}</p>`; return; }
       el.innerHTML = `<div class="cbox sc-box tall"><div class="clegend"></div><div class="chost"></div></div><p class="sc-note">${Dom.esc(b.note)}</p>`;
       chart = SeriesChart.create(el.querySelector(".chost"), { legend: el.querySelector(".clegend"), axis: b.opt.axis || "date", fmt: b.opt.fmt });
@@ -9501,11 +9911,18 @@ const OnchainView = (() => {
   }
 
   const sec = (title, cls, extra = "") => `<div class="dsec"><b>${Dom.esc(T(title))}</b>${extra}</div><div class="${cls}"></div>`;
-  function renderAll() {
+  function renderAll(mountVal = false) {
     if (!host) return;
-    host.innerHTML = `<div class="oc-wrap">${sec("Trạng thái mạng Bitcoin", "oc-net")}${sec("Nhiệt kế chu kỳ", "oc-thermo")}${sec("Biểu đồ on-chain", "oc-picker")}<div class="oc-chart"></div>${sec("Các block mới nhất", "oc-blocks")}
+    host.innerHTML = `<div class="oc-wrap">${sec("Trạng thái mạng Bitcoin", "oc-net")}${sec("Định giá & dòng tiền sàn", "oc-val")}${sec("Nhiệt kế chu kỳ", "oc-thermo")}${sec("Biểu đồ on-chain", "oc-picker")}<div class="oc-chart"></div>${sec("Các block mới nhất", "oc-blocks")}
       <p class="muted pad">${Dom.esc(T("Chỉ để tham khảo, không phải lời khuyên đầu tư."))}</p></div>`;
+    if (mountVal) OnchainValSection.mount(q(".oc-val"), onValUpdate);
+    else OnchainValSection.attach(q(".oc-val"), onValUpdate);
     renderNet(); renderThermo(); renderPicker(); renderChart(); renderBlocks();
+  }
+  function onValUpdate(asset, kind) {
+    if (!host || !S) return;
+    if (asset === "btc" && kind === "val") renderThermo();
+    if (OnchainCharts.byId(S.id).source === "cm") renderChart();
   }
 
   function analyze() {
@@ -9529,7 +9946,12 @@ const OnchainView = (() => {
   function onClick(e) {
     const b = e.target.closest("[data-act]");
     if (!b || !S) return;
-    if (b.dataset.act === "retry") { const grp = b.dataset.grp; S.err[grp] = null; renderAll(); return grp === "net" ? loadNet() : loadHist(); }
+    if (b.dataset.act === "retry") {
+      const grp = b.dataset.grp;
+      if (grp === "cmVal") { OnchainValSection.retry("val"); return renderChart(); }
+      if (grp === "cmFlows") { OnchainValSection.retry("flows"); return renderChart(); }
+      S.err[grp] = null; renderAll(); return grp === "net" ? loadNet() : loadHist();
+    }
     if (b.dataset.act === "pick") choose(b.dataset.id);
   }
   function choose(id) { S.id = OnchainCharts.byId(id).id; Prefs.set("onchain.chart", S.id); renderPicker(); renderChart(); }
@@ -9539,12 +9961,12 @@ const OnchainView = (() => {
     S = { net: null, hist: null, fg: null, A: null, err: { net: null, hist: null }, id: OnchainCharts.byId(Prefs.get("onchain.chart", "rainbow")).id };
     host.onclick = onClick;
     host.onchange = e => { if (e.target.classList.contains("oc-pick-sel")) choose(e.target.value); };
-    renderAll(); loadNet(); loadHist();
+    renderAll(true); loadNet(); loadHist();
     timer = setInterval(loadNet, 60000);
   }
-  function unmount() { gen++; clearInterval(timer); killChart(); if (host) { host.onclick = null; host.onchange = null; } host = null; S = null; }
+  function unmount() { gen++; clearInterval(timer); killChart(); OnchainValSection.unmount(); if (host) { host.onclick = null; host.onchange = null; } host = null; S = null; }
 
-  return { id: "onchain", label: "Bitcoin On-chain", wide: true, mount, unmount, relabel: renderAll };
+  return { id: "onchain", label: "On-chain & Dòng tiền", wide: true, mount, unmount, relabel: () => renderAll(false) };
 })();
 // Wallet tab helpers: shared cell markup (WalletUi), the personal address book (AddrBook) and the realtime whale-stream section (WhalePanel).
 const WalletUi = (() => {

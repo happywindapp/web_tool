@@ -41,10 +41,12 @@ const OnchainView = (() => {
     if (!S.A) { el.innerHTML = gate("hist", false); return; }
     const th = S.A.thermo, zone = th.score == null ? "" : T(BtcCycle.ZONES[th.zone]);
     const rows = th.rows.map(r => `<tr><td>${Dom.esc(T(MEANING[r.key][0]))}</td><td class="r">${Dom.esc(rowValue(r))}</td><td><span class="badge oc-z${r.zone}">${Dom.esc(T(BtcCycle.ZONES[r.zone]))}</span></td><td class="muted">${Dom.esc(T(MEANING[r.key][1]))}</td></tr>`).join("");
+    const bv = OnchainValSection.btcVal(), mv = bv && bv.now && bv.now.mvrv != null ? bv.now : null;
+    const mvRow = mv ? `<tr class="oc-ref-row"><td>MVRV <span class="badge oc-ref">${Dom.esc(T("Tham khảo"))}</span></td><td class="r">${Dom.esc(Fmt.en(mv.mvrv, 2))}</td><td><span class="badge oc-z${mv.mvrvZone.zone}">${Dom.esc(T(mv.mvrvZone.label))}</span></td><td class="muted">${Dom.esc(T("Giá trị thị trường / giá vốn mạng; < 1 dưới giá vốn, > 3,5 nóng (tham khảo)."))}</td></tr>` : "";
     el.innerHTML = `<div class="oc-score"><div class="oc-meter"><i style="left:${th.score == null ? 0 : Math.round(th.score)}%"></i></div>
       <div class="oc-score-t">${Dom.esc(T("Điểm tổng hợp"))}: <b>${th.score == null ? "–" : Fmt.en(th.score, 0)}/100</b> <span class="badge oc-z${th.zone}">${Dom.esc(zone)}</span>
       <span class="muted">${Dom.esc(T("0 = đáy · 100 = đỉnh"))}</span></div></div>
-      <div class="oc-scroll"><table class="dtable"><thead><tr><th>${Dom.esc(T("Chỉ báo"))}</th><th class="r">${Dom.esc(T("Giá trị"))}</th><th>${Dom.esc(T("Vùng chu kỳ"))}</th><th>${Dom.esc(T("Ý nghĩa"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="oc-scroll"><table class="dtable"><thead><tr><th>${Dom.esc(T("Chỉ báo"))}</th><th class="r">${Dom.esc(T("Giá trị"))}</th><th>${Dom.esc(T("Vùng chu kỳ"))}</th><th>${Dom.esc(T("Ý nghĩa"))}</th></tr></thead><tbody>${rows}${mvRow}</tbody></table></div>`;
   }
 
   function renderPicker() {
@@ -59,9 +61,19 @@ const OnchainView = (() => {
     const el = q(".oc-chart");
     killChart();
     if (!el) return;
-    if (!S.A) { el.innerHTML = gate("hist", false); return; }
+    const spec = OnchainCharts.byId(S.id);
+    const cm = OnchainValSection.state();
+    if (spec.source === "cm") {
+      const ok = spec.cmKind === "flows" ? cm.flows : cm.val;
+      const err = spec.cmKind === "flows" ? cm.errFlows : cm.errVal;
+      if (!ok) {
+        const msg = spec.cmKind === "flows" ? T("Không tải được dòng tiền sàn Coin Metrics.") : T("Không tải được định giá Coin Metrics.");
+        el.innerHTML = err ? `<div class="errbox">${Dom.esc(msg)}<button data-act="retry" data-grp="${spec.cmKind === "flows" ? "cmFlows" : "cmVal"}">${Dom.esc(T("Thử lại"))}</button></div>` : loading();
+        return;
+      }
+    } else if (!S.A) { el.innerHTML = gate("hist", false); return; }
     try {
-      const b = OnchainCharts.build(S.id, S.A, S);
+      const b = OnchainCharts.build(S.id, S.A, { ...S, cm });
       if (!b.series.length) { el.innerHTML = `<p class="muted pad">${Dom.esc(T("Chưa có dữ liệu cho biểu đồ này."))}</p><p class="sc-note">${Dom.esc(b.note)}</p>`; return; }
       el.innerHTML = `<div class="cbox sc-box tall"><div class="clegend"></div><div class="chost"></div></div><p class="sc-note">${Dom.esc(b.note)}</p>`;
       chart = SeriesChart.create(el.querySelector(".chost"), { legend: el.querySelector(".clegend"), axis: b.opt.axis || "date", fmt: b.opt.fmt });
@@ -82,11 +94,18 @@ const OnchainView = (() => {
   }
 
   const sec = (title, cls, extra = "") => `<div class="dsec"><b>${Dom.esc(T(title))}</b>${extra}</div><div class="${cls}"></div>`;
-  function renderAll() {
+  function renderAll(mountVal = false) {
     if (!host) return;
-    host.innerHTML = `<div class="oc-wrap">${sec("Trạng thái mạng Bitcoin", "oc-net")}${sec("Nhiệt kế chu kỳ", "oc-thermo")}${sec("Biểu đồ on-chain", "oc-picker")}<div class="oc-chart"></div>${sec("Các block mới nhất", "oc-blocks")}
+    host.innerHTML = `<div class="oc-wrap">${sec("Trạng thái mạng Bitcoin", "oc-net")}${sec("Định giá & dòng tiền sàn", "oc-val")}${sec("Nhiệt kế chu kỳ", "oc-thermo")}${sec("Biểu đồ on-chain", "oc-picker")}<div class="oc-chart"></div>${sec("Các block mới nhất", "oc-blocks")}
       <p class="muted pad">${Dom.esc(T("Chỉ để tham khảo, không phải lời khuyên đầu tư."))}</p></div>`;
+    if (mountVal) OnchainValSection.mount(q(".oc-val"), onValUpdate);
+    else OnchainValSection.attach(q(".oc-val"), onValUpdate);
     renderNet(); renderThermo(); renderPicker(); renderChart(); renderBlocks();
+  }
+  function onValUpdate(asset, kind) {
+    if (!host || !S) return;
+    if (asset === "btc" && kind === "val") renderThermo();
+    if (OnchainCharts.byId(S.id).source === "cm") renderChart();
   }
 
   function analyze() {
@@ -110,7 +129,12 @@ const OnchainView = (() => {
   function onClick(e) {
     const b = e.target.closest("[data-act]");
     if (!b || !S) return;
-    if (b.dataset.act === "retry") { const grp = b.dataset.grp; S.err[grp] = null; renderAll(); return grp === "net" ? loadNet() : loadHist(); }
+    if (b.dataset.act === "retry") {
+      const grp = b.dataset.grp;
+      if (grp === "cmVal") { OnchainValSection.retry("val"); return renderChart(); }
+      if (grp === "cmFlows") { OnchainValSection.retry("flows"); return renderChart(); }
+      S.err[grp] = null; renderAll(); return grp === "net" ? loadNet() : loadHist();
+    }
     if (b.dataset.act === "pick") choose(b.dataset.id);
   }
   function choose(id) { S.id = OnchainCharts.byId(id).id; Prefs.set("onchain.chart", S.id); renderPicker(); renderChart(); }
@@ -120,10 +144,10 @@ const OnchainView = (() => {
     S = { net: null, hist: null, fg: null, A: null, err: { net: null, hist: null }, id: OnchainCharts.byId(Prefs.get("onchain.chart", "rainbow")).id };
     host.onclick = onClick;
     host.onchange = e => { if (e.target.classList.contains("oc-pick-sel")) choose(e.target.value); };
-    renderAll(); loadNet(); loadHist();
+    renderAll(true); loadNet(); loadHist();
     timer = setInterval(loadNet, 60000);
   }
-  function unmount() { gen++; clearInterval(timer); killChart(); if (host) { host.onclick = null; host.onchange = null; } host = null; S = null; }
+  function unmount() { gen++; clearInterval(timer); killChart(); OnchainValSection.unmount(); if (host) { host.onclick = null; host.onchange = null; } host = null; S = null; }
 
-  return { id: "onchain", label: "Bitcoin On-chain", wide: true, mount, unmount, relabel: renderAll };
+  return { id: "onchain", label: "On-chain & Dòng tiền", wide: true, mount, unmount, relabel: () => renderAll(false) };
 })();
