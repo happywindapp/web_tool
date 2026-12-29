@@ -8,7 +8,7 @@ const TOOL_CARDS = {
   "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl tin phieu t-bill wac fifo gdkhq vn30f vgb cw etf inav xirr repo phi thue doi chieu reconcile ho so trai phieu bond book giai nguoc goal seek do nhay sensitivity hang loat batch dieu chinh cw ky han nam giu d-bond danh muc portfolio pnl xuat excel ics tra nguoc", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message gop log nhieu nguon merge logs", demo: "bcgd" },
   "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
-  "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv format validate convert diff", demo: "json" },
+  "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv excel xlsx format validate convert diff log payload explode tach mang sql insert markdown pivot group by tong hop dung sai tolerance anonymize redact pii fake data schema", demo: "json" },
   "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", demo: "flowchart" },
 };
 const NET_LABELS = { off: "Offline", on: "Cần mạng", part: "Một phần cần mạng" };

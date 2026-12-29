@@ -201,6 +201,8 @@
   .pv-out { display:flex; flex-direction:column; gap:6px; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--panel); min-width:0; max-width:100%; }
   .pv-grid { max-height:220px; overflow:auto; min-width:0; max-width:100%; border:1px solid var(--line); border-radius:6px; }
   .pv-grand td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); border-top:2px solid var(--line); }
+  .fake-n { width:72px; }
+  .fake-seed { width:96px; }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -346,7 +348,7 @@
     <button id="fmt-redact-toggle" title="Che giá trị các trường nhạy cảm (mật khẩu, token, SĐT, email…) trước khi chia sẻ">Che nhạy cảm</button>
     <button id="fmt-schema-toggle" title="Kiểm tra JSON theo một JSON Schema">Kiểm Schema</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
-    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option><option value="pii">Dữ liệu nhạy cảm (PII)</option></select>
+    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option><option value="pii">Dữ liệu nhạy cảm (PII)</option><option value="schema">JSON Schema (dữ liệu giả)</option></select>
     <span class="muted" id="fmt-kind-now"></span>
   </div>
   <div id="fmt-subbars" class="subbars">
@@ -399,9 +401,13 @@
         <b>JSON Schema</b>
         <button id="fmt-sc-gen" title="Sinh JSON Schema mẫu từ dữ liệu nguồn hiện tại">Sinh từ nguồn</button>
         <button id="fmt-sc-run" class="main">Kiểm tra Schema</button>
+        <span class="sep"></span>
+        <label class="chk" title="Số bản ghi giả cần sinh (1–10.000)">Số dòng <input id="fmt-fake-n" data-wb-opt type="number" min="1" max="10000" value="10" class="fake-n"></label>
+        <label class="chk" title="Cùng seed cho cùng dữ liệu">Seed <input id="fmt-fake-seed" data-wb-opt type="text" value="1" maxlength="64" class="fake-seed"></label>
+        <button id="fmt-fake-run" data-pane-go="1" title="Sinh dữ liệu giả từ JSON Schema, danh sách cột hoặc schema suy ra từ nguồn (không lấy lại giá trị thật)">Sinh dữ liệu giả</button>
         <button id="fmt-sc-close">✕</button>
       </div>
-      <textarea id="fmt-sc-text" class="code sc-in" spellcheck="false" placeholder="Dán JSON Schema vào đây hoặc bấm “Sinh từ nguồn”…"></textarea>
+      <textarea id="fmt-sc-text" class="code sc-in" spellcheck="false" placeholder="Dán JSON Schema, danh sách cột (vd: id:uuid, name:name, price:price) hoặc để trống để suy schema từ nguồn…"></textarea>
     </div>
   </div>
   <div class="seg pane-switch"><button>Nội dung gốc</button><button>Kết quả</button></div>
@@ -1499,6 +1505,30 @@ I18n.add({
   "Tuỳ chọn: xoay thành các cột ngang (tối đa 200 giá trị)": "Optional: pivot into horizontal columns (max 200 values)",
   "Cột cần tính toán": "Column to aggregate",
   "Thay bảng hiện tại bằng bảng tổng hợp (nhấn Ctrl+Z để quay lại bảng gốc)": "Replace the current table with this summary (press Ctrl+Z to undo)",
+  // Phase 08: fake data generator
+  "Biểu thức pattern phức tạp ở {p} — chưa sinh được đúng mẫu, đang dùng chuỗi thay thế": "Complex pattern at {p} — cannot generate matching text yet, using a fallback string",
+  "Biểu thức pattern không hợp lệ ở {p} — đang dùng chuỗi thay thế": "Invalid regex pattern at {p} — using a fallback string",
+  "Không hỗ trợ $ref ngoài tài liệu ở {p}": "External $ref is not supported at {p}",
+  "Không tìm thấy $ref ở {p}": "$ref target not found at {p}",
+  "Schema lồng quá sâu ở {p} — đã dừng": "Schema nested too deeply at {p} — stopped",
+  "Dữ liệu vượt giới hạn kích thước tại {p} — đã dừng sớm": "Output exceeded size limit at {p} — stopped early",
+  "Đã giới hạn độ dài/số phần tử ở {p} để tránh treo trình duyệt": "Clamped length/item count at {p} to keep the browser responsive",
+  "Chưa có JSON Schema, danh sách cột hoặc dữ liệu JSON nguồn.": "Provide a JSON Schema, a column list, or source JSON data.",
+  "Đã suy JSON Schema từ dữ liệu nguồn — không lấy lại giá trị thật.": "Inferred JSON Schema from source data — no real values were reused.",
+  "Không hiểu kiểu cột: {cols}": "Unknown column type(s): {cols}",
+  "Chưa có cột hợp lệ. Ví dụ: id:uuid, name:name, price:price": "No valid columns. Example: id:uuid, name:name, price:price",
+  "Lưu ý schema tại {p}": "Schema note at {p}",
+  "⚠ Đã sinh {n} bản ghi giả (seed {seed}), nhưng {e} lỗi không khớp schema.": "⚠ Generated {n} fake record(s) (seed {seed}), with {e} schema mismatch(es).",
+  "✔ Đã sinh {n} bản ghi giả (seed {seed}) — có {m} lưu ý.": "✔ Generated {n} fake record(s) (seed {seed}) — {m} note(s).",
+  "✔ Đã sinh {n} bản ghi giả (seed {seed}), khớp Schema.": "✔ Generated {n} fake record(s) (seed {seed}), matches Schema.",
+  "JSON Schema (dữ liệu giả)": "JSON Schema (fake data)",
+  "Số dòng": "Rows",
+  "Seed": "Seed",
+  "Sinh dữ liệu giả": "Generate fake data",
+  "Số bản ghi giả cần sinh (1–10.000)": "Number of fake records to generate (1–10,000)",
+  "Cùng seed cho cùng dữ liệu": "Same seed produces the same data",
+  "Sinh dữ liệu giả từ JSON Schema, danh sách cột hoặc schema suy ra từ nguồn (không lấy lại giá trị thật)": "Generate fake data from JSON Schema, a column list, or a schema inferred from source (never reuses real values)",
+  "Dán JSON Schema, danh sách cột (vd: id:uuid, name:name, price:price) hoặc để trống để suy schema từ nguồn…": "Paste a JSON Schema, a column list (e.g. id:uuid, name:name, price:price), or leave blank to infer from source…",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -2582,7 +2612,7 @@ const Workbench = (() => {
     cleanUrl();
   }
 
-  const fields = id => [...document.querySelectorAll(`[data-wb-panel="${id}"] .toolbar :is(select, input)[id]`)]
+  const fields = id => [...document.querySelectorAll(`[data-wb-panel="${id}"] .toolbar :is(select, input)[id], [data-wb-panel="${id}"] [data-wb-opt][id]`)]
     .filter(el => el.type !== "file" && !/-(demo|send)$/.test(el.id));
   const readOpts = id => Object.fromEntries(fields(id).map(el => [el.id, el.type === "checkbox" ? el.checked : el.value]));
   function writeOpts(id, opts = {}) {
@@ -3120,6 +3150,197 @@ const SmartAnonPure = (() => {
 
   return { DEFAULTS, RULES, ALREADY, createSession, replaceKnown, anonymize, restore };
 })();
+// Fake records, pure: from a JSON Schema (type / format / enum / const / min–max / simple pattern / required / items / $ref "#/…" / oneOf / anyOf / allOf) or a column list "id:uuid, name:name"; seeded ⇒ the same seed gives the same rows. English, fake.
+function fakeDataFactory() {
+  const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000, MAX_DEREF = 20000, MAX_CHARS = 20000000;
+  const FIRST = ["Alex", "Blair", "Casey", "Drew", "Emery", "Finley", "Gray", "Harper", "Indy", "Jordan", "Kai", "Logan", "Morgan", "Noel", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Taylor"];
+  const LAST = ["Carter", "Novak", "Lin", "Patel", "Stone", "Rivera", "Brooks", "Hayes", "Kim", "Moreno", "Walsh", "Ortiz", "Fischer", "Nakamura", "Silva", "Reed", "Ellis", "Vance", "Shaw", "Duarte"];
+  const WORDS = ["alpha", "bravo", "cobalt", "delta", "ember", "falcon", "granite", "harbor", "ion", "juniper", "kestrel", "lumen", "meridian", "nova", "orbit", "pixel", "quartz", "ripple", "summit", "tundra"];
+  const CITIES = ["Springfield", "Riverton", "Lakeside", "Fairview", "Oak Ridge", "Maple Bay", "Westport", "Brookfield"], COUNTRIES = ["US", "GB", "DE", "JP", "SG", "AU", "CA", "VN"];
+  const STATUS = ["NEW", "OPEN", "FILLED", "CANCELED", "REJECTED"], SIDES = ["BUY", "SELL"], CCY = ["USD", "EUR", "JPY", "GBP", "VND"];
+
+  // FNV-1a of the seed → mulberry32.
+  const hash = seed => { let h = 0x811c9dc5; for (const ch of String(seed)) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
+  const rng = seed => rngFrom(hash(seed));
+  function rngFrom(a) {
+    const next = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const int = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1));
+    return { next, int, pick: list => list[int(0, list.length - 1)] };
+  }
+
+  const pad = (n, k) => String(n).padStart(k, "0");
+  const hex = (r, n) => Array.from({ length: n }, () => r.int(0, 15).toString(16)).join("");
+  const date = r => new Date(Date.UTC(2026, 0, 1) + r.int(0, 364) * 86400000 + r.int(0, 86399) * 1000);
+  const KINDS = {
+    uuid: r => hex(r, 8) + "-" + hex(r, 4) + "-4" + hex(r, 3) + "-" + r.pick(["8", "9", "a", "b"]) + hex(r, 3) + "-" + hex(r, 12),
+    id: (r, i) => i + 1,
+    name: r => r.pick(FIRST) + " " + r.pick(LAST), first: r => r.pick(FIRST), last: r => r.pick(LAST),
+    email: r => (r.pick(FIRST) + "." + r.pick(LAST)).toLowerCase() + r.int(1, 99) + "@" + r.pick(["example.com", "example.org", "example.net"]),
+    // 555-01xx numbers are reserved for fiction.
+    phone: r => "+1-555-01" + pad(r.int(0, 99), 2),
+    date: r => date(r).toISOString().slice(0, 10), datetime: r => date(r).toISOString().replace(/\.\d+Z$/, "Z"), time: r => date(r).toISOString().slice(11, 19),
+    int: r => r.int(0, 1000), number: r => Math.round(r.next() * 100000) / 100, bool: r => r.next() < 0.5,
+    price: r => Math.round((5 + r.next() * 195) * 100) / 100, qty: r => r.int(1, 50) * 100,
+    ticker: r => Array.from({ length: r.int(3, 4) }, () => String.fromCharCode(65 + r.int(0, 25))).join(""),
+    account: r => "DEMO" + pad(r.int(0, 999999), 6),
+    side: r => r.pick(SIDES), status: r => r.pick(STATUS), currency: r => r.pick(CCY),
+    word: r => r.pick(WORDS), sentence: r => { const w = Array.from({ length: r.int(4, 9) }, () => r.pick(WORDS)).join(" "); return w[0].toUpperCase() + w.slice(1) + "."; },
+    city: r => r.pick(CITIES), country: r => r.pick(COUNTRIES), ip: r => "10." + r.int(0, 255) + "." + r.int(0, 255) + "." + r.int(1, 254),
+    url: r => "https://" + r.pick(["example.com", "example.org"]) + "/" + r.pick(WORDS) + "/" + r.int(1, 999),
+  };
+  const BY_NAME = [[/uuid|guid/i, "uuid"], [/e-?mail/i, "email"], [/phone|mobile|tel/i, "phone"], [/^(first_?name|given)/i, "first"], [/^(last_?name|surname|family)/i, "last"], [/name|owner|customer|trader/i, "name"],
+    [/symbol|ticker/i, "ticker"], [/account|acct/i, "account"], [/city/i, "city"], [/country/i, "country"], [/currency|ccy/i, "currency"], [/side/i, "side"], [/status|state/i, "status"],
+    [/url|link|website/i, "url"], [/ip(_?addr)?$/i, "ip"], [/desc|note|comment|text|title/i, "sentence"]];
+  const NUM_BY_NAME = [[/price|amount|total|value|px/i, "price"], [/qty|quantity|size|volume/i, "qty"]];
+  const guess = (name, num) => byName(name, num ? NUM_BY_NAME : BY_NAME);
+  const byName = (name, table) => table.find(([re]) => re.test(name || ""))?.[1];
+
+  // Column list: "id:uuid, name, amount:price" (no kind ⇒ guess from the name, else word).
+  function parseCols(spec) {
+    const cols = [], bad = [];
+    for (const part of String(spec || "").split(/[,\n;]/)) {
+      const m = /^\s*([^:\s][^:]*?)\s*(?::\s*(\w+)\s*)?$/.exec(part);
+      if (!part.trim()) continue;
+      if (!m) { bad.push(part.trim()); continue; }
+      const kind = m[2] ? m[2].toLowerCase() : byName(m[1], NUM_BY_NAME) || byName(m[1], BY_NAME) || "word";
+      if (!Object.hasOwn(KINDS, kind)) { bad.push(m[2]); continue; }
+      cols.push({ name: m[1], kind });
+    }
+    return { cols, bad };
+  }
+  const clampN = n => Math.max(1, Math.min(MAX_ROWS, Math.floor(+n) || 1));
+  const fromColumns = (cols, n, seed) => { const r = rng(seed); return Array.from({ length: clampN(n) }, (x, i) => Object.fromEntries(cols.map(c => [c.name, KINDS[c.kind](r, i)]))); };
+
+  // Simple regex → a matching string: literals, \d \w \s, [classes], (groups|alternatives), ? * + {n,m}; anything else ⇒ null.
+  function fromPattern(src, r) {
+    let i = 0;
+    const CLASS = { d: "0123456789", w: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", s: " " };
+    function set() {
+      let chars = "", neg = false;
+      if (src[i] === "^") { neg = true; i++; }
+      while (i < src.length && src[i] !== "]") {
+        let c = src[i++];
+        if (c === "\\") { const e = src[i++]; if (CLASS[e]) { chars += CLASS[e]; continue; } c = e; }
+        if (src[i] === "-" && src[i + 1] && src[i + 1] !== "]") { const to = src[i + 1]; i += 2; for (let k = c.charCodeAt(0); k <= to.charCodeAt(0) && k - c.charCodeAt(0) < 128; k++) chars += String.fromCharCode(k); } else chars += c;
+      }
+      if (src[i++] !== "]" || neg || !chars) throw 0;
+      return () => chars[r.int(0, chars.length - 1)];
+    }
+    function atom() {
+      const c = src[i++];
+      if (c === "(") { if (src[i] === "?") { if (src[i + 1] !== ":") throw 0; i += 2; } const g = alt(); if (src[i++] !== ")") throw 0; return g; }
+      if (c === "[") return set();
+      if (c === "\\") { const e = src[i++]; if (CLASS[e]) return () => CLASS[e][r.int(0, CLASS[e].length - 1)]; if (/[\p{L}\p{N}]/u.test(e)) throw 0; return () => e; }
+      if (c === ".") return () => r.pick(WORDS)[0];
+      if ("*+?{|)".includes(c)) throw 0;
+      return () => c;
+    }
+    function seq() {
+      const parts = [];
+      while (i < src.length && src[i] !== "|" && src[i] !== ")") {
+        if (src[i] === "^" || src[i] === "$") { i++; continue; }
+        const a = atom();
+        let lo = 1, hi = 1;
+        const q = /^(?:\{(\d+)(,(\d*))?\}|[?*+])/.exec(src.slice(i));
+        if (q) { i += q[0].length; if (q[0] === "?") { lo = 0; hi = 1; } else if (q[0] === "*") { lo = 0; hi = 3; } else if (q[0] === "+") { lo = 1; hi = 3; } else { lo = +q[1]; hi = q[2] ? (q[3] ? +q[3] : lo + 3) : lo; } }
+        if (hi > 64 || lo > hi) throw 0;
+        parts.push(() => { let s = ""; for (let k = r.int(lo, hi); k > 0; k--) { s += a(); if (s.length > MAX_STR) throw 0; } return s; });
+      }
+      return () => parts.map(f => f()).join("");
+    }
+    function alt() { const opts = [seq()]; while (src[i] === "|") { i++; opts.push(seq()); } return () => r.pick(opts)(); }
+    // Never run the pattern itself (it may come from a link: catastrophic backtracking on the main thread).
+    try { const g = alt(); if (i < src.length) return null; const out = g(); return out.length <= MAX_STR ? out : null; } catch { return null; }
+  }
+
+  const validRe = src => { try { new RegExp(src, "u"); return true; } catch { return false; } };
+
+  // → { rows, notes: [{ kind: "ref" | "missing" | "pattern" | "badPattern" | "depth" | "budget", path }] }.
+  function fromSchema(schema, n, seed) {
+    const r = rng(seed), notes = [], noted = new Set();
+    const note = (kind, path) => { if (!noted.has(kind + path) && notes.length < 20) { noted.add(kind + path); notes.push({ kind, path }); } };
+    // allOf / oneOf that refer to themselves grow k^depth: a budget of its own, like value()'s.
+    let derefs = 0, chars = 0;
+    function deref(s, path, depth) {
+      if (depth > MAX_DEPTH) { note("depth", path); return {}; }
+      if (++derefs > MAX_DEREF) { note("budget", path); return {}; }
+      for (let k = 0; s && typeof s === "object" && typeof s.$ref === "string" && k < MAX_DEPTH; k++) {
+        if (!s.$ref.startsWith("#")) { note("ref", path); return {}; }
+        let t = schema;
+        for (const seg of s.$ref.slice(1).split("/").filter(Boolean)) t = t?.[decodeURIComponent(seg).replace(/~1/g, "/").replace(/~0/g, "~")];
+        if (!t || typeof t !== "object") { note("missing", path); return {}; }
+        s = { ...t, ...Object.fromEntries(Object.entries(s).filter(([k2]) => k2 !== "$ref")) };
+      }
+      if (s && Array.isArray(s.allOf)) s = s.allOf.reduce((m, x) => { const y = deref(x, path, depth + 1); return { ...m, ...y, properties: { ...m.properties, ...y.properties }, required: [...(m.required || []), ...(y.required || [])] }; }, { ...s, allOf: undefined });
+      const any = s && (s.oneOf || s.anyOf);
+      if (Array.isArray(any) && any.length) s = deref(r.pick(any), path, depth + 1);
+      return s && typeof s === "object" ? s : {};
+    }
+    function num(s, name, int) {
+      const exMin = typeof s.exclusiveMinimum === "number" ? s.exclusiveMinimum : null, exMax = typeof s.exclusiveMaximum === "number" ? s.exclusiveMaximum : null;
+      const kind = byName(name, NUM_BY_NAME);
+      let lo = s.minimum ?? (exMin != null ? exMin + (int ? 1 : 0.01) : kind === "price" ? 5 : kind === "qty" ? 100 : 0);
+      let hi = s.maximum ?? (exMax != null ? exMax - (int ? 1 : 0.01) : Math.max(lo, kind === "qty" ? 5000 : 1000) + (s.minimum != null && s.maximum == null ? 1000 : 0));
+      if (s.exclusiveMinimum === true) lo += int ? 1 : 0.01;
+      if (s.exclusiveMaximum === true) hi -= int ? 1 : 0.01;
+      if (hi < lo) hi = lo;
+      const step = s.multipleOf > 0 ? s.multipleOf : int ? 1 : kind === "qty" ? 100 : 0;
+      if (step) { const a = Math.ceil(lo / step), b = Math.floor(hi / step); return b >= a ? +(r.int(a, b) * step).toFixed(10) : lo; }
+      return Math.round((lo + r.next() * (hi - lo)) * 100) / 100;
+    }
+    function str(s, name, path, i) {
+      const F = { email: "email", uuid: "uuid", date: "date", "date-time": "datetime", time: "time", uri: "url", url: "url", ipv4: "ip", hostname: "word" };
+      let v;
+      if (typeof s.pattern === "string") { v = fromPattern(s.pattern, r); if (v == null) note(validRe(s.pattern) ? "pattern" : "badPattern", path); }
+      if (v == null) v = String(KINDS[F[s.format] || byName(name, BY_NAME) || "word"](r, i));
+      if (s.maxLength >= 0 && v.length > s.maxLength) v = v.slice(0, s.maxLength);
+      const min = Math.min(+s.minLength || 0, MAX_STR);
+      if (+s.minLength > MAX_STR) note("clamp", path);
+      if (chars > MAX_CHARS) return "";
+      if (min > v.length) { const w = r.pick(WORDS); v += w.repeat(Math.ceil((min - v.length) / w.length)).slice(0, min - v.length); }
+      // Total output cap (10k rows × long strings would be hundreds of MB).
+      if ((chars += v.length) > MAX_CHARS) { note("budget", path); return ""; }
+      return v;
+    }
+    let nodes = 0;
+    function value(s0, name, path, depth, i) {
+      if (depth > MAX_DEPTH) { note("depth", path); return null; }
+      if (++nodes > MAX_NODES) { note("budget", path); return null; }
+      const s = deref(s0, path, depth);
+      if ("const" in s) return s.const;
+      if (Array.isArray(s.enum) && s.enum.length) return r.pick(s.enum);
+      let type = Array.isArray(s.type) ? s.type.find(t => t !== "null") || "null" : s.type;
+      type ??= s.properties ? "object" : s.items || s.prefixItems ? "array" : name && byName(name, NUM_BY_NAME) ? "number" : "string";
+      if (type === "object") {
+        const o = {}, req = new Set(Array.isArray(s.required) ? s.required : []);
+        for (const [k, p] of Object.entries(s.properties || {})) if (req.has(k) || r.next() < 0.8) o[k] = value(p, k, path + "/" + k, depth + 1, i);
+        return o;
+      }
+      if (type === "array") {
+        if ((s.minItems | 0) > MAX_ITEMS) note("clamp", path);
+        const lo = Math.min(MAX_ITEMS, Math.max(0, s.minItems | 0)), hi = Math.min(MAX_ITEMS, Math.max(lo, s.maxItems ?? lo + 3)), pre = Array.isArray(s.prefixItems) ? s.prefixItems : [];
+        return Array.from({ length: Math.max(r.int(lo, hi), pre.length) }, (x, k) => value(pre[k] || s.items || {}, name, path + "/" + k, depth + 1, k));
+      }
+      if (type === "integer" || type === "number") return num(s, name, type === "integer");
+      if (type === "boolean") return r.next() < 0.5;
+      if (type === "null") return null;
+      return str(s, name, path, i);
+    }
+    // A root array schema yields its items as the rows.
+    const root = deref(schema, "", 0), rowSchema = (root.type === "array" || (!root.type && root.items)) && root.items ? root.items : schema;
+    return { rows: Array.from({ length: clampN(n) }, (x, i) => value(rowSchema, "", "", 0, i)), notes };
+  }
+
+  // CSV of the rows' top-level keys (nested values as JSON).
+  function toCsv(rows) {
+    const cols = [...new Set(rows.flatMap(o => o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o) : ["value"]))];
+    const cell = v => { const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return [cols.join(","), ...rows.map(o => cols.map(c => cell(o && typeof o === "object" && !Array.isArray(o) ? o[c] : o)).join(","))].join("\n") + "\n";
+  }
+
+  return { MAX_ROWS, KINDS: Object.keys(KINDS), KIND: KINDS, hash, rng, rngFrom, guess, parseCols, fromColumns, fromPattern, fromSchema, toCsv };
+}
+const FakeData = fakeDataFactory();
 // Format tab extras: redact sensitive fields (JSON/XML/HTML), unescape JSON string payloads, and lightweight JSON Schema validation.
 const FormatExtras = (() => {
   const DEFAULT_REDACT = "password,passwd,pwd,secret,token,accessToken,refreshToken,apiKey,authorization,auth,phone,mobile,email,idCard,cccd,cmnd,ssn,accountNo,accountNumber,cardNumber,cvv,pin";
@@ -3294,6 +3515,75 @@ const FormatExtras = (() => {
   }
 
   return { DEFAULT_REDACT, maskText, redactJson, redactMarkup, unescapeJson, validateSchema };
+})();
+// Fake data generator wrapper around One Editor's FakeData: accepts JSON Schema, column spec, or infers schema from source JSON (never copying source values).
+const FakeDataTool = (() => {
+  const NOTE_MSG = {
+    pattern: "Biểu thức pattern phức tạp ở {p} — chưa sinh được đúng mẫu, đang dùng chuỗi thay thế",
+    badPattern: "Biểu thức pattern không hợp lệ ở {p} — đang dùng chuỗi thay thế",
+    ref: "Không hỗ trợ $ref ngoài tài liệu ở {p}",
+    missing: "Không tìm thấy $ref ở {p}",
+    depth: "Schema lồng quá sâu ở {p} — đã dừng",
+    budget: "Dữ liệu vượt giới hạn kích thước tại {p} — đã dừng sớm",
+    clamp: "Đã giới hạn độ dài/số phần tử ở {p} để tránh treo trình duyệt",
+  };
+
+  const clampCount = raw => Math.max(1, Math.min(FakeData.MAX_ROWS, Math.floor(Number(raw)) || 10));
+  const cleanSeed = raw => { const s = String(raw ?? "").trim().slice(0, 64); return s || "1"; };
+
+  function run(specRaw, sourceText, opts = {}) {
+    const count = clampCount(opts.count);
+    const seed = cleanSeed(opts.seed);
+    const indent = opts.indent ?? "  ";
+    const trimmed = String(specRaw || "").trim();
+    const notes = [];
+    let kind = "schema", schemaText = "", rows = [], validation = null;
+
+    if (!trimmed) {
+      if (!String(sourceText || "").trim()) throw new Error(T("Chưa có JSON Schema, danh sách cột hoặc dữ liệu JSON nguồn."));
+      const gen = JsonSchemaGen.generate(sourceText);
+      schemaText = gen.text.trimEnd();
+      kind = "inferred";
+      notes.push({ line: 0, msg: T("Đã suy JSON Schema từ dữ liệu nguồn — không lấy lại giá trị thật.") });
+      for (const f of gen.fixes) notes.push({ line: f.line || 0, col: f.col || 1, msg: f.msg });
+    } else if (/^[\[{]/.test(trimmed)) {
+      schemaText = trimmed;
+      kind = "schema";
+    } else {
+      const parsed = FakeData.parseCols(trimmed);
+      if (parsed.bad.length) throw new Error(T("Không hiểu kiểu cột: {cols}", { cols: parsed.bad.join(", ") }));
+      if (!parsed.cols.length) throw new Error(T("Chưa có cột hợp lệ. Ví dụ: id:uuid, name:name, price:price"));
+      rows = FakeData.fromColumns(parsed.cols, count, seed);
+      kind = "cols";
+    }
+
+    if (kind !== "cols") {
+      let schema;
+      try { schema = JSON.parse(TextUtil.stripBom(schemaText)); }
+      catch (e) { throw new Error(T("JSON Schema không hợp lệ: {msg}", { msg: e.message })); }
+      if (!schema || typeof schema !== "object" || Array.isArray(schema)) throw new Error(T("JSON Schema phải là một object."));
+      const res = FakeData.fromSchema(schema, count, seed);
+      rows = res.rows;
+      for (const n of res.notes) {
+        const tpl = NOTE_MSG[n.kind] || "Lưu ý schema tại {p}";
+        notes.push({ line: 0, msg: T(tpl, { p: n.path || "$" }) });
+      }
+      const checkSchema = (schema.type === "array" || (!schema.type && schema.items)) && schema.items ? schema : { type: "array", items: schema };
+      validation = FormatExtras.validateSchema(rows, JSON.stringify(checkSchema));
+      if (validation.unchecked.length) {
+        notes.push({ line: 0, msg: T("Chưa kiểm được từ khóa: {k} — kết quả chưa xét các ràng buộc này", { k: validation.unchecked.join(", ") }) });
+      }
+      for (const e of validation.errors) notes.push({ line: 0, msg: `${e.path}: ${e.msg}` });
+    }
+
+    return {
+      kind, count, seed, rows, schemaText, validation, notes,
+      text: JSON.stringify(rows, null, indent),
+      hasWarn: notes.length > 0 || (validation ? !validation.valid : false),
+    };
+  }
+
+  return { run, clampCount, cleanSeed };
 })();
 // Consistent PII redaction across JSON AST, XML/HTML markup, logs/FIX/plain text, and CSV columns.
 // Reuses SmartAnonPure; mapping sessions live strictly in RAM (never persisted or serialized).
@@ -6639,6 +6929,7 @@ const DEMOS = {
     log: { name: "gateway.log", text: `2026-12-25 10:00:01 INFO [worker-42] [42] startup ok at java.<init>(App.java)\n2026-12-25 10:00:02 INFO [order-svc] order.created payload={"orderId":1234567890123456789,"side":"BUY","price":27.50} took 12ms\n2026-12-25 10:00:03 INFO [xml-gw] response=<Order id="1001"><Side>BUY</Side><Qty>500</Qty></Order> ok\n2026-12-25 10:00:04 DEBUG [bridge] raw="{\\"event\\":\\"ACK\\",\\"ref\\":1001}"\n2026-12-25 10:00:05 WARN [order-svc] order.detail {\n  "orderId": 1234567890123456790,\n  "reason": "PRICE_LIMIT"\n}` },
     pii: { name: "sensitive-sample.log", text: `2026-12-25 10:00:01 INFO [auth-svc] login email=alice@demo.example ip=10.20.30.40 phone=0912345678\n2026-12-25 10:00:02 INFO [order-svc] req={"accountNo":"DEMO001001","password":"secretPass99","cccd":"079099123456","nested":"{\\"accountNo\\":\\"DEMO001001\\",\\"token\\":\\"tok_demo_12345678\\"}"}\n2026-12-25 10:00:03 INFO [xml-gw] <req accountNo="DEMO001001"><accountNo>DEMO001001</accountNo><password>secretPass99</password></req>\n2026-12-25 10:00:04 INFO [fix-gw] 8=FIX.4.4|35=D|1=DEMO001001|11=ORD987654|55=HPG|\n2026-12-25 10:00:05 WARN [audit] failed auth for DEMO001001 from 10.20.30.40 password secretPass99` },
     nested: { name: "log-payload.json", text: `{"event":"order.created","payload":"{\\"orderId\\":12345678901234567890,\\"items\\":[{\\"sku\\":\\"A01\\",\\"qty\\":2}]}","ts":"2026-10-28T09:00:00Z"}` },
+    schema: { name: "order.schema.json", text: `{\n  "$schema": "https://json-schema.org/draft/2020-12/schema",\n  "type": "object",\n  "required": ["orderId", "email", "symbol", "side", "qty", "price", "tradeDate"],\n  "properties": {\n    "orderId": { "type": "string", "format": "uuid" },\n    "email": { "type": "string", "format": "email" },\n    "symbol": { "type": "string", "enum": ["HPG", "VNM", "FPT", "VCB"] },\n    "side": { "type": "string", "enum": ["BUY", "SELL"] },\n    "qty": { "type": "integer", "minimum": 100, "maximum": 5000, "multipleOf": 100 },\n    "price": { "type": "number", "minimum": 10, "maximum": 200 },\n    "tradeDate": { "type": "string", "format": "date" }\n  }\n}` },
   },
   convert: {
     json: { name: "customers.json", text: `{"data":[\n  {"id":12345678901234567890,"code":"C000123","name":"Alice Nguyen","address":{"city":"HCM","district":"1"},"tags":["vip"],"active":true},\n  {"id":2,"code":"C000002","name":"Bob Tran","address":{"city":"HN"},"active":false}\n]}` },
@@ -7129,6 +7420,20 @@ const FmtTools = (() => {
         ctx.report.show(r.valid ? T("✔ JSON hợp lệ theo Schema.") : T("✖ Không khớp Schema: {n} lỗi.", { n: r.errors.length }), !r.valid ? "bad" : r.unchecked.length ? "warn" : "good", items);
       } catch (e) { ctx.report.show(`✖ ${e.message}`, "bad"); }
     };
+    $("fmt-fake-run").onclick = () => {
+      try {
+        const scEl = $("fmt-sc-text");
+        const r = FakeDataTool.run(scEl.value, ctx.src(), { count: $("fmt-fake-n").value, seed: $("fmt-fake-seed").value, indent: ctx.indent() });
+        if (r.kind === "inferred" && !scEl.value.trim()) scEl.value = r.schemaText;
+        const ok = !r.validation || r.validation.valid;
+        const status = !ok
+          ? T("⚠ Đã sinh {n} bản ghi giả (seed {seed}), nhưng {e} lỗi không khớp schema.", { n: r.count, seed: r.seed, e: r.validation.errors.length })
+          : r.notes.length
+            ? T("✔ Đã sinh {n} bản ghi giả (seed {seed}) — có {m} lưu ý.", { n: r.count, seed: r.seed, m: r.notes.length })
+            : T("✔ Đã sinh {n} bản ghi giả (seed {seed}), khớp Schema.", { n: r.count, seed: r.seed });
+        ctx.showResult(r.text, "json", status, !ok || r.hasWarn ? "warn" : "good", r.notes);
+      } catch (e) { ctx.report.show(`✖ ${e.message}`, "bad"); }
+    };
 
     $("fmt-tree-exp").onclick = () => $("fmt-tree").querySelectorAll("details").forEach(d => { d.open = true; });
     $("fmt-tree-col").onclick = () => $("fmt-tree").querySelectorAll("details").forEach((d, i) => { d.open = i === 0; });
@@ -7296,6 +7601,10 @@ const FmtTools = (() => {
     if (!d) return;
     if (name === "nested") $("fmt-nested").checked = true;
     load(d.name, d.text);
+    if (name === "schema") {
+      $("fmt-schema-bar").hidden = false;
+      $("fmt-sc-text").value = d.text;
+    }
     run("pretty", "force");
   }
 

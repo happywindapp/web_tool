@@ -361,12 +361,12 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
     <div class="card-body">
       <p>Xử lý dữ liệu nhiều định dạng.</p>
       <ul class="topics">
-        <li>Kiểm tra và tự sửa lỗi</li>
-        <li>Đổi qua lại giữa các định dạng</li>
-        <li>Xem dạng bảng</li>
-        <li>So sánh 2 file</li>
+        <li>Kiểm tra, sửa lỗi &amp; trích payload từ log</li>
+        <li>Chuyển đổi, tách mảng &amp; đọc SQL/Markdown</li>
+        <li>Mở Excel .xlsx, bảng CSV &amp; tổng hợp Pivot</li>
+        <li>So bảng dung sai, che dữ liệu &amp; dữ liệu giả</li>
       </ul>
-      <div class="chips"><span>JSON</span><span>XML</span><span>CSV</span><span>YAML</span><span>TOML</span><span>SQL</span><span>JSONPath</span><span>Diff</span></div>
+      <div class="chips"><span>JSON</span><span>XML</span><span>Excel</span><span>CSV</span><span>YAML</span><span>SQL</span><span>Pivot</span><span>Diff</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -526,6 +526,10 @@ const HOME_EN = {
   "Giải thích, đối soát giá trị, chép/in diễn giải": "Explains fields, reconciles values, copy/print docs",
   "Kịch bản UAT, tự quét và so sánh 2 thư mục": "UAT scenarios, folder watch and 2-folder diff",
   "Xử lý dữ liệu nhiều định dạng.": "Work with data in many formats.",
+  "Kiểm tra, sửa lỗi & trích payload từ log": "Check, auto-fix & pick log payloads",
+  "Chuyển đổi, tách mảng & đọc SQL/Markdown": "Convert, explode arrays & read SQL/Markdown",
+  "Mở Excel .xlsx, bảng CSV & tổng hợp Pivot": "Open Excel .xlsx, CSV grid & Pivot",
+  "So bảng dung sai, che dữ liệu & dữ liệu giả": "Tolerance diff, anonymize & fake data",
   "Kiểm tra và tự sửa lỗi": "Check and auto-fix errors",
   "Đổi qua lại giữa các định dạng": "Convert between formats",
   "Xem dạng bảng": "View as a table",
@@ -680,7 +684,7 @@ const TOOL_CARDS = {
   "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl tin phieu t-bill wac fifo gdkhq vn30f vgb cw etf inav xirr repo phi thue doi chieu reconcile ho so trai phieu bond book giai nguoc goal seek do nhay sensitivity hang loat batch dieu chinh cw ky han nam giu d-bond danh muc portfolio pnl xuat excel ics tra nguoc", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message gop log nhieu nguon merge logs", demo: "bcgd" },
   "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
-  "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv format validate convert diff", demo: "json" },
+  "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv excel xlsx format validate convert diff log payload explode tach mang sql insert markdown pivot group by tong hop dung sai tolerance anonymize redact pii fake data schema", demo: "json" },
   "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", demo: "flowchart" },
 };
 const NET_LABELS = { off: "Offline", on: "Cần mạng", part: "Một phần cần mạng" };
@@ -691,17 +695,21 @@ const FEATURES_OTHER = {
   ],
   "data-workbench": [
     ["?tab=format", "Kiểm tra và làm đẹp JSON, XML, HTML", "Check and format JSON, XML, HTML", "json pretty beautify validate minify format indent thu gon tu sua loi", "json"],
+    ["?tab=format&demo=log", "Trích và chọn payload JSON, XML trong log", "Extract and pick JSON or XML payloads from logs", "log payload extract trich xuat nhieu dong escape", "log"],
     ["?tab=format", "Lấy dữ liệu bằng JSONPath, XPath", "Query data with JSONPath or XPath", "jsonpath xpath truy van filter", "json"],
-    ["?tab=format", "Che dữ liệu nhạy cảm trong JSON, XML", "Mask sensitive data in JSON or XML", "mask an danh token password email pii", "json"],
-    ["?tab=format", "Kiểm JSON theo JSON Schema", "Check JSON against a JSON Schema", "schema validate", "json"],
+    ["?tab=format&demo=pii", "Che dữ liệu nhạy cảm nhất quán (bí danh)", "Anonymize sensitive data consistently with aliases", "mask an danh token password email pii bi danh accountno khong gui mang", "pii"],
+    ["?tab=format&demo=schema", "Kiểm JSON theo JSON Schema và sinh dữ liệu giả", "Validate JSON Schema and generate fake data", "schema validate fake data mock seed du lieu gia mau thu", "schema"],
     ["?tab=format", "Gỡ JSON lồng trong chuỗi, bỏ escape", "Unwrap nested or escaped JSON", "escape unescape stringify nested long", "nested"],
     ["?tab=convert", "Đổi JSON sang YAML, XML, CSV, TOML và ngược lại", "Convert JSON to YAML, XML, CSV, TOML and back", "yaml yml toml tsv convert chuyen doi", "yaml"],
+    ["?tab=convert&demo=explode", "Tách mảng con JSON thành nhiều hàng", "Explode nested JSON arrays into rows", "explode flatten unnest tach mang con hang", "explode"],
+    ["?tab=convert&demo=sql", "Đọc SQL INSERT và bảng Markdown sang JSON, CSV", "Read SQL INSERT statements and Markdown tables to JSON or CSV", "sql insert markdown md table parse doc", "sql"],
     ["?tab=convert", "Đổi file .env, JSONL, query string sang JSON", "Convert .env, JSONL or a query string to JSON", "env jsonl ndjson url param", "env"],
     ["?tab=convert", "Tạo câu INSERT SQL từ JSON, CSV", "Make INSERT statements from JSON or CSV", "sql insert create table"],
-    ["?tab=csv", "Sửa CSV như bảng tính: lọc, sắp xếp, thêm cột", "Edit CSV like a spreadsheet: filter, sort, add columns", "csv tsv excel grid bang sort xoa dong trung", "csv"],
+    ["?tab=csv", "Mở file Excel .xlsx và sửa CSV như bảng tính", "Open Excel .xlsx files and edit CSV like a spreadsheet", "csv tsv excel xlsx xlsm grid bang sort xoa dong trung", "csv"],
+    ["?tab=csv&demo=pivot", "Tổng hợp và xoay bảng (Pivot / Group by) CSV", "Summarize and pivot CSV data (Group by)", "pivot group by tong hop sum count avg min max", "pivot"],
     ["?tab=csv", "Đổi CSV thành bảng Markdown, bảng HTML", "Turn CSV into a Markdown or HTML table", "md table", "csv"],
     ["?tab=diff", "So sánh hai đoạn JSON hoặc văn bản", "Compare two pieces of JSON or text", "diff compare khac nhau patch", "json"],
-    ["?tab=diff", "So sánh hai bảng CSV theo khoá", "Compare two CSV tables by key", "doi soat doi chieu diff table key reconcile", "table"],
+    ["?tab=diff&demo=tablenorm", "So sánh hai bảng CSV theo khoá (dung sai, số VN/EN, ngày)", "Compare two CSV tables by key (tolerance, VN/EN numbers, dates)", "doi soat doi chieu diff table key reconcile tolerance dung sai vn en ngay", "tablenorm"],
     ["?tab=code", "Làm đẹp hoặc nén CSS, JavaScript, SQL", "Format or minify CSS, JavaScript, SQL", "beautify minify format code", "css"],
   ],
   "fix-message-parser": [
@@ -1211,7 +1219,7 @@ const Detect = (() => {
     html: "html htm xhtml shtml",
     csv: "csv", tsv: "tsv tab", yaml: "yaml yml",
     toml: "toml", env: "env", jsonl: "jsonl ndjson", query: "qs",
-    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl",
+    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl", markdown: "md markdown",
   };
 
   function byExt(name, allowed) {
@@ -1234,7 +1242,7 @@ const Detect = (() => {
   }
 
   function data(text, name = "") {
-    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query"]);
+    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query", "sql", "markdown"]);
     if (k) return k;
     const t = head(text);
     const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -1242,6 +1250,12 @@ const Detect = (() => {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
     const first = lines[0] || "";
+    // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
+    if (/^(--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(t.slice(0, 4000))) return "sql";
+    // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
+    for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
+      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$/.test(lines[i + 1])) return "markdown";
+    }
     // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
     if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";
     if (/^[\[{]/.test(t)) return "json";

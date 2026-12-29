@@ -9,9 +9,14 @@ const repo = path.join(__dirname, "..", "..", "..");
 const read = f => fs.readFileSync(path.join(repo, f), "utf8");
 const included = [...read("src/diagram-editor/diagram-editor.template.html").matchAll(/@include (js\/samples\/dbml\S*)/g)].map(m => `src/diagram-editor/${m[1]}`);
 const files = included.filter(f => f.includes("/dbml/"));
-const ctx = vm.createContext({ self: {}, console });
-vm.runInContext(`${read("tools/vendor/dbml-parse-11.0.0.min.js")}\n;${included.map(read).join("\n;\n")}\n;Object.assign(globalThis, { DBML_SAMPLES, DbmlParse: typeof DbmlParse !== "undefined" ? DbmlParse : self.DbmlParse });`, ctx);
-const { DBML_SAMPLES, DbmlParse } = ctx;
+const ctx = vm.createContext({ self: {}, console, T: (s, p = {}) => s.replace(/\{(\w+)\}/g, (_, k) => p[k] ?? "") });
+vm.runInContext([
+  read("tools/vendor/dbml-parse-11.0.0.min.js"),
+  read("src/diagram-editor/js/core/dbml-ast-to-schema-pure.js"),
+  read("src/diagram-editor/js/core/schema-lint-pure.js"),
+  ...included.map(read),
+].join("\n;\n") + "\n;Object.assign(globalThis, { DBML_SAMPLES, DbmlAstToSchema, SchemaLint, DbmlParse: typeof DbmlParse !== \"undefined\" ? DbmlParse : self.DbmlParse });", ctx);
+const { DBML_SAMPLES, DbmlAstToSchema, SchemaLint, DbmlParse } = ctx;
 
 const FULL = Object.entries(DBML_SAMPLES).filter(([k]) => k.startsWith("db-"));
 // Generic infrastructure tables: they point at any entity by type + id, so no FK.
@@ -40,19 +45,13 @@ for (const [key, [, code]] of FULL) test(`${key}: compiles and hangs together`, 
   const grouped = db.tableGroups.flatMap(g => g.tables.map(t => t.name));
   assert.deepEqual([...grouped].sort(), [...db.tables].map(t => t.name).sort(), "every table sits in exactly one group");
 
-  const fieldType = (t, f) => db.tables.find(x => x.name === t).fields.find(x => x.name === f).type.type_name;
-  for (const r of db.refs) {
-    const [a, b] = r.endpoints;
-    assert.equal(fieldType(a.tableName, a.fieldNames[0]), fieldType(b.tableName, b.fieldNames[0]), `${a.tableName}.${a.fieldNames[0]} vs ${b.tableName}.${b.fieldNames[0]}`);
-  }
+  const issues = SchemaLint.lint(DbmlAstToSchema.fromDbml(db), { disabled: new Set(["fk-missing-index", "fk-guess", "mixed-naming"]) });
+  assert.deepEqual([...issues.filter(i => i.level === "error" || i.level === "warn")], [], `${key}: lint errors/warnings`);
+  assert.deepEqual([...issues.filter(i => i.rule === "unused-enum")], [], `${key}: unused enums`);
+  assert.deepEqual([...issues.filter(i => i.rule === "orphan-table" && !STANDALONE.has(i.table))], [], `${key}: orphan tables`);
 
-  const used = new Set(db.tables.flatMap(t => t.fields.map(f => f.type.type_name)));
-  for (const e of db.enums) assert.ok(used.has(e.name), `unused enum ${e.name}`);
   for (const t of db.tables) for (const f of t.fields) {
     const e = db.enums.find(x => x.name === f.type.type_name);
     if (e && f.dbdefault) assert.ok(e.values.some(v => v.name === f.dbdefault.value), `${t.name}.${f.name} default ${f.dbdefault.value}`);
   }
-
-  const linked = new Set(db.refs.flatMap(r => r.endpoints.map(e => e.tableName)));
-  for (const t of db.tables) if (!STANDALONE.has(t.name)) assert.ok(linked.has(t.name), `orphan table ${t.name}`);
 });

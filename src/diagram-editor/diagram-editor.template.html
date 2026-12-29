@@ -60,6 +60,7 @@
   <select id="pickSel" hidden></select>
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
   <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
+  <button id="btnSchemaCheck" hidden aria-expanded="false" title="Kiểm tra chất lượng schema và xuất từ điển dữ liệu">Kiểm tra (0)</button>
   <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
@@ -105,6 +106,7 @@
       <button id="diffExitBtn" type="button">Thoát</button>
     </div>
     <div id="diffPanel" class="diff-panel" hidden></div>
+    <div id="lintPanel" class="lint-panel" hidden></div>
     <div id="diffAlterBox" class="diff-alter-box" hidden>
       <div class="db-row">
         <select id="diffAlterDialect" title="Hệ CSDL">
@@ -275,6 +277,7 @@ const $ = id => document.getElementById(id);
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../one-editor/js/core/encrypted-share-codec.js
 // @include ../one-editor/js/core/zip-archive-deflate-raw.js
+// @include ../one-editor/js/core/xlsx-write-pure.js
 // @include ../data-workbench/js/diff/myers-sequence-diff.js
 // @include ../data-workbench/js/core/editor-find-replace.js
 // @include ../data-workbench/js/core/theme-picker-auto-light-dark.js
@@ -301,6 +304,8 @@ const $ = id => document.getElementById(id);
 // @include js/core/db-metadata-to-schema-pure.js
 // @include js/core/fk-name-guess-pure.js
 // @include js/core/dbml-ast-to-schema-pure.js
+// @include js/core/schema-lint-pure.js
+// @include js/core/data-dictionary-pure.js
 // @include js/core/dbml-sql-converter.js
 // @include js/core/svg-html-labels-to-text.js
 // @include js/core/svg-png-exporter.js
@@ -369,6 +374,7 @@ const $ = id => document.getElementById(id);
 // @include js/ui/history-dialog.js
 // @include js/ui/db-import-dialog.js
 // @include js/ui/schema-compare-view.js
+// @include js/ui/schema-check-panel.js
 // @include js/ui/diagram-tools-dialogs.js
 // @include js/ui/preview-minimap.js
 // @include js/ui/node-isolation.js

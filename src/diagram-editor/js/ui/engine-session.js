@@ -58,6 +58,7 @@ function applyEngineUi() {
   $("pickSel").hidden = true;
   $("btnSqlTool").hidden = engine.id !== "dbml";
   $("btnCompare").hidden = engine.id !== "dbml";
+  $("btnSchemaCheck").hidden = engine.id !== "dbml" || (typeof SchemaCheckPanel !== "undefined" && !SchemaCheckPanel.hasSchema());
   $("btnExportZip").hidden = true;
   fillDemo(); fillControls();
   if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
@@ -92,6 +93,7 @@ function switchEngine(id, run = true) {
   report("", "muted"); if (Date.now() > heldUntil) flash("");
   clearErrTools();
   if (typeof SchemaCompareView !== "undefined") SchemaCompareView.exit(false);
+  if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.clear();
   if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();

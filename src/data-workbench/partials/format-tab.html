@@ -16,7 +16,7 @@
     <button id="fmt-redact-toggle" title="Che giá trị các trường nhạy cảm (mật khẩu, token, SĐT, email…) trước khi chia sẻ">Che nhạy cảm</button>
     <button id="fmt-schema-toggle" title="Kiểm tra JSON theo một JSON Schema">Kiểm Schema</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
-    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option><option value="pii">Dữ liệu nhạy cảm (PII)</option></select>
+    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option><option value="pii">Dữ liệu nhạy cảm (PII)</option><option value="schema">JSON Schema (dữ liệu giả)</option></select>
     <span class="muted" id="fmt-kind-now"></span>
   </div>
   <div id="fmt-subbars" class="subbars">
@@ -69,9 +69,13 @@
         <b>JSON Schema</b>
         <button id="fmt-sc-gen" title="Sinh JSON Schema mẫu từ dữ liệu nguồn hiện tại">Sinh từ nguồn</button>
         <button id="fmt-sc-run" class="main">Kiểm tra Schema</button>
+        <span class="sep"></span>
+        <label class="chk" title="Số bản ghi giả cần sinh (1–10.000)">Số dòng <input id="fmt-fake-n" data-wb-opt type="number" min="1" max="10000" value="10" class="fake-n"></label>
+        <label class="chk" title="Cùng seed cho cùng dữ liệu">Seed <input id="fmt-fake-seed" data-wb-opt type="text" value="1" maxlength="64" class="fake-seed"></label>
+        <button id="fmt-fake-run" data-pane-go="1" title="Sinh dữ liệu giả từ JSON Schema, danh sách cột hoặc schema suy ra từ nguồn (không lấy lại giá trị thật)">Sinh dữ liệu giả</button>
         <button id="fmt-sc-close">✕</button>
       </div>
-      <textarea id="fmt-sc-text" class="code sc-in" spellcheck="false" placeholder="Dán JSON Schema vào đây hoặc bấm “Sinh từ nguồn”…"></textarea>
+      <textarea id="fmt-sc-text" class="code sc-in" spellcheck="false" placeholder="Dán JSON Schema, danh sách cột (vd: id:uuid, name:name, price:price) hoặc để trống để suy schema từ nguồn…"></textarea>
     </div>
   </div>
   <div class="seg pane-switch"><button>Nội dung gốc</button><button>Kết quả</button></div>

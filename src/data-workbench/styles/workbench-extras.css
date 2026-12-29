@@ -47,3 +47,5 @@
   .pv-out { display:flex; flex-direction:column; gap:6px; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--panel); min-width:0; max-width:100%; }
   .pv-grid { max-height:220px; overflow:auto; min-width:0; max-width:100%; border:1px solid var(--line); border-radius:6px; }
   .pv-grand td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); border-top:2px solid var(--line); }
+  .fake-n { width:72px; }
+  .fake-seed { width:96px; }

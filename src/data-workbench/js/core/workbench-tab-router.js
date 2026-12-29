@@ -30,7 +30,7 @@ const Workbench = (() => {
     cleanUrl();
   }
 
-  const fields = id => [...document.querySelectorAll(`[data-wb-panel="${id}"] .toolbar :is(select, input)[id]`)]
+  const fields = id => [...document.querySelectorAll(`[data-wb-panel="${id}"] .toolbar :is(select, input)[id], [data-wb-panel="${id}"] [data-wb-opt][id]`)]
     .filter(el => el.type !== "file" && !/-(demo|send)$/.test(el.id));
   const readOpts = id => Object.fromEntries(fields(id).map(el => [el.id, el.type === "checkbox" ? el.checked : el.value]));
   function writeOpts(id, opts = {}) {

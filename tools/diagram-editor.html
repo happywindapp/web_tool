@@ -208,7 +208,18 @@
   .diff-bar[hidden], .diff-panel[hidden] { display:none; }
   .diff-bar .grow { flex:1; }
   .diff-panel { max-height:150px; overflow:auto; padding:4px 10px; border-bottom:1px solid var(--line); background:var(--code); font-size:calc(12px * var(--ui-k, 1)); }
-  .diff-panel[hidden], .diff-alter-box[hidden] { display:none; }
+  .diff-panel[hidden], .diff-alter-box[hidden], .lint-panel[hidden] { display:none; }
+  .lint-panel { display:flex; flex-direction:column; gap:6px; padding:8px 10px; max-height:42vh; overflow:auto; border-bottom:1px solid var(--line); background:var(--panel); font-size:calc(12px * var(--ui-k, 1)); }
+  .lint-head { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }
+  .lint-head .grow { flex:1; }
+  .lint-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; }
+  .lint-list button { width:100%; text-align:left; background:var(--code); padding:4px 8px; font-size:inherit; }
+  .lint-list button:hover { background:var(--hover); }
+  .lint-empty { padding:2px 0; }
+  .lint-details summary { cursor:pointer; font-weight:600; color:var(--muted); padding:2px 0; }
+  .lint-rules { display:flex; flex-wrap:wrap; gap:4px 12px; padding:4px 2px; }
+  #btnSchemaCheck.lint-has-err { color:var(--bad); font-weight:600; }
+  #btnSchemaCheck.lint-has-warn { color:var(--warn); font-weight:600; }
   .diff-alter-box { display:flex; flex-direction:column; gap:6px; padding:6px 10px; border-bottom:1px solid var(--line); background:var(--panel); max-height:42vh; }
   .diff-alter-box .grow { flex:1; }
   .diff-alter-ta { min-height:140px; max-height:32vh; border:1px solid var(--line); border-radius:6px; resize:vertical; }
@@ -385,6 +396,7 @@
   <select id="pickSel" hidden></select>
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
   <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
+  <button id="btnSchemaCheck" hidden aria-expanded="false" title="Kiểm tra chất lượng schema và xuất từ điển dữ liệu">Kiểm tra (0)</button>
   <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
@@ -430,6 +442,7 @@
       <button id="diffExitBtn" type="button">Thoát</button>
     </div>
     <div id="diffPanel" class="diff-panel" hidden></div>
+    <div id="lintPanel" class="lint-panel" hidden></div>
     <div id="diffAlterBox" class="diff-alter-box" hidden>
       <div class="db-row">
         <select id="diffAlterDialect" title="Hệ CSDL">
@@ -1184,6 +1197,80 @@ I18n.add({
   "Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:": "Backfill the new column first if the table already has rows:",
   "{table}: thay khoá hoặc index cũ bằng bản mới.": "{table}: replace old key or index with the new one.",
   "Có thể là đổi tên: {from} → {to}. Đúng vậy thì dùng câu dưới, thay cho thêm và xoá.": "Possible rename: {from} → {to}. If so, use the statement below instead of add/drop.",
+  "STT": "No.",
+  "Bảng": "Table",
+  "Cột": "Column",
+  "Kiểu": "Type",
+  "Khoá": "Key",
+  "Bắt buộc": "Required",
+  "Mặc định": "Default",
+  "Tham chiếu": "Reference",
+  "Mô tả": "Description",
+  "Có": "Yes",
+  "Không": "No",
+  "Số cột": "Columns",
+  "Khoá chính": "Primary key",
+  "Số FK": "FK count",
+  "Giá trị": "Values",
+  "Từ bảng": "From table",
+  "Cột nguồn": "From column",
+  "Tới bảng": "To table",
+  "Cột đích": "To column",
+  "Khi xoá": "On delete",
+  "Khi sửa": "On update",
+  "Phạm vi": "Scope",
+  "Toàn bộ schema": "Full schema",
+  "Số bảng": "Tables",
+  "Số quan hệ": "Relationships",
+  "Số enum": "Enums",
+  "Từ điển cột": "Columns",
+  "Danh sách bảng": "Tables",
+  "Quan hệ": "Relationships",
+  "Thông tin": "Info",
+  "Mục": "Item",
+  "Từ điển dữ liệu": "Data dictionary",
+  "bảng": "tables",
+  "FK khác kiểu cột đích": "FK target type mismatch",
+  "FK không trỏ tới PK/UNIQUE": "FK target not PK/UNIQUE",
+  "Trùng tên bảng / cột": "Duplicate table / column name",
+  "Bảng thiếu khoá chính (PK)": "Table missing primary key (PK)",
+  "Cột FK thiếu index": "FK column missing index",
+  "Cột tiền dùng kiểu float/double/real": "Money column uses float/double/real",
+  "Bảng không có liên kết FK": "Table has no FK links",
+  "Enum không được dùng": "Unused enum",
+  "Cột giống FK chưa khai báo": "Undeclared FK-like column",
+  "Cách đặt tên lẫn lộn": "Mixed naming convention",
+  "Bảng “{name}” bị trùng tên (bỏ qua hoa thường).": "Table “{name}” has a duplicate name (case-insensitive).",
+  "Cột “{col}” bị trùng tên trong bảng {table}.": "Column “{col}” is duplicated in table {table}.",
+  "Bảng “{table}” chưa có khoá chính (PRIMARY KEY).": "Table “{table}” has no PRIMARY KEY.",
+  "Cột tiền “{table}.{col}” dùng kiểu {type} — nên dùng numeric/decimal.": "Money column “{table}.{col}” uses {type} — prefer numeric/decimal.",
+  "FK {from}.{fc} ({ft}) khác kiểu với {to}.{tc} ({tt}).": "FK {from}.{fc} ({ft}) differs in type from {to}.{tc} ({tt}).",
+  "FK {from}({fc}) trỏ tới {to}({tc}) nhưng đích không phải PK/UNIQUE.": "FK {from}({fc}) targets {to}({tc}), which is not PK/UNIQUE.",
+  "FK {from}({fc}) chưa có index bắt đầu bằng cột khoá ngoại.": "FK {from}({fc}) has no index starting with the FK column.",
+  "Bảng “{table}” không có liên kết khoá ngoại nào.": "Table “{table}” has no foreign key links.",
+  "Enum “{name}” được khai báo nhưng chưa có cột nào dùng.": "Enum “{name}” is declared but unused.",
+  "Cột {from}.{fc} có thể là FK tới {to}.{tc} (chưa khai báo).": "Column {from}.{fc} looks like an undeclared FK to {to}.{tc}.",
+  "Tên bảng/cột đang lẫn snake_case ({s}) và camelCase/PascalCase ({c}).": "Names mix snake_case ({s}) and camelCase/PascalCase ({c}).",
+  "Kiểm tra lỗi & từ điển dữ liệu": "Schema issues & data dictionary",
+  "Phần đang lọc (quanh {table}, {n} bước)": "Filtered view (around {table}, {n} hop(s))",
+  "Phần đang lọc ({group})": "Filtered view ({group})",
+  "Kiểm tra ({n})": "Check ({n})",
+  "{e} lỗi · {w} cảnh báo · {i} gợi ý": "{e} error(s) · {w} warning(s) · {i} hint(s)",
+  "Lỗi": "Error",
+  "Cảnh báo": "Warning",
+  "Gợi ý": "Hint",
+  "Kiểm tra schema": "Schema check",
+  "Chỉ phần đang lọc": "Filtered view only",
+  "Từ điển Markdown": "Markdown dictionary",
+  "Từ điển Excel": "Excel dictionary",
+  "Không có lỗi hoặc cảnh báo nào.": "No errors or warnings found.",
+  "Gợi ý ({n})": "Hints ({n})",
+  "Luật kiểm tra ({on}/{all})": "Rules ({on}/{all})",
+  "✔ Đã xuất từ điển dữ liệu Markdown.": "✔ Exported Markdown data dictionary.",
+  "✔ Đã xuất từ điển dữ liệu Excel ({n} sheet).": "✔ Exported Excel data dictionary ({n} sheets).",
+  "✖ Không xuất được file Excel: {msg}": "✖ Could not export Excel file: {msg}",
+  "Kiểm tra (0)": "Check (0)",
+  "Kiểm tra chất lượng schema và xuất từ điển dữ liệu": "Check schema quality and export data dictionary",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -1344,6 +1431,156 @@ function zipFactory() {
   return { create, read, crc32 };
 }
 const Zip = zipFactory();
+// Excel workbook writer, pure (node test + worker): sheets { name, cols, rows, typed, dot: [columns whose "." is a decimal point] } → OOXML parts for Zip.create. Text never turns into a formula; a string becomes a number only when Excel shows it back unchanged.
+function xlsxWriteFactory() {
+  const MAX_ROWS = 1048576, MAX_COLS = 16384, MAX_CELL = 32767, BATCH = 2000;
+  const NUM = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/, GROUPED = /^-?[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})*(?:[.,]\d+)?$/, ISO = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?)?$/;
+  // cellXfs: 0 general, 1 header, 2 wrap, 3 text, 4 text + wrap, 5 date, 6 date + time, 7 date + ms, DEC + n = n decimals, 23 whole number.
+  const S = { head: 1, wrap: 2, text: 3, textWrap: 4, date: 5, time: 6, ms: 7, int: 23 }, DEC = 7;
+  const fail = (code, x) => Object.assign(new Error(code), { code }, x);
+
+  const col = i => { let s = ""; for (let n = i + 1; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  const hex = c => "_x" + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0") + "_";
+  // "_x0041_" in the data is escaped too: Excel reads that form as a character code.
+  const esc = s => s.replace(/_(?=x[0-9a-fA-F]{4}_)/g, "_x005F_").replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, hex)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function serial(s) {
+    const m = ISO.exec(s);
+    if (!m) return null;
+    const [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number), ms = Number((m[7] || "0").padEnd(3, "0")), t = Date.UTC(y, mo - 1, d), x = new Date(t);
+    if (y < 1900 || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d || h > 23 || mi > 59 || se > 59) return null;
+    const day = t / 86400000 + 25569;
+    // Excel counts a 29 Feb 1900 that never was: dates before 1 March 1900 would be a day off.
+    return day < 61 ? null : { v: day + (h * 3600000 + mi * 60000 + se * 1000 + ms) / 86400000, s: m[4] == null ? S.date : ms ? S.ms : S.time };
+  }
+
+  // General shows 123456789012 as 1.23457E+11 and 42.10 as 42.1: such numbers get a format of their own.
+  function numStyle(s) {
+    const dec = s.includes(".") ? s.length - s.indexOf(".") - 1 : 0;
+    return !NUM.test(s) || dec > 15 ? 0 : dec ? s.length > 10 || s.endsWith("0") ? DEC + dec : 0 : s.length > 10 ? S.int : 0;
+  }
+
+  // One column: is "." surely a decimal point here (25.5 seen, no 1.234.567)? Then 1.000 is a number, else it stays text.
+  function dotIsDecimal(rows, c) {
+    let yes = false;
+    for (const r of rows) {
+      const v = r[c];
+      if (typeof v !== "string" || v.length > 40 || !v.includes(".")) continue;
+      if (/^-?\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?$|^-?\d{1,3}\.\d{3},\d+$/.test(v)) return false;
+      if (!yes && NUM.test(v) && !GROUPED.test(v)) yes = true;
+    }
+    return yes;
+  }
+
+  // → { v: number, s } | { b } | { t: text, s } | null for an empty cell.
+  function cell(v, o, rep) {
+    if (v == null || v === "") return null;
+    if (typeof v === "boolean") return { b: v };
+    if (typeof v === "number") return Number.isFinite(v) && !/^-?\d{16,}$/.test(String(v)) ? { v, s: numStyle(String(v)) } : { t: String(v), s: S.text };
+    let s = typeof v === "string" ? v : JSON.stringify(v);
+    if (s.length < 40) {
+      const d = o.dates ? serial(s) : null;
+      if (d) { rep.dates++; return d; }
+      if (!o.typed) {
+        const grouped = GROUPED.test(s);
+        if (NUM.test(s) && !/^-0(?:\.0+)?$/.test(s) && s.replace(/\D/g, "").length <= 15 && (!grouped || o.dot)) return { v: Number(s), s: numStyle(s) };
+        if (grouped) rep.ambiguous++;
+      }
+    }
+    s = s.replace(/\r\n?/g, "\n");
+    if (s.length > MAX_CELL) { rep.cut++; s = s.slice(0, /[\ud800-\udbff]/.test(s[MAX_CELL - 1]) ? MAX_CELL - 1 : MAX_CELL); }
+    const wrap = s.includes("\n"), plain = s.length <= 255 && /^\s*[-=+@.,\d(]/.test(s);
+    return { t: s, s: plain ? wrap ? S.textWrap : S.text : wrap ? S.wrap : 0 };
+  }
+
+  const xml = (c, ref) => c.b !== undefined ? `<c r="${ref}" t="b"><v>${c.b ? 1 : 0}</v></c>` : c.t !== undefined ? `<c r="${ref}"${c.s ? ` s="${c.s}"` : ""} t="inlineStr"><is><t xml:space="preserve">${esc(c.t)}</t></is></c>` : `<c r="${ref}"${c.s ? ` s="${c.s}"` : ""}><v>${c.v}</v></c>`;
+
+  // Excel's rules: ≤ 31 characters, none of []:*?/\, no ' at the ends, not "History", unique whatever the case.
+  function sheetName(name, used) {
+    const cut = (s, n) => { const x = s.slice(0, n); return /[\ud800-\udbff]$/.test(x) ? x.slice(0, -1) : x; };
+    let base = cut(String(name ?? "").replace(/[[\]:*?/\\\p{Cc}]+/gu, "_").trim(), 31).replace(/^'+|'+$/g, "").trim() || "Sheet";
+    if (/^history$/i.test(base)) base += "_";
+    let n = base;
+    for (let k = 2; used.has(n.toLowerCase()); k++) { const tail = " (" + k + ")"; n = cut(base, 31 - tail.length).trimEnd() + tail; }
+    used.add(n.toLowerCase());
+    return n;
+  }
+
+  const NS = "http://schemas.openxmlformats.org/", MAIN = NS + "spreadsheetml/2006/main", REL = NS + "officeDocument/2006/relationships", HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const lineWidth = s => { let w = 0; for (const l of s.split("\n", 20)) if (l.length > w) w = l.length; return w; };
+
+  // rows[from, to) of a sheet → its XML bytes; widths and the header come first, as the schema wants them.
+  function sheetPart(sh, from, to, o, rep, tick) {
+    const enc = new TextEncoder(), out = [], n = sh.cols.length, wide = sh.cols.map(c => Math.min(60, lineWidth(String(c)) + 3)), last = Math.max(0, n - 1), refs = sh.cols.map((c, i) => col(i));
+    for (let i = from; i < Math.min(to, from + 5000); i++) for (let c = 0; c < n; c++) { const v = sh.rows[i][c], w = v == null ? 0 : typeof v === "string" ? lineWidth(v.slice(0, 200)) : String(v).length; if (w + 2 > wide[c]) wide[c] = Math.min(60, w + 2); }
+    const area = "A1:" + col(last) + (to - from + 1);
+    let buf = HEAD + `<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0"${o.first ? ' tabSelected="1"' : ""}>${n ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>' : ""}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
+      + (n ? "<cols>" + wide.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(9, w)}" customWidth="1"/>`).join("") + "</cols>" : "") + "<sheetData>";
+    if (n) buf += '<row r="1">' + sh.cols.map((c, i) => { const h = cell(String(c), { typed: true }, rep); return h ? xml({ ...h, s: S.head }, refs[i] + "1") : ""; }).join("") + "</row>";
+    const dots = sh.dots, opts = sh.cols.map((c, i) => ({ typed: sh.typed, dates: o.dates, dot: dots[i] }));
+    for (let i = from; i < to; i++) {
+      const r = sh.rows[i], at = i - from + 2;
+      let line = "";
+      for (let c = 0; c < n; c++) { const x = cell(r[c], opts[c], rep); if (x) line += xml(x, refs[c] + at); }
+      if (line) buf += `<row r="${at}">${line}</row>`;
+      if ((i - from) % BATCH === BATCH - 1) { out.push(enc.encode(buf)); buf = ""; tick(BATCH); }
+    }
+    buf += "</sheetData>" + (n ? `<autoFilter ref="${area}"/>` : "") + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'
+      + (n ? `<ignoredErrors><ignoredError sqref="${area}" numberStoredAsText="1"/></ignoredErrors>` : "") + "</worksheet>";
+    out.push(enc.encode(buf));
+    return join(out);
+  }
+  function join(list) {
+    const all = new Uint8Array(list.reduce((s, b) => s + b.length, 0));
+    let at = 0;
+    for (const b of list) { all.set(b, at); at += b.length; }
+    return all;
+  }
+
+  function styles() {
+    const decimals = Array.from({ length: 15 }, (_, i) => `<numFmt numFmtId="${170 + i}" formatCode="0.${"0".repeat(i + 1)}"/>`).join("");
+    const xf = (fmt, x = "", in_ = "") => `<xf numFmtId="${fmt}" fontId="${x === "h" ? 1 : 0}" fillId="${x === "h" ? 2 : 0}" borderId="0" xfId="0"${fmt ? ' applyNumberFormat="1"' : ""}${x === "h" ? ' applyFont="1" applyFill="1"' : ""}${in_ ? ` applyAlignment="1">${in_}</xf>` : "/>"}`;
+    const wrap = '<alignment vertical="top" wrapText="1"/>';
+    const xfs = [xf(0), xf(49, "h"), xf(0, "", wrap), xf(49), xf(49, "", wrap), xf(164), xf(165), xf(166), ...Array.from({ length: 15 }, (_, i) => xf(170 + i)), xf(1)];
+    return HEAD + `<styleSheet xmlns="${MAIN}"><numFmts count="18"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss"/><numFmt numFmtId="166" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss.000"/>${decimals}</numFmts>`
+      + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>'
+      + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill></fills>'
+      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + `<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  }
+
+  // o: { dates, maxRows } → { parts: [{ name, data }], report }; a table past the row limit goes on in the next sheet.
+  function build(sheets, o = {}, progress = () => {}) {
+    const enc = new TextEncoder(), used = new Set(), files = [], rep = { sheets: [], rows: 0, ambiguous: 0, cut: 0, dates: 0, split: 0 }, max = Math.min(MAX_ROWS, o.maxRows || MAX_ROWS) - 1;
+    const total = sheets.reduce((s, x) => s + x.rows.length, 0) || 1;
+    let done = 0;
+    for (const sh of sheets.length ? sheets : [{ name: "Sheet1", cols: [], rows: [] }]) {
+      if (sh.cols.length > MAX_COLS) throw fail("cols", { n: sh.cols.length });
+      sh.dots = sh.cols.map((c, i) => !sh.typed && (!!sh.dot?.includes(i) || dotIsDecimal(sh.rows, i)));
+      for (let from = 0; from === 0 || from < sh.rows.length; from += max) {
+        const to = Math.min(sh.rows.length, from + max), name = sheetName(sh.name, used);
+        files.push(sheetPart(sh, from, to, { dates: !!o.dates, first: !files.length }, rep, n => { done += n; progress(Math.min(1, done / total)); }));
+        rep.sheets.push({ name, rows: to - from });
+        if (from) rep.split++;
+      }
+      rep.rows += sh.rows.length;
+    }
+    const REL_P = NS + "package/2006/relationships", CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    const part = (name, text) => ({ name, data: enc.encode(HEAD + text) });
+    const parts = [
+      part("[Content_Types].xml", `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>${files.map((f, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`),
+      part("_rels/.rels", `<Relationships xmlns="${REL_P}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+      part("xl/workbook.xml", `<workbook xmlns="${MAIN}" xmlns:r="${REL}"><sheets>${rep.sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`),
+      part("xl/_rels/workbook.xml.rels", `<Relationships xmlns="${REL_P}">${files.map((f, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${files.length + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`),
+      { name: "xl/styles.xml", data: enc.encode(styles()) },
+      ...files.map((data, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data })),
+    ];
+    return { parts, report: rep };
+  }
+
+  return { build, sheetName, cell, col, MAX_ROWS, MAX_CELL };
+}
 // Myers O(ND) diff over two arrays (=== compare) → ops [{op:"eq"|"del"|"ins", a?, b?}]; null when edit distance > limit.
 const SeqDiff = (() => {
   function myers(a, b, limit) {
@@ -4263,6 +4500,327 @@ const DbmlAstToSchema = (() => {
   return { fromDbml, toModel, sqlToModel, detectDialect };
 })();
 if (typeof module !== "undefined") module.exports = { DbmlAstToSchema };
+// Read-only schema linter for DBML / DDL schema objects ({ tables, fks, enums }). Reports issues; never mutates input.
+const SchemaLint = (() => {
+  const RULES = [
+    { id: "fk-type-mismatch", level: "error", label: "FK khác kiểu cột đích" },
+    { id: "fk-target-not-key", level: "error", label: "FK không trỏ tới PK/UNIQUE" },
+    { id: "duplicate-name", level: "error", label: "Trùng tên bảng / cột" },
+    { id: "no-pk", level: "warn", label: "Bảng thiếu khoá chính (PK)" },
+    { id: "fk-missing-index", level: "warn", label: "Cột FK thiếu index" },
+    { id: "money-float", level: "warn", label: "Cột tiền dùng kiểu float/double/real" },
+    { id: "orphan-table", level: "info", label: "Bảng không có liên kết FK" },
+    { id: "unused-enum", level: "info", label: "Enum không được dùng" },
+    { id: "fk-guess", level: "info", label: "Cột giống FK chưa khai báo" },
+    { id: "mixed-naming", level: "info", label: "Cách đặt tên lẫn lộn" },
+  ];
+
+  const MONEY_NAME = /(?:^|_)(?:amount|price|cost|total|balance|salary|fee|tax|revenue|profit|payment|commission|credit|debit)(?:_|$)/i;
+  const FLOAT_TYPE = /^(?:float|float4|float8|double|double precision|real|binary_float|binary_double)$/i;
+  const plainSchema = s => /^(?:|dbo|public)$/i.test(s || "") ? "" : String(s).toLowerCase();
+  const tKey = (s, n) => `${plainSchema(s)}.${String(n || "").toLowerCase()}`;
+  const tLabel = t => plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
+
+  function normType(raw) {
+    const t = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return t
+      .replace(/^bigserial\d?$/, "bigint")
+      .replace(/^smallserial\d?$/, "smallint")
+      .replace(/^serial\d?$/, "int")
+      .replace(/^integer$|^int4$/, "int")
+      .replace(/^int8$/, "bigint")
+      .replace(/^int2$/, "smallint")
+      .replace(/^character varying/, "varchar")
+      .replace(/^decimal(?=\(|$)/, "numeric")
+      .replace(/^bool$/, "boolean")
+      .replace(/\s+unsigned$/, "");
+  }
+
+  function hasPrefixIndex(t, fkCols) {
+    const want = fkCols.map(c => c.toLowerCase());
+    const matches = cols => {
+      if (!cols || cols.length < want.length) return false;
+      for (let i = 0; i < want.length; i++) {
+        const c = typeof cols[i] === "string" ? cols[i] : cols[i]?.name;
+        if (!c || c.toLowerCase() !== want[i]) return false;
+      }
+      return true;
+    };
+    if (t.pk && matches(t.pk.cols)) return true;
+    for (const u of t.uks || []) if (matches(u)) return true;
+    for (const ix of t.indexes || []) if (matches(ix.cols)) return true;
+    return false;
+  }
+
+  function isTargetKey(t, targetCols) {
+    const want = targetCols.map(c => c.toLowerCase()).sort().join(",");
+    const exact = cols => {
+      if (!cols || cols.length !== targetCols.length) return false;
+      const got = cols.map(c => (typeof c === "string" ? c : c?.name || "").toLowerCase()).sort().join(",");
+      return got === want;
+    };
+    if (t.pk && exact(t.pk.cols)) return true;
+    for (const u of t.uks || []) if (exact(u)) return true;
+    for (const ix of t.indexes || []) if (ix.unique && exact(ix.cols)) return true;
+    return false;
+  }
+
+  function lint(schema, opts = {}) {
+    const tables = schema?.tables || [], fks = schema?.fks || [], enums = schema?.enums || [];
+    const disabled = opts.disabled instanceof Set ? opts.disabled : new Set(opts.disabled || []);
+    const on = id => !disabled.has(id);
+    const tr = (s, p) => typeof T === "function" ? T(s, p) : s.replace(/\{(\w+)\}/g, (_, k) => p?.[k] ?? "");
+    const out = [];
+    const push = (rule, level, table, col, msg) => { if (on(rule)) out.push({ rule, level, table, col, msg }); };
+
+    const byKey = new Map(), byName = new Map();
+    const dupTableSeen = new Set();
+    const linked = new Set();
+    const usedEnums = new Set();
+
+    for (const t of tables) {
+      const k = tKey(t.schema, t.name), lbl = tLabel(t);
+      if (on("duplicate-name")) {
+        if (dupTableSeen.has(k)) push("duplicate-name", "error", lbl, "", tr("Bảng “{name}” bị trùng tên (bỏ qua hoa thường).", { name: lbl }));
+        dupTableSeen.add(k);
+        const colSeen = new Set();
+        for (const c of t.cols || []) {
+          const ck = c.name.toLowerCase();
+          if (colSeen.has(ck)) push("duplicate-name", "error", lbl, c.name, tr("Cột “{col}” bị trùng tên trong bảng {table}.", { col: c.name, table: lbl }));
+          colSeen.add(ck);
+        }
+      }
+      if (!byKey.has(k)) byKey.set(k, t);
+      const ln = t.name.toLowerCase();
+      if (!byName.has(ln)) byName.set(ln, t);
+
+      if (on("no-pk") && (!t.pk || !t.pk.cols?.length)) {
+        push("no-pk", "warn", lbl, "", tr("Bảng “{table}” chưa có khoá chính (PRIMARY KEY).", { table: lbl }));
+      }
+      for (const c of t.cols || []) {
+        usedEnums.add(String(c.type || "").toLowerCase().replace(/\[\]$/, ""));
+        if (on("money-float") && MONEY_NAME.test(c.name) && FLOAT_TYPE.test(String(c.type || "").replace(/\([^)]*\)/g, "").trim())) {
+          push("money-float", "warn", lbl, c.name, tr("Cột tiền “{table}.{col}” dùng kiểu {type} — nên dùng numeric/decimal.", { table: lbl, col: c.name, type: c.type }));
+        }
+      }
+    }
+
+    for (const f of fks) {
+      const fromT = byKey.get(tKey(f.fromSchema, f.fromTable)) || byName.get(String(f.fromTable || "").toLowerCase());
+      const toT = byKey.get(tKey(f.toSchema, f.toTable)) || (f.toSchema ? null : byName.get(String(f.toTable || "").toLowerCase()));
+      if (fromT) linked.add(tKey(fromT.schema, fromT.name));
+      if (toT) linked.add(tKey(toT.schema, toT.name));
+      if (!fromT || !toT) continue;
+      const fromLbl = tLabel(fromT), toLbl = tLabel(toT);
+      const fCols = f.fromCols || (f.fromCol ? [f.fromCol] : []);
+      const tCols = f.toCols || (f.toCol ? [f.toCol] : []);
+
+      if (on("fk-type-mismatch")) {
+        for (let i = 0; i < Math.min(fCols.length, tCols.length); i++) {
+          const fc = fromT.cols.find(c => c.name.toLowerCase() === fCols[i].toLowerCase());
+          const tc = toT.cols.find(c => c.name.toLowerCase() === tCols[i].toLowerCase());
+          if (fc && tc && normType(fc.type) !== normType(tc.type)) {
+            push("fk-type-mismatch", "error", fromLbl, fc.name, tr("FK {from}.{fc} ({ft}) khác kiểu với {to}.{tc} ({tt}).", { from: fromLbl, fc: fc.name, ft: fc.type, to: toLbl, tc: tc.name, tt: tc.type }));
+          }
+        }
+      }
+      if (on("fk-target-not-key") && tCols.length && !isTargetKey(toT, tCols)) {
+        push("fk-target-not-key", "error", fromLbl, fCols[0] || "", tr("FK {from}({fc}) trỏ tới {to}({tc}) nhưng đích không phải PK/UNIQUE.", { from: fromLbl, fc: fCols.join(", "), to: toLbl, tc: tCols.join(", ") }));
+      }
+      if (on("fk-missing-index") && fCols.length && !hasPrefixIndex(fromT, fCols)) {
+        push("fk-missing-index", "warn", fromLbl, fCols[0], tr("FK {from}({fc}) chưa có index bắt đầu bằng cột khoá ngoại.", { from: fromLbl, fc: fCols.join(", ") }));
+      }
+    }
+
+    if (on("orphan-table")) {
+      for (const t of tables) {
+        if (!linked.has(tKey(t.schema, t.name))) {
+          const lbl = tLabel(t);
+          push("orphan-table", "info", lbl, "", tr("Bảng “{table}” không có liên kết khoá ngoại nào.", { table: lbl }));
+        }
+      }
+    }
+    if (on("unused-enum")) {
+      for (const e of enums) {
+        if (!usedEnums.has(String(e.name || "").toLowerCase())) {
+          push("unused-enum", "info", e.name, "", tr("Enum “{name}” được khai báo nhưng chưa có cột nào dùng.", { name: e.name }));
+        }
+      }
+    }
+    if (on("fk-guess") && typeof FkGuess !== "undefined") {
+      for (const g of FkGuess.suggest(schema)) {
+        const fromLbl = plainSchema(g.fromSchema) ? `${g.fromSchema}.${g.fromTable}` : g.fromTable;
+        const toLbl = plainSchema(g.toSchema) ? `${g.toSchema}.${g.toTable}` : g.toTable;
+        push("fk-guess", "info", fromLbl, g.fromCol, tr("Cột {from}.{fc} có thể là FK tới {to}.{tc} (chưa khai báo).", { from: fromLbl, fc: g.fromCol, to: toLbl, tc: g.toCol }));
+      }
+    }
+    if (on("mixed-naming")) {
+      let snake = 0, camel = 0;
+      const check = name => {
+        if (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(name)) snake++;
+        else if (/^[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*$/.test(name) || /^[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*$/.test(name)) camel++;
+      };
+      for (const t of tables) { check(t.name); for (const c of t.cols || []) check(c.name); }
+      if (snake >= 2 && camel >= 2) {
+        push("mixed-naming", "info", "", "", tr("Tên bảng/cột đang lẫn snake_case ({s}) và camelCase/PascalCase ({c}).", { s: snake, c: camel }));
+      }
+    }
+
+    const rank = { error: 0, warn: 1, info: 2 };
+    out.sort((a, b) => rank[a.level] - rank[b.level] || a.table.localeCompare(b.table, "en"));
+    return out;
+  }
+
+  return { RULES, lint, normType };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaLint };
+// Exports a DBML / DDL schema ({ tables, fks, enums }) as a Markdown or Excel (.xlsx via shared XlsxWrite) data dictionary.
+const DataDict = (() => {
+  const tr = (s, p) => typeof T === "function" ? T(s, p) : s.replace(/\{(\w+)\}/g, (_, k) => p?.[k] ?? "");
+  const plainSchema = s => /^(?:|dbo|public)$/i.test(s || "") ? "" : String(s).toLowerCase();
+  const fullName = t => plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
+  const fullKey = (s, n) => `${s && !/^(?:dbo|public)$/i.test(s) ? s + "." : ""}${n}`;
+  const defText = d => !d ? "" : d.kind === "string" ? `'${d.v}'` : String(d.v ?? "");
+  const mdCell = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
+
+  function filterSchema(schema, filterKeys) {
+    if (!filterKeys) return schema;
+    const match = (s, n) => filterKeys.has(`${String(s || "public").toLowerCase()}.${String(n || "").toLowerCase()}`);
+    const tables = (schema.tables || []).filter(t => match(t.schema, t.name));
+    const names = new Set(tables.map(t => `${plainSchema(t.schema)}\0${t.name.toLowerCase()}`));
+    const fks = (schema.fks || []).filter(f =>
+      names.has(`${plainSchema(f.fromSchema)}\0${f.fromTable.toLowerCase()}`) ||
+      names.has(`${plainSchema(f.toSchema)}\0${f.toTable.toLowerCase()}`)
+    );
+    const usedEnums = new Set(tables.flatMap(t => (t.cols || []).map(c => String(c.type || "").toLowerCase())));
+    const enums = (schema.enums || []).filter(e => usedEnums.has(e.name.toLowerCase()));
+    return { tables, fks, enums, skipped: schema.skipped || [] };
+  }
+
+  function fkRefMap(schema) {
+    const map = new Map();
+    for (const f of schema.fks || []) {
+      const to = fullKey(f.toSchema, f.toTable);
+      (f.fromCols || []).forEach((fc, i) => {
+        const k = `${plainSchema(f.fromSchema)}\0${f.fromTable.toLowerCase()}\0${fc.toLowerCase()}`;
+        const tc = f.toCols?.[i] || f.toCols?.[0] || "";
+        const target = tc ? `${to}.${tc}` : to;
+        map.set(k, map.has(k) ? `${map.get(k)}; ${target}` : target);
+      });
+    }
+    return map;
+  }
+
+  function sheets(schema, { scopeLabel = "" } = {}) {
+    const refs = fkRefMap(schema);
+    const colHeaders = [tr("STT"), tr("Bảng"), tr("Cột"), tr("Kiểu"), tr("Khoá"), tr("Bắt buộc"), tr("Mặc định"), tr("Tham chiếu"), tr("Mô tả")];
+    const colRows = [];
+    let idx = 1;
+    for (const t of schema.tables || []) {
+      const tName = fullName(t);
+      const pkSet = new Set((t.pk?.cols || []).map(c => c.toLowerCase()));
+      for (const c of t.cols || []) {
+        const rk = `${plainSchema(t.schema)}\0${t.name.toLowerCase()}\0${c.name.toLowerCase()}`;
+        const ref = refs.get(rk) || "";
+        const keys = [pkSet.has(c.name.toLowerCase()) || c.pk ? "PK" : "", ref || c.fk ? "FK" : "", c.uk ? "UQ" : ""].filter(Boolean).join(", ");
+        colRows.push([idx++, tName, c.name, c.type || "", keys, c.notNull ? tr("Có") : tr("Không"), defText(c.def), ref, c.note || ""]);
+      }
+    }
+
+    const tblHeaders = [tr("STT"), tr("Schema"), tr("Bảng"), tr("Số cột"), tr("Khoá chính"), tr("Số FK"), tr("Mô tả")];
+    const fkCounts = new Map();
+    for (const f of schema.fks || []) {
+      const k = `${plainSchema(f.fromSchema)}\0${f.fromTable.toLowerCase()}`;
+      fkCounts.set(k, (fkCounts.get(k) || 0) + 1);
+    }
+    const tblRows = (schema.tables || []).map((t, i) => [
+      i + 1,
+      t.schema || "public",
+      t.name,
+      (t.cols || []).length,
+      (t.pk?.cols || []).join(", "),
+      fkCounts.get(`${plainSchema(t.schema)}\0${t.name.toLowerCase()}`) || 0,
+      t.note || "",
+    ]);
+
+    const enumHeaders = [tr("STT"), "Enum", tr("Giá trị")];
+    const enumRows = (schema.enums || []).map((e, i) => [i + 1, fullKey(e.schema, e.name), (e.values || []).join(", ")]);
+
+    const relHeaders = [tr("STT"), tr("Từ bảng"), tr("Cột nguồn"), tr("Tới bảng"), tr("Cột đích"), tr("Khi xoá"), tr("Khi sửa")];
+    const relRows = (schema.fks || []).map((f, i) => [
+      i + 1,
+      fullKey(f.fromSchema, f.fromTable),
+      (f.fromCols || []).join(", "),
+      fullKey(f.toSchema, f.toTable),
+      (f.toCols || []).join(", "),
+      f.onDelete || "",
+      f.onUpdate || "",
+    ]);
+
+    // First sheet notes the export scope cleanly inside the first row description when provided, or a dedicated sheet header.
+    const metaRows = [[tr("Phạm vi"), scopeLabel || tr("Toàn bộ schema")], [tr("Số bảng"), (schema.tables || []).length], [tr("Số quan hệ"), (schema.fks || []).length], [tr("Số enum"), (schema.enums || []).length]];
+
+    return [
+      { name: tr("Từ điển cột"), cols: colHeaders, rows: colRows, typed: true },
+      { name: tr("Danh sách bảng"), cols: tblHeaders, rows: tblRows, typed: true },
+      { name: "Enum", cols: enumHeaders, rows: enumRows, typed: true },
+      { name: tr("Quan hệ"), cols: relHeaders, rows: relRows, typed: true },
+      { name: tr("Thông tin"), cols: [tr("Mục"), tr("Giá trị")], rows: metaRows, typed: true },
+    ];
+  }
+
+  function toXlsxParts(schema, opts = {}) {
+    const writer = opts.xlsxWrite || (typeof XlsxWrite !== "undefined" ? XlsxWrite : xlsxWriteFactory());
+    const data = filterSchema(schema, opts.filterKeys);
+    return writer.build(sheets(data, { scopeLabel: opts.scopeLabel }), { dates: false });
+  }
+
+  function toMarkdown(schema, opts = {}) {
+    const data = filterSchema(schema, opts.filterKeys);
+    const refs = fkRefMap(data);
+    const hTitle = tr("Từ điển dữ liệu"), hScope = tr("Phạm vi"), hTables = tr("bảng");
+    const hNo = tr("STT"), hCol = tr("Cột"), hType = tr("Kiểu"), hKey = tr("Khoá"), hReq = tr("Bắt buộc");
+    const hDef = tr("Mặc định"), hRef = tr("Tham chiếu"), hDesc = tr("Mô tả"), hYes = tr("Có"), hNoV = tr("Không");
+    const hVal = tr("Giá trị"), hRel = tr("Quan hệ"), hFrom = tr("Từ bảng"), hSrcC = tr("Cột nguồn");
+    const hTo = tr("Tới bảng"), hDstC = tr("Cột đích"), hDel = tr("Khi xoá"), hUpd = tr("Khi sửa");
+    const scope = opts.scopeLabel || tr("Toàn bộ schema");
+    const lines = [
+      `# ${hTitle}`,
+      "",
+      `> ${hScope}: ${scope} · ${(data.tables || []).length} ${hTables} · ${(data.fks || []).length} FK · ${(data.enums || []).length} enum`,
+      "",
+    ];
+    for (const t of data.tables || []) {
+      const tName = fullName(t);
+      const pkSet = new Set((t.pk?.cols || []).map(c => c.toLowerCase()));
+      lines.push(`## ${tName}`);
+      if (t.note) lines.push("", mdCell(t.note));
+      lines.push("", `| ${hNo} | ${hCol} | ${hType} | ${hKey} | ${hReq} | ${hDef} | ${hRef} | ${hDesc} |`);
+      lines.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
+      (t.cols || []).forEach((c, i) => {
+        const rk = `${plainSchema(t.schema)}\0${t.name.toLowerCase()}\0${c.name.toLowerCase()}`;
+        const ref = refs.get(rk) || "";
+        const keys = [pkSet.has(c.name.toLowerCase()) || c.pk ? "PK" : "", ref || c.fk ? "FK" : "", c.uk ? "UQ" : ""].filter(Boolean).join(", ");
+        lines.push(`| ${i + 1} | ${mdCell(c.name)} | ${mdCell(c.type || "")} | ${mdCell(keys)} | ${c.notNull ? hYes : hNoV} | ${mdCell(defText(c.def))} | ${mdCell(ref)} | ${mdCell(c.note || "")} |`);
+      });
+      lines.push("");
+    }
+    if (data.enums?.length) {
+      lines.push("## Enum", "", `| ${hNo} | Enum | ${hVal} |`, "| --- | --- | --- |");
+      data.enums.forEach((e, i) => lines.push(`| ${i + 1} | ${mdCell(fullKey(e.schema, e.name))} | ${mdCell((e.values || []).join(", "))} |`));
+      lines.push("");
+    }
+    if (data.fks?.length) {
+      lines.push(`## ${hRel}`, "", `| ${hNo} | ${hFrom} | ${hSrcC} | ${hTo} | ${hDstC} | ${hDel} | ${hUpd} |`, "| --- | --- | --- | --- | --- | --- | --- |");
+      data.fks.forEach((f, i) => lines.push(`| ${i + 1} | ${mdCell(fullKey(f.fromSchema, f.fromTable))} | ${mdCell((f.fromCols || []).join(", "))} | ${mdCell(fullKey(f.toSchema, f.toTable))} | ${mdCell((f.toCols || []).join(", "))} | ${mdCell(f.onDelete || "")} | ${mdCell(f.onUpdate || "")} |`));
+      lines.push("");
+    }
+    return lines.join("\n").trimEnd() + "\n";
+  }
+
+  return { sheets, toXlsxParts, toMarkdown, filterSchema };
+})();
+if (typeof module !== "undefined") module.exports = { DataDict };
 // Pure DBML AST ↔ SQL DDL (PostgreSQL / MySQL / SQL Server) and DBML AST → Mermaid erDiagram.
 const DbmlSql = (() => {
   const qId = (s, d) => d === "mysql" ? `\`${s}\`` : d === "mssql" ? `[${s}]` : `"${s}"`;
@@ -5239,6 +5797,35 @@ Table shipments {
 Table audit_log {
   id bigint [pk]
   msg text
+}`],
+  "schema-issues": ["Kiểm tra lỗi & từ điển dữ liệu", `Enum unused_status {
+  draft
+  archived
+}
+
+Table customers {
+  id int [pk, increment]
+  email varchar(120) [not null, note: 'Email khách | ví dụ: a@example.com']
+  full_name varchar(120) [not null, note: 'Họ tên tiếng Việt\\nCó xuống dòng']
+}
+
+Table orders {
+  id int [pk, increment]
+  customer_id bigint [not null, ref: > customers.id, note: '=1+1']
+  ref_email varchar(120) [ref: > customers.email, note: '@SUM(A1:A2)']
+  total_amount float [note: '+cmd|-1']
+  orderCode varchar(32)
+  createdAt timestamp
+}
+
+Table invoice_lines {
+  orders_id int
+  quantity int [not null]
+}
+
+Table standalone_notes {
+  id int [pk]
+  body text
 }`],
 };
 
@@ -13249,6 +13836,7 @@ function applyEngineUi() {
   $("pickSel").hidden = true;
   $("btnSqlTool").hidden = engine.id !== "dbml";
   $("btnCompare").hidden = engine.id !== "dbml";
+  $("btnSchemaCheck").hidden = engine.id !== "dbml" || (typeof SchemaCheckPanel !== "undefined" && !SchemaCheckPanel.hasSchema());
   $("btnExportZip").hidden = true;
   fillDemo(); fillControls();
   if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
@@ -13283,6 +13871,7 @@ function switchEngine(id, run = true) {
   report("", "muted"); if (Date.now() > heldUntil) flash("");
   clearErrTools();
   if (typeof SchemaCompareView !== "undefined") SchemaCompareView.exit(false);
+  if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.clear();
   if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
@@ -13460,6 +14049,7 @@ async function render() {
     mountSvg(res);
     fillPick(res.pick);
     $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
+    if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.afterRender(eng.id === "dbml" ? DbmlEngine.lastDb() : null, cfg);
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
     const warnings = [...(res.warnings || [])];
     if (/<image\b[^>]*\bhref="https?:/i.test(res.svg)) warnings.push(T("Ảnh / icon từ Internet bị chặn — tool không gọi mạng."));
@@ -14036,6 +14626,214 @@ const SchemaCompareView = (() => {
 
   return { bind, open, exit, runCompare, maybeOpenSample, isActive: () => !!activeDiff, getSummary: () => lastSummary };
 })();
+// Read-only schema lint panel + data dictionary exporter (Markdown & Excel .xlsx via shared XlsxWrite) for the DBML tab.
+const SchemaCheckPanel = (() => {
+  const btn = () => $("btnSchemaCheck"), panel = () => $("lintPanel");
+  const PREF_KEY = "lintDisabled";
+  let lastDb = null, lastCfg = {}, lastIssues = [], lastSchema = null;
+
+  function getDisabled() {
+    const raw = EngineStore.ui.get(PREF_KEY, []);
+    return new Set(Array.isArray(raw) ? raw : []);
+  }
+
+  function setDisabled(set) {
+    EngineStore.ui.set(PREF_KEY, [...set]);
+  }
+
+  function findSourceLine(table, col) {
+    const lines = $("src").value.split("\n");
+    const shortTable = String(table || "").split(".").pop().toLowerCase();
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    let tLine = 0;
+    if (shortTable) {
+      const tRe = new RegExp(`^\\s*Table\\s+(?:"?\\w+"?\\.)?"?${esc(shortTable)}"?\\b`, "i");
+      const eRe = new RegExp(`^\\s*Enum\\s+(?:"?\\w+"?\\.)?"?${esc(shortTable)}"?\\b`, "i");
+      for (let i = 0; i < lines.length; i++) {
+        if (tRe.test(lines[i]) || eRe.test(lines[i])) { tLine = i + 1; break; }
+      }
+    }
+    if (tLine && col) {
+      const cRe = new RegExp(`^\\s*"?${esc(col)}"?\\s+`, "i");
+      for (let i = tLine; i < lines.length; i++) {
+        if (/^\s*\}/.test(lines[i])) break;
+        if (cRe.test(lines[i])) return i + 1;
+      }
+    }
+    return tLine;
+  }
+
+  function currentFilterInfo() {
+    if (!lastDb || !lastCfg?.group || lastCfg.group === "all") return { filterKeys: null, scopeLabel: T("Toàn bộ schema") };
+    const vis = DbmlToDot.visibleTables(lastDb, lastCfg.group);
+    if (!vis || vis.size === lastDb.tables.length) return { filterKeys: null, scopeLabel: T("Toàn bộ schema") };
+    const m = /^([^:]+):(?:(\d+):)?(.*)$/.exec(lastCfg.group);
+    const label = m && m[1] === "near"
+      ? T("Phần đang lọc (quanh {table}, {n} bước)", { table: m[3], n: m[2] })
+      : T("Phần đang lọc ({group})", { group: lastCfg.group });
+    return { filterKeys: vis, scopeLabel: label };
+  }
+
+  function updateButton() {
+    const b = btn();
+    if (!b) return;
+    const show = engine.id === "dbml" && !!lastSchema;
+    b.hidden = !show;
+    if (!show) return;
+    const errors = lastIssues.filter(i => i.level === "error").length;
+    const warns = lastIssues.filter(i => i.level === "warn").length;
+    const total = errors + warns;
+    b.textContent = T("Kiểm tra ({n})", { n: total });
+    b.classList.toggle("lint-has-err", errors > 0);
+    b.classList.toggle("lint-has-warn", !errors && warns > 0);
+    b.title = T("{e} lỗi · {w} cảnh báo · {i} gợi ý", {
+      e: errors,
+      w: warns,
+      i: lastIssues.filter(i => i.level === "info").length,
+    });
+  }
+
+  function renderIssueItems(items) {
+    const esc = Highlight.esc;
+    return items.map(it => {
+      const tag = it.level === "error" ? T("Lỗi") : it.level === "warn" ? T("Cảnh báo") : T("Gợi ý");
+      const cls = it.level === "error" ? "bad" : it.level === "warn" ? "warn" : "muted";
+      return `<li><button type="button" data-table="${esc(it.table)}" data-col="${esc(it.col)}"><b class="${cls}">${esc(tag)}</b> ${esc(it.msg)}</button></li>`;
+    }).join("");
+  }
+
+  function renderPanel() {
+    const p = panel();
+    if (!p || p.hidden || !lastSchema) return;
+    const esc = Highlight.esc, disabled = getDisabled();
+    const errors = lastIssues.filter(i => i.level === "error");
+    const warns = lastIssues.filter(i => i.level === "warn");
+    const infos = lastIssues.filter(i => i.level === "info");
+    const main = [...errors, ...warns];
+    const filterInfo = currentFilterInfo();
+    const hasFilter = !!filterInfo.filterKeys;
+
+    const rulesHtml = SchemaLint.RULES.map(r =>
+      `<label class="chk"><input type="checkbox" data-rule="${esc(r.id)}"${disabled.has(r.id) ? "" : " checked"}> ${esc(T(r.label))}</label>`
+    ).join("");
+
+    const headHtml = [
+      `<div class="lint-head">`,
+      `<b>${esc(T("Kiểm tra schema"))}</b>`,
+      `<span class="muted">${esc(T("{e} lỗi · {w} cảnh báo · {i} gợi ý", { e: errors.length, w: warns.length, i: infos.length }))}</span>`,
+      `<span class="grow"></span>`,
+      hasFilter ? `<label class="chk"><input type="checkbox" id="lintScopeFiltered"> ${esc(T("Chỉ phần đang lọc"))}</label>` : "",
+      `<button type="button" id="lintExportMd">${esc(T("Từ điển Markdown"))}</button>`,
+      `<button type="button" id="lintExportXlsx" class="main">${esc(T("Từ điển Excel"))}</button>`,
+      `<button type="button" id="lintClose">${esc(T("Đóng"))}</button>`,
+      `</div>`,
+    ].join("");
+
+    const mainHtml = main.length
+      ? `<ul class="lint-list">${renderIssueItems(main)}</ul>`
+      : `<div class="muted lint-empty">${esc(T("Không có lỗi hoặc cảnh báo nào."))}</div>`;
+
+    const infoHtml = infos.length
+      ? `<details class="lint-details"><summary>${esc(T("Gợi ý ({n})", { n: infos.length }))}</summary><ul class="lint-list">${renderIssueItems(infos)}</ul></details>`
+      : "";
+
+    const rulesBox = `<details class="lint-details"><summary>${esc(T("Luật kiểm tra ({on}/{all})", { on: SchemaLint.RULES.length - disabled.size, all: SchemaLint.RULES.length }))}</summary><div class="lint-rules">${rulesHtml}</div></details>`;
+
+    p.innerHTML = headHtml + mainHtml + infoHtml + rulesBox;
+
+    p.onclick = e => {
+      const jump = e.target.closest("button[data-table]");
+      if (jump) {
+        const line = findSourceLine(jump.dataset.table, jump.dataset.col);
+        if (line) jumpToLine(line);
+        return;
+      }
+      if (e.target.id === "lintClose") close();
+      if (e.target.id === "lintExportMd") exportMarkdown();
+      if (e.target.id === "lintExportXlsx") exportExcel();
+    };
+    p.querySelectorAll("input[data-rule]").forEach(cb => {
+      cb.onchange = () => {
+        const next = getDisabled();
+        if (cb.checked) next.delete(cb.dataset.rule);
+        else next.add(cb.dataset.rule);
+        setDisabled(next);
+        rerun();
+      };
+    });
+  }
+
+  function exportOpts() {
+    const only = !!$("lintScopeFiltered")?.checked;
+    const info = currentFilterInfo();
+    return only && info.filterKeys
+      ? { filterKeys: info.filterKeys, scopeLabel: info.scopeLabel }
+      : { filterKeys: null, scopeLabel: T("Toàn bộ schema") };
+  }
+
+  function exportMarkdown() {
+    if (!lastSchema) return;
+    const md = DataDict.toMarkdown(lastSchema, exportOpts());
+    download(`${baseName()}-dictionary.md`, new Blob([md], { type: "text/markdown;charset=utf-8" }));
+    flash(T("✔ Đã xuất từ điển dữ liệu Markdown."), "good");
+  }
+
+  async function exportExcel() {
+    if (!lastSchema) return;
+    try {
+      const { parts, report } = DataDict.toXlsxParts(lastSchema, exportOpts());
+      const blob = await Zip.create(parts);
+      download(`${baseName()}-dictionary.xlsx`, blob);
+      flash(T("✔ Đã xuất từ điển dữ liệu Excel ({n} sheet).", { n: report.sheets.length }), "good");
+    } catch (e) {
+      flash(T("✖ Không xuất được file Excel: {msg}", { msg: String(e?.message || e) }), true);
+    }
+  }
+
+  function rerun() {
+    if (!lastSchema) return;
+    lastIssues = SchemaLint.lint(lastSchema, { disabled: getDisabled() });
+    updateButton();
+    renderPanel();
+  }
+
+  function afterRender(db, cfg) {
+    if (engine.id !== "dbml" || !db) { clear(); return; }
+    lastDb = db;
+    lastCfg = cfg || {};
+    lastSchema = DbmlAstToSchema.fromDbml(db);
+    rerun();
+  }
+
+  function clear() {
+    lastDb = null; lastCfg = {}; lastSchema = null; lastIssues = [];
+    const b = btn(), p = panel();
+    if (b) b.hidden = true;
+    if (p) { p.hidden = true; p.replaceChildren(); }
+  }
+
+  function toggle() {
+    const p = panel(), b = btn();
+    if (!p || !b || !lastSchema) return;
+    const open = p.hidden;
+    p.hidden = !open;
+    b.setAttribute("aria-expanded", String(open));
+    if (open) renderPanel();
+  }
+
+  function close() {
+    const p = panel(), b = btn();
+    if (p) p.hidden = true;
+    if (b) b.setAttribute("aria-expanded", "false");
+  }
+
+  function bind() {
+    btn().onclick = toggle;
+    I18n.onChange(() => { if (lastSchema) { updateButton(); renderPanel(); } });
+  }
+
+  return { bind, afterRender, clear, toggle, close, exportMarkdown, exportExcel, getIssues: () => lastIssues, hasSchema: () => !!lastSchema };
+})();
 // Extra tool dialogs: SQL ⇄ DBML (+ Mermaid ER), Structurizr Export-All-Views ZIP, and multi-block Markdown picker.
 const DiagramTools = (() => {
   // SQL ⇄ DBML dialog
@@ -14142,6 +14940,7 @@ const DiagramTools = (() => {
     bindSqlDialog();
     DbImportDialog.bind();
     SchemaCompareView.bind();
+    SchemaCheckPanel.bind();
     $("btnExportZip").onclick = exportAllStructurizrViews;
   }
 

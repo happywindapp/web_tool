@@ -104,6 +104,7 @@ const DiagramTools = (() => {
     bindSqlDialog();
     DbImportDialog.bind();
     SchemaCompareView.bind();
+    SchemaCheckPanel.bind();
     $("btnExportZip").onclick = exportAllStructurizrViews;
   }
 

@@ -106,6 +106,35 @@ Table audit_log {
   id bigint [pk]
   msg text
 }`],
+  "schema-issues": ["Kiểm tra lỗi & từ điển dữ liệu", `Enum unused_status {
+  draft
+  archived
+}
+
+Table customers {
+  id int [pk, increment]
+  email varchar(120) [not null, note: 'Email khách | ví dụ: a@example.com']
+  full_name varchar(120) [not null, note: 'Họ tên tiếng Việt\\nCó xuống dòng']
+}
+
+Table orders {
+  id int [pk, increment]
+  customer_id bigint [not null, ref: > customers.id, note: '=1+1']
+  ref_email varchar(120) [ref: > customers.email, note: '@SUM(A1:A2)']
+  total_amount float [note: '+cmd|-1']
+  orderCode varchar(32)
+  createdAt timestamp
+}
+
+Table invoice_lines {
+  orders_id int
+  quantity int [not null]
+}
+
+Table standalone_notes {
+  id int [pk]
+  body text
+}`],
 };
 
 const DBML_DIFF_SAMPLE_OLD = `Table users {

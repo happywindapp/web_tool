@@ -148,6 +148,20 @@ const FmtTools = (() => {
         ctx.report.show(r.valid ? T("✔ JSON hợp lệ theo Schema.") : T("✖ Không khớp Schema: {n} lỗi.", { n: r.errors.length }), !r.valid ? "bad" : r.unchecked.length ? "warn" : "good", items);
       } catch (e) { ctx.report.show(`✖ ${e.message}`, "bad"); }
     };
+    $("fmt-fake-run").onclick = () => {
+      try {
+        const scEl = $("fmt-sc-text");
+        const r = FakeDataTool.run(scEl.value, ctx.src(), { count: $("fmt-fake-n").value, seed: $("fmt-fake-seed").value, indent: ctx.indent() });
+        if (r.kind === "inferred" && !scEl.value.trim()) scEl.value = r.schemaText;
+        const ok = !r.validation || r.validation.valid;
+        const status = !ok
+          ? T("⚠ Đã sinh {n} bản ghi giả (seed {seed}), nhưng {e} lỗi không khớp schema.", { n: r.count, seed: r.seed, e: r.validation.errors.length })
+          : r.notes.length
+            ? T("✔ Đã sinh {n} bản ghi giả (seed {seed}) — có {m} lưu ý.", { n: r.count, seed: r.seed, m: r.notes.length })
+            : T("✔ Đã sinh {n} bản ghi giả (seed {seed}), khớp Schema.", { n: r.count, seed: r.seed });
+        ctx.showResult(r.text, "json", status, !ok || r.hasWarn ? "warn" : "good", r.notes);
+      } catch (e) { ctx.report.show(`✖ ${e.message}`, "bad"); }
+    };
 
     $("fmt-tree-exp").onclick = () => $("fmt-tree").querySelectorAll("details").forEach(d => { d.open = true; });
     $("fmt-tree-col").onclick = () => $("fmt-tree").querySelectorAll("details").forEach((d, i) => { d.open = i === 0; });

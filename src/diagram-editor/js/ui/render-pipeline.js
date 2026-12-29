@@ -149,6 +149,7 @@ async function render() {
     mountSvg(res);
     fillPick(res.pick);
     $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
+    if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.afterRender(eng.id === "dbml" ? DbmlEngine.lastDb() : null, cfg);
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
     const warnings = [...(res.warnings || [])];
     if (/<image\b[^>]*\bhref="https?:/i.test(res.svg)) warnings.push(T("Ảnh / icon từ Internet bị chặn — tool không gọi mạng."));

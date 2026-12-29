@@ -141,6 +141,10 @@
     if (!d) return;
     if (name === "nested") $("fmt-nested").checked = true;
     load(d.name, d.text);
+    if (name === "schema") {
+      $("fmt-schema-bar").hidden = false;
+      $("fmt-sc-text").value = d.text;
+    }
     run("pretty", "force");
   }
 
