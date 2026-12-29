@@ -5,9 +5,9 @@
     jsonschema: "JSON Schema", ts: "TypeScript", go: "Go struct", cs: "C# class", java: "Java class", cpp: "C++ struct" };
   const label = k => T(LABEL[k] || k);
   const FROM = Convert.FROM;
-  const DEMO_TO = { json: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
+  const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
   const AUTO_LIMIT = 500 * 1024;
-  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null;
+  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "";
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
@@ -15,7 +15,23 @@
     indent: TextUtil.indentUnit($("cv-indent").value), root: $("cv-root").value.trim() || "root", item: $("cv-item").value.trim() || "item",
     attrPrefix: $("cv-attr").value, table: $("cv-table").value.trim() || "my_table", sqlDialect: $("cv-sql").value,
     sqlKey: $("cv-sql-key").value.trim(), typeName: $("cv-typename").value.trim() || "Root", pickCols, fileName,
+    explode: pendingExplode || $("cv-explode").value, explodeIndex: $("cv-explode-idx").checked,
   });
+
+  function syncExplode(paths) {
+    lastArrayPaths = paths || [];
+    const sel = $("cv-explode"), want = pendingExplode || sel.value;
+    const isTab = Convert.TABULAR.includes($("cv-to").value);
+    sel.innerHTML = `<option value="">${Dom.esc(T("Không"))}</option>` + lastArrayPaths.map(p => {
+      const val = JSON.stringify(p);
+      return `<option value="${Dom.esc(val)}">${Dom.esc(RowExplode.label(p))}</option>`;
+    }).join("");
+    sel.value = lastArrayPaths.some(p => JSON.stringify(p) === want) ? want : "";
+    const show = isTab && lastArrayPaths.length > 0;
+    $("cv-explode-wrap").hidden = !show;
+    $("cv-explode-idx-wrap").hidden = !show || !sel.value;
+    pendingExplode = "";
+  }
 
   function updateColsBtn() {
     const b = $("cv-cols-btn");
@@ -68,14 +84,15 @@
     if (explicit !== "force" && !out.mayReplace(explicit)) return;
     let r;
     try { r = Convert.run(text, $("cv-from").value, to, opts()); }
-    catch (e) { return report.show(T("✖ Không đọc được dữ liệu: {msg}", { msg: e.message }), "bad", e.line ? [{ line: e.line, col: e.col, msg: e.message }] : []); }
+    catch (e) { pendingExplode = ""; return report.show(T("✖ Không đọc được dữ liệu: {msg}", { msg: e.message }), "bad", e.line ? [{ line: e.line, col: e.col, msg: e.message }] : []); }
     lastTo = to; lastFrom = r.from;
+    syncExplode(r.arrayPaths);
     if (r.cols) {
       allCols = r.cols;
       if (pickCols && !pickCols.some(c => allCols.includes(c))) pickCols = null;
       updateColsBtn();
     }
-    out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}`, reversible: !r.fromLog && FROM.includes(to), lossy: true });
+    out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}|${!!r.exploded}`, reversible: !r.fromLog && !r.exploded && FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
     report.show(r.fixes.length ? T("✔ Đã chuyển {title}. Tự sửa {n} lỗi ở dữ liệu nguồn, xem danh sách bên dưới.", { title, n: r.fixes.length }) : T("✔ Đã chuyển {title}.", { title }),
@@ -94,6 +111,7 @@
 
   function load(name, text, from = "auto") {
     fileName = name; pickCols = null; allCols = [];
+    if (!pendingExplode) $("cv-explode").value = "";
     $("cv-from").value = from;
     ed.set(text);
     showName();
@@ -113,6 +131,7 @@
     const d = DEMOS.convert[name];
     if (!d) return;
     $("cv-to").value = DEMO_TO[name] || "json";
+    pendingExplode = name === "explode" ? JSON.stringify(["fills"]) : "";
     load(d.name, d.text);
   }
 
@@ -143,8 +162,8 @@
   Workbench.register("convert", {
     label: "Chuyển đổi", init, onFile, demo, primary: run,
     receive: (text, meta) => load("", text, FROM.includes(meta.kind) ? meta.kind : "auto"),
-    relang: () => { showName(); out.labels(); updateColsBtn(); run(false); },
+    relang: () => { showName(); out.labels(); updateColsBtn(); syncExplode(lastArrayPaths); run(false); },
     snapshot: () => ({ text: ed.value }),
-    open: p => load("", p.text, $("cv-from").value),
+    open: p => { pendingExplode = typeof p.opts?.["cv-explode"] === "string" ? p.opts["cv-explode"] : ""; load("", p.text, $("cv-from").value); },
   });
 })();

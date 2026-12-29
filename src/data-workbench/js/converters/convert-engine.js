@@ -5,7 +5,7 @@ const Convert = (() => {
   const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
   const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
   const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
-    table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
+    table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null, explode: "", explodeIndex: false };
 
   // js-yaml reads numbers through Number(); these types keep the digits as written. seen.zeros = 0-leading codes kept as text.
   function yamlSchema(seen) {
@@ -68,17 +68,18 @@ const Convert = (() => {
     if (to === "xml") { const r = XmlMap.toXml(value, { ...o, indent: o.indent || "  " }); notes.push(...r.notes); return { out: r.text }; }
     if (to === "jsonschema") return { out: JsonSchemaGen.generate(Writers.json(value, ""), o.typeName === "Root" ? "" : o.typeName).text.trimEnd() };
     if (TYPE_LANGS.includes(to)) return { out: TypeGen.generate(Val.toAst(value), to, o.typeName || "Root").trimEnd() };
-    const rawT = TableShape.toTable(value, { flatten: o.flatten });
+    const rawT = TableShape.toTable(value, { flatten: o.flatten, explode: o.explode, explodeIndex: o.explodeIndex });
     notes.push(...rawT.notes);
     const cols = rawT.header ? rawT.header.slice() : null;
     const t = filterCols(rawT, o.pickCols);
-    if (to === "csv") return { out: Writers.csv(t, o.delimiter === "auto" ? "," : o.delimiter), cols };
-    if (to === "tsv") return { out: Writers.csv(t, "\t"), cols };
-    if (to === "markdown") return { out: Writers.markdown(t), cols };
-    if (to === "html") return { out: Writers.html(t, o.indent), cols };
-    if (to === "sqlddl") return { out: SqlExtra.ddl(t, o.table || "my_table", o.sqlDialect), cols };
-    if (to === "sqlupd") return { out: SqlExtra.update(t, o.table || "my_table", o.sqlDialect, o.sqlKey), cols };
-    return { out: Writers.sql(t, o.table || "my_table", o.sqlDialect), cols };
+    const meta = { cols, arrayPaths: rawT.arrayPaths || [], exploded: !!rawT.exploded };
+    if (to === "csv") return { out: Writers.csv(t, o.delimiter === "auto" ? "," : o.delimiter), ...meta };
+    if (to === "tsv") return { out: Writers.csv(t, "\t"), ...meta };
+    if (to === "markdown") return { out: Writers.markdown(t), ...meta };
+    if (to === "html") return { out: Writers.html(t, o.indent), ...meta };
+    if (to === "sqlddl") return { out: SqlExtra.ddl(t, o.table || "my_table", o.sqlDialect), ...meta };
+    if (to === "sqlupd") return { out: SqlExtra.update(t, o.table || "my_table", o.sqlDialect, o.sqlKey), ...meta };
+    return { out: Writers.sql(t, o.table || "my_table", o.sqlDialect), ...meta };
   }
 
   function run(text, from, to, opts = {}) {
@@ -95,7 +96,7 @@ const Convert = (() => {
     }
     const { value, fixes } = read(input, kind, o, notes);
     const w = write(value, to, o, notes);
-    return { out: w.out, cols: w.cols || null, from: kind, fromLog, fixes, notes };
+    return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }
 
   return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query"] };

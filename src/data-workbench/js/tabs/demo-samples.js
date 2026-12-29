@@ -10,6 +10,7 @@ const DEMOS = {
   },
   convert: {
     json: { name: "customers.json", text: `{"data":[\n  {"id":12345678901234567890,"code":"C000123","name":"Alice Nguyen","address":{"city":"HCM","district":"1"},"tags":["vip"],"active":true},\n  {"id":2,"code":"C000002","name":"Bob Tran","address":{"city":"HN"},"active":false}\n]}` },
+    explode: { name: "orders-fills.json", text: `{\n  "orders": [\n    {\n      "orderId": 1234567890123456789,\n      "symbol": "HPG",\n      "meta.desk": "INST",\n      "fills": [\n        {"fillId": "F01", "qty": 500, "price": 27500},\n        {"fillId": "F02", "qty": 300, "price": 27550},\n        {"fillId": "F03", "qty": 200, "price": 27600}\n      ]\n    },\n    {\n      "orderId": 1234567890123456790,\n      "symbol": "VNM",\n      "meta.desk": "RET",\n      "fills": []\n    }\n  ]\n}` },
     csv: { name: "trades.csv", text: `date;symbol;quantity;price;note\n2026-10-27;HPG;1000;27500;"buy; batch 1"\n2026-10-28;VNM;200;61200;"sell ""take profit"""` },
     xml: { name: "config.xml", text: `<config env="test">\n  <db host="localhost" port="5432">shop_db</db>\n  <feature name="export" enabled="true"/>\n  <feature name="beta" enabled="false"/>\n</config>` },
     yaml: { name: "docker-compose.yml", text: `services:\n  api:\n    image: shop-api:1.4.2\n    ports: ["8080:8080"]\n    environment:\n      DB_HOST: db\n      RETRY: 3\n  db:\n    image: postgres:16` },

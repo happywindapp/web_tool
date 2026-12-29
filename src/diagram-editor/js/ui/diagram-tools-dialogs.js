@@ -7,7 +7,7 @@ const DiagramTools = (() => {
   async function refreshSqlOut() {
     const out = $("sqlOut"), err = $("sqlErr");
     err.hidden = true;
-    if (sqlTab === "from-sql") return;
+    if (sqlTab === "from-sql" || sqlTab === "from-db") return;
     try {
       await DbmlEngine.ready();
       const db = DbmlEngine.parse($("src").value);
@@ -22,13 +22,15 @@ const DiagramTools = (() => {
   function showSqlTab(tab) {
     sqlTab = tab;
     sqlDlg.querySelectorAll("[data-sqltab]").forEach(b => b.classList.toggle("on", b.dataset.sqltab === tab));
-    $("sqlToPane").hidden = tab === "from-sql";
+    $("sqlToPane").hidden = tab === "from-sql" || tab === "from-db";
     $("sqlFromPane").hidden = tab !== "from-sql";
+    $("sqlDbPane").hidden = tab !== "from-db";
     $("sqlDialectWrap").hidden = tab !== "to-sql";
     $("sqlDl").hidden = tab !== "to-sql";
     $("sqlOpenMmd").hidden = tab !== "to-mmd";
     $("sqlErr").hidden = true;
-    refreshSqlOut();
+    if (tab === "from-db") DbImportDialog.show();
+    else refreshSqlOut();
   }
 
   function openSqlDialog() {
@@ -100,6 +102,7 @@ const DiagramTools = (() => {
 
   function bind() {
     bindSqlDialog();
+    DbImportDialog.bind();
     $("btnExportZip").onclick = exportAllStructurizrViews;
   }
 

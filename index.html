@@ -265,11 +265,11 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
     <div class="card-body">
       <p>Theo dõi giá Bitcoin và các đồng coin trực tiếp. Cần mạng.</p>
       <ul class="topics">
-        <li>Biểu đồ giá</li>
-        <li>Ví lớn đang mua bán gì</li>
-        <li>Cảnh báo giá</li>
+        <li>Biểu đồ giá · kiểm chứng tín hiệu</li>
+        <li>Nhật ký CSV · XIRR · quyền chọn</li>
+        <li>MVRV · ví cá voi · cửa sổ nổi</li>
       </ul>
-      <div class="chips"><span>Bitcoin</span><span>DeFi</span><span>On-chain</span><span>Futures</span><span>Whale</span></div>
+      <div class="chips"><span>Bitcoin</span><span>DeFi</span><span>On-chain</span><span>Futures</span><span>Options</span><span>Whale</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -492,6 +492,10 @@ const HOME_EN = {
   "Theo dõi giá cổ phiếu Việt Nam trực tiếp. Cần mạng.": "Live Vietnam stock prices. Needs internet.",
   "Theo dõi giá Bitcoin và các đồng coin trực tiếp. Cần mạng.": "Live Bitcoin and coin prices. Needs internet.",
   "Biểu đồ giá": "Price charts",
+  "Biểu đồ giá · kiểm chứng tín hiệu": "Price charts · signal track record",
+  "Nhật ký CSV · XIRR · quyền chọn": "CSV journal · XIRR · options",
+  "MVRV · ví cá voi · cửa sổ nổi": "MVRV · whales · floating window",
+  "Options": "Options",
   "Tin tức · báo cáo tài chính": "News · financial reports",
   "Cảnh báo giá": "Price alerts",
   "Sổ giao dịch · tóm tắt phiên": "Trade ledger · session recap",
@@ -792,6 +796,11 @@ const FEATURES_OTHER = {
     ["?tab=watch", "Theo dõi giá Bitcoin, coin trong danh mục", "Follow the prices of Bitcoin and your coins", "bitcoin btc eth coin watchlist gia realtime"],
     ["?tab=market", "Xem Fear & Greed, Altcoin Season, heatmap crypto", "See Fear & Greed, Altcoin Season and the crypto heatmap", "heatmap thi phan dominance so hai tham lam"],
     ["?tab=futures", "Xem funding rate, open interest, thanh lý", "See funding rates, open interest and liquidations", "funding oi liquidation arbitrage phai sinh perpetual"],
+    ["?tab=futures", "Xem quyền chọn BTC, ETH: DVOL, put/call, max pain", "See BTC and ETH options: DVOL, put/call and max pain", "options quyen chon dvol max pain put call deribit", "", "net"],
+    ["?tab=onchain", "Xem MVRV, NUPL, giá vốn mạng, dòng tiền sàn BTC/ETH", "See BTC/ETH MVRV, NUPL, realized price and exchange flows", "mvrv nupl realized price gia von mang dong tien san coin metrics onchain", "", "net"],
+    ["?tab=watch", "Nhập CSV lịch sử lệnh sàn, tính XIRR, tỷ lệ thắng so BTC", "Import exchange CSV trades, check XIRR and win rate vs BTC", "csv import nhap lenh san xirr twr hieu qua that profit factor"],
+    ["?tab=watch", "Xem giá vốn, điểm mua/bán trên chart và kiểm chứng tín hiệu", "See cost basis and trades on chart, test signal track record", "kiem chung tin hieu lop ca nhan gia von marker golden cross"],
+    ["?tab=watch", "Mở cửa sổ giá nổi và hiện giá trên tiêu đề tab", "Open a floating price window and show price in the tab title", "pip cua so noi floating window tieu de tab"],
     ["?tab=onchain", "Xem chỉ số on-chain của Bitcoin", "See Bitcoin on-chain indicators", "mvrv nupl halving chu ky onchain hash rate"],
     ["?tab=watch", "Xem sổ lệnh, depth chart, tường lệnh của coin", "See a coin's order book, depth chart and walls", "so lenh mua ban order book depth cvd"],
     ["?tab=watch", "Ghi vị thế, nhật ký giao dịch coin, lãi lỗ", "Track coin positions, trades and profit or loss", "vi the lai lo portfolio nhat ky pnl"],

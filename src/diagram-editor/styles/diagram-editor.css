@@ -107,6 +107,17 @@
   .hdiff-body .d-eq { color:var(--muted); }
   .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
   .sql-ta { min-height:280px; max-height:52vh; border:1px solid var(--line); border-radius:6px; }
+  #sqlDbPane { display:flex; flex-direction:column; gap:8px; }
+  #sqlDbPane[hidden] { display:none; }
+  .db-note { font-size:calc(12px * var(--ui-k, 1)); }
+  .db-row, .db-foot { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .db-row input[type=text] { flex:1 1 180px; min-width:0; }
+  .db-foot .grow { flex:1; }
+  .db-sql-preview { min-height:140px; max-height:24vh; }
+  .db-paste-in { min-height:180px; max-height:34vh; }
+  .db-guess-list { max-height:130px; overflow:auto; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--code); display:flex; flex-direction:column; gap:4px; font-size:calc(12px * var(--ui-k, 1)); }
+  .db-guess-list[hidden] { display:none; }
+  .db-guess-item { display:flex; gap:4px; align-items:center; }
   #sqlErr { margin:0; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
 
   .fr-bar { position:fixed; top:56px; right:18px; z-index:40; display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px;

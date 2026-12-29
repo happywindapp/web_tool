@@ -452,6 +452,8 @@
     <label class="chk" data-show="from:csv,tsv,xml,env,query" title="&quot;123&quot; → số, &quot;true&quot; → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi."><input id="cv-infer" type="checkbox" checked>Tự đoán kiểu số / true / false</label>
     <select id="cv-num" data-show="from:csv,tsv" title="Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi."><option value="json">Số: 1234.5 (JSON)</option><option value="vn">Số: 1.234,5 (VN)</option><option value="en">Số: 1,234.5 (EN)</option></select>
     <label class="chk" data-show="from:csv,tsv|to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Object lồng → cột &quot;a.b&quot;; đọc CSV thì cột &quot;a.b&quot; → object lồng"><input id="cv-flatten" type="checkbox" checked>Làm phẳng khóa lồng (a.b)</label>
+    <label id="cv-explode-wrap" hidden>Tách hàng theo <select id="cv-explode" title="Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)"><option value="">Không</option></select></label>
+    <label id="cv-explode-idx-wrap" class="chk" hidden title="Thêm cột &lt;mảng&gt;.# đánh số thứ tự phần tử từ 1"><input id="cv-explode-idx" type="checkbox">Cột thứ tự (#)</label>
     <button id="cv-cols-btn" data-show="to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Chọn hoặc ẩn bớt cột khi xuất dạng bảng / SQL">Chọn cột</button>
     <span data-show="from:xml|to:xml">XML: gốc <input id="cv-root" type="text" class="short" value="root"> mục <input id="cv-item" type="text" class="short" value="item"> tiền tố thuộc tính <input id="cv-attr" type="text" class="short" value="@"></span>
     <select id="cv-sql" data-show="to:sql,sqlddl,sqlupd" title="Hệ quản trị CSDL — quyết định cách đặt nháy tên cột, thoát chuỗi và giá trị boolean"><option value="postgresql">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option><option value="sqlserver">SQL Server</option><option value="sqlite">SQLite</option></select>
@@ -461,7 +463,7 @@
     <span class="sep"></span>
     <button id="cv-run" class="main" title="Ctrl+Enter" data-pane-go="1">Chuyển đổi</button>
     <button id="cv-clear" data-pane-go="0">Xoá</button>
-    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option><option value="toml">TOML → JSON</option><option value="env">.env → JSON</option><option value="jsonl">JSONL → CSV</option><option value="query">Query String → JSON</option></select>
+    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="explode">Tách mảng con</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option><option value="toml">TOML → JSON</option><option value="env">.env → JSON</option><option value="jsonl">JSONL → CSV</option><option value="query">Query String → JSON</option></select>
   </div>
   <div class="seg pane-switch"><button>Dữ liệu nguồn</button><button>Kết quả</button></div>
   <div class="work pane-scroller">
@@ -1369,6 +1371,17 @@ I18n.add({
   "Tất cả": "All",
   "Lọc theo dòng, loại hoặc nội dung…": "Filter by line, type or content…",
   "Khi gộp hoặc format JSON, thêm khoá _log chứa phần đầu dòng log (tự tránh trùng khoá)": "When merging or formatting JSON, add a _log key with the log line prefix (avoids collisions)",
+  // Phase 02: explode nested arrays
+  "Vượt quá giới hạn {max} hàng khi tách mảng — hãy lọc bớt dữ liệu hoặc chọn mảng nhỏ hơn.": "Exceeded {max}-row limit while exploding array — filter the input or pick a smaller array.",
+  "Tách mảng “{path}”: {from} hàng → {to} hàng": "Exploded “{path}”: {from} row(s) → {to} row(s)",
+  "Lưu ý: cột cha được lặp lại trên mỗi hàng — cộng tổng cột cha sẽ bị nhân lên.": "Note: parent columns repeat on every row — summing them will double-count.",
+  "Cột thứ tự “{col}” bị trùng với khóa có sẵn → đã đổi tên.": "Index column “{col}” collided with an existing key → renamed.",
+  "Không": "None",
+  "Tách hàng theo": "Explode by",
+  "Cột thứ tự (#)": "Index col (#)",
+  "Tách mảng con": "Explode nested array",
+  "Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)": "Pick 1 nested array to explode into rows (no cross-join across multiple arrays)",
+  "Thêm cột <mảng>.# đánh số thứ tự phần tử từ 1": "Add <array>.# column numbering elements from 1",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -4373,6 +4386,148 @@ const Val = (() => {
 
   return { Num, isNum, isObj, isScalar, put, fromAst, toAst, infer, text, toPlain, fromPlain };
 })();
+// Explodes one user-chosen nested array path into multiple table rows without cross-joining siblings or splitting dotted keys.
+const RowExplode = (() => {
+  const MAX_ROWS = 200000;
+  const MAX_DEPTH = 16;
+
+  function parsePath(raw) {
+    if (Array.isArray(raw)) return raw.every(k => typeof k === "string") ? raw : [];
+    if (typeof raw !== "string" || !raw.trim()) return [];
+    try {
+      const p = JSON.parse(raw);
+      return Array.isArray(p) && p.every(k => typeof k === "string") ? p : [];
+    } catch { return []; }
+  }
+
+  const label = path => path.map(k => k.includes(".") ? `"${k}"` : k).join(".");
+
+  function scanVal(v, prefix, out, seen, depth) {
+    if (depth > MAX_DEPTH || !Val.isObj(v)) return;
+    for (const k of Object.keys(v)) {
+      const p = [...prefix, k], child = v[k];
+      if (Array.isArray(child)) {
+        const id = JSON.stringify(p);
+        if (!seen.has(id)) { seen.add(id); out.push(p); }
+        for (const el of child) if (Val.isObj(el)) scanVal(el, p, out, seen, depth + 1);
+      } else if (Val.isObj(child)) {
+        scanVal(child, p, out, seen, depth + 1);
+      }
+    }
+  }
+
+  // Returns unique array paths (each as string[]) discovered across every row object.
+  function paths(items) {
+    const out = [], seen = new Set();
+    if (!Array.isArray(items)) return out;
+    for (const it of items) scanVal(it, [], out, seen, 0);
+    return out;
+  }
+
+  // Detects whether any row contains an object element at the target array path.
+  function hasObjectElement(node, path, depth) {
+    if (!Val.isObj(node)) return false;
+    const key = path[depth];
+    if (!Object.hasOwn(node, key)) return false;
+    const child = node[key];
+    if (depth === path.length - 1) return Array.isArray(child) && child.some(Val.isObj);
+    if (Array.isArray(child)) return child.some(el => hasObjectElement(el, path, depth + 1));
+    return Val.isObj(child) ? hasObjectElement(child, path, depth + 1) : false;
+  }
+
+  function cloneWith(obj, key, val) {
+    const o = {};
+    for (const k of Object.keys(obj)) Val.put(o, k, k === key ? val : obj[k]);
+    return o;
+  }
+
+  function cloneWithout(obj, key) {
+    const o = {};
+    for (const k of Object.keys(obj)) if (k !== key) Val.put(o, k, obj[k]);
+    return o;
+  }
+
+  function run(items, rawPath, { addIndex = false, maxRows = MAX_ROWS } = {}) {
+    const path = parsePath(rawPath);
+    if (!path.length || !Array.isArray(items)) {
+      return { items: Array.isArray(items) ? items : [], path: [], fromCount: 0, toCount: 0, emptyKept: 0, notes: [] };
+    }
+    const fmtNum = n => typeof I18n !== "undefined" ? I18n.num(n) : String(n);
+    const hasObj = items.some(it => hasObjectElement(it, path, 0));
+    const idxBase = label(path) + ".#";
+    let total = 0, emptyKept = 0, idxRenamed = false;
+    const bump = () => {
+      if (++total > maxRows) {
+        throw new Error(T("Vượt quá giới hạn {max} hàng khi tách mảng — hãy lọc bớt dữ liệu hoặc chọn mảng nhỏ hơn.", { max: fmtNum(maxRows) }));
+      }
+    };
+
+    const expand = (node, depth) => {
+      if (!Val.isObj(node)) return [{ row: node, idx: null }];
+      const key = path[depth];
+      if (!Object.hasOwn(node, key)) {
+        if (depth === path.length - 1) {
+          emptyKept++;
+          return [{ row: hasObj ? cloneWithout(node, key) : cloneWith(node, key, null), idx: null }];
+        }
+        return [{ row: node, idx: null }];
+      }
+      const child = node[key];
+      if (depth === path.length - 1) {
+        if (!Array.isArray(child) || child.length === 0) {
+          if (!Array.isArray(child)) return [{ row: node, idx: null }];
+          emptyKept++;
+          return [{ row: hasObj ? cloneWithout(node, key) : cloneWith(node, key, null), idx: null }];
+        }
+        if (total + child.length > maxRows) {
+          throw new Error(T("Vượt quá giới hạn {max} hàng khi tách mảng — hãy lọc bớt dữ liệu hoặc chọn mảng nhỏ hơn.", { max: fmtNum(maxRows) }));
+        }
+        return child.map((el, i) => ({ row: cloneWith(node, key, el), idx: i + 1 }));
+      }
+      if (Array.isArray(child)) {
+        if (!child.length) {
+          emptyKept++;
+          return [{ row: hasObj ? cloneWithout(node, key) : cloneWith(node, key, null), idx: null }];
+        }
+        const acc = [];
+        for (const el of child) {
+          for (const sub of expand(el, depth + 1)) acc.push({ row: cloneWith(node, key, sub.row), idx: sub.idx });
+          if (total + acc.length > maxRows) {
+            throw new Error(T("Vượt quá giới hạn {max} hàng khi tách mảng — hãy lọc bớt dữ liệu hoặc chọn mảng nhỏ hơn.", { max: fmtNum(maxRows) }));
+          }
+        }
+        return acc;
+      }
+      if (Val.isObj(child)) {
+        return expand(child, depth + 1).map(sub => ({ row: cloneWith(node, key, sub.row), idx: sub.idx }));
+      }
+      return [{ row: node, idx: null }];
+    };
+
+    const out = [];
+    for (const item of items) {
+      const expanded = expand(item, 0);
+      for (const { row, idx } of expanded) {
+        bump();
+        if (addIndex && Val.isObj(row)) {
+          let ik = idxBase;
+          for (let n = 2; Object.hasOwn(row, ik); n++) ik = `${idxBase}_${n}`;
+          if (ik !== idxBase) idxRenamed = true;
+          Val.put(row, ik, idx === null ? null : new Val.Num(String(idx)));
+        }
+        out.push(row);
+      }
+    }
+    const notes = [
+      T("Tách mảng “{path}”: {from} hàng → {to} hàng", { path: label(path), from: fmtNum(items.length), to: fmtNum(out.length) }),
+      T("Lưu ý: cột cha được lặp lại trên mỗi hàng — cộng tổng cột cha sẽ bị nhân lên."),
+    ];
+    if (idxRenamed) notes.push(T("Cột thứ tự “{col}” bị trùng với khóa có sẵn → đã đổi tên.", { col: idxBase }));
+    return { items: out, path, fromCount: items.length, toCount: out.length, emptyKept, notes };
+  }
+
+  return { MAX_ROWS, parsePath, label, paths, run };
+})();
 // Value ⇄ table: array of objects → header + rows (nested → "a.b" columns or JSON text), and rows → objects back.
 const TableShape = (() => {
   const asJson = v => JsonTool.stringify(Val.toAst(v), "");
@@ -4403,10 +4558,18 @@ const TableShape = (() => {
     row.set(k, Val.isScalar(v) ? v : asJson(v));
   }
 
-  function toTable(value, { flatten = true } = {}) {
-    const notes = [], items = pickRows(value, notes), clash = new Set();
+  function toTable(value, { flatten = true, explode = null, explodeIndex = false } = {}) {
+    const notes = [], rawItems = pickRows(value, notes), clash = new Set();
+    const arrayPaths = typeof RowExplode !== "undefined" ? RowExplode.paths(rawItems) : [];
+    let items = rawItems, exploded = false;
+    if (explode && typeof RowExplode !== "undefined" && RowExplode.parsePath(explode).length) {
+      const ex = RowExplode.run(rawItems, explode, { addIndex: explodeIndex });
+      items = ex.items;
+      exploded = true;
+      notes.push(...ex.notes);
+    }
     if (items.length && items.every(Array.isArray)) {
-      return { header: null, rows: items.map(r => r.map(c => Val.isScalar(c) ? c : asJson(c))), notes };
+      return { header: null, rows: items.map(r => r.map(c => Val.isScalar(c) ? c : asJson(c))), notes, arrayPaths, exploded };
     }
     const cols = [], seen = new Set();
     const maps = items.map(it => {
@@ -4416,7 +4579,7 @@ const TableShape = (() => {
       for (const k of m.keys()) if (!seen.has(k)) { seen.add(k); cols.push(k); }
       return m;
     });
-    return { header: cols, rows: maps.map(m => cols.map(c => m.has(c) ? m.get(c) : null)), notes: [...notes, ...clash] };
+    return { header: cols, rows: maps.map(m => cols.map(c => m.has(c) ? m.get(c) : null)), notes: [...notes, ...clash], arrayPaths, exploded };
   }
 
   function setPath(o, parts, v) {
@@ -5122,7 +5285,7 @@ const Convert = (() => {
   const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
   const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
   const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
-    table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
+    table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null, explode: "", explodeIndex: false };
 
   // js-yaml reads numbers through Number(); these types keep the digits as written. seen.zeros = 0-leading codes kept as text.
   function yamlSchema(seen) {
@@ -5185,17 +5348,18 @@ const Convert = (() => {
     if (to === "xml") { const r = XmlMap.toXml(value, { ...o, indent: o.indent || "  " }); notes.push(...r.notes); return { out: r.text }; }
     if (to === "jsonschema") return { out: JsonSchemaGen.generate(Writers.json(value, ""), o.typeName === "Root" ? "" : o.typeName).text.trimEnd() };
     if (TYPE_LANGS.includes(to)) return { out: TypeGen.generate(Val.toAst(value), to, o.typeName || "Root").trimEnd() };
-    const rawT = TableShape.toTable(value, { flatten: o.flatten });
+    const rawT = TableShape.toTable(value, { flatten: o.flatten, explode: o.explode, explodeIndex: o.explodeIndex });
     notes.push(...rawT.notes);
     const cols = rawT.header ? rawT.header.slice() : null;
     const t = filterCols(rawT, o.pickCols);
-    if (to === "csv") return { out: Writers.csv(t, o.delimiter === "auto" ? "," : o.delimiter), cols };
-    if (to === "tsv") return { out: Writers.csv(t, "\t"), cols };
-    if (to === "markdown") return { out: Writers.markdown(t), cols };
-    if (to === "html") return { out: Writers.html(t, o.indent), cols };
-    if (to === "sqlddl") return { out: SqlExtra.ddl(t, o.table || "my_table", o.sqlDialect), cols };
-    if (to === "sqlupd") return { out: SqlExtra.update(t, o.table || "my_table", o.sqlDialect, o.sqlKey), cols };
-    return { out: Writers.sql(t, o.table || "my_table", o.sqlDialect), cols };
+    const meta = { cols, arrayPaths: rawT.arrayPaths || [], exploded: !!rawT.exploded };
+    if (to === "csv") return { out: Writers.csv(t, o.delimiter === "auto" ? "," : o.delimiter), ...meta };
+    if (to === "tsv") return { out: Writers.csv(t, "\t"), ...meta };
+    if (to === "markdown") return { out: Writers.markdown(t), ...meta };
+    if (to === "html") return { out: Writers.html(t, o.indent), ...meta };
+    if (to === "sqlddl") return { out: SqlExtra.ddl(t, o.table || "my_table", o.sqlDialect), ...meta };
+    if (to === "sqlupd") return { out: SqlExtra.update(t, o.table || "my_table", o.sqlDialect, o.sqlKey), ...meta };
+    return { out: Writers.sql(t, o.table || "my_table", o.sqlDialect), ...meta };
   }
 
   function run(text, from, to, opts = {}) {
@@ -5212,7 +5376,7 @@ const Convert = (() => {
     }
     const { value, fixes } = read(input, kind, o, notes);
     const w = write(value, to, o, notes);
-    return { out: w.out, cols: w.cols || null, from: kind, fromLog, fixes, notes };
+    return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }
 
   return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query"] };
@@ -5543,6 +5707,7 @@ const DEMOS = {
   },
   convert: {
     json: { name: "customers.json", text: `{"data":[\n  {"id":12345678901234567890,"code":"C000123","name":"Alice Nguyen","address":{"city":"HCM","district":"1"},"tags":["vip"],"active":true},\n  {"id":2,"code":"C000002","name":"Bob Tran","address":{"city":"HN"},"active":false}\n]}` },
+    explode: { name: "orders-fills.json", text: `{\n  "orders": [\n    {\n      "orderId": 1234567890123456789,\n      "symbol": "HPG",\n      "meta.desk": "INST",\n      "fills": [\n        {"fillId": "F01", "qty": 500, "price": 27500},\n        {"fillId": "F02", "qty": 300, "price": 27550},\n        {"fillId": "F03", "qty": 200, "price": 27600}\n      ]\n    },\n    {\n      "orderId": 1234567890123456790,\n      "symbol": "VNM",\n      "meta.desk": "RET",\n      "fills": []\n    }\n  ]\n}` },
     csv: { name: "trades.csv", text: `date;symbol;quantity;price;note\n2026-10-27;HPG;1000;27500;"buy; batch 1"\n2026-10-28;VNM;200;61200;"sell ""take profit"""` },
     xml: { name: "config.xml", text: `<config env="test">\n  <db host="localhost" port="5432">shop_db</db>\n  <feature name="export" enabled="true"/>\n  <feature name="beta" enabled="false"/>\n</config>` },
     yaml: { name: "docker-compose.yml", text: `services:\n  api:\n    image: shop-api:1.4.2\n    ports: ["8080:8080"]\n    environment:\n      DB_HOST: db\n      RETRY: 3\n  db:\n    image: postgres:16` },
@@ -6278,9 +6443,9 @@ const FmtTools = (() => {
     jsonschema: "JSON Schema", ts: "TypeScript", go: "Go struct", cs: "C# class", java: "Java class", cpp: "C++ struct" };
   const label = k => T(LABEL[k] || k);
   const FROM = Convert.FROM;
-  const DEMO_TO = { json: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
+  const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
   const AUTO_LIMIT = 500 * 1024;
-  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null;
+  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "";
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
@@ -6288,7 +6453,23 @@ const FmtTools = (() => {
     indent: TextUtil.indentUnit($("cv-indent").value), root: $("cv-root").value.trim() || "root", item: $("cv-item").value.trim() || "item",
     attrPrefix: $("cv-attr").value, table: $("cv-table").value.trim() || "my_table", sqlDialect: $("cv-sql").value,
     sqlKey: $("cv-sql-key").value.trim(), typeName: $("cv-typename").value.trim() || "Root", pickCols, fileName,
+    explode: pendingExplode || $("cv-explode").value, explodeIndex: $("cv-explode-idx").checked,
   });
+
+  function syncExplode(paths) {
+    lastArrayPaths = paths || [];
+    const sel = $("cv-explode"), want = pendingExplode || sel.value;
+    const isTab = Convert.TABULAR.includes($("cv-to").value);
+    sel.innerHTML = `<option value="">${Dom.esc(T("Không"))}</option>` + lastArrayPaths.map(p => {
+      const val = JSON.stringify(p);
+      return `<option value="${Dom.esc(val)}">${Dom.esc(RowExplode.label(p))}</option>`;
+    }).join("");
+    sel.value = lastArrayPaths.some(p => JSON.stringify(p) === want) ? want : "";
+    const show = isTab && lastArrayPaths.length > 0;
+    $("cv-explode-wrap").hidden = !show;
+    $("cv-explode-idx-wrap").hidden = !show || !sel.value;
+    pendingExplode = "";
+  }
 
   function updateColsBtn() {
     const b = $("cv-cols-btn");
@@ -6341,14 +6522,15 @@ const FmtTools = (() => {
     if (explicit !== "force" && !out.mayReplace(explicit)) return;
     let r;
     try { r = Convert.run(text, $("cv-from").value, to, opts()); }
-    catch (e) { return report.show(T("✖ Không đọc được dữ liệu: {msg}", { msg: e.message }), "bad", e.line ? [{ line: e.line, col: e.col, msg: e.message }] : []); }
+    catch (e) { pendingExplode = ""; return report.show(T("✖ Không đọc được dữ liệu: {msg}", { msg: e.message }), "bad", e.line ? [{ line: e.line, col: e.col, msg: e.message }] : []); }
     lastTo = to; lastFrom = r.from;
+    syncExplode(r.arrayPaths);
     if (r.cols) {
       allCols = r.cols;
       if (pickCols && !pickCols.some(c => allCols.includes(c))) pickCols = null;
       updateColsBtn();
     }
-    out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}`, reversible: !r.fromLog && FROM.includes(to), lossy: true });
+    out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}|${!!r.exploded}`, reversible: !r.fromLog && !r.exploded && FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
     report.show(r.fixes.length ? T("✔ Đã chuyển {title}. Tự sửa {n} lỗi ở dữ liệu nguồn, xem danh sách bên dưới.", { title, n: r.fixes.length }) : T("✔ Đã chuyển {title}.", { title }),
@@ -6367,6 +6549,7 @@ const FmtTools = (() => {
 
   function load(name, text, from = "auto") {
     fileName = name; pickCols = null; allCols = [];
+    if (!pendingExplode) $("cv-explode").value = "";
     $("cv-from").value = from;
     ed.set(text);
     showName();
@@ -6386,6 +6569,7 @@ const FmtTools = (() => {
     const d = DEMOS.convert[name];
     if (!d) return;
     $("cv-to").value = DEMO_TO[name] || "json";
+    pendingExplode = name === "explode" ? JSON.stringify(["fills"]) : "";
     load(d.name, d.text);
   }
 
@@ -6416,9 +6600,9 @@ const FmtTools = (() => {
   Workbench.register("convert", {
     label: "Chuyển đổi", init, onFile, demo, primary: run,
     receive: (text, meta) => load("", text, FROM.includes(meta.kind) ? meta.kind : "auto"),
-    relang: () => { showName(); out.labels(); updateColsBtn(); run(false); },
+    relang: () => { showName(); out.labels(); updateColsBtn(); syncExplode(lastArrayPaths); run(false); },
     snapshot: () => ({ text: ed.value }),
-    open: p => load("", p.text, $("cv-from").value),
+    open: p => { pendingExplode = typeof p.opts?.["cv-explode"] === "string" ? p.opts["cv-explode"] : ""; load("", p.text, $("cv-from").value); },
   });
 })();
 // Pure helpers for CSV Grid tab: column stats, extended filters (range/empty/notempty/regex), dedupe, trim, find/replace, transpose, and bounded undo/redo stack.

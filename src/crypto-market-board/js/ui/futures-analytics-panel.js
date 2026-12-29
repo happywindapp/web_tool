@@ -99,5 +99,12 @@ const FuturesPanel = (() => {
 
   function onLeave() { OptionsPanel.onLeave(); ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
 
-  return { barHtml, renderPanel, act, onLeave, isCustomMode: () => mode !== "all" };
+  function setMode(m) {
+    if (!MODES.some(([k]) => k === m)) return;
+    if (mode === "options" && m !== "options") OptionsPanel.onLeave();
+    mode = m;
+    if (Board.state().tab === "futures") { renderPanel(); }
+  }
+
+  return { barHtml, renderPanel, act, onLeave, setMode, isCustomMode: () => mode !== "all" };
 })();

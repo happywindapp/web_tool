@@ -160,6 +160,7 @@ nguồn ──read──► value model ──write──► đích
 | Kiểu số (CSV/TSV) | Dropdown `cv-num`: `1234.5 (JSON)` mặc định như trên · `1.234,5 (VN)` (`27.500` → 27500, `1.234,5` → 1234.5) · `1,234.5 (EN)` (`1,234.5` → 1234.5). Kiểu VN/EN chỉ nhận đúng dạng đó (`27.5` khi chọn VN giữ chuỗi); số ô đổi cách đọc báo trong ghi chú kèm 1 ví dụ (GitHub #1) |
 | Làm phẳng | Object lồng → cột `a.b`; mảng/object rỗng → JSON text. CSV → JSON thì cột `a.b` → object lồng |
 | Chọn hàng | Bóc các wrapper 1 khoá (`{"data": …}`), hoặc lấy mảng object duy nhất trong object → ghi chú "Dùng mảng tại …" |
+| Tách mảng con (`RowExplode`) | Dò đường dẫn mảng (giữ dạng mảng nội bộ `string[]`, không `split(".")` nên khoá có dấu chấm `"a.b"` vẫn đúng; hỗ trợ lồng 2 cấp), đưa vào dropdown **Tách hàng theo** (mặc định `Không`, chỉ hiện khi đích là bảng và có mảng); mỗi lần chỉ tách 1 mảng (không nhân chéo). Tuỳ chọn **Cột thứ tự (#)** thêm `<mảng>.#` (từ 1). Mảng rỗng/thiếu giữ 1 hàng ô trống; giữ nguyên ID 19 chữ số; `Chọn cột` chạy sau khi tách; trần **200.000 hàng** (vượt thì báo lỗi, không cắt lén); tách rồi thì khoá ghi ngược (`⇄`). Ghi chú `"N hàng → M hàng"` + nhắc cộng tổng cột cha sẽ bị nhân lên. Link `#pako:` giữ `cv-explode` & `cv-explode-idx` |
 | Tiêu đề | Rỗng → `colN`; trùng → `ten_2` + ghi chú. Không có tiêu đề → mảng các mảng |
 | SQL INSERT | Chọn hệ quản trị (mặc định **PostgreSQL**). Định danh không hợp lệ được đặt nháy: PostgreSQL/SQLite `"x"`, MySQL `` `x` ``, SQL Server `[x]`; `schema.bang` đặt nháy từng phần. Chuỗi nhân đôi `'` (MySQL thêm nhân đôi `\`, SQL Server dùng `N'…'` để giữ Unicode). Boolean: `TRUE/FALSE` (PostgreSQL, MySQL), `1/0` (SQL Server, SQLite). `NULL`, số giữ nguyên; **1000 hàng / câu INSERT** (giới hạn SQL Server) |
 | XML → giá trị | Chú thích, `<?…?>`, DOCTYPE bị bỏ (JSON không có chỗ chứa) → 1 dòng note đếm số lượng |
@@ -218,7 +219,7 @@ src/data-workbench/
   js/i18n/        từ điển English: en-markup-labels · en-tab-status-messages · en-parser-converter-messages (khoá = chuỗi VI)
   js/parsers/     Detect · JsonTool · JsonAst · MarkupTool · CsvTool · CssMin · FormatExtras · AnonTool (`consistent-redact.js`, dùng `SmartAnonPure` từ One Editor)
   js/render/      ViewRender
-  js/converters/  Val · TableShape · XmlMap · Writers · Convert
+  js/converters/  Val · RowExplode · TableShape · XmlMap · Writers · Convert
   js/diff/        SeqDiff · JsonDiff
   js/tabs/        DEMOS · format (+ format-tab-two-way: ghi ngược + sửa lá trên cây) · format-log-bar (`FmtLogBar`) · redact-bar-helper (`RedactUi`) · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
   tests/pure-modules.test.js    # node --test, nạp module thuần qua vm (không localStorage/navigator ⇒ VI)

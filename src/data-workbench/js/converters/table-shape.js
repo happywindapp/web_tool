@@ -28,10 +28,18 @@ const TableShape = (() => {
     row.set(k, Val.isScalar(v) ? v : asJson(v));
   }
 
-  function toTable(value, { flatten = true } = {}) {
-    const notes = [], items = pickRows(value, notes), clash = new Set();
+  function toTable(value, { flatten = true, explode = null, explodeIndex = false } = {}) {
+    const notes = [], rawItems = pickRows(value, notes), clash = new Set();
+    const arrayPaths = typeof RowExplode !== "undefined" ? RowExplode.paths(rawItems) : [];
+    let items = rawItems, exploded = false;
+    if (explode && typeof RowExplode !== "undefined" && RowExplode.parsePath(explode).length) {
+      const ex = RowExplode.run(rawItems, explode, { addIndex: explodeIndex });
+      items = ex.items;
+      exploded = true;
+      notes.push(...ex.notes);
+    }
     if (items.length && items.every(Array.isArray)) {
-      return { header: null, rows: items.map(r => r.map(c => Val.isScalar(c) ? c : asJson(c))), notes };
+      return { header: null, rows: items.map(r => r.map(c => Val.isScalar(c) ? c : asJson(c))), notes, arrayPaths, exploded };
     }
     const cols = [], seen = new Set();
     const maps = items.map(it => {
@@ -41,7 +49,7 @@ const TableShape = (() => {
       for (const k of m.keys()) if (!seen.has(k)) { seen.add(k); cols.push(k); }
       return m;
     });
-    return { header: cols, rows: maps.map(m => cols.map(c => m.has(c) ? m.get(c) : null)), notes: [...notes, ...clash] };
+    return { header: cols, rows: maps.map(m => cols.map(c => m.has(c) ? m.get(c) : null)), notes: [...notes, ...clash], arrayPaths, exploded };
   }
 
   function setPath(o, parts, v) {

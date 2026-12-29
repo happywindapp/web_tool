@@ -156,6 +156,7 @@
     <b class="seg">
       <button type="button" data-sqltab="to-sql" class="on">DBML → SQL</button>
       <button type="button" data-sqltab="from-sql">SQL → DBML</button>
+      <button type="button" data-sqltab="from-db">Từ database</button>
       <button type="button" data-sqltab="to-mmd">DBML → Mermaid ER</button>
     </b>
     <label class="chk" id="sqlDialectWrap">Hệ CSDL <select id="sqlDialect"><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option><option value="mssql">SQL Server</option></select></label>
@@ -174,6 +175,28 @@
     <div id="sqlFromPane" hidden>
       <textarea id="sqlIn" class="code sql-ta" spellcheck="false" placeholder="Dán câu lệnh CREATE TABLE / ALTER TABLE ... FOREIGN KEY vào đây..."></textarea>
       <div class="bar"><span class="grow"></span><button id="sqlConvert" type="button" class="main">Chuyển sang DBML &amp; Vẽ</button></div>
+    </div>
+    <div id="sqlDbPane" hidden>
+      <div class="muted db-note">Kết quả chỉ chứa cấu trúc bảng (metadata), không có dữ liệu trong bảng. Tool không kết nối database.</div>
+      <div class="db-row">
+        <select id="dbDialect" title="Hệ CSDL">
+          <option value="postgres">PostgreSQL ≥ 10</option>
+          <option value="mssql">SQL Server ≥ 2012</option>
+          <option value="mysql">MySQL ≥ 8.0</option>
+        </select>
+        <input id="dbSchemas" type="text" placeholder="Lọc schema (tuỳ chọn, vd: public, core)">
+        <button id="dbCopySql" type="button">Chép câu SELECT</button>
+        <button id="dbShowSql" type="button">Xem câu SELECT</button>
+      </div>
+      <textarea id="dbSqlOut" class="code sql-ta db-sql-preview" readonly spellcheck="false" hidden></textarea>
+      <textarea id="dbPasteIn" class="code sql-ta db-paste-in" spellcheck="false" placeholder="Dán kết quả query vào đây (TSV, CSV, bảng Markdown hoặc mảng JSON; có hoặc không có tiêu đề)..."></textarea>
+      <div class="db-foot">
+        <span id="dbSummary" class="muted"></span>
+        <label class="chk"><input id="dbGuessFk" type="checkbox"> Gợi ý FK theo tên cột</label>
+        <span class="grow"></span>
+        <button id="dbBuildBtn" type="button" class="main" disabled>Tạo DBML &amp; Vẽ</button>
+      </div>
+      <div id="dbGuessList" class="db-guess-list" hidden></div>
     </div>
   </div>
 </dialog>
@@ -206,6 +229,9 @@ const $ = id => document.getElementById(id);
 // @include ../one-editor/js/core/sql-ddl-column-parser-pure.js
 // @include ../one-editor/js/core/sql-ddl-script-parser-pure.js
 // @include ../one-editor/js/core/sql-ddl-to-dbml-pure.js
+// @include js/core/db-metadata-queries.js
+// @include js/core/db-metadata-to-schema-pure.js
+// @include js/core/fk-name-guess-pure.js
 // @include js/core/dbml-sql-converter.js
 // @include js/core/svg-html-labels-to-text.js
 // @include js/core/svg-png-exporter.js
@@ -272,6 +298,7 @@ const $ = id => document.getElementById(id);
 // @include js/ui/drawio-tab.js
 // @include js/ui/share-links.js
 // @include js/ui/history-dialog.js
+// @include js/ui/db-import-dialog.js
 // @include js/ui/diagram-tools-dialogs.js
 // @include js/ui/preview-minimap.js
 // @include js/ui/node-isolation.js

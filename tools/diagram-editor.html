@@ -203,6 +203,17 @@
   .hdiff-body .d-eq { color:var(--muted); }
   .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
   .sql-ta { min-height:280px; max-height:52vh; border:1px solid var(--line); border-radius:6px; }
+  #sqlDbPane { display:flex; flex-direction:column; gap:8px; }
+  #sqlDbPane[hidden] { display:none; }
+  .db-note { font-size:calc(12px * var(--ui-k, 1)); }
+  .db-row, .db-foot { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .db-row input[type=text] { flex:1 1 180px; min-width:0; }
+  .db-foot .grow { flex:1; }
+  .db-sql-preview { min-height:140px; max-height:24vh; }
+  .db-paste-in { min-height:180px; max-height:34vh; }
+  .db-guess-list { max-height:130px; overflow:auto; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--code); display:flex; flex-direction:column; gap:4px; font-size:calc(12px * var(--ui-k, 1)); }
+  .db-guess-list[hidden] { display:none; }
+  .db-guess-item { display:flex; gap:4px; align-items:center; }
   #sqlErr { margin:0; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
 
   .fr-bar { position:fixed; top:56px; right:18px; z-index:40; display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px;
@@ -453,6 +464,7 @@
     <b class="seg">
       <button type="button" data-sqltab="to-sql" class="on">DBML → SQL</button>
       <button type="button" data-sqltab="from-sql">SQL → DBML</button>
+      <button type="button" data-sqltab="from-db">Từ database</button>
       <button type="button" data-sqltab="to-mmd">DBML → Mermaid ER</button>
     </b>
     <label class="chk" id="sqlDialectWrap">Hệ CSDL <select id="sqlDialect"><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option><option value="mssql">SQL Server</option></select></label>
@@ -471,6 +483,28 @@
     <div id="sqlFromPane" hidden>
       <textarea id="sqlIn" class="code sql-ta" spellcheck="false" placeholder="Dán câu lệnh CREATE TABLE / ALTER TABLE ... FOREIGN KEY vào đây..."></textarea>
       <div class="bar"><span class="grow"></span><button id="sqlConvert" type="button" class="main">Chuyển sang DBML &amp; Vẽ</button></div>
+    </div>
+    <div id="sqlDbPane" hidden>
+      <div class="muted db-note">Kết quả chỉ chứa cấu trúc bảng (metadata), không có dữ liệu trong bảng. Tool không kết nối database.</div>
+      <div class="db-row">
+        <select id="dbDialect" title="Hệ CSDL">
+          <option value="postgres">PostgreSQL ≥ 10</option>
+          <option value="mssql">SQL Server ≥ 2012</option>
+          <option value="mysql">MySQL ≥ 8.0</option>
+        </select>
+        <input id="dbSchemas" type="text" placeholder="Lọc schema (tuỳ chọn, vd: public, core)">
+        <button id="dbCopySql" type="button">Chép câu SELECT</button>
+        <button id="dbShowSql" type="button">Xem câu SELECT</button>
+      </div>
+      <textarea id="dbSqlOut" class="code sql-ta db-sql-preview" readonly spellcheck="false" hidden></textarea>
+      <textarea id="dbPasteIn" class="code sql-ta db-paste-in" spellcheck="false" placeholder="Dán kết quả query vào đây (TSV, CSV, bảng Markdown hoặc mảng JSON; có hoặc không có tiêu đề)..."></textarea>
+      <div class="db-foot">
+        <span id="dbSummary" class="muted"></span>
+        <label class="chk"><input id="dbGuessFk" type="checkbox"> Gợi ý FK theo tên cột</label>
+        <span class="grow"></span>
+        <button id="dbBuildBtn" type="button" class="main" disabled>Tạo DBML &amp; Vẽ</button>
+      </div>
+      <div id="dbGuessList" class="db-guess-list" hidden></div>
     </div>
   </div>
 </dialog>
@@ -974,6 +1008,30 @@ I18n.add({
   "Quanh {table} · {n} bước ({count} bảng)": "Around {table} · {n} hop(s) ({count} tables)",
   "Mọi bảng ({n} bảng)": "All tables ({n} tables)",
   "Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.": "Table “{table}” was not found — showing the full schema.",
+  "Từ database": "From database",
+  "Kết quả chỉ chứa cấu trúc bảng (metadata), không có dữ liệu trong bảng. Tool không kết nối database.": "The result only holds table structure (metadata), never row data. This tool does not connect to any database.",
+  "Lọc schema (tuỳ chọn, vd: public, core)": "Filter schemas (optional, e.g. public, core)",
+  "Chép câu SELECT": "Copy SELECT query",
+  "Xem câu SELECT": "Show SELECT query",
+  "Ẩn câu SELECT": "Hide SELECT query",
+  "Dán kết quả query vào đây (TSV, CSV, bảng Markdown hoặc mảng JSON; có hoặc không có tiêu đề)...": "Paste query results here (TSV, CSV, Markdown table or JSON array; with or without header)...",
+  "Gợi ý FK theo tên cột": "Suggest FKs by column name",
+  "Tạo DBML & Vẽ": "Generate DBML & Render",
+  "Không tìm thấy cột nào khớp chắc chắn để gợi ý FK.": "No columns matched unambiguously for FK suggestions.",
+  "Đọc được: {t} bảng, {c} cột, {f} FK.": "Parsed: {t} tables, {c} columns, {f} FKs.",
+  "Không có bảng nào trong kết quả metadata.": "No tables found in the metadata result.",
+  "✔ Đã tạo DBML từ database: {t} bảng, {f} quan hệ.": "✔ Generated DBML from database: {t} tables, {f} relationships.",
+  "Đã chép câu SELECT metadata — tự chạy bằng tài khoản chỉ đọc rồi dán kết quả vào đây.": "Copied metadata SELECT — run it with a read-only account and paste the result here.",
+  "JSON phải là một mảng các dòng.": "JSON must be an array of rows.",
+  "Mỗi phần tử JSON phải là object hoặc mảng.": "Each JSON entry must be an object or array.",
+  "Chưa có dữ liệu kết quả query để đọc.": "No query result pasted yet.",
+  "Không có dòng dữ liệu nào trong kết quả dán.": "No rows found in the pasted result.",
+  "Thiếu cột trong kết quả query: {cols}.": "Missing columns in query result: {cols}.",
+  "Cần đủ {need} cột (total, kind, schema_name, …), nhưng chỉ có {got} cột.": "Expected {need} columns (total, kind, schema_name, …), but got {got}.",
+  "Chỉ có dòng tiêu đề, chưa có dữ liệu bảng nào.": "Header row only — no table metadata rows found.",
+  "Dòng {line} chỉ có {got}/{need} cột — có thể dán nhầm bảng hoặc bị cắt.": "Row {line} only has {got}/{need} columns — wrong table pasted or truncated.",
+  "Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.": "Row {line} has an invalid kind (“{kind}”) — check if a different table was pasted.",
+  "Kết quả bị thiếu dòng: mới có {got}/{total} dòng. Hãy tắt giới hạn số dòng (SSMS: không chọn TOP; DBeaver/DataGrip: xuất toàn bộ; pgAdmin/Workbench: bỏ LIMIT) rồi dán lại.": "Truncated result: got {got}/{total} rows. Remove the row limit (SSMS: no TOP; DBeaver/DataGrip: export all rows; pgAdmin/Workbench: remove LIMIT) and paste again.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -2718,6 +2776,767 @@ const SqlDdlToDbml = (() => {
   return { write };
 })();
 if (typeof module !== "undefined") module.exports = { SqlDdlToDbml };
+// Read-only catalog metadata SELECT queries for PostgreSQL (>=10), SQL Server (>=2012), and MySQL (>=8.0).
+// All 3 dialects emit the exact same 13 columns so DbMetaToSchema parses them uniformly.
+const DbMetaQueries = (() => {
+  const COLS = ["total", "kind", "schema_name", "table_name", "ordinal", "item_name", "type_text", "nullable", "default_text", "ref_schema", "ref_table", "ref_item", "extra"];
+  const DIALECTS = ["postgres", "mssql", "mysql"];
+
+  function parseSchemas(raw) {
+    return [...new Set(String(raw || "").split(/[,;\s]+/).map(s => s.trim()).filter(Boolean))];
+  }
+
+  function sqlLiteral(s, dialect) {
+    const escaped = dialect === "mysql"
+      ? String(s).replace(/\\/g, "\\\\").replace(/'/g, "''")
+      : String(s).replace(/'/g, "''");
+    return dialect === "mssql" ? `N'${escaped}'` : `'${escaped}'`;
+  }
+
+  function schemaInClause(col, schemas, dialect, fallback) {
+    const list = parseSchemas(schemas);
+    if (!list.length) return fallback;
+    return `${col} IN (${list.map(s => sqlLiteral(s, dialect)).join(", ")})`;
+  }
+
+  function postgresSql(schemas) {
+    const filter = schemaInClause("n.nspname", schemas, "postgres", "n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'");
+    const flat = expr => `regexp_replace(COALESCE(${expr}, ''), '[\\r\\n\\t]+', ' ', 'g')`;
+    const action = col => `CASE ${col} WHEN 'c' THEN 'cascade' WHEN 'n' THEN 'set null' WHEN 'd' THEN 'set default' WHEN 'r' THEN 'restrict' ELSE '' END`;
+    return `-- PostgreSQL >= 10 (read-only pg_catalog query; returns schema metadata only, no row data)
+WITH meta AS (
+  SELECT 'table'::text AS kind,
+         n.nspname AS schema_name,
+         c.relname AS table_name,
+         0 AS ordinal,
+         ''::text AS item_name,
+         ''::text AS type_text,
+         ''::text AS nullable,
+         ''::text AS default_text,
+         ''::text AS ref_schema,
+         ''::text AS ref_table,
+         ''::text AS ref_item,
+         ${flat("obj_description(c.oid, 'pg_class')")} AS extra
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('r', 'p') AND ${filter}
+
+  UNION ALL
+  SELECT 'column',
+         n.nspname,
+         c.relname,
+         a.attnum,
+         a.attname,
+         format_type(a.atttypid, a.atttypmod),
+         CASE WHEN a.attnotnull THEN '0' ELSE '1' END,
+         ${flat("pg_get_expr(ad.adbin, ad.adrelid)")},
+         CASE WHEN tn.nspname NOT IN ('pg_catalog', n.nspname) AND t.typtype = 'e' THEN tn.nspname ELSE '' END,
+         CASE WHEN t.typtype = 'e' THEN t.typname ELSE '' END,
+         '',
+         CASE WHEN a.attidentity IN ('a', 'd') THEN 'auto=1;' ELSE '' END
+           || CASE WHEN col_description(c.oid, a.attnum) IS NOT NULL THEN 'note=' || ${flat("col_description(c.oid, a.attnum)")} ELSE '' END
+  FROM pg_attribute a
+  JOIN pg_class c ON c.oid = a.attrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_type t ON t.oid = a.atttypid
+  JOIN pg_namespace tn ON tn.oid = t.typnamespace
+  LEFT JOIN pg_attrdef ad ON ad.adrelid = a.attrelid AND ad.adnum = a.attnum
+  WHERE c.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped AND ${filter}
+
+  UNION ALL
+  SELECT CASE WHEN con.contype = 'p' THEN 'pk' ELSE 'unique' END,
+         n.nspname,
+         c.relname,
+         u.ord::int,
+         con.conname,
+         a.attname,
+         '', '', '', '', '', ''
+  FROM pg_constraint con
+  JOIN pg_class c ON c.oid = con.conrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS u(attnum, ord)
+  JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = u.attnum
+  WHERE con.contype IN ('p', 'u') AND c.relkind IN ('r', 'p') AND ${filter}
+
+  UNION ALL
+  SELECT 'index',
+         n.nspname,
+         c.relname,
+         u.ord::int,
+         ic.relname,
+         a.attname,
+         '', '', '', '', '',
+         CASE WHEN idx.indisunique THEN 'unique=1' ELSE '' END
+  FROM pg_index idx
+  JOIN pg_class c ON c.oid = idx.indrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_class ic ON ic.oid = idx.indexrelid
+  CROSS JOIN LATERAL unnest(idx.indkey) WITH ORDINALITY AS u(attnum, ord)
+  JOIN pg_attribute a ON a.attrelid = idx.indrelid AND a.attnum = u.attnum
+  WHERE c.relkind IN ('r', 'p')
+    AND u.attnum > 0
+    AND NOT idx.indisprimary
+    AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = idx.indexrelid)
+    AND ${filter}
+
+  UNION ALL
+  SELECT 'fk',
+         n.nspname,
+         c.relname,
+         ck.ord::int,
+         con.conname,
+         sa.attname,
+         '', '',
+         rn.nspname,
+         rc.relname,
+         ra.attname,
+         'onDelete=' || ${action("con.confdeltype")} || ';onUpdate=' || ${action("con.confupdtype")}
+  FROM pg_constraint con
+  JOIN pg_class c ON c.oid = con.conrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_class rc ON rc.oid = con.confrelid
+  JOIN pg_namespace rn ON rn.oid = rc.relnamespace
+  CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS ck(attnum, ord)
+  JOIN LATERAL unnest(con.confkey) WITH ORDINALITY AS fk(attnum, ord) ON fk.ord = ck.ord
+  JOIN pg_attribute sa ON sa.attrelid = con.conrelid AND sa.attnum = ck.attnum
+  JOIN pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = fk.attnum
+  WHERE con.contype = 'f' AND c.relkind IN ('r', 'p') AND ${filter}
+
+  UNION ALL
+  SELECT 'enum',
+         n.nspname,
+         t.typname,
+         e.enumsortorder::int,
+         e.enumlabel,
+         '', '', '', '', '', '', ''
+  FROM pg_type t
+  JOIN pg_namespace n ON n.oid = t.typnamespace
+  JOIN pg_enum e ON e.enumtypid = t.oid
+  WHERE t.typtype = 'e' AND ${filter}
+)
+SELECT COUNT(*) OVER () AS total,
+       kind, schema_name, table_name, ordinal, item_name, type_text, nullable, default_text, ref_schema, ref_table, ref_item, extra
+FROM meta
+ORDER BY kind, schema_name, table_name, ordinal, item_name;`;
+  }
+
+  function mssqlSql(schemas) {
+    const filter = schemaInClause("s.name", schemas, "mssql", "s.name NOT IN (N'sys', N'INFORMATION_SCHEMA')");
+    const flat = expr => `REPLACE(REPLACE(REPLACE(COALESCE(CAST(${expr} AS nvarchar(max)), N''), CHAR(13), N' '), CHAR(10), N' '), CHAR(9), N' ')`;
+    const action = col => `CASE ${col} WHEN 'CASCADE' THEN N'cascade' WHEN 'SET_NULL' THEN N'set null' WHEN 'SET_DEFAULT' THEN N'set default' ELSE N'' END`;
+    return `-- SQL Server >= 2012 (read-only sys.* query; returns schema metadata only, no row data)
+WITH meta AS (
+  SELECT N'table' AS kind,
+         s.name AS schema_name,
+         t.name AS table_name,
+         0 AS ordinal,
+         N'' AS item_name,
+         N'' AS type_text,
+         N'' AS nullable,
+         N'' AS default_text,
+         N'' AS ref_schema,
+         N'' AS ref_table,
+         N'' AS ref_item,
+         ${flat("ep.value")} AS extra
+  FROM sys.tables t
+  JOIN sys.schemas s ON s.schema_id = t.schema_id
+  LEFT JOIN sys.extended_properties ep
+    ON ep.major_id = t.object_id AND ep.minor_id = 0 AND ep.name = N'MS_Description'
+  WHERE t.is_ms_shipped = 0 AND ${filter}
+
+  UNION ALL
+  SELECT N'column',
+         s.name,
+         t.name,
+         c.column_id,
+         c.name,
+         tp.name
+           + CASE
+               WHEN tp.name IN (N'varchar', N'char', N'varbinary', N'binary') THEN
+                 N'(' + CASE WHEN c.max_length = -1 THEN N'max' ELSE CAST(c.max_length AS nvarchar(10)) END + N')'
+               WHEN tp.name IN (N'nvarchar', N'nchar') THEN
+                 N'(' + CASE WHEN c.max_length = -1 THEN N'max' ELSE CAST(c.max_length / 2 AS nvarchar(10)) END + N')'
+               WHEN tp.name IN (N'decimal', N'numeric') THEN
+                 N'(' + CAST(c.precision AS nvarchar(10)) + N',' + CAST(c.scale AS nvarchar(10)) + N')'
+               ELSE N''
+             END,
+         CASE WHEN c.is_nullable = 1 THEN N'1' ELSE N'0' END,
+         ${flat("dc.definition")},
+         N'', N'', N'',
+         CASE WHEN c.is_identity = 1 THEN N'auto=1;' ELSE N'' END
+           + CASE WHEN c.is_computed = 1 THEN N'calc=1;' ELSE N'' END
+           + CASE WHEN ep.value IS NOT NULL THEN N'note=' + ${flat("ep.value")} ELSE N'' END
+  FROM sys.columns c
+  JOIN sys.tables t ON t.object_id = c.object_id
+  JOIN sys.schemas s ON s.schema_id = t.schema_id
+  JOIN sys.types tp ON tp.user_type_id = c.user_type_id
+  LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+  LEFT JOIN sys.extended_properties ep
+    ON ep.major_id = c.object_id AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
+  WHERE t.is_ms_shipped = 0 AND ${filter}
+
+  UNION ALL
+  SELECT CASE WHEN i.is_primary_key = 1 THEN N'pk' WHEN i.is_unique_constraint = 1 THEN N'unique' ELSE N'index' END,
+         s.name,
+         t.name,
+         ic.key_ordinal,
+         i.name,
+         c.name,
+         N'', N'', N'', N'', N'',
+         CASE WHEN i.is_unique = 1 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0 THEN N'unique=1' ELSE N'' END
+  FROM sys.indexes i
+  JOIN sys.tables t ON t.object_id = i.object_id
+  JOIN sys.schemas s ON s.schema_id = t.schema_id
+  JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.key_ordinal > 0
+  JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+  WHERE t.is_ms_shipped = 0 AND i.name IS NOT NULL AND ${filter}
+
+  UNION ALL
+  SELECT N'fk',
+         s.name,
+         t.name,
+         fkc.constraint_column_id,
+         fk.name,
+         sc.name,
+         N'', N'',
+         rs.name,
+         rt.name,
+         rc.name,
+         N'onDelete=' + ${action("fk.delete_referential_action_desc")} + N';onUpdate=' + ${action("fk.update_referential_action_desc")}
+  FROM sys.foreign_keys fk
+  JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+  JOIN sys.tables t ON t.object_id = fk.parent_object_id
+  JOIN sys.schemas s ON s.schema_id = t.schema_id
+  JOIN sys.columns sc ON sc.object_id = fkc.parent_object_id AND sc.column_id = fkc.parent_column_id
+  JOIN sys.tables rt ON rt.object_id = fk.referenced_object_id
+  JOIN sys.schemas rs ON rs.schema_id = rt.schema_id
+  JOIN sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+  WHERE t.is_ms_shipped = 0 AND ${filter}
+)
+SELECT COUNT(*) OVER () AS total,
+       kind, schema_name, table_name, ordinal, item_name, type_text, nullable, default_text, ref_schema, ref_table, ref_item, extra
+FROM meta
+ORDER BY kind, schema_name, table_name, ordinal, item_name;`;
+  }
+
+  function mysqlSql(schemas) {
+    const filter = schemaInClause("t.TABLE_SCHEMA", schemas, "mysql", "t.TABLE_SCHEMA = DATABASE()");
+    const colFilter = schemaInClause("c.TABLE_SCHEMA", schemas, "mysql", "c.TABLE_SCHEMA = DATABASE()");
+    const kcuFilter = schemaInClause("kcu.TABLE_SCHEMA", schemas, "mysql", "kcu.TABLE_SCHEMA = DATABASE()");
+    const stFilter = schemaInClause("st.TABLE_SCHEMA", schemas, "mysql", "st.TABLE_SCHEMA = DATABASE()");
+    const flat = expr => `REPLACE(REPLACE(REPLACE(COALESCE(${expr}, ''), CHAR(13), ' '), CHAR(10), ' '), CHAR(9), ' ')`;
+    const action = col => `CASE ${col} WHEN 'CASCADE' THEN 'cascade' WHEN 'SET NULL' THEN 'set null' WHEN 'SET DEFAULT' THEN 'set default' WHEN 'RESTRICT' THEN 'restrict' ELSE '' END`;
+    return `-- MySQL >= 8.0 (read-only information_schema query; returns schema metadata only, no row data)
+WITH meta AS (
+  SELECT 'table' AS kind,
+         t.TABLE_SCHEMA AS schema_name,
+         t.TABLE_NAME AS table_name,
+         0 AS ordinal,
+         '' AS item_name,
+         '' AS type_text,
+         '' AS nullable,
+         '' AS default_text,
+         '' AS ref_schema,
+         '' AS ref_table,
+         '' AS ref_item,
+         ${flat("t.TABLE_COMMENT")} AS extra
+  FROM information_schema.TABLES t
+  WHERE t.TABLE_TYPE = 'BASE TABLE' AND ${filter}
+
+  UNION ALL
+  SELECT 'column',
+         c.TABLE_SCHEMA,
+         c.TABLE_NAME,
+         c.ORDINAL_POSITION,
+         c.COLUMN_NAME,
+         c.COLUMN_TYPE,
+         CASE WHEN c.IS_NULLABLE = 'YES' THEN '1' ELSE '0' END,
+         ${flat("c.COLUMN_DEFAULT")},
+         '', '', '',
+         CONCAT(
+           CASE WHEN c.EXTRA LIKE '%auto_increment%' THEN 'auto=1;' ELSE '' END,
+           CASE WHEN c.EXTRA LIKE '%GENERATED%' THEN 'calc=1;' ELSE '' END,
+           CASE WHEN c.COLUMN_COMMENT <> '' THEN CONCAT('note=', ${flat("c.COLUMN_COMMENT")}) ELSE '' END
+         )
+  FROM information_schema.COLUMNS c
+  JOIN information_schema.TABLES t
+    ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE'
+  WHERE ${colFilter}
+
+  UNION ALL
+  SELECT CASE WHEN tc.CONSTRAINT_TYPE = 'PRIMARY KEY' THEN 'pk' ELSE 'unique' END,
+         kcu.TABLE_SCHEMA,
+         kcu.TABLE_NAME,
+         kcu.ORDINAL_POSITION,
+         kcu.CONSTRAINT_NAME,
+         kcu.COLUMN_NAME,
+         '', '', '', '', '', ''
+  FROM information_schema.TABLE_CONSTRAINTS tc
+  JOIN information_schema.KEY_COLUMN_USAGE kcu
+    ON kcu.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+   AND kcu.TABLE_NAME = tc.TABLE_NAME
+   AND kcu.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+  WHERE tc.CONSTRAINT_TYPE IN ('PRIMARY KEY', 'UNIQUE') AND ${kcuFilter}
+
+  UNION ALL
+  SELECT 'index',
+         st.TABLE_SCHEMA,
+         st.TABLE_NAME,
+         st.SEQ_IN_INDEX,
+         st.INDEX_NAME,
+         st.COLUMN_NAME,
+         '', '', '', '', '',
+         CASE WHEN st.NON_UNIQUE = 0 THEN 'unique=1' ELSE '' END
+  FROM information_schema.STATISTICS st
+  WHERE st.INDEX_NAME <> 'PRIMARY'
+    AND NOT EXISTS (
+      SELECT 1 FROM information_schema.TABLE_CONSTRAINTS tc
+      WHERE tc.CONSTRAINT_SCHEMA = st.TABLE_SCHEMA
+        AND tc.TABLE_NAME = st.TABLE_NAME
+        AND tc.CONSTRAINT_NAME = st.INDEX_NAME
+        AND tc.CONSTRAINT_TYPE IN ('PRIMARY KEY', 'UNIQUE')
+    )
+    AND ${stFilter}
+
+  UNION ALL
+  SELECT 'fk',
+         kcu.TABLE_SCHEMA,
+         kcu.TABLE_NAME,
+         kcu.ORDINAL_POSITION,
+         kcu.CONSTRAINT_NAME,
+         kcu.COLUMN_NAME,
+         '', '',
+         kcu.REFERENCED_TABLE_SCHEMA,
+         kcu.REFERENCED_TABLE_NAME,
+         kcu.REFERENCED_COLUMN_NAME,
+         CONCAT('onDelete=', ${action("rc.DELETE_RULE")}, ';onUpdate=', ${action("rc.UPDATE_RULE")})
+  FROM information_schema.KEY_COLUMN_USAGE kcu
+  JOIN information_schema.REFERENTIAL_CONSTRAINTS rc
+    ON rc.CONSTRAINT_SCHEMA = kcu.CONSTRAINT_SCHEMA
+   AND rc.TABLE_NAME = kcu.TABLE_NAME
+   AND rc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
+  WHERE kcu.REFERENCED_TABLE_NAME IS NOT NULL AND ${kcuFilter}
+)
+SELECT COUNT(*) OVER () AS total,
+       kind, schema_name, table_name, ordinal, item_name, type_text, nullable, default_text, ref_schema, ref_table, ref_item, extra
+FROM meta
+ORDER BY kind, schema_name, table_name, ordinal, item_name;`;
+  }
+
+  function build(dialect, schemas = "") {
+    if (dialect === "mssql") return mssqlSql(schemas);
+    if (dialect === "mysql") return mysqlSql(schemas);
+    return postgresSql(schemas);
+  }
+
+  return { COLS, DIALECTS, build, parseSchemas, sqlLiteral };
+})();
+if (typeof module !== "undefined") module.exports = { DbMetaQueries };
+// Parses pasted DB catalog metadata (TSV, CSV, Markdown table, JSON array) into the exact shape of SqlDdlScript.parse.
+const DbMetaToSchema = (() => {
+  const EXPECTED_COLS = ["total", "kind", "schema_name", "table_name", "ordinal", "item_name", "type_text", "nullable", "default_text", "ref_schema", "ref_table", "ref_item", "extra"];
+  const VALID_KINDS = new Set(["table", "column", "pk", "unique", "index", "fk", "enum"]);
+  const NULL_TOKENS = new Set(["", "null", "<null>", "[null]", "(null)"]);
+  const cleanCell = v => {
+    const s = String(v ?? "").trim();
+    return NULL_TOKENS.has(s.toLowerCase()) ? "" : s;
+  };
+  const keyOf = (schema, name) => `${String(schema || "").toLowerCase()}\0${String(name || "").toLowerCase()}`;
+
+  function normalizeMssqlType(typeName, maxLength, precision, scale) {
+    const t = String(typeName || "").trim().toLowerCase();
+    const len = Number(maxLength);
+    if (t === "nvarchar" || t === "nchar") return `${t}(${len === -1 ? "max" : Math.floor(len / 2)})`;
+    if (t === "varchar" || t === "char" || t === "varbinary" || t === "binary") return `${t}(${len === -1 ? "max" : len})`;
+    if (t === "decimal" || t === "numeric") return `${t}(${Number(precision)},${Number(scale)})`;
+    return t;
+  }
+
+  function splitCsvLine(line, delim) {
+    const out = [];
+    let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQ) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else if (ch === '"' && cur === "") {
+        inQ = true;
+      } else if (ch === delim) {
+        out.push(cur); cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseCsv(text, delim) {
+    const rows = [], lines = text.replace(/\r\n?/g, "\n").split("\n");
+    for (const line of lines) {
+      if (!line.replace(/[ \t]/g, "")) continue;
+      rows.push(splitCsvLine(line, delim));
+    }
+    return rows;
+  }
+
+  function parseMarkdown(text) {
+    const rows = [], lines = text.replace(/\r\n?/g, "\n").split("\n");
+    for (const raw of lines) {
+      const t = raw.trim();
+      if (!t || !t.includes("|")) continue;
+      const stripped = t.replace(/^\||\|$/g, "");
+      const cells = stripped.split("|").map(c => c.trim());
+      if (cells.every(c => /^:?-+:?$/.test(c))) continue;
+      rows.push(cells);
+    }
+    return rows;
+  }
+
+  function parseJson(text) {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data)) throw new Error(T("JSON phải là một mảng các dòng."));
+    if (!data.length) return [];
+    if (Array.isArray(data[0])) return data;
+    return [EXPECTED_COLS, ...data.map(obj => {
+      if (!obj || typeof obj !== "object") throw new Error(T("Mỗi phần tử JSON phải là object hoặc mảng."));
+      const lower = new Map(Object.entries(obj).map(([k, v]) => [k.toLowerCase(), v]));
+      return EXPECTED_COLS.map(c => lower.has(c) ? lower.get(c) : "");
+    })];
+  }
+
+  function parseRawRows(text) {
+    // Preserve trailing tabs on the last TSV line so empty trailing columns are not stripped.
+    const t = String(text ?? "").replace(/^\uFEFF/, "").replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, "");
+    if (!t.trim()) throw new Error(T("Chưa có dữ liệu kết quả query để đọc."));
+    const trimmed = t.trimStart();
+    if (trimmed[0] === "[" || trimmed[0] === "{") return parseJson(trimmed);
+    const first = t.split(/\r?\n/, 1)[0];
+    if (/^\|.*\|$/.test(first.trim()) || (first.includes("|") && /\n\s*\|?\s*:?-+:?\s*\|/.test(t))) return parseMarkdown(t);
+    if (first.includes("\t")) return parseCsv(t, "\t");
+    return parseCsv(t, ",");
+  }
+
+  function isHeaderRow(cells) {
+    const lower = cells.map(c => String(c ?? "").trim().toLowerCase());
+    return lower.includes("kind") && (lower.includes("table_name") || lower.includes("total"));
+  }
+
+  function parseExtra(extra) {
+    const out = { auto: false, calc: false, unique: false, note: "", onDelete: "", onUpdate: "" };
+    if (!extra) return out;
+    let s = extra;
+    const noteIdx = s.search(/(?:^|;)note=/i);
+    if (noteIdx >= 0) {
+      out.note = s.slice(noteIdx + (s[noteIdx] === ";" ? 6 : 5)).trim();
+      s = s.slice(0, noteIdx);
+    }
+    const parts = s.split(";").map(p => p.trim()).filter(Boolean);
+    let recognized = !!out.note;
+    for (const p of parts) {
+      const m = /^([A-Za-z]+)=(.*)$/.exec(p);
+      if (!m) continue;
+      const k = m[1].toLowerCase(), v = m[2].trim();
+      if (k === "auto") { out.auto = v === "1" || v === "true"; recognized = true; }
+      else if (k === "calc") { out.calc = v === "1" || v === "true"; recognized = true; }
+      else if (k === "unique") { out.unique = v === "1" || v === "true"; recognized = true; }
+      else if (k === "ondelete") { out.onDelete = v.toLowerCase(); recognized = true; }
+      else if (k === "onupdate") { out.onUpdate = v.toLowerCase(); recognized = true; }
+    }
+    if (!recognized) out.note = extra.trim();
+    return out;
+  }
+
+  function parseDefault(raw) {
+    let s = String(raw || "").trim();
+    if (!s) return null;
+    if (/nextval\s*\(/i.test(s)) return { auto: true };
+    while (s.startsWith("(") && s.endsWith(")")) {
+      let depth = 0, wraps = true;
+      for (let i = 0; i < s.length - 1; i++) {
+        if (s[i] === "(") depth++;
+        else if (s[i] === ")") { depth--; if (depth === 0) { wraps = false; break; } }
+      }
+      if (!wraps) break;
+      s = s.slice(1, -1).trim();
+    }
+    // Strip trailing PostgreSQL type cast such as 'pending'::character varying
+    s = s.replace(/::[\w\s."[\]]+$/, "").trim();
+    if (/^N?'(?:''|[^'])*'$/.test(s)) {
+      const inner = s.replace(/^N?'/, "").replace(/'$/, "").replace(/''/g, "'");
+      return { def: { kind: "string", v: inner } };
+    }
+    if (/^-?\d+(?:\.\d+)?$/.test(s)) return { def: { kind: "number", v: s } };
+    if (/^(?:true|false|null)$/i.test(s)) return { def: { kind: "expr", v: s.toLowerCase() } };
+    return { def: { kind: "expr", v: s } };
+  }
+
+  function parseInlineEnum(typeText) {
+    const m = /^enum\s*\(([\s\S]*)\)$/i.exec(String(typeText || "").trim());
+    if (!m) return null;
+    const vals = [];
+    for (const vm of m[1].matchAll(/'((?:\\'|''|[^'])*)'/g)) vals.push(vm[1].replace(/\\'|''/g, "'"));
+    return vals.length ? vals : null;
+  }
+
+  function normalizeTypeText(raw) {
+    const t = String(raw || "").trim();
+    if (!t) return "text";
+    if (/^character varying(?:\((\d+)\))?$/i.test(t)) return t.replace(/^character varying/i, "varchar");
+    if (/^character(?:\((\d+)\))?$/i.test(t)) return t.replace(/^character/i, "char");
+    if (/^timestamp(?:\(\d+\))? with time zone$/i.test(t)) return "timestamptz";
+    if (/^timestamp(?:\(\d+\))? without time zone$/i.test(t)) return "timestamp";
+    if (/^double precision$/i.test(t)) return "double";
+    return t;
+  }
+
+  function parse(text) {
+    const rawRows = parseRawRows(text);
+    if (!rawRows.length) throw new Error(T("Không có dòng dữ liệu nào trong kết quả dán."));
+
+    let colIdx = EXPECTED_COLS.map((_, i) => i), start = 0;
+    if (isHeaderRow(rawRows[0])) {
+      const hdr = rawRows[0].map(c => String(c ?? "").trim().toLowerCase());
+      const missing = EXPECTED_COLS.filter(c => !hdr.includes(c));
+      if (missing.length) throw new Error(T("Thiếu cột trong kết quả query: {cols}.", { cols: missing.join(", ") }));
+      colIdx = EXPECTED_COLS.map(c => hdr.indexOf(c));
+      start = 1;
+    } else if (rawRows[0].length < EXPECTED_COLS.length) {
+      throw new Error(T("Cần đủ {need} cột (total, kind, schema_name, …), nhưng chỉ có {got} cột.", { need: EXPECTED_COLS.length, got: rawRows[0].length }));
+    }
+
+    const dataRows = rawRows.slice(start);
+    if (!dataRows.length) throw new Error(T("Chỉ có dòng tiêu đề, chưa có dữ liệu bảng nào."));
+
+    let expectedTotal = 0;
+    const records = [];
+    for (let i = 0; i < dataRows.length; i++) {
+      const r = dataRows[i];
+      if (r.length < EXPECTED_COLS.length) {
+        throw new Error(T("Dòng {line} chỉ có {got}/{need} cột — có thể dán nhầm bảng hoặc bị cắt.", { line: start + i + 1, got: r.length, need: EXPECTED_COLS.length }));
+      }
+      const get = k => cleanCell(r[colIdx[k]]);
+      const total = Number(String(r[colIdx[0]] ?? "").replace(/,/g, "").trim());
+      if (Number.isFinite(total) && total > expectedTotal) expectedTotal = total;
+      const kind = get(1).toLowerCase();
+      if (!VALID_KINDS.has(kind)) {
+        throw new Error(T("Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.", { line: start + i + 1, kind: get(1) }));
+      }
+      records.push({
+        kind, schema: get(2), table: get(3), ordinal: Number(get(4)) || 0,
+        item: get(5), typeText: get(6), nullable: get(7), defText: get(8),
+        refSchema: get(9), refTable: get(10), refItem: get(11), extra: get(12),
+      });
+    }
+
+    if (expectedTotal > records.length) {
+      throw new Error(T("Kết quả bị thiếu dòng: mới có {got}/{total} dòng. Hãy tắt giới hạn số dòng (SSMS: không chọn TOP; DBeaver/DataGrip: xuất toàn bộ; pgAdmin/Workbench: bỏ LIMIT) rồi dán lại.", { got: records.length, total: expectedTotal }));
+    }
+
+    const tableMap = new Map(), tables = [], enumMap = new Map(), enums = [], skipped = [];
+    const constraintGroups = new Map();
+    const fkGroups = new Map();
+
+    const ensureTable = (schema, name) => {
+      const k = keyOf(schema, name);
+      if (!tableMap.has(k)) {
+        const t = { name, schema, exact: false, at: 0, cols: [], pk: null, uks: [], uniques: [], indexes: [] };
+        tableMap.set(k, t); tables.push(t);
+      }
+      return tableMap.get(k);
+    };
+
+    for (const rec of records) {
+      if (rec.kind === "table") {
+        const t = ensureTable(rec.schema, rec.table);
+        if (rec.extra) t.note = rec.extra;
+      } else if (rec.kind === "enum") {
+        const k = keyOf(rec.schema, rec.table);
+        if (!enumMap.has(k)) { const e = { name: rec.table, schema: rec.schema, items: [] }; enumMap.set(k, e); enums.push(e); }
+        enumMap.get(k).items.push({ ord: rec.ordinal, val: rec.item });
+      }
+    }
+    for (const e of enums) {
+      e.items.sort((a, b) => a.ord - b.ord);
+      e.values = e.items.map(x => x.val);
+      delete e.items;
+    }
+
+    const colRecords = records.filter(r => r.kind === "column").sort((a, b) => a.ordinal - b.ordinal);
+    for (const rec of colRecords) {
+      const t = ensureTable(rec.schema, rec.table), ex = parseExtra(rec.extra);
+      const inlineEnum = parseInlineEnum(rec.typeText);
+      const enumRef = rec.refTable && enumMap.has(keyOf(rec.refSchema || rec.schema, rec.refTable));
+      const c = {
+        name: rec.item,
+        type: enumRef ? rec.refTable : normalizeTypeText(rec.typeText),
+        notNull: rec.nullable === "0" || /^no$/i.test(rec.nullable) || /^false$/i.test(rec.nullable),
+        pk: false, uk: false, fk: false,
+      };
+      if (enumRef && rec.refSchema) c.typeSchema = rec.refSchema;
+      if (inlineEnum) c.enum = inlineEnum;
+      if (ex.auto) c.auto = true;
+      if (ex.calc) c.calc = true;
+      if (ex.note) c.note = ex.note;
+      const d = parseDefault(rec.defText);
+      if (d?.auto) c.auto = true;
+      else if (d?.def) c.def = d.def;
+      t.cols.push(c);
+    }
+
+    for (const rec of records) {
+      if (rec.kind === "pk" || rec.kind === "unique" || rec.kind === "index") {
+        const k = `${rec.kind}\0${keyOf(rec.schema, rec.table)}\0${rec.item}`;
+        if (!constraintGroups.has(k)) constraintGroups.set(k, { kind: rec.kind, schema: rec.schema, table: rec.table, name: rec.item, unique: false, cols: [] });
+        const g = constraintGroups.get(k);
+        if (rec.kind === "index" && parseExtra(rec.extra).unique) g.unique = true;
+        g.cols.push({ ord: rec.ordinal, name: rec.typeText });
+      } else if (rec.kind === "fk") {
+        const k = `${keyOf(rec.schema, rec.table)}\0${rec.item}`;
+        if (!fkGroups.has(k)) {
+          const ex = parseExtra(rec.extra);
+          fkGroups.set(k, { schema: rec.schema, table: rec.table, name: rec.item, refSchema: rec.refSchema, refTable: rec.refTable, onDelete: ex.onDelete, onUpdate: ex.onUpdate, pairs: [] });
+        }
+        fkGroups.get(k).pairs.push({ ord: rec.ordinal, fromCol: rec.typeText, toCol: rec.refItem });
+      }
+    }
+
+    for (const g of constraintGroups.values()) {
+      const t = ensureTable(g.schema, g.table);
+      g.cols.sort((a, b) => a.ord - b.ord);
+      const colNames = g.cols.map(c => c.name);
+      const findCol = n => t.cols.find(c => c.name.toLowerCase() === n.toLowerCase());
+      if (g.kind === "pk") {
+        t.pk = { name: g.name, cols: colNames };
+        colNames.forEach(n => { const c = findCol(n); if (c) c.pk = c.notNull = true; });
+      } else if (g.kind === "unique") {
+        t.uks.push(colNames);
+        t.uniques.push({ name: g.name, cols: colNames });
+        if (colNames.length === 1) { const c = findCol(colNames[0]); if (c) c.uk = true; }
+      } else {
+        t.indexes.push({ name: g.name, cols: colNames, unique: g.unique });
+      }
+    }
+
+    const fks = [];
+    for (const g of fkGroups.values()) {
+      g.pairs.sort((a, b) => a.ord - b.ord);
+      const fromT = ensureTable(g.schema, g.table);
+      const toT = tableMap.get(keyOf(g.refSchema || g.schema, g.refTable)) || null;
+      const fromCols = g.pairs.map(p => p.fromCol);
+      const toCols = g.pairs.map(p => p.toCol);
+      fromCols.forEach(n => { const c = fromT.cols.find(x => x.name.toLowerCase() === n.toLowerCase()); if (c) c.fk = true; });
+      fks.push({
+        name: g.name,
+        fromTable: fromT.name, fromSchema: fromT.schema, fromCol: fromCols[0], fromCols,
+        toTable: toT ? toT.name : g.refTable, toSchema: toT ? toT.schema : g.refSchema, toCol: toCols[0], toCols,
+        ...(toT ? {} : { outside: true }),
+        ...(g.onDelete && { onDelete: g.onDelete }),
+        ...(g.onUpdate && { onUpdate: g.onUpdate }),
+      });
+    }
+
+    return { tables, fks, enums, skipped };
+  }
+
+  return { parse, normalizeMssqlType, EXPECTED_COLS };
+})();
+if (typeof module !== "undefined") module.exports = { DbMetaToSchema };
+// Suggests probable foreign keys by column name (<table_singular>_id / <Table>Id) when DB has no declared FK.
+const FkGuess = (() => {
+  const DEFAULT_SCHEMA = /^(?:|dbo|public)$/i;
+  const colKey = (schema, table, col) => `${String(schema || "").toLowerCase()}\0${String(table || "").toLowerCase()}\0${String(col || "").toLowerCase()}`;
+
+  function typeFamily(raw) {
+    const t = String(raw || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/\s+unsigned$/, "").trim();
+    if (/^(?:bigint|bigserial|int8)$/.test(t)) return "bigint";
+    if (/^(?:smallint|smallserial|int2|tinyint)$/.test(t)) return "smallint";
+    if (/^(?:int|integer|serial|int4|mediumint)$/.test(t)) return "int";
+    if (/^(?:uuid|uniqueidentifier)$/.test(t)) return "uuid";
+    if (/^(?:varchar|nvarchar|char|nchar|text|ntext|character varying|character)$/.test(t)) return "text";
+    return t;
+  }
+
+  function stemWord(word) {
+    const w = String(word || "").toLowerCase();
+    const out = new Set([w]);
+    if (w.endsWith("ies") && w.length > 3) out.add(w.slice(0, -3) + "y");
+    if (/(?:ses|xes|zes|ches|shes)$/.test(w) && w.length > 3) out.add(w.slice(0, -2));
+    if (w.endsWith("s") && !w.endsWith("ss") && w.length > 2) out.add(w.slice(0, -1));
+    return out;
+  }
+
+  function candidateBase(colName) {
+    const m1 = /^(.+)_id$/i.exec(colName);
+    if (m1) return m1[1].toLowerCase();
+    const m2 = /^([a-z0-9_]+)Id$/.exec(colName);
+    if (m2) return m2[1].toLowerCase();
+    return "";
+  }
+
+  function suggest(schema) {
+    const tables = schema?.tables || [], fks = schema?.fks || [];
+    const covered = new Set();
+    for (const f of fks) {
+      for (const c of f.fromCols || []) covered.add(colKey(f.fromSchema, f.fromTable, c));
+    }
+
+    // Index tables that have a single-column PK, keyed by stemmed name(s).
+    const byStem = new Map();
+    for (const t of tables) {
+      const pkCols = t.cols.filter(c => c.pk);
+      if (pkCols.length !== 1) continue;
+      const pk = pkCols[0], entry = { table: t, pk, fam: typeFamily(pk.type) };
+      for (const st of stemWord(t.name)) {
+        if (!byStem.has(st)) byStem.set(st, []);
+        byStem.get(st).push(entry);
+      }
+    }
+
+    const suggestions = [];
+    for (const t of tables) {
+      for (const c of t.cols) {
+        if (c.pk && t.cols.filter(x => x.pk).length === 1) continue;
+        if (covered.has(colKey(t.schema, t.name, c.name))) continue;
+        const base = candidateBase(c.name);
+        if (!base) continue;
+        const myFam = typeFamily(c.type);
+        const matches = new Map();
+        for (const st of stemWord(base)) {
+          for (const entry of byStem.get(st) || []) {
+            if (entry.fam !== myFam) continue;
+            const tk = `${entry.table.schema.toLowerCase()}\0${entry.table.name.toLowerCase()}`;
+            matches.set(tk, entry);
+          }
+        }
+        // Ambiguous (0 or >=2 candidates) -> never guess.
+        if (matches.size !== 1) continue;
+        const hit = [...matches.values()][0];
+        if (hit.table === t) continue;
+        suggestions.push({
+          fromSchema: t.schema, fromTable: t.name, fromCol: c.name,
+          toSchema: hit.table.schema, toTable: hit.table.name, toCol: hit.pk.name,
+        });
+      }
+    }
+    return suggestions;
+  }
+
+  function appendToDbml(dbml, selected, tables) {
+    if (!selected?.length) return dbml;
+    const seen = new Set((tables || []).map(t => DEFAULT_SCHEMA.test(t.schema || "") ? "" : t.schema.toLowerCase()));
+    const many = seen.size > 1;
+    const id = s => /^[A-Za-z_]\w*$/.test(s) ? s : `"${String(s).replace(/"/g, "'")}"`;
+    const full = (s, name) => many && !DEFAULT_SCHEMA.test(s || "") ? `${id(s)}.${id(name)}` : id(name);
+    const lines = selected.map(s => `Ref: ${full(s.fromSchema, s.fromTable)}.${id(s.fromCol)} > ${full(s.toSchema, s.toTable)}.${id(s.toCol)} // đoán theo tên cột`);
+    return `${String(dbml || "").trimEnd()}\n\n${lines.join("\n")}\n`;
+  }
+
+  return { suggest, appendToDbml, typeFamily };
+})();
+if (typeof module !== "undefined") module.exports = { FkGuess };
 // Pure DBML AST ↔ SQL DDL (PostgreSQL / MySQL / SQL Server) and DBML AST → Mermaid erDiagram.
 const DbmlSql = (() => {
   const qId = (s, d) => d === "mysql" ? `\`${s}\`` : d === "mssql" ? `[${s}]` : `"${s}"`;
@@ -12015,6 +12834,118 @@ function bindHistoryDialog() {
     $("hist").close(); flash(T("Đã khôi phục bản {at} (bản đang sửa trước đó đã được lưu vào lịch sử).", { at: new Date(v.t).toLocaleString(I18n.lang) }));
   };
 }
+// "From database" tab inside #sqlDlg: generates read-only SELECT, parses pasted metadata, offers opt-in FK guesses, emits DBML.
+const DbImportDialog = (() => {
+  let lastSchema = null, lastSuggestions = [];
+
+  function refreshQuery() {
+    const out = $("dbSqlOut");
+    if (out) out.value = DbMetaQueries.build($("dbDialect").value, $("dbSchemas").value);
+  }
+
+  function renderGuessList() {
+    const wrap = $("dbGuessList"), on = $("dbGuessFk").checked;
+    wrap.hidden = !on || !lastSuggestions.length;
+    if (!on) { wrap.replaceChildren(); return; }
+    if (!lastSuggestions.length) {
+      const p = document.createElement("div");
+      p.className = "muted";
+      p.textContent = lastSchema ? T("Không tìm thấy cột nào khớp chắc chắn để gợi ý FK.") : "";
+      wrap.replaceChildren(p);
+      wrap.hidden = !lastSchema;
+      return;
+    }
+    wrap.replaceChildren(...lastSuggestions.map((s, i) => {
+      const lbl = document.createElement("label");
+      lbl.className = "chk db-guess-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = true; cb.dataset.idx = String(i);
+      const from = s.fromSchema ? `${s.fromSchema}.${s.fromTable}` : s.fromTable;
+      const to = s.toSchema ? `${s.toSchema}.${s.toTable}` : s.toTable;
+      lbl.append(cb, document.createTextNode(` ${from}.${s.fromCol} → ${to}.${s.toCol}`));
+      return lbl;
+    }));
+  }
+
+  function previewPaste() {
+    const raw = $("dbPasteIn").value, sum = $("dbSummary"), err = $("sqlErr");
+    err.hidden = true;
+    lastSchema = null; lastSuggestions = [];
+    if (!raw.trim()) {
+      sum.textContent = ""; sum.className = "muted";
+      $("dbBuildBtn").disabled = true;
+      renderGuessList();
+      return;
+    }
+    try {
+      const schema = DbMetaToSchema.parse(raw);
+      lastSchema = schema;
+      lastSuggestions = FkGuess.suggest(schema);
+      const cols = schema.tables.reduce((a, t) => a + t.cols.length, 0);
+      sum.textContent = T("Đọc được: {t} bảng, {c} cột, {f} FK.", { t: schema.tables.length, c: cols, f: schema.fks.length });
+      sum.className = "good";
+      $("dbBuildBtn").disabled = !schema.tables.length;
+    } catch (e) {
+      sum.textContent = ""; sum.className = "muted";
+      err.textContent = String(e?.message || e);
+      err.hidden = false;
+      $("dbBuildBtn").disabled = true;
+    }
+    renderGuessList();
+  }
+
+  function buildAndRender() {
+    const err = $("sqlErr"); err.hidden = true;
+    try {
+      const schema = lastSchema || DbMetaToSchema.parse($("dbPasteIn").value);
+      if (!schema.tables.length) throw new Error(T("Không có bảng nào trong kết quả metadata."));
+      let { text, dropped } = SqlDdlToDbml.write(schema);
+      let guessedCount = 0;
+      if ($("dbGuessFk").checked && lastSuggestions.length) {
+        const picked = [...$("dbGuessList").querySelectorAll("input[type=checkbox]:checked")]
+          .map(cb => lastSuggestions[+cb.dataset.idx]).filter(Boolean);
+        if (picked.length) {
+          text = FkGuess.appendToDbml(text, picked, schema.tables);
+          guessedCount = picked.length;
+        }
+      }
+      const fkCount = schema.fks.filter(f => !f.outside).length + guessedCount;
+      const done = T("✔ Đã tạo DBML từ database: {t} bảng, {f} quan hệ.", { t: schema.tables.length, f: fkCount });
+      $("sqlDlg").close();
+      setState({ code: text, config: "{}" }, "from-database.dbml");
+      if (dropped.length) holdFlash(done + " " + T("⚠ Không chuyển được: {list}", { list: dropped.slice(0, 8).join(" · ") + (dropped.length > 8 ? " …" : "") }), "warn");
+      else holdFlash(done, "good");
+    } catch (e) {
+      err.textContent = String(e?.message || e);
+      err.hidden = false;
+    }
+  }
+
+  function show() {
+    refreshQuery();
+    previewPaste();
+  }
+
+  function bind() {
+    $("dbDialect").onchange = refreshQuery;
+    $("dbSchemas").oninput = refreshQuery;
+    $("dbCopySql").onclick = () => {
+      refreshQuery();
+      copy($("dbSqlOut").value, T("Đã chép câu SELECT metadata — tự chạy bằng tài khoản chỉ đọc rồi dán kết quả vào đây."));
+    };
+    $("dbShowSql").onclick = () => {
+      refreshQuery();
+      const box = $("dbSqlOut"), open = box.hidden;
+      box.hidden = !open;
+      $("dbShowSql").textContent = open ? T("Ẩn câu SELECT") : T("Xem câu SELECT");
+    };
+    $("dbPasteIn").oninput = previewPaste;
+    $("dbGuessFk").onchange = renderGuessList;
+    $("dbBuildBtn").onclick = buildAndRender;
+  }
+
+  return { bind, show, refreshQuery };
+})();
 // Extra tool dialogs: SQL ⇄ DBML (+ Mermaid ER), Structurizr Export-All-Views ZIP, and multi-block Markdown picker.
 const DiagramTools = (() => {
   // SQL ⇄ DBML dialog
@@ -12024,7 +12955,7 @@ const DiagramTools = (() => {
   async function refreshSqlOut() {
     const out = $("sqlOut"), err = $("sqlErr");
     err.hidden = true;
-    if (sqlTab === "from-sql") return;
+    if (sqlTab === "from-sql" || sqlTab === "from-db") return;
     try {
       await DbmlEngine.ready();
       const db = DbmlEngine.parse($("src").value);
@@ -12039,13 +12970,15 @@ const DiagramTools = (() => {
   function showSqlTab(tab) {
     sqlTab = tab;
     sqlDlg.querySelectorAll("[data-sqltab]").forEach(b => b.classList.toggle("on", b.dataset.sqltab === tab));
-    $("sqlToPane").hidden = tab === "from-sql";
+    $("sqlToPane").hidden = tab === "from-sql" || tab === "from-db";
     $("sqlFromPane").hidden = tab !== "from-sql";
+    $("sqlDbPane").hidden = tab !== "from-db";
     $("sqlDialectWrap").hidden = tab !== "to-sql";
     $("sqlDl").hidden = tab !== "to-sql";
     $("sqlOpenMmd").hidden = tab !== "to-mmd";
     $("sqlErr").hidden = true;
-    refreshSqlOut();
+    if (tab === "from-db") DbImportDialog.show();
+    else refreshSqlOut();
   }
 
   function openSqlDialog() {
@@ -12117,6 +13050,7 @@ const DiagramTools = (() => {
 
   function bind() {
     bindSqlDialog();
+    DbImportDialog.bind();
     $("btnExportZip").onclick = exportAllStructurizrViews;
   }
 

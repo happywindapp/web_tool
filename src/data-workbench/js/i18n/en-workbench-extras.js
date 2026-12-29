@@ -266,4 +266,15 @@ I18n.add({
   "Tất cả": "All",
   "Lọc theo dòng, loại hoặc nội dung…": "Filter by line, type or content…",
   "Khi gộp hoặc format JSON, thêm khoá _log chứa phần đầu dòng log (tự tránh trùng khoá)": "When merging or formatting JSON, add a _log key with the log line prefix (avoids collisions)",
+  // Phase 02: explode nested arrays
+  "Vượt quá giới hạn {max} hàng khi tách mảng — hãy lọc bớt dữ liệu hoặc chọn mảng nhỏ hơn.": "Exceeded {max}-row limit while exploding array — filter the input or pick a smaller array.",
+  "Tách mảng “{path}”: {from} hàng → {to} hàng": "Exploded “{path}”: {from} row(s) → {to} row(s)",
+  "Lưu ý: cột cha được lặp lại trên mỗi hàng — cộng tổng cột cha sẽ bị nhân lên.": "Note: parent columns repeat on every row — summing them will double-count.",
+  "Cột thứ tự “{col}” bị trùng với khóa có sẵn → đã đổi tên.": "Index column “{col}” collided with an existing key → renamed.",
+  "Không": "None",
+  "Tách hàng theo": "Explode by",
+  "Cột thứ tự (#)": "Index col (#)",
+  "Tách mảng con": "Explode nested array",
+  "Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)": "Pick 1 nested array to explode into rows (no cross-join across multiple arrays)",
+  "Thêm cột <mảng>.# đánh số thứ tự phần tử từ 1": "Add <array>.# column numbering elements from 1",
 });

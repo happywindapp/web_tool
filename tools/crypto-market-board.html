@@ -1979,6 +1979,10 @@ I18n.add({
   "Danh mục": "Portfolio",
   "Công cụ": "Tools",
   "Nhật ký giao dịch & Lãi/lỗ đã chốt": "Trade Journal & Realized P&L",
+  "Nhập CSV lịch sử lệnh từ sàn": "Import Exchange Trade CSV",
+  "Hiệu quả thật (XIRR, tỷ lệ thắng, so BTC)": "True Performance (XIRR, win rate, vs BTC)",
+  "Quyền chọn BTC/ETH (DVOL, P/C, max pain)": "BTC/ETH Options (DVOL, P/C, max pain)",
+  "Cửa sổ giá nổi (Picture-in-Picture)": "Floating Price Window (Picture-in-Picture)",
   "Đường cong tài sản vs BTC & Beta": "Equity Curve vs BTC & Beta",
   "Cân bằng lại danh mục (Rebalance)": "Portfolio Rebalance Planner",
   "DCA & Smart DCA theo Fear & Greed": "DCA & Fear & Greed Smart DCA",
@@ -9131,7 +9135,14 @@ const FuturesPanel = (() => {
 
   function onLeave() { OptionsPanel.onLeave(); ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
 
-  return { barHtml, renderPanel, act, onLeave, isCustomMode: () => mode !== "all" };
+  function setMode(m) {
+    if (!MODES.some(([k]) => k === m)) return;
+    if (mode === "options" && m !== "options") OptionsPanel.onLeave();
+    mode = m;
+    if (Board.state().tab === "futures") { renderPanel(); }
+  }
+
+  return { barHtml, renderPanel, act, onLeave, setMode, isCustomMode: () => mode !== "all" };
 })();
 // Relative Rotation Graph (RRG) SVG & quadrant breakdown vs BTC, mounted inside the Correlation tab (reuses loaded daily bars).
 const RrgView = (() => {
@@ -9325,8 +9336,12 @@ const CmdPalette = (() => {
     const out = [];
     for (const t of Board.TABS) out.push({ kind: "tab", id: t.id, label: T(t.label), sub: T("Chuyển tab"), key: t.id + " " + T(t.label) });
     out.push({ kind: "tool", id: "pf:journal", label: T("Nhật ký giao dịch & Lãi/lỗ đã chốt"), sub: T("Danh mục"), key: "journal portfolio pnl nhat ky" });
+    out.push({ kind: "tool", id: "pf:csv", label: T("Nhập CSV lịch sử lệnh từ sàn"), sub: T("Danh mục"), key: "csv import nhap san binance okx bybit" });
+    out.push({ kind: "tool", id: "pf:perf", label: T("Hiệu quả thật (XIRR, tỷ lệ thắng, so BTC)"), sub: T("Danh mục"), key: "xirr twr win rate profit factor hieu qua that" });
     out.push({ kind: "tool", id: "pf:equity", label: T("Đường cong tài sản vs BTC & Beta"), sub: T("Danh mục"), key: "equity curve beta drawdown duong cong" });
     out.push({ kind: "tool", id: "pf:rebal", label: T("Cân bằng lại danh mục (Rebalance)"), sub: T("Danh mục"), key: "rebalance can bang" });
+    out.push({ kind: "tool", id: "fut:options", label: T("Quyền chọn BTC/ETH (DVOL, P/C, max pain)"), sub: T("Phái sinh"), key: "options dvol max pain put call deribit quyen chon" });
+    if (typeof FloatingWin !== "undefined" && FloatingWin.status().supported) out.push({ kind: "tool", id: "pip", label: T("Cửa sổ giá nổi (Picture-in-Picture)"), sub: T("Công cụ"), key: "pip floating popout cua so noi" });
     out.push({ kind: "tool", id: "calc:dca", label: T("DCA & Smart DCA theo Fear & Greed"), sub: T("Công cụ"), key: "dca smart fear greed backtest" });
     out.push({ kind: "tool", id: "calc:mcap", label: T("Vốn hoá mục tiêu (MarketCapOf)"), sub: T("Công cụ"), key: "mcap fdv marketcapof von hoa" });
     out.push({ kind: "tool", id: "calc:avg", label: T("Tính trung bình giá (Avg Down)"), sub: T("Công cụ"), key: "avg down trung binh gia" });
@@ -9361,6 +9376,9 @@ const CmdPalette = (() => {
     if (it.kind === "coin") { Board.select(it.id, true); return; }
     if (it.kind === "tab") { Board.setTab(it.id); return; }
     if (it.id === "alerts") { PersonalUI.openAlerts(Board.state().sel); return; }
+    if (it.id === "pf:csv") { TxCsvImport.open(() => PortfolioDlg.open("journal", Board.state().sel)); return; }
+    if (it.id === "fut:options") { FuturesPanel.setMode("options"); Board.setTab("futures"); return; }
+    if (it.id === "pip") { FloatingWin.open(); return; }
     if (it.id.startsWith("pf:")) { PortfolioDlg.open(it.id.slice(3), Board.state().sel); return; }
     if (it.id.startsWith("calc:")) { CalcUI.open(Board.state().sel, it.id.slice(5)); return; }
   }
