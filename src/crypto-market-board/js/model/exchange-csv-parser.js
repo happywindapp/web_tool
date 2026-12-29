@@ -11,9 +11,9 @@ const TxCsv = (() => {
   const RE_BAD_STATUS = /cancel|reject|expire|fail|unfill|pending|\bopen\b|\bnew\b|waiting|\bhuy\b|tuchoi|hethan|chuakhop|chokhop|\bloi\b/i;
   const RE_ENDED = /cancel|expire|partial|\bhuy\b|hethan|motphan|mot phan/i;
   const FILLED_KEYS = new Set(["executed", "executedqty", "executedamount", "filled", "filledqty", "filledamount", "execqty", "klkhop"]);
-  const RE_COMMA_DEC = /^[+-]?(?:\d{1,3}(?:\.\d{3})+,\d|0+,\d|\d+,(?:\d{1,2}|\d{4,})(?:\D|$))/;
+  const RE_COMMA_DEC = /^[+-]?(?:\d{1,3}(?:\.\d{3})+,\d|\d{1,3}(?:\.\d{3}){2,}(?:\D|$)|0+,\d|\d+,(?:\d{1,2}|\d{4,})(?:\D|$))/;
   const RE_DOT_DEC = /^[+-]?(?:\d{1,3}(?:,\d{3})+\.\d|0*\.\d|\d+\.(?:\d{1,2}|\d{4,})(?:\D|$))/;
-  const RE_AMBIG_COMMA = /^[+-]?[1-9]\d{0,2},\d{3}(?:[^\d,.]|$)/;
+  const RE_AMBIG = /^[+-]?[1-9]\d{0,2}[.,]\d{3}(?:[^\d,.]|$)/;
   const FIELDS = ["time", "pair", "side", "qty", "price", "total", "fee", "feeCoin", "status"];
   const ALIASES = {
     time: ["dateutc", "timeutc", "tradetime", "createdtime", "ordertime", "executedtime", "exectime", "executedat", "timestamp", "datetime", "date", "time", "ngaygio", "thoigian", "ngay"],
@@ -261,7 +261,8 @@ const TxCsv = (() => {
     const bMeansSell = list.some(r => { const k = normKey(col(r, "side")); return k === "m" || k === "mua"; });
     const decimal = opt.decimal === "," ? "," : opt.decimal === "." ? "." : guessDecimal(list, m);
     const numOpt = { decimal };
-    const ambiguous = s => !decimal && opt.delim === ";" && RE_AMBIG_COMMA.test(s);
+    // Semicolon / tab files come from any locale, so 50.000 and 1,500 can each be a thousand or a fraction.
+    const ambiguous = s => !decimal && (opt.delim === ";" || opt.delim === "\t") && RE_AMBIG.test(s);
     // Some exchanges export a paid fee as a negative number; the file's majority sign means "paid".
     const feeSign = list.reduce((n, r) => { const f = parseNum(col(r, "fee"), numOpt); return n + (f && f.value ? Math.sign(f.value) : 0); }, 0) < 0 ? -1 : 1;
 

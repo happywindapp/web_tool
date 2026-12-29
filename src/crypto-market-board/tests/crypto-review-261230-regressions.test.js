@@ -245,3 +245,51 @@ test("#10 floating window: a price tick updates text in place and keeps the same
   assert.equal(f.builds(), n + 1);
   assert.equal(f.buttons().length, 1);
 });
+
+test("#11 semicolon / tab file whose numbers are all like 50.000 asks for the decimal mark instead of reading 50", () => {
+  for (const sep of [";", "\t"]) {
+    const text = ["Date(UTC),Pair,Side,Executed,Price,Total", "2026-01-05 10:00:00,BTCUSDT,BUY,2,50.000,100.000"].join("\n").replaceAll(",", sep);
+    const r = run(text);
+    assert.equal(r.txs.length, 0);
+    assert.match(r.rejected[0].reason, /^Số mơ hồ/);
+    assert.equal(run(text, { decimal: "," }).txs[0].price, 50000);
+    assert.equal(run(text, { decimal: "." }).txs[0].price, 50);
+    assert.equal(run(text.replace("100.000", "1.100.000").replace("50.000", "550.000")).txs[0].price, 550000);
+  }
+  assert.equal(run("Date(UTC),Pair,Side,Executed,Price\n2026-01-05 10:00:00,ADAUSDT,BUY,2,1.500\n").txs[0].price, 1.5);
+});
+
+function portfolio(txs) {
+  const on = {}, calls = { load: 0, destroy: 0 };
+  const dlg = { open: false, dataset: {}, innerHTML: "", addEventListener: (t, f) => { on[t] = f; }, showModal() { this.open = true; }, close() { this.open = false; } };
+  const TxLog = { MAX: 5000, all: () => txs.slice(), remove: id => { txs.splice(txs.findIndex(x => x.id === id), 1); return { saved: true }; } };
+  const { PortfolioDlg } = load([...CSV_MODELS, "ui/portfolio-journal-and-analytics-dialog.js"], "PortfolioDlg", {
+    $: id => (id === "toolDlg" ? dlg : null), Dom: { esc: s => String(s) }, Fmt: { qty: String, money: String, moneyBig: String, tone: () => "" }, I18n: { onChange() {} },
+    Holdings: { entries: () => ({}) }, Coins: { row: () => ({ last: 1 }) }, PersonalUI: { toast() {} }, TxLog,
+    JournalPerfView: { load: () => { calls.load++; }, destroy: () => { calls.destroy++; }, handleClick: () => false },
+  });
+  PortfolioDlg.init();
+  return { PortfolioDlg, dlg, on, calls };
+}
+
+test("#12 late close event from the quick search does not cancel the portfolio tab it just opened", () => {
+  const p = portfolio([]);
+  p.dlg.dataset.kind = "cmd";
+  p.PortfolioDlg.open("perf");
+  const before = p.calls.destroy;
+  p.on.close();
+  assert.equal(p.calls.destroy, before, "reopened as portfolio: keep loading");
+  p.dlg.close(); p.on.close();
+  assert.equal(p.calls.destroy, before + 1, "really closed: clean up");
+  p.dlg.open = true; p.dlg.dataset.kind = "calc"; p.on.close();
+  assert.equal(p.calls.destroy, before + 2, "another tool took over: clean up");
+});
+
+test("#13 journal filter falls back to all coins once the filtered coin has no trades left", () => {
+  const p = portfolio([tx("ETH", "buy", 1, 10, DAY, { id: "eth1" }), tx("BTC", "buy", 1, 10, DAY, { id: "btc1" })]);
+  p.PortfolioDlg.open("journal");
+  p.on.change({ target: { id: "txFilter", value: "ETH" } });
+  assert.doesNotMatch(p.dlg.innerHTML, /data-id="btc1"/);
+  p.on.click({ target: { closest: () => ({ dataset: { pf: "delTx", id: "eth1" } }) } });
+  assert.match(p.dlg.innerHTML, /data-id="btc1"/);
+});

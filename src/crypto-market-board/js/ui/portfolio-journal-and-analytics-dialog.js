@@ -25,6 +25,7 @@ const PortfolioDlg = (() => {
     const lp = Coins.row(sym).last, over = summary.filter(st => st.oversold);
     if (!dateText) dateText = TxCsvHelp.todayDmy();
     const syms = [...new Set(txs.map(t => t.sym))].sort();
+    if (!syms.includes(filterSym)) filterSym = "";
     const filtered = filterSym ? txs.filter(t => t.sym === filterSym) : txs;
     const shown = filtered.slice(0, historyLimit), remain = filtered.length - shown.length;
     const lastImp = typeof TxCsvImport !== "undefined" ? TxCsvImport.getLastImport() : null;
@@ -195,7 +196,11 @@ const PortfolioDlg = (() => {
       const note = $("rbNote");
       if (note) note.innerHTML = rebalSummaryHtml(heldRows().filter(r => r.price > 0));
     });
-    dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } if (typeof JournalPerfView !== "undefined") JournalPerfView.destroy(); });
+    dlg.addEventListener("close", () => {
+      // close fires late: ⌘ search has already reopened this dialog, and render() did the cleanup.
+      if (dlg.open && dlg.dataset.kind === "portfolio") return;
+      seq++; if (chart) { chart.destroy(); chart = null; } if (typeof JournalPerfView !== "undefined") JournalPerfView.destroy();
+    });
     I18n.onChange(() => { if (dlg.open && dlg.dataset.kind === "portfolio") render(); });
   }
 
