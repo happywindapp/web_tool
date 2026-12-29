@@ -1,8 +1,8 @@
 // Schema compare UI for the DBML tab: pick an old schema (saved, history, file, or paste),
 // diff against #src via shared SchemaDiff, and render color+symbol overlay without modifying #src/draft/share links.
 const SchemaCompareView = (() => {
-  const dlg = () => $("diffDlg"), bar = () => $("diffBar"), panel = () => $("diffPanel");
-  let srcTab = "paste", activeDiff = null, oldRawText = "", oldKind = "auto", lastSummary = null;
+  const dlg = () => $("diffDlg"), bar = () => $("diffBar"), panel = () => $("diffPanel"), alterBox = () => $("diffAlterBox");
+  let srcTab = "paste", activeDiff = null, oldModel = null, newModel = null, flipped = false, oldRawText = "", oldKind = "auto", lastSummary = null;
 
   function showErr(msg) {
     const el = $("diffErr");
@@ -107,13 +107,37 @@ const SchemaCompareView = (() => {
     };
   }
 
+  function refreshAlter() {
+    if (!activeDiff || alterBox().hidden) return;
+    const d = $("diffAlterDialect").value;
+    const fromName = flipped ? T("bản mới") : T("bản cũ");
+    const toName = flipped ? T("bản cũ") : T("bản mới");
+    const { text, made } = AlterScriptWrap.format(activeDiff, d, { fromName, toName });
+    $("diffAlterOut").value = text;
+    $("diffAlterMeta").textContent = T("{ran} câu chạy · {held} mục trong comment", { ran: made.ran, held: made.held.length }) +
+      (made.risky ? " · " + T("{n} cảnh báo kiểu", { n: made.risky }) : "");
+  }
+
   function renderBar() {
     const b = bar();
     if (!activeDiff) { b.hidden = true; return; }
     const st = activeDiff.stats;
-    $("diffSummary").textContent = T("+{a} bảng · −{d} bảng · ~{c} bảng", { a: st.add, d: st.drop, c: st.change });
+    $("diffSummary").textContent = (flipped ? T("(Đảo chiều) ") : "") + T("+{a} bảng · −{d} bảng · ~{c} bảng", { a: st.add, d: st.drop, c: st.change });
     $("diffCountBtn").textContent = T("Danh sách ({n})", { n: activeDiff.tables.length });
     b.hidden = false;
+  }
+
+  async function applyCompareModels(mOld, mNew) {
+    oldModel = mOld; newModel = mNew;
+    const [a, b] = flipped ? [newModel, oldModel] : [oldModel, newModel];
+    activeDiff = SchemaDiff.compare(a, b);
+    lastSummary = activeDiff.stats;
+    DbmlEngine.setDiff(activeDiff, $("diffOnlyChk").checked);
+    renderBar();
+    renderPanel();
+    refreshAlter();
+    fitNext = true;
+    await render();
   }
 
   async function runCompare(oldText, fmt = "auto", crossOpt = false) {
@@ -122,16 +146,16 @@ const SchemaCompareView = (() => {
       const isCross = crossOpt || (fmt === "sql-mssql" || (fmt === "auto" && looksLikeSql(oldText) && DbmlAstToSchema.detectDialect(oldText) === "tsql"));
       const oldRes = await parseSide(oldText, fmt, isCross);
       const newRes = await parseSide($("src").value, "dbml", isCross);
-      activeDiff = SchemaDiff.compare(oldRes.model, newRes.model);
-      oldRawText = oldText; oldKind = fmt; lastSummary = activeDiff.stats;
-      const only = $("diffOnlyChk").checked;
-      DbmlEngine.setDiff(activeDiff, only);
+      flipped = false;
+      oldRawText = oldText; oldKind = fmt;
       panel().hidden = true;
       $("diffCountBtn").setAttribute("aria-expanded", "false");
-      renderBar();
-      renderPanel();
-      fitNext = true;
-      await render();
+      alterBox().hidden = true;
+      $("diffAlterBtn").setAttribute("aria-expanded", "false");
+      if (oldRes.dialect === "tsql") $("diffAlterDialect").value = "tsql";
+      else if (fmt === "sql-mysql") $("diffAlterDialect").value = "mysql";
+      else $("diffAlterDialect").value = "pg";
+      await applyCompareModels(oldRes.model, newRes.model);
       return true;
     } catch (e) {
       const line = e.line ? T(" (dòng {line})", { line: e.line }) : "";
@@ -141,10 +165,11 @@ const SchemaCompareView = (() => {
   }
 
   function exit(rerender = true) {
-    activeDiff = null; oldRawText = ""; lastSummary = null;
+    activeDiff = null; oldModel = null; newModel = null; flipped = false; oldRawText = ""; lastSummary = null;
     DbmlEngine.setDiff(null, false);
     if (bar()) bar().hidden = true;
     if (panel()) { panel().hidden = true; panel().replaceChildren(); }
+    if (alterBox()) { alterBox().hidden = true; $("diffAlterOut").value = ""; }
     if (rerender && engine.id === "dbml") { fitNext = true; render(); }
   }
 
@@ -190,8 +215,22 @@ const SchemaCompareView = (() => {
       p.hidden = !open;
       $("diffCountBtn").setAttribute("aria-expanded", String(open));
     };
+    $("diffAlterBtn").onclick = () => {
+      const box = alterBox(), open = box.hidden;
+      box.hidden = !open;
+      $("diffAlterBtn").setAttribute("aria-expanded", String(open));
+      if (open) refreshAlter();
+    };
+    $("diffAlterDialect").onchange = refreshAlter;
+    $("diffFlipBtn").onclick = () => {
+      if (!oldModel || !newModel) return;
+      flipped = !flipped;
+      applyCompareModels(oldModel, newModel);
+    };
+    $("diffAlterCopy").onclick = () => $("diffAlterOut").value && copy($("diffAlterOut").value, T("Đã chép script ALTER nháp — đọc lại trước khi chạy."));
+    $("diffAlterDl").onclick = () => $("diffAlterOut").value && download(`${baseName()}-alter-${$("diffAlterDialect").value}.sql`, new Blob([$("diffAlterOut").value], { type: "text/sql;charset=utf-8" }));
     $("diffExitBtn").onclick = () => exit(true);
-    I18n.onChange(() => { if (activeDiff) { renderBar(); renderPanel(); } });
+    I18n.onChange(() => { if (activeDiff) { renderBar(); renderPanel(); refreshAlter(); } });
   }
 
   return { bind, open, exit, runCompare, maybeOpenSample, isActive: () => !!activeDiff, getSummary: () => lastSummary };

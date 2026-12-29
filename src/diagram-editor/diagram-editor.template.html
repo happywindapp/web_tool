@@ -100,10 +100,26 @@
       <b id="diffSummary"></b>
       <label class="chk"><input id="diffOnlyChk" type="checkbox"> Chỉ hiện chỗ khác</label>
       <button id="diffCountBtn" type="button" aria-expanded="false"></button>
+      <button id="diffAlterBtn" type="button" aria-expanded="false">Script ALTER</button>
       <span class="grow"></span>
       <button id="diffExitBtn" type="button">Thoát</button>
     </div>
     <div id="diffPanel" class="diff-panel" hidden></div>
+    <div id="diffAlterBox" class="diff-alter-box" hidden>
+      <div class="db-row">
+        <select id="diffAlterDialect" title="Hệ CSDL">
+          <option value="pg">PostgreSQL</option>
+          <option value="tsql">SQL Server</option>
+          <option value="mysql">MySQL</option>
+        </select>
+        <button id="diffFlipBtn" type="button" title="Đảo chiều so sánh (mới → cũ)">⇄ Đảo chiều</button>
+        <span id="diffAlterMeta" class="muted"></span>
+        <span class="grow"></span>
+        <button id="diffAlterCopy" type="button">Chép script</button>
+        <button id="diffAlterDl" type="button" class="main">Tải .sql</button>
+      </div>
+      <textarea id="diffAlterOut" class="code diff-alter-ta" readonly spellcheck="false"></textarea>
+    </div>
     <div id="view" tabindex="0"><div id="stage"></div></div>
   </section>
 </main>
@@ -279,6 +295,8 @@ const $ = id => document.getElementById(id);
 // @include ../one-editor/js/core/schema-type-normalize-pure.js
 // @include ../one-editor/js/core/sql-schema-read-pure.js
 // @include ../one-editor/js/core/schema-diff-pure.js
+// @include ../one-editor/js/core/schema-alter-script-pure.js
+// @include js/core/alter-script-wrap-pure.js
 // @include js/core/db-metadata-queries.js
 // @include js/core/db-metadata-to-schema-pure.js
 // @include js/core/fk-name-guess-pure.js

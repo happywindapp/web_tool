@@ -44,3 +44,6 @@
   .xlsx-list { display:flex; flex-direction:column; gap:6px; max-height:60vh; overflow:auto; }
   .xlsx-sheet { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
   .xlsx-sheet:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--panel)); }
+  .pv-out { display:flex; flex-direction:column; gap:6px; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--panel); min-width:0; max-width:100%; }
+  .pv-grid { max-height:220px; overflow:auto; min-width:0; max-width:100%; border:1px solid var(--line); border-radius:6px; }
+  .pv-grand td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); border-top:2px solid var(--line); }

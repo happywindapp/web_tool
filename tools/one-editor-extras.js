@@ -33612,6 +33612,7 @@ const SchemaAlter = (() => {
         if (type) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} TYPE ${typeSql({ ...b, auto: true })}${collate({ ...b, collate: a.collate })}${type.risk === "convert" ? ` USING ${name}::${typeSql({ ...b, auto: true })}` : ""};`);
         if (nul) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${b.notNull ? "SET" : "DROP"} NOT NULL;`);
       } else if (my) {
+        if ((def || redo) && hasDef(a) && !hasDef(b)) out.push(dropDefault(t, a));
         if (type || nul || def) out.push(`ALTER TABLE ${T1(t)} MODIFY COLUMN ${colSql({ ...b, name: a.name, auto: a.auto })};`);
       } else if (type || nul) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${b.type}${collate({ ...b, collate: a.collate })} ${b.notNull ? "NOT NULL" : "NULL"};`);
       if (!my && (def || redo) && hasDef(b) && !b.auto) out.push(setDefault(t, { ...b, name: a.name }));

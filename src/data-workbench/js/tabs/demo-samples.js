@@ -23,6 +23,7 @@ const DEMOS = {
   },
   csv: {
     csv: { name: "customers.csv", text: `No,Full name,Customer ID,Balance,Note\n1,Alice Nguyen,C000123,15000000,"VIP customer, priority"\n2,Bob Tran,C000002,250000\n3,Carol "Le",C000003,1200000,ok\n4,Dave Pham,C000004,98000000,"unclosed quote` },
+    pivot: { name: "trades-pivot.csv", text: `Date,Symbol,Side,Qty,Amount\n2026-12-25,HPG,BUY,100,"2.750,50"\n2026-12-25,HPG,BUY,200,"5.500,25"\n2026-12-25,HPG,SELL,50,"1.400,00"\n2026-12-26,VNM,BUY,100,"6.120,00"\n2026-12-26,VNM,SELL,10,""\n2026-12-26,VNM,SELL,5,N/A\n2026-12-26,FPT,BUY,20,"2.560,00"` },
   },
   diff: {
     json: {

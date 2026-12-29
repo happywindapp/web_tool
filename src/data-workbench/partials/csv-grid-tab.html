@@ -10,6 +10,7 @@
     <button id="csv-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
     <button id="csv-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
     <button id="csv-clean-toggle" title="Xoá dòng trùng, cắt khoảng trắng, chuyển vị, tìm &amp; thay thế">Công cụ bảng</button>
+    <button id="csv-pivot-toggle" title="Nhóm theo cột / Pivot trên các hàng đang lọc (không ghi đè bảng gốc)">Tổng hợp</button>
     <button id="csv-redact-toggle" title="Che dữ liệu nhạy cảm theo cột (bí danh nhất quán hoặc ***)">Che cột</button>
     <button id="csv-paste-toggle">Dán dữ liệu…</button>
     <span class="sep"></span>
@@ -20,7 +21,7 @@
     <select id="csv-eol" title="Kiểu xuống dòng khi tải về"><option value="crlf">CRLF (Windows/Excel)</option><option value="lf">LF (Linux/Mac)</option></select>
     <select id="csv-send"></select>
     <button id="csv-clear">Xoá</button>
-    <select id="csv-demo" class="demo-picker"><option value="">Samples</option><option value="csv">CSV có lỗi</option></select>
+    <select id="csv-demo" class="demo-picker"><option value="">Samples</option><option value="csv">CSV có lỗi</option><option value="pivot">Giao dịch (Tổng hợp)</option></select>
   </div>
   <div id="csv-tools-bar" class="subbar" hidden>
     <b>Công cụ bảng</b>
@@ -63,6 +64,29 @@
       <textarea id="csv-red-restore-out" class="code red-in" readonly hidden spellcheck="false"></textarea>
     </div>
     <div class="muted hint red-warn">Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.</div>
+  </div>
+  <div id="csv-pivot-bar" class="subbar subbar-col" hidden>
+    <div class="subbar-row">
+      <b>Tổng hợp</b>
+      <label>Cột ngang <select id="csv-pv-col" title="Tuỳ chọn: xoay thành các cột ngang (tối đa 200 giá trị)"><option value="-1">Không</option></select></label>
+      <label>Giá trị <select id="csv-pv-val" title="Cột cần tính toán"></select></label>
+      <label>Phép tính <select id="csv-pv-op"><option value="sum">Tổng (sum)</option><option value="count">Đếm (count)</option><option value="countd">Đếm khác nhau</option><option value="avg">Trung bình (avg)</option><option value="min">Nhỏ nhất (min)</option><option value="max">Lớn nhất (max)</option></select></label>
+      <label>Kiểu số <select id="csv-pv-style"><option value="auto">Tự đoán</option><option value="vn">VN (1.234,5)</option><option value="en">EN (1,234.5)</option></select></label>
+      <button id="csv-pv-run" class="main">Tổng hợp ngay</button>
+      <button id="csv-pv-close">✕</button>
+    </div>
+    <div class="subbar-row red-cols" id="csv-pv-rows" data-i18n-skip></div>
+  </div>
+  <div id="csv-pv-out" class="pv-out" hidden>
+    <div class="subbar-row">
+      <b>Kết quả tổng hợp</b>
+      <span id="csv-pv-info" class="muted"></span>
+      <button id="csv-pv-copy">Sao chép (TSV)</button>
+      <button id="csv-pv-save">Tải CSV</button>
+      <button id="csv-pv-open" title="Thay bảng hiện tại bằng bảng tổng hợp (nhấn Ctrl+Z để quay lại bảng gốc)">Mở thành bảng mới</button>
+      <button id="csv-pv-out-close">✕</button>
+    </div>
+    <div class="pv-grid"><table class="grid" id="csv-pv-table" data-i18n-skip></table></div>
   </div>
   <div class="grid-area">
     <div id="csv-paste" class="paste" hidden>
