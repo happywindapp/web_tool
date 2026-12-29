@@ -646,6 +646,66 @@ tr.wall { background:color-mix(in srgb, var(--acc) 14%, transparent); font-weigh
 @media (max-width: 640px) {
   .cmd-in, .rb-w { font-size:16px; }
 }
+/* Exchange CSV import dialog, journal filter/undo bar, and dd/mm/yyyy date picker. */
+.tx-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:4px 12px 6px; }
+.tx-bar select { padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; font-size:calc(12px * var(--ui-k, 1)); }
+.tx-undo-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 12px; padding:7px 10px; border:1px solid color-mix(in srgb, var(--up) 50%, var(--line)); border-radius:6px; background:color-mix(in srgb, var(--up) 10%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+.tx-undo-bar span { flex:1; min-width:160px; }
+.tx-more { margin:6px 12px; }
+
+.date-pick-row { display:flex; align-items:center; gap:4px; }
+.date-pick-row > input[type="text"] { flex:1; min-width:0; }
+.pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.2em; height:2.1em; border:1px solid var(--line); border-radius:4px; background:var(--btn); cursor:pointer; flex:none; }
+.pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+.pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+@media (hover:hover) { .pick-wrap:hover { background:var(--hover); } }
+
+.csv-sec { margin:8px 10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+.csv-sec-h { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-bottom:8px; }
+.csv-sec-h b { font-size:calc(13px * var(--ui-k, 1)); }
+.csv-privacy { margin:0 0 8px; padding:6px 9px; border-radius:6px; background:color-mix(in srgb, var(--acc) 10%, var(--panel)); color:var(--ink); font-size:calc(12px * var(--ui-k, 1)); }
+.csv-drop { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border:1.5px dashed var(--line); border-radius:8px; background:var(--panel); margin-bottom:8px; font-size:calc(12.5px * var(--ui-k, 1)); }
+.csv-drop.over { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); }
+.csv-drop label.btn { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; color:var(--ink); }
+.csv-drop input[type="file"] { display:none; }
+.csv-paste-lbl { display:block; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); margin-bottom:4px; }
+.csv-paste { width:100%; min-height:76px; max-height:180px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); font-family:var(--mono); font-size:calc(12px * var(--ui-k, 1)); box-sizing:border-box; resize:vertical; }
+
+.csv-map-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px 10px; }
+.csv-map-grid label { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+.csv-map-grid select, .csv-opts select { width:100%; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; }
+.csv-map-grid label.csv-req-miss { color:var(--down); font-weight:600; }
+.csv-map-grid label.csv-req-miss select { border-color:var(--down); box-shadow:0 0 0 1px color-mix(in srgb, var(--down) 35%, transparent); }
+.csv-opts { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:10px; font-size:calc(12px * var(--ui-k, 1)); }
+.csv-opts label.opt-sel { display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+.csv-opts label.opt-sel select { width:auto; }
+
+.csv-stat { margin:0 0 8px; font-size:calc(13px * var(--ui-k, 1)); font-weight:600; font-variant-numeric:tabular-nums; }
+.csv-price-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0 8px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel); font-size:calc(12px * var(--ui-k, 1)); }
+.csv-price-bar.warn { border-color:color-mix(in srgb, var(--down) 50%, var(--line)); background:color-mix(in srgb, var(--down) 8%, var(--panel)); }
+.csv-price-bar label.chk { color:var(--ink); font-weight:600; }
+.csv-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+.csv-scroll .dtable { font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; width:100%; }
+.csv-list { margin:4px 0 0; padding:0 0 0 18px; max-height:150px; overflow-y:auto; font-size:calc(11.5px * var(--ui-k, 1)); line-height:1.45; }
+.csv-list li { margin:2px 0; }
+.csv-rej { margin-top:8px; font-size:calc(12px * var(--ui-k, 1)); }
+.csv-rej summary { cursor:pointer; color:var(--muted); font-weight:600; }
+.csv-dlg-foot { position:sticky; bottom:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid var(--line); background:var(--panel); z-index:2; }
+.csv-dlg-foot .muted { font-size:calc(12px * var(--ui-k, 1)); margin-right:auto; }
+.csv-dlg-foot button.main:disabled { opacity:.45; cursor:not-allowed; }
+.csv-note { margin:6px 0 0; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+.csv-note.warn { color:var(--down); }
+
+@media (max-width: 640px) {
+  .csv-sec { margin:6px 8px; padding:8px 9px; }
+  .csv-map-grid { grid-template-columns:1fr 1fr; }
+  .csv-map-grid select, .csv-opts select, .csv-paste, .tx-bar select, .date-pick-row > input[type="text"] { font-size:16px; }
+  .pick-wrap { width:2.5em; height:2.5em; }
+  .csv-dlg-foot { padding:8px 10px; gap:6px 8px; }
+  .csv-dlg-foot .muted { flex-basis:100%; margin-right:0; }
+  .csv-dlg-foot button.main { flex:1; }
+  .dlg-head button[data-csv="back"] { white-space:nowrap; font-size:calc(12px * var(--ui-k, 1)); padding:4px 8px; }
+}
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -2053,6 +2113,88 @@ I18n.add({
   "Phát âm thanh khi cảnh báo": "Play alert sound",
   "Cảnh báo không hợp lệ: cần mã coin và ngưỡng hợp lệ.": "Invalid alert: need a valid coin symbol and threshold.",
 });
+// English translations for Phase 02: exchange CSV import dialog, undo banner, dd/mm/yyyy date input, journal filter & pagination.
+I18n.add({
+  "⬆ Nhập CSV từ sàn": "⬆ Import Exchange CSV",
+  "Nhập lịch sử lệnh Spot từ CSV (file chỉ đọc trong trình duyệt, không gửi đi đâu)": "Import Spot trade history from CSV (read locally in your browser, never uploaded)",
+  "Nhập CSV lịch sử lệnh từ sàn": "Import Exchange CSV Trade History",
+  "← Quay lại Nhật ký": "← Back to Journal",
+  "Tất cả coin": "All coins",
+  "Lọc coin": "Filter coin",
+  "Xem thêm 100 (còn {n})": "Show 100 more ({n} left)",
+  "Ngày (dd/mm/yyyy)": "Date (dd/mm/yyyy)",
+  "Chọn ngày trên lịch": "Pick date on calendar",
+  "Ngày phải theo dạng dd/mm/yyyy (VD: 15/05/2026)": "Date must use dd/mm/yyyy format (e.g. 15/05/2026)",
+
+  "↶ Hoàn tác lần nhập này": "↶ Undo this import",
+  "Vừa nhập {n} lệnh từ {f}.": "Imported {n} trades from {f}.",
+  "↶ Đã hoàn tác lần nhập: xoá {n} lệnh.": "↶ Import undone: removed {n} trades.",
+  "Không hoàn tác được: bộ nhớ trình duyệt đầy.": "Could not undo: browser storage is full.",
+  "văn bản dán": "pasted text",
+
+  "File chỉ đọc hoàn toàn trong trình duyệt, không gửi đi đâu. Hỗ trợ dấu phẩy, chấm phẩy hoặc tab.": "Files are read strictly in your browser and never uploaded. Supports comma, semicolon, or tab delimiters.",
+  "Chọn file CSV / TSV / TXT": "Choose CSV / TSV / TXT file",
+  "Kéo-thả file CSV vào đây hoặc chọn từ máy": "Drop a CSV file here or pick one from your device",
+  "Đã nạp file {f} ({n} dòng dữ liệu)": "Loaded {f} ({n} data rows)",
+  "Xoá file": "Clear file",
+  "Hoặc dán nội dung CSV vào đây": "Or paste CSV content here",
+  "Dán tiêu đề và các dòng lệnh Spot CSV…": "Paste Spot CSV header and trade rows…",
+  "Không đọc được file CSV.": "Could not read CSV file.",
+  "Không thấy dòng tiêu đề và dữ liệu hợp lệ trong CSV.": "No valid header and data rows found in CSV.",
+  "1. Ghép cột": "1. Map columns",
+  "Đã nhớ cách ghép cột cho file này.": "Loaded saved column mapping for this header.",
+  "— Bỏ qua —": "— Skip —",
+  "Cột bắt buộc": "Required column",
+  "Thời gian": "Time",
+  "Cặp giao dịch": "Pair",
+  "Chiều (Mua/Bán)": "Side (Buy/Sell)",
+  "Số lượng": "Quantity",
+  "Giá": "Price",
+  "Tổng giá trị": "Total",
+  "Đơn vị phí": "Fee coin",
+  "Múi giờ trong file": "File timezone",
+  "Giờ máy (Local)": "Local time",
+  "Định dạng ngày": "Date format",
+  "Tự nhận (báo nếu mơ hồ)": "Auto (reject ambiguous)",
+  "Gộp khớp lẻ liên tiếp cùng phút": "Merge consecutive same-minute fills",
+  "Lọc trạng thái lệnh (cột: {c})": "Filter order status (column: {c})",
+  "Chưa ghép đủ cột bắt buộc (đã tô đỏ): {list}.": "Map all required columns (highlighted in red): {list}.",
+
+  "2. Xem trước": "2. Preview",
+  "{n} lệnh · {g} sau gộp · {d} trùng · {x} bị từ chối": "{n} trades · {g} after merge · {d} duplicate · {x} rejected",
+  "Đang tải giá ngày cho {i}/{n} coin ({c})…": "Loading daily prices for {i}/{n} coins ({c})…",
+  "Cần tải giá ngày Binance (UTC) để quy đổi phí hoặc cặp coin–coin.": "Binance daily prices (UTC) are needed to convert fees or coin-quoted pairs.",
+  "Tải giá ngày ({n} coin)": "Fetch daily prices ({n} coins)",
+  "Thử lại tải giá": "Retry price fetch",
+  "Đã tải giá ngày cho {n} coin.": "Loaded daily prices for {n} coins.",
+  "Lỗi tải giá ({list}). Phí thiếu giá có thể tạm tính = 0 sau khi xác nhận; cặp coin–coin thiếu giá sẽ không được nhập.": "Price fetch failed ({list}). Missing fee prices can be set to 0 after confirmation; coin-quoted pairs missing prices will not be imported.",
+  "Chưa có cặp USDT trên Binance: {list}": "No Binance USDT pair: {list}",
+  "Xác nhận tạm tính phí = 0 cho {n} dòng thiếu giá coin phí": "Confirm setting fee = 0 for {n} rows missing fee coin price",
+  "Hiển thị 20 / {n} lệnh đầu tiên sau khi xử lý.": "Showing first 20 of {n} parsed trades.",
+  "Cặp / Ghi chú": "Pair / Note",
+  "Dòng bị từ chối ({n})": "Rejected rows ({n})",
+  "Cảnh báo phí ({n})": "Fee warnings ({n})",
+  "Dòng {l}: {r}": "Line {l}: {r}",
+  "… và {n} dòng nữa.": "… and {n} more rows.",
+  "Cảnh báo: vượt trần {m} lệnh, sẽ bỏ qua {n} lệnh.": "Warning: exceeds {m} entry limit; {n} trades will be skipped.",
+  "Không có lệnh hợp lệ để xem trước.": "No valid trades to preview.",
+
+  "3. Tác động": "3. Impact",
+  "Số còn giữ (trước → sau)": "Holding (before → after)",
+  "Giá vốn WAC (trước → sau)": "WAC Cost (before → after)",
+  "Trạng thái": "Status",
+  "⚠ Bán vượt {x}": "⚠ Oversold {x}",
+  "Bán vượt {list}: thường do file thiếu giai đoạn đầu hoặc coin nạp từ ví. Phần thiếu lệnh mua sẽ không tính vào lãi đã chốt và không đồng bộ sang ★.": "Oversold {list}: usually caused by missing earlier history or coins deposited from a wallet. The uncovered part is excluded from realized P&L and not synced to ★.",
+  "Không có thay đổi so với sổ hiện tại (tất cả đều trùng hoặc chưa đủ cột).": "No changes vs current log (all rows duplicate or mapping incomplete).",
+  "Vị thế ★ không tự đổi — dùng nút \"Đồng bộ sang vị thế ★\" trong Nhật ký khi bạn đã kiểm xong.": "★ holdings are never modified automatically — use \"Sync to ★ holdings\" in the Journal once verified.",
+
+  "Nhập {n} lệnh": "Import {n} trades",
+  "Huỷ": "Cancel",
+  "✔ Đã nhập {n} lệnh ({d} trùng bỏ qua).": "✔ Imported {n} trades ({d} duplicates skipped).",
+  "⚠ Đã nhập {n} lệnh, bỏ qua {o} vượt giới hạn {m}.": "⚠ Imported {n} trades; skipped {o} over the {m} limit.",
+  "Đóng giữa chừng không ghi gì vào sổ.": "Closing early writes nothing to your log.",
+  "Chưa có lệnh mới": "No new trades",
+});
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
   "Thêm thao tác": "More actions",
@@ -2991,6 +3133,152 @@ const TxCsv = (() => {
   }
 
   return { parse, guess, toTxs, mergeFills, parseNum, parsePair, parseTime, priceKey, dayStr };
+})();
+// Pure helpers for the exchange CSV import dialog: header signatures, saved column maps (cap 10), duplicate/overflow preview, before/after WAC impact, price range grouping, dd/mm/yyyy dates.
+const TxCsvHelp = (() => {
+  const MAX_MAPS = 10;
+  const MAP_FIELDS = ["time", "pair", "side", "qty", "price", "total", "fee", "feeCoin"];
+  const DAY_MS = 86400e3;
+  const pad = n => String(n).padStart(2, "0");
+  const fold = s => String(s ?? "").replace(/^\uFEFF/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d");
+  const headerSig = header => (Array.isArray(header) ? header : []).map(h => fold(h).toLowerCase().replace(/[^a-z0-9]+/g, "")).join("|");
+  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`;
+
+  function cleanMap(raw, width = Infinity) {
+    const out = {};
+    for (const f of MAP_FIELDS) {
+      const v = raw && raw[f];
+      out[f] = Number.isInteger(v) && v >= 0 && v < width ? v : null;
+    }
+    return out;
+  }
+
+  function cleanSavedMaps(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set(), out = [];
+    for (const item of raw) {
+      if (!item || typeof item.sig !== "string" || !item.sig || seen.has(item.sig)) continue;
+      seen.add(item.sig);
+      const df = item.dateFormat === "DMY" || item.dateFormat === "MDY" ? item.dateFormat : "";
+      out.push({ sig: item.sig, map: cleanMap(item.map), utc: item.utc !== false, dateFormat: df, at: Number.isFinite(+item.at) ? +item.at : 0 });
+      if (out.length >= MAX_MAPS) break;
+    }
+    return out;
+  }
+
+  function saveHeaderMap(savedList, header, map, opt = {}) {
+    const sig = headerSig(header);
+    if (!sig) return cleanSavedMaps(savedList);
+    const df = opt.dateFormat === "DMY" || opt.dateFormat === "MDY" ? opt.dateFormat : "";
+    const entry = { sig, map: cleanMap(map, Array.isArray(header) ? header.length : Infinity), utc: opt.utc !== false, dateFormat: df, at: Date.now() };
+    const rest = cleanSavedMaps(savedList).filter(x => x.sig !== sig);
+    return [entry, ...rest].slice(0, MAX_MAPS);
+  }
+
+  function findHeaderMap(savedList, header) {
+    const sig = headerSig(header);
+    if (!sig) return null;
+    const hit = cleanSavedMaps(savedList).find(x => x.sig === sig);
+    if (!hit) return null;
+    return { ...hit, map: cleanMap(hit.map, Array.isArray(header) ? header.length : Infinity) };
+  }
+
+  function requiredMissing(map) {
+    const m = map || {}, miss = [];
+    for (const f of ["time", "pair", "side"]) if (!Number.isInteger(m[f])) miss.push(f);
+    const hasQ = Number.isInteger(m.qty), hasP = Number.isInteger(m.price), hasT = Number.isInteger(m.total);
+    if ((hasQ ? 1 : 0) + (hasP ? 1 : 0) + (hasT ? 1 : 0) < 2) {
+      if (!hasQ) miss.push("qty");
+      if (!hasP) miss.push("price");
+    }
+    return miss;
+  }
+
+  function countDuplicates(existingTxs, candidateTxs, max = 5000) {
+    const have = new Map();
+    for (const x of Array.isArray(existingTxs) ? existingTxs : []) {
+      const k = keyOf(x);
+      have.set(k, (have.get(k) || 0) + 1);
+    }
+    const fresh = [];
+    let duplicate = 0;
+    for (const x of Array.isArray(candidateTxs) ? candidateTxs : []) {
+      const k = keyOf(x), left = have.get(k) || 0;
+      if (left > 0) { have.set(k, left - 1); duplicate++; }
+      else fresh.push(x);
+    }
+    const cur = Array.isArray(existingTxs) ? existingTxs.length : 0;
+    const room = Math.max(0, max - cur);
+    const overflow = Math.max(0, fresh.length - room);
+    return { duplicate, fresh, overflow, toAdd: Math.min(fresh.length, room) };
+  }
+
+  // Matches TxLog.merge sort order so preview impact equals post-import replay.
+  function computeImpact(existingTxs, freshTxs) {
+    const existing = Array.isArray(existingTxs) ? existingTxs : [];
+    const fresh = Array.isArray(freshTxs) ? freshTxs : [];
+    const before = PortfolioMath.replayTxs(existing);
+    const combined = [...existing, ...fresh].sort((a, b) => (b.time || 0) - (a.time || 0));
+    const after = PortfolioMath.replayTxs(combined);
+    const syms = [...new Set([...before.keys(), ...after.keys()])].sort();
+    const out = [];
+    for (const sym of syms) {
+      const b = before.get(sym) || { qty: 0, cost: 0, oversold: 0 };
+      const a = after.get(sym) || { qty: 0, cost: 0, oversold: 0 };
+      const changed = Math.abs(b.qty - a.qty) > 1e-12 || Math.abs(b.cost - a.cost) > 1e-9 || Math.abs(b.oversold - a.oversold) > 1e-12;
+      if (changed) out.push({ sym, beforeQty: b.qty, afterQty: a.qty, beforeCost: b.cost, afterCost: a.cost, beforeOver: b.oversold, afterOver: a.oversold });
+    }
+    return out;
+  }
+
+  function groupNeedPrices(needPrice) {
+    const map = new Map();
+    for (const item of Array.isArray(needPrice) ? needPrice : []) {
+      const coin = String(item && item.coin || "").toUpperCase();
+      const day = String(item && item.day || "");
+      if (!CoinParse.isSymbol(coin) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      let g = map.get(coin);
+      if (!g) { g = { coin, minDay: day, maxDay: day }; map.set(coin, g); }
+      if (day < g.minDay) g.minDay = day;
+      if (day > g.maxDay) g.maxDay = day;
+    }
+    return [...map.values()].sort((a, b) => a.coin.localeCompare(b.coin));
+  }
+
+  function extractDailyPrices(coin, bars, tzOffsetSec = 0) {
+    const sym = String(coin || "").toUpperCase(), out = {};
+    if (!CoinParse.isSymbol(sym) || !Array.isArray(bars)) return out;
+    for (const b of bars) {
+      if (!b || !Number.isFinite(b.time) || !Number.isFinite(b.close) || !(b.close > 0)) continue;
+      const day = new Date((b.time - tzOffsetSec) * 1000).toISOString().slice(0, 10);
+      out[TxCsv.priceKey(sym, day)] = b.close;
+    }
+    return out;
+  }
+
+  function fmtDmy(ts, dateOnly = false) {
+    if (!Number.isFinite(ts) || ts <= 0) return "";
+    const d = new Date(ts);
+    if (Number.isNaN(+d)) return "";
+    const useUtc = dateOnly || (ts >= DAY_MS && ts % DAY_MS === 0);
+    return useUtc
+      ? `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`
+      : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  const todayDmy = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const isoToDmy = iso => {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+  };
+  function parseDmy(raw) {
+    const s = String(raw ?? "").trim();
+    if (!/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}$/.test(s)) return { error: "Ngày phải theo dạng dd/mm/yyyy (VD: 15/05/2026)" };
+    const r = TxCsv.parseTime(s, { dateFormat: "DMY" });
+    return r.error ? r : { time: r.time, dateOnly: true };
+  }
+
+  return { MAX_MAPS, MAP_FIELDS, headerSig, cleanSavedMaps, saveHeaderMap, findHeaderMap, requiredMissing, countDuplicates, computeImpact, groupNeedPrices, extractDailyPrices, fmtDmy, todayDmy, isoToDmy, parseDmy };
 })();
 // Pure seasonality, pair-ratio OHLC, and Relative Rotation Graph (RRG vs BTC) calculations.
 const SeasonRrg = (() => {
@@ -6600,11 +6888,341 @@ const TxLog = (() => {
 
   return { MAX, all: () => list.slice(), add, remove, removeMany, merge, onChange: f => fns.push(f) };
 })();
+// Exchange CSV import dialog: drop/paste CSV (local only), 8-select column mapping with saved header signatures, preview + daily price fetch, before/after WAC impact, and undo state.
+const TxCsvImport = (() => {
+  const MAP_META = [
+    ["time", "Thời gian", true], ["pair", "Cặp giao dịch", true], ["side", "Chiều (Mua/Bán)", true],
+    ["qty", "Số lượng", false], ["price", "Giá", false], ["total", "Tổng giá trị", false],
+    ["fee", "Phí", false], ["feeCoin", "Đơn vị phí", false],
+  ];
+  const CAP_LIST = 100, DAY_MS = 86400e3;
+  const e = s => Dom.esc(s ?? "");
+  let rawText = "", fileName = "", parsed = null, map = {}, guessedStatus = null, useStatus = true;
+  let utc = true, dateFormat = "", mergeFills = true, savedHit = false;
+  let prices = new Map(), priceState = "idle", priceText = "", priceMissing = [], feeZeroOk = false, lastFetchKey = "";
+  let fetchSeq = 0, pasteTimer = 0, lastImport = null, lastResult = null, onBack = null;
+
+  function resetDraft() {
+    fetchSeq++;
+    clearTimeout(pasteTimer);
+    rawText = ""; fileName = ""; parsed = null; map = {}; guessedStatus = null; useStatus = true;
+    utc = true; dateFormat = ""; mergeFills = true; savedHit = false;
+    prices = new Map(); priceState = "idle"; priceText = ""; priceMissing = []; feeZeroOk = false; lastFetchKey = "";
+    lastResult = null;
+  }
+
+  function applyText(text, name = "") {
+    rawText = String(text ?? "");
+    fileName = name;
+    prices = new Map(); priceState = "idle"; priceText = ""; priceMissing = []; feeZeroOk = false; lastFetchKey = "";
+    fetchSeq++;
+    if (!rawText.trim()) { parsed = null; map = {}; guessedStatus = null; savedHit = false; lastResult = null; render(); return; }
+    parsed = TxCsv.parse(rawText);
+    if (!parsed.header.length || !parsed.rows.length) {
+      map = {}; guessedStatus = null; savedHit = false; lastResult = null; render(); return;
+    }
+    const g = TxCsv.guess(parsed.header);
+    guessedStatus = g.status;
+    useStatus = g.status != null;
+    const saved = TxCsvHelp.findHeaderMap(Prefs.get("txCsv.map", []), parsed.header);
+    if (saved) {
+      map = { ...saved.map };
+      utc = saved.utc;
+      dateFormat = saved.dateFormat;
+      savedHit = true;
+    } else {
+      map = {};
+      for (const [k] of MAP_META) map[k] = g[k] ?? null;
+      utc = g.utc;
+      dateFormat = "";
+      savedHit = false;
+    }
+    render();
+    maybeAutoFetch();
+  }
+
+  function compute() {
+    if (!parsed || !parsed.header.length || !parsed.rows.length) return null;
+    const miss = TxCsvHelp.requiredMissing(map);
+    if (miss.length) return { miss, txs: [], rawCount: 0, rejected: [], warnings: [], needPrice: [], duplicate: 0, fresh: [], overflow: 0, toAdd: 0, impact: [] };
+    const runMap = { ...map, status: useStatus ? guessedStatus : null };
+    const res = TxCsv.toTxs(parsed.rows, runMap, { utc, dateFormat: dateFormat || undefined, mergeFills, delim: parsed.delim, lines: parsed.lines, prices });
+    const existing = TxLog.all();
+    const ded = TxCsvHelp.countDuplicates(existing, res.txs, TxLog.MAX);
+    const impact = TxCsvHelp.computeImpact(existing, ded.fresh);
+    return { miss: [], ...res, ...ded, impact };
+  }
+
+  function needKey(needPrice) {
+    return TxCsvHelp.groupNeedPrices(needPrice).map(g => `${g.coin}|${g.minDay}|${g.maxDay}`).join(";");
+  }
+
+  function maybeAutoFetch() {
+    const r = compute();
+    if (!r || !r.needPrice.length) return;
+    const k = needKey(r.needPrice);
+    if (k && k !== lastFetchKey && priceState !== "loading") fetchPrices(r.needPrice);
+  }
+
+  async function fetchPrices(needList) {
+    const groups = TxCsvHelp.groupNeedPrices(needList);
+    if (!groups.length) return;
+    const my = ++fetchSeq;
+    lastFetchKey = needKey(needList);
+    priceState = "loading"; priceMissing = []; feeZeroOk = false;
+    const failed = [], noPair = [];
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[i];
+      if (my !== fetchSeq) return;
+      priceText = T("Đang tải giá ngày cho {i}/{n} coin ({c})…", { i: i + 1, n: groups.length, c: g.coin });
+      updateDynamic();
+      const pair = Coins.pair(g.coin);
+      if (!pair) { noPair.push(g.coin); continue; }
+      try {
+        const minMs = Date.parse(g.minDay + "T00:00:00Z");
+        const daysAgo = Math.ceil((Date.now() - minMs) / DAY_MS) + 2;
+        const limit = Math.min(5000, Math.max(2, Number.isFinite(daysAgo) ? daysAgo : 30));
+        const bars = await Spot.klines(pair, "1d", limit);
+        if (my !== fetchSeq) return;
+        const mapObj = TxCsvHelp.extractDailyPrices(g.coin, bars, Spot.TZ);
+        for (const [k, v] of Object.entries(mapObj)) prices.set(k, v);
+      } catch (err) {
+        if (my !== fetchSeq) return;
+        console.warn("TxCsvImport.fetchPrices - fail", g.coin, err.message);
+        failed.push(g.coin);
+      }
+    }
+    if (my !== fetchSeq) return;
+    priceMissing = [...failed, ...noPair];
+    if (failed.length || noPair.length) {
+      priceState = "error";
+      const parts = [];
+      if (failed.length) parts.push(T("Lỗi tải giá ({list}). Phí thiếu giá có thể tạm tính = 0 sau khi xác nhận; cặp coin–coin thiếu giá sẽ không được nhập.", { list: failed.join(", ") }));
+      if (noPair.length) parts.push(T("Chưa có cặp USDT trên Binance: {list}", { list: noPair.join(", ") }));
+      priceText = parts.join(" ");
+    } else {
+      priceState = "done";
+      priceText = T("Đã tải giá ngày cho {n} coin.", { n: groups.length });
+    }
+    updateDynamic();
+  }
+
+  function mapHtml() {
+    if (!parsed || !parsed.header.length || !parsed.rows.length) return "";
+    const miss = new Set(TxCsvHelp.requiredMissing(map));
+    const opts = sel => `<option value="">${e(T("— Bỏ qua —"))}</option>` + parsed.header.map((h, i) => `<option value="${i}"${sel === i ? " selected" : ""}>${e(h || `#${i + 1}`)}</option>`).join("");
+    const fields = MAP_META.map(([k, lbl, req]) => {
+      const bad = miss.has(k);
+      const star = req || bad ? " *" : "";
+      return `<label class="${bad ? "csv-req-miss" : ""}" data-csv-lbl="${k}"><span>${e(T(lbl))}${star}</span><select data-csv-map="${k}">${opts(map[k])}</select></label>`;
+    }).join("");
+    const statusCol = guessedStatus != null ? (parsed.header[guessedStatus] || `#${guessedStatus + 1}`) : "";
+    return `<section class="csv-sec"><div class="csv-sec-h"><b>${e(T("1. Ghép cột"))}</b>${savedHit ? `<span class="badge">${e(T("Đã nhớ cách ghép cột cho file này."))}</span>` : ""}</div>`
+      + `<div class="csv-map-grid">${fields}</div>`
+      + `<div class="csv-opts"><label class="opt-sel">${e(T("Múi giờ trong file"))}<select id="csvTz"><option value="utc"${utc ? " selected" : ""}>UTC</option><option value="local"${!utc ? " selected" : ""}>${e(T("Giờ máy (Local)"))}</option></select></label>`
+      + `<label class="opt-sel">${e(T("Định dạng ngày"))}<select id="csvDf"><option value=""${!dateFormat ? " selected" : ""}>${e(T("Tự nhận (báo nếu mơ hồ)"))}</option><option value="DMY"${dateFormat === "DMY" ? " selected" : ""}>dd/mm/yyyy</option><option value="MDY"${dateFormat === "MDY" ? " selected" : ""}>mm/dd/yyyy</option></select></label>`
+      + `<label class="chk"><input type="checkbox" id="csvMerge"${mergeFills ? " checked" : ""}>${e(T("Gộp khớp lẻ liên tiếp cùng phút"))}</label>`
+      + (guessedStatus != null ? `<label class="chk"><input type="checkbox" id="csvStatus"${useStatus ? " checked" : ""}>${e(T("Lọc trạng thái lệnh (cột: {c})", { c: statusCol }))}</label>` : "")
+      + `</div></section>`;
+  }
+
+  function priceBarHtml(r) {
+    if (!r) return "";
+    const showFeeConfirm = r.warnings.length > 0 && priceState !== "loading";
+    if (!r.needPrice.length && priceState === "idle" && !showFeeConfirm) return "";
+    const nCoins = TxCsvHelp.groupNeedPrices(r.needPrice).length;
+    const isWarn = priceState === "error" || showFeeConfirm;
+    let body = "";
+    if (priceState === "loading") body = `<span>${e(priceText)}</span>`;
+    else if (priceState === "error") body = `<span>${e(priceText)}</span><button type="button" data-csv="fetchPrices">${e(T("Thử lại tải giá"))}</button>`;
+    else if (priceState === "done" && !r.needPrice.length) body = `<span class="good">${e(priceText)}</span>`;
+    else if (r.needPrice.length) body = `<span>${e(T("Cần tải giá ngày Binance (UTC) để quy đổi phí hoặc cặp coin–coin."))}</span><button type="button" data-csv="fetchPrices">${e(T("Tải giá ngày ({n} coin)", { n: nCoins }))}</button>`;
+    if (showFeeConfirm) body += `<label class="chk"><input type="checkbox" id="csvFeeZero"${feeZeroOk ? " checked" : ""}>${e(T("Xác nhận tạm tính phí = 0 cho {n} dòng thiếu giá coin phí", { n: r.warnings.length }))}</label>`;
+    return `<div class="csv-price-bar${isWarn ? " warn" : ""}">${body}</div>`;
+  }
+
+  function listHtml(items) {
+    const shown = items.slice(0, CAP_LIST).map(x => `<li>${e(T("Dòng {l}: {r}", { l: x.line, r: T(x.reason, x.params) }))}</li>`).join("");
+    const more = items.length > CAP_LIST ? `<li class="muted">${e(T("… và {n} dòng nữa.", { n: items.length - CAP_LIST }))}</li>` : "";
+    return `<ul class="csv-list">${shown}${more}</ul>`;
+  }
+
+  function previewHtml(r) {
+    if (!parsed) return "";
+    if (!parsed.header.length || !parsed.rows.length) return `<section class="csv-sec"><p class="csv-note warn">${e(T("Không thấy dòng tiêu đề và dữ liệu hợp lệ trong CSV."))}</p></section>`;
+    if (r.miss.length) {
+      const names = r.miss.map(k => T(MAP_META.find(x => x[0] === k)?.[1] || k)).join(", ");
+      return `<section class="csv-sec"><div class="csv-sec-h"><b>${e(T("2. Xem trước"))}</b></div><p class="csv-note warn">${e(T("Chưa ghép đủ cột bắt buộc (đã tô đỏ): {list}.", { list: names }))}</p></section>`;
+    }
+    const stat = T("{n} lệnh · {g} sau gộp · {d} trùng · {x} bị từ chối", { n: r.rawCount, g: r.txs.length, d: r.duplicate, x: r.rejected.length });
+    const rows = r.txs.slice(0, 20).map(t => `<tr><td class="muted">${e(TxCsvHelp.fmtDmy(t.time, t.dateOnly))}</td><td><b>${e(t.sym)}</b></td>`
+      + `<td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td>`
+      + `<td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td class="muted">${e(Fmt.money(t.fee))}</td><td class="muted">${e(t.note)}</td></tr>`).join("");
+    const tbl = r.txs.length
+      ? `<p class="csv-note">${e(T("Hiển thị 20 / {n} lệnh đầu tiên sau khi xử lý.", { n: r.txs.length }))}</p><div class="csv-scroll"><table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Phí"))}</th><th>${e(T("Cặp / Ghi chú"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : `<p class="csv-note">${e(T("Không có lệnh hợp lệ để xem trước."))}</p>`;
+    return `<section class="csv-sec"><div class="csv-sec-h"><b>${e(T("2. Xem trước"))}</b></div>`
+      + `<p class="csv-stat">${e(stat)}</p>` + priceBarHtml(r)
+      + (r.overflow > 0 ? `<p class="csv-note warn">${e(T("Cảnh báo: vượt trần {m} lệnh, sẽ bỏ qua {n} lệnh.", { m: TxLog.MAX, n: r.overflow }))}</p>` : "")
+      + tbl
+      + (r.warnings.length ? `<details class="csv-rej"><summary>${e(T("Cảnh báo phí ({n})", { n: r.warnings.length }))}</summary>${listHtml(r.warnings)}</details>` : "")
+      + (r.rejected.length ? `<details class="csv-rej"><summary>${e(T("Dòng bị từ chối ({n})", { n: r.rejected.length }))}</summary>${listHtml(r.rejected)}</details>` : "")
+      + `</section>`;
+  }
+
+  function impactHtml(r) {
+    if (!parsed || !parsed.rows.length || !r || r.miss.length) return "";
+    const over = r.impact.filter(x => x.afterOver > 0);
+    const body = r.impact.length
+      ? `<div class="csv-scroll"><table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Số còn giữ (trước → sau)"))}</th><th>${e(T("Giá vốn WAC (trước → sau)"))}</th><th>${e(T("Trạng thái"))}</th></tr></thead><tbody>`
+        + r.impact.map(x => `<tr><td><b>${e(x.sym)}</b></td><td>${e(Fmt.qty(x.beforeQty))} → ${e(Fmt.qty(x.afterQty))}</td>`
+          + `<td>${x.beforeCost ? e(Fmt.money(x.beforeCost)) : "—"} → ${x.afterCost ? e(Fmt.money(x.afterCost)) : "—"}</td>`
+          + `<td class="${x.afterOver > 0 ? "down" : "muted"}">${x.afterOver > 0 ? e(T("⚠ Bán vượt {x}", { x: Fmt.qty(x.afterOver) })) : "—"}</td></tr>`).join("")
+        + `</tbody></table></div>`
+        + (over.length ? `<p class="csv-note warn">${e(T("Bán vượt {list}: thường do file thiếu giai đoạn đầu hoặc coin nạp từ ví. Phần thiếu lệnh mua sẽ không tính vào lãi đã chốt và không đồng bộ sang ★.", { list: over.map(x => `${x.sym} ${Fmt.qty(x.afterOver)}`).join(", ") }))}</p>` : "")
+      : `<p class="csv-note">${e(T("Không có thay đổi so với sổ hiện tại (tất cả đều trùng hoặc chưa đủ cột)."))}</p>`;
+    return `<section class="csv-sec"><div class="csv-sec-h"><b>${e(T("3. Tác động"))}</b></div>${body}<p class="csv-note">${e(T("Vị thế ★ không tự đổi — dùng nút \"Đồng bộ sang vị thế ★\" trong Nhật ký khi bạn đã kiểm xong."))}</p></section>`;
+  }
+
+  function footHtml(r) {
+    const blockedFee = r && r.warnings.length > 0 && !feeZeroOk;
+    const can = !!(r && !r.miss.length && r.toAdd > 0 && priceState !== "loading" && !blockedFee);
+    const label = r && r.toAdd > 0 ? T("Nhập {n} lệnh", { n: r.toAdd }) : T("Chưa có lệnh mới");
+    return `<span class="muted">${e(T("Đóng giữa chừng không ghi gì vào sổ."))}</span>`
+      + `<button type="button" data-csv="cancel">${e(T("Huỷ"))}</button>`
+      + `<button type="button" class="main" data-csv="commit"${can ? "" : " disabled"}>${e(label)}</button>`;
+  }
+
+  function updateDynamic() {
+    const dlg = $("toolDlg");
+    if (!dlg.open || dlg.dataset.kind !== "csvImport") return;
+    lastResult = compute();
+    const miss = new Set(lastResult ? lastResult.miss : []);
+    dlg.querySelectorAll("[data-csv-lbl]").forEach(el => el.classList.toggle("csv-req-miss", miss.has(el.dataset.csvLbl)));
+    const pEl = $("csvPreview"), iEl = $("csvImpact"), fEl = $("csvFoot");
+    if (pEl) pEl.innerHTML = previewHtml(lastResult);
+    if (iEl) iEl.innerHTML = impactHtml(lastResult);
+    if (fEl) fEl.innerHTML = footHtml(lastResult);
+  }
+
+  function render() {
+    const dlg = $("toolDlg");
+    dlg.dataset.kind = "csvImport";
+    lastResult = compute();
+    const pasteVal = fileName ? "" : rawText;
+    dlg.innerHTML = `<div class="dlg-head"><b>⬆ ${e(T("Nhập CSV lịch sử lệnh từ sàn"))}</b><button type="button" data-csv="back">${e(T("← Quay lại Nhật ký"))}</button><button type="button" data-csv="close">✕</button></div>`
+      + `<div class="dlg-body"><section class="csv-sec"><p class="csv-privacy">🔒 ${e(T("File chỉ đọc hoàn toàn trong trình duyệt, không gửi đi đâu. Hỗ trợ dấu phẩy, chấm phẩy hoặc tab."))}</p>`
+      + `<div class="csv-drop" id="csvDrop"><label class="btn">📁 ${e(T("Chọn file CSV / TSV / TXT"))}<input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv,text/plain"></label>`
+      + (fileName ? `<span class="good">${e(T("Đã nạp file {f} ({n} dòng dữ liệu)", { f: fileName, n: parsed ? parsed.rows.length : 0 }))}</span><button type="button" data-csv="clear">${e(T("Xoá file"))}</button>`
+        : `<span class="muted">${e(T("Kéo-thả file CSV vào đây hoặc chọn từ máy"))}</span>`) + `</div>`
+      + `<label class="csv-paste-lbl" for="csvPaste">${e(T("Hoặc dán nội dung CSV vào đây"))}</label>`
+      + `<textarea id="csvPaste" class="csv-paste" spellcheck="false" placeholder="${e(T("Dán tiêu đề và các dòng lệnh Spot CSV…"))}">${e(pasteVal)}</textarea></section>`
+      + mapHtml() + `<div id="csvPreview">${previewHtml(lastResult)}</div><div id="csvImpact">${impactHtml(lastResult)}</div></div>`
+      + `<div class="csv-dlg-foot" id="csvFoot">${footHtml(lastResult)}</div>`;
+  }
+
+  function open(backFn) {
+    if (typeof backFn === "function") onBack = backFn;
+    resetDraft();
+    render();
+    if (!$("toolDlg").open) $("toolDlg").showModal();
+  }
+
+  function commitImport() {
+    const r = compute();
+    if (!r || r.miss.length || !r.toAdd || priceState === "loading" || (r.warnings.length > 0 && !feeZeroOk)) return;
+    const res = TxLog.merge(r.fresh);
+    if (!res.saved) {
+      PersonalUI.toast(T("Không lưu được nhật ký: bộ nhớ trình duyệt đầy, sổ cũ được giữ nguyên."), "down");
+      return;
+    }
+    const saved = TxCsvHelp.saveHeaderMap(Prefs.get("txCsv.map", []), parsed.header, map, { utc, dateFormat });
+    Prefs.set("txCsv.map", saved);
+    lastImport = { ids: res.ids, added: res.added, duplicate: res.duplicate, overflow: res.overflow, name: fileName || T("văn bản dán"), at: Date.now() };
+    const msg = res.overflow > 0
+      ? T("⚠ Đã nhập {n} lệnh, bỏ qua {o} vượt giới hạn {m}.", { n: res.added, o: res.overflow, m: TxLog.MAX })
+      : T("✔ Đã nhập {n} lệnh ({d} trùng bỏ qua).", { n: res.added, d: res.duplicate });
+    PersonalUI.toast(msg, res.overflow > 0 ? "down" : "up");
+    resetDraft();
+    if (onBack) onBack(); else $("toolDlg").close();
+  }
+
+  function undoLast() {
+    if (!lastImport || !lastImport.ids.length) return false;
+    const res = TxLog.removeMany(lastImport.ids);
+    if (!res.saved) { PersonalUI.toast(T("Không hoàn tác được: bộ nhớ trình duyệt đầy."), "down"); return false; }
+    lastImport = null;
+    PersonalUI.toast(T("↶ Đã hoàn tác lần nhập: xoá {n} lệnh.", { n: res.removed }), "up");
+    return true;
+  }
+
+  function readCsvFile(file) {
+    if (!file) return;
+    Dom.readFile(file, (name, text) => {
+      if (text == null) { PersonalUI.toast(T("Không đọc được file CSV."), "down"); return; }
+      applyText(text, name || file.name);
+    });
+  }
+
+  function init() {
+    const dlg = $("toolDlg");
+    dlg.addEventListener("click", ev => {
+      if (dlg.dataset.kind !== "csvImport") return;
+      const b = ev.target.closest("[data-csv]");
+      if (!b) return;
+      const a = b.dataset.csv;
+      if (a === "close" || a === "cancel") { resetDraft(); dlg.close(); }
+      if (a === "back") { resetDraft(); if (onBack) onBack(); else dlg.close(); }
+      if (a === "clear") { resetDraft(); render(); }
+      if (a === "fetchPrices" && lastResult && lastResult.needPrice.length) fetchPrices(lastResult.needPrice);
+      if (a === "commit") commitImport();
+    });
+    dlg.addEventListener("change", ev => {
+      if (dlg.dataset.kind !== "csvImport") return;
+      const t = ev.target;
+      if (t.id === "csvFile") { const f = t.files && t.files[0]; t.value = ""; readCsvFile(f); return; }
+      if (t.dataset.csvMap) { map[t.dataset.csvMap] = t.value === "" ? null : +t.value; priceState = "idle"; lastFetchKey = ""; updateDynamic(); maybeAutoFetch(); return; }
+      if (t.id === "csvTz") { utc = t.value === "utc"; updateDynamic(); maybeAutoFetch(); }
+      if (t.id === "csvDf") { dateFormat = t.value; updateDynamic(); maybeAutoFetch(); }
+      if (t.id === "csvMerge") { mergeFills = t.checked; updateDynamic(); }
+      if (t.id === "csvStatus") { useStatus = t.checked; updateDynamic(); maybeAutoFetch(); }
+      if (t.id === "csvFeeZero") { feeZeroOk = t.checked; updateDynamic(); }
+    });
+    dlg.addEventListener("input", ev => {
+      if (dlg.dataset.kind !== "csvImport" || ev.target.id !== "csvPaste") return;
+      const val = ev.target.value;
+      clearTimeout(pasteTimer);
+      pasteTimer = setTimeout(() => applyText(val, ""), 200);
+    });
+    dlg.addEventListener("dragover", ev => {
+      if (dlg.dataset.kind !== "csvImport") return;
+      const d = ev.target.closest("#csvDrop");
+      if (d) { ev.preventDefault(); d.classList.add("over"); }
+    });
+    dlg.addEventListener("dragleave", ev => {
+      const d = ev.target.closest && ev.target.closest("#csvDrop");
+      if (d && !d.contains(ev.relatedTarget)) d.classList.remove("over");
+    });
+    dlg.addEventListener("drop", ev => {
+      if (dlg.dataset.kind !== "csvImport") return;
+      const d = ev.target.closest("#csvDrop");
+      if (!d) return;
+      ev.preventDefault(); d.classList.remove("over");
+      const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) readCsvFile(f);
+    });
+    dlg.addEventListener("close", () => { if (dlg.dataset.kind === "csvImport") resetDraft(); });
+    I18n.onChange(() => { if (dlg.open && dlg.dataset.kind === "csvImport") render(); });
+  }
+
+  return { init, open, undoLast, getLastImport: () => lastImport };
+})();
 // Portfolio Analytics & Trade Journal dialog: transaction log (WAC realized/unrealized P&L), equity curve vs BTC, and rebalance planner.
 const PortfolioDlg = (() => {
   const TABS = [["journal", "Nhật ký giao dịch"], ["equity", "Đường cong & Rủi ro"], ["rebal", "Cân bằng lại"]];
   const DAYS = [30, 90, 180, 365];
   let tab = "journal", sym = "BTC", days = 90, chart = null, seq = 0, extraUsd = 0, targets = {};
+  let filterSym = "", historyLimit = 100, dateText = "";
   const e = s => Dom.esc(s ?? "");
   const card = (l, v, cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b></div>`;
 
@@ -6624,23 +7242,32 @@ const PortfolioDlg = (() => {
         + `<td class="${Fmt.tone(unreal)}">${st.qty > 0 ? (unreal >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(unreal))) : "—"}</td><td class="muted">${e(Fmt.money(st.fees))}</td></tr>`;
     }).join("");
     const lp = Coins.row(sym).last, over = summary.filter(st => st.oversold);
-    return `<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
+    if (!dateText) dateText = TxCsvHelp.todayDmy();
+    const syms = [...new Set(txs.map(t => t.sym))].sort();
+    const filtered = filterSym ? txs.filter(t => t.sym === filterSym) : txs;
+    const shown = filtered.slice(0, historyLimit), remain = filtered.length - shown.length;
+    const lastImp = typeof TxCsvImport !== "undefined" ? TxCsvImport.getLastImport() : null;
+    const undoBar = lastImp ? `<div class="tx-undo-bar"><span>${e(T("Vừa nhập {n} lệnh từ {f}.", { n: lastImp.added, f: lastImp.name }))}</span><button type="button" data-pf="undoCsv">${e(T("↶ Hoàn tác lần nhập này"))}</button></div>` : "";
+    return `${undoBar}<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
       + `<label>${e(T("Loại"))}<select id="txSide"><option value="buy">${e(T("Mua"))}</option><option value="sell">${e(T("Bán"))}</option></select></label>`
       + `<label>${e(T("Số lượng"))}<input type="number" id="txQty" min="0" step="any" placeholder="0.1"></label>`
       + `<label>${e(T("Giá (USD)"))}<input type="number" id="txPrice" min="0" step="any" value="${lp ? e(String(+lp.toPrecision(6))) : ""}"></label>`
       + `<label>${e(T("Phí (USD)"))}<input type="number" id="txFee" min="0" step="any" value="0"></label>`
-      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toLocaleDateString("sv")}"></label>`
+      + `<label>${e(T("Ngày (dd/mm/yyyy)"))}<div class="date-pick-row"><input type="text" id="txDate" value="${e(dateText)}" placeholder="dd/mm/yyyy" autocomplete="off" inputmode="numeric"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="txDatePick" tabindex="-1" title="${e(T("Chọn ngày trên lịch"))}"></span></div></label>`
       + `<label class="wide">${e(T("Ghi chú"))}<input type="text" id="txNote" maxlength="200" placeholder="${e(T("VD: DCA tuần 1"))}"></label>`
       + `<button class="main" data-pf="addTx">${e(T("Ghi giao dịch"))}</button>`
+      + `<button type="button" data-pf="importCsv" title="${e(T("Nhập lịch sử lệnh Spot từ CSV (file chỉ đọc trong trình duyệt, không gửi đi đâu)"))}">${e(T("⬆ Nhập CSV từ sàn"))}</button>`
       + (summary.length ? `<button data-pf="syncHold" title="${e(T("Cập nhật số lượng và giá vốn WAC từ nhật ký sang vị thế ★"))}">${e(T("Đồng bộ sang vị thế ★"))}</button>` : "") + `</div>`
       + (summary.length ? `<div class="cards">${card(T("Lãi/lỗ đã chốt"), (totReal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totReal)), Fmt.tone(totReal))}`
         + `${card(T("Lãi/lỗ chưa chốt"), (totUnreal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totUnreal)), Fmt.tone(totUnreal))}${card(T("Tổng phí"), Fmt.money(totFees))}</div>`
         + `<div class="dsec"><b>${e(T("Tổng hợp theo coin (WAC)"))}</b></div>`
-        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>`
+        + `<div class="csv-scroll"><table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table></div>`
         + (over.length ? `<p class="sc-note warn">${e(T("⚠ {list}: bán nhiều hơn số đã ghi mua. Phần thiếu lệnh mua không tính vào lãi đã chốt và coin này không được đồng bộ sang vị thế ★ — ghi thêm lệnh mua còn thiếu.", { list: over.map(st => `${st.sym} ${Fmt.qty(st.oversold)}`).join(", ") }))}</p>` : "") : "")
-      + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${txs.length})</b></div>`
-      + (txs.length ? `<table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
-        + txs.slice(0, 100).map(t => `<tr><td class="muted">${e(Fmt.date(t.time))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table>`
+      + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${filterSym ? `${filtered.length}/${txs.length}` : txs.length})</b></div>`
+      + (txs.length ? `<div class="tx-bar"><label class="chk">${e(T("Lọc coin"))} <select id="txFilter"><option value="">${e(T("Tất cả coin"))}</option>${syms.map(s => `<option value="${e(s)}"${filterSym === s ? " selected" : ""}>${e(s)}</option>`).join("")}</select></label></div>`
+        + `<div class="csv-scroll"><table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
+        + shown.map(t => `<tr><td class="muted" title="${e(t.time ? new Date(t.time).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "")}">${e(TxCsvHelp.fmtDmy(t.time, t.dateOnly))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
+        + (remain > 0 ? `<button type="button" class="tx-more" data-pf="moreTx">${e(T("Xem thêm 100 (còn {n})", { n: remain }))}</button>` : "")
         : `<p class="muted">${e(T("Chưa có giao dịch nào. Ghi lệnh mua/bán ở trên để theo dõi giá vốn WAC và lãi đã chốt."))}</p>`);
   }
 
@@ -6726,6 +7353,7 @@ const PortfolioDlg = (() => {
 
   function init() {
     const dlg = $("toolDlg");
+    if (typeof TxCsvImport !== "undefined") TxCsvImport.init();
     dlg.addEventListener("click", ev => {
       if (dlg.dataset.kind !== "portfolio") return;
       const b = ev.target.closest("[data-pf]");
@@ -6734,10 +7362,16 @@ const PortfolioDlg = (() => {
       if (a === "close") dlg.close();
       if (a === "tab") { tab = b.dataset.v; render(); }
       if (a === "days") { days = +b.dataset.v; render(); }
+      if (a === "importCsv") { TxCsvImport.open(() => open("journal", sym)); return; }
+      if (a === "undoCsv") { if (TxCsvImport.undoLast()) render(); return; }
+      if (a === "moreTx") { historyLimit += 100; render(); return; }
       if (a === "addTx") {
         const s = CoinParse.norm($("txSym").value);
         if (!CoinParse.isSymbol(s)) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
-        const r = TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value || new Date().toLocaleDateString("sv")), dateOnly: true, note: $("txNote").value });
+        dateText = $("txDate").value.trim();
+        const dt = TxCsvHelp.parseDmy(dateText);
+        if (dt.error) { PersonalUI.toast(T(dt.error, dt.params), "down"); return; }
+        const r = TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: dt.time, dateOnly: true, note: $("txNote").value });
         if (!r.saved) {
           const msg = r.invalid ? T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0.")
             : r.overflow ? T("Nhật ký đã đầy (tối đa {n} giao dịch).", { n: TxLog.MAX })
@@ -6761,8 +7395,15 @@ const PortfolioDlg = (() => {
         held.forEach(r => { targets[r.sym] = w; }); render();
       }
     });
+    dlg.addEventListener("change", ev => {
+      if (dlg.dataset.kind !== "portfolio") return;
+      if (ev.target.id === "txFilter") { filterSym = ev.target.value; historyLimit = 100; render(); }
+      if (ev.target.id === "txDatePick") { const dmy = TxCsvHelp.isoToDmy(ev.target.value); if (dmy) { dateText = dmy; if ($("txDate")) $("txDate").value = dmy; } }
+    });
     dlg.addEventListener("input", ev => {
-      if (dlg.dataset.kind !== "portfolio" || tab !== "rebal") return;
+      if (dlg.dataset.kind !== "portfolio") return;
+      if (ev.target.id === "txDate") { dateText = ev.target.value; return; }
+      if (tab !== "rebal") return;
       if (ev.target.id === "rbExtra") extraUsd = +ev.target.value || 0;
       else if (ev.target.dataset.rb) targets[ev.target.dataset.rb] = +ev.target.value || 0;
       else return;
@@ -6770,6 +7411,7 @@ const PortfolioDlg = (() => {
       if (note) note.innerHTML = rebalSummaryHtml(heldRows().filter(r => r.price > 0));
     });
     dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } });
+    I18n.onChange(() => { if (dlg.open && dlg.dataset.kind === "portfolio") render(); });
   }
 
   return { init, open };

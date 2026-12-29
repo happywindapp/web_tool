@@ -1,0 +1,60 @@
+/* Exchange CSV import dialog, journal filter/undo bar, and dd/mm/yyyy date picker. */
+.tx-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:4px 12px 6px; }
+.tx-bar select { padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; font-size:calc(12px * var(--ui-k, 1)); }
+.tx-undo-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 12px; padding:7px 10px; border:1px solid color-mix(in srgb, var(--up) 50%, var(--line)); border-radius:6px; background:color-mix(in srgb, var(--up) 10%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+.tx-undo-bar span { flex:1; min-width:160px; }
+.tx-more { margin:6px 12px; }
+
+.date-pick-row { display:flex; align-items:center; gap:4px; }
+.date-pick-row > input[type="text"] { flex:1; min-width:0; }
+.pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.2em; height:2.1em; border:1px solid var(--line); border-radius:4px; background:var(--btn); cursor:pointer; flex:none; }
+.pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+.pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+@media (hover:hover) { .pick-wrap:hover { background:var(--hover); } }
+
+.csv-sec { margin:8px 10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+.csv-sec-h { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-bottom:8px; }
+.csv-sec-h b { font-size:calc(13px * var(--ui-k, 1)); }
+.csv-privacy { margin:0 0 8px; padding:6px 9px; border-radius:6px; background:color-mix(in srgb, var(--acc) 10%, var(--panel)); color:var(--ink); font-size:calc(12px * var(--ui-k, 1)); }
+.csv-drop { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border:1.5px dashed var(--line); border-radius:8px; background:var(--panel); margin-bottom:8px; font-size:calc(12.5px * var(--ui-k, 1)); }
+.csv-drop.over { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); }
+.csv-drop label.btn { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; color:var(--ink); }
+.csv-drop input[type="file"] { display:none; }
+.csv-paste-lbl { display:block; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); margin-bottom:4px; }
+.csv-paste { width:100%; min-height:76px; max-height:180px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); font-family:var(--mono); font-size:calc(12px * var(--ui-k, 1)); box-sizing:border-box; resize:vertical; }
+
+.csv-map-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px 10px; }
+.csv-map-grid label { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+.csv-map-grid select, .csv-opts select { width:100%; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; }
+.csv-map-grid label.csv-req-miss { color:var(--down); font-weight:600; }
+.csv-map-grid label.csv-req-miss select { border-color:var(--down); box-shadow:0 0 0 1px color-mix(in srgb, var(--down) 35%, transparent); }
+.csv-opts { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:10px; font-size:calc(12px * var(--ui-k, 1)); }
+.csv-opts label.opt-sel { display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+.csv-opts label.opt-sel select { width:auto; }
+
+.csv-stat { margin:0 0 8px; font-size:calc(13px * var(--ui-k, 1)); font-weight:600; font-variant-numeric:tabular-nums; }
+.csv-price-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0 8px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel); font-size:calc(12px * var(--ui-k, 1)); }
+.csv-price-bar.warn { border-color:color-mix(in srgb, var(--down) 50%, var(--line)); background:color-mix(in srgb, var(--down) 8%, var(--panel)); }
+.csv-price-bar label.chk { color:var(--ink); font-weight:600; }
+.csv-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+.csv-scroll .dtable { font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; width:100%; }
+.csv-list { margin:4px 0 0; padding:0 0 0 18px; max-height:150px; overflow-y:auto; font-size:calc(11.5px * var(--ui-k, 1)); line-height:1.45; }
+.csv-list li { margin:2px 0; }
+.csv-rej { margin-top:8px; font-size:calc(12px * var(--ui-k, 1)); }
+.csv-rej summary { cursor:pointer; color:var(--muted); font-weight:600; }
+.csv-dlg-foot { position:sticky; bottom:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid var(--line); background:var(--panel); z-index:2; }
+.csv-dlg-foot .muted { font-size:calc(12px * var(--ui-k, 1)); margin-right:auto; }
+.csv-dlg-foot button.main:disabled { opacity:.45; cursor:not-allowed; }
+.csv-note { margin:6px 0 0; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+.csv-note.warn { color:var(--down); }
+
+@media (max-width: 640px) {
+  .csv-sec { margin:6px 8px; padding:8px 9px; }
+  .csv-map-grid { grid-template-columns:1fr 1fr; }
+  .csv-map-grid select, .csv-opts select, .csv-paste, .tx-bar select, .date-pick-row > input[type="text"] { font-size:16px; }
+  .pick-wrap { width:2.5em; height:2.5em; }
+  .csv-dlg-foot { padding:8px 10px; gap:6px 8px; }
+  .csv-dlg-foot .muted { flex-basis:100%; margin-right:0; }
+  .csv-dlg-foot button.main { flex:1; }
+  .dlg-head button[data-csv="back"] { white-space:nowrap; font-size:calc(12px * var(--ui-k, 1)); padding:4px 8px; }
+}

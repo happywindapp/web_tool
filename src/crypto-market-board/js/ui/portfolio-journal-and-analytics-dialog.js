@@ -3,6 +3,7 @@ const PortfolioDlg = (() => {
   const TABS = [["journal", "Nhật ký giao dịch"], ["equity", "Đường cong & Rủi ro"], ["rebal", "Cân bằng lại"]];
   const DAYS = [30, 90, 180, 365];
   let tab = "journal", sym = "BTC", days = 90, chart = null, seq = 0, extraUsd = 0, targets = {};
+  let filterSym = "", historyLimit = 100, dateText = "";
   const e = s => Dom.esc(s ?? "");
   const card = (l, v, cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b></div>`;
 
@@ -22,23 +23,32 @@ const PortfolioDlg = (() => {
         + `<td class="${Fmt.tone(unreal)}">${st.qty > 0 ? (unreal >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(unreal))) : "—"}</td><td class="muted">${e(Fmt.money(st.fees))}</td></tr>`;
     }).join("");
     const lp = Coins.row(sym).last, over = summary.filter(st => st.oversold);
-    return `<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
+    if (!dateText) dateText = TxCsvHelp.todayDmy();
+    const syms = [...new Set(txs.map(t => t.sym))].sort();
+    const filtered = filterSym ? txs.filter(t => t.sym === filterSym) : txs;
+    const shown = filtered.slice(0, historyLimit), remain = filtered.length - shown.length;
+    const lastImp = typeof TxCsvImport !== "undefined" ? TxCsvImport.getLastImport() : null;
+    const undoBar = lastImp ? `<div class="tx-undo-bar"><span>${e(T("Vừa nhập {n} lệnh từ {f}.", { n: lastImp.added, f: lastImp.name }))}</span><button type="button" data-pf="undoCsv">${e(T("↶ Hoàn tác lần nhập này"))}</button></div>` : "";
+    return `${undoBar}<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
       + `<label>${e(T("Loại"))}<select id="txSide"><option value="buy">${e(T("Mua"))}</option><option value="sell">${e(T("Bán"))}</option></select></label>`
       + `<label>${e(T("Số lượng"))}<input type="number" id="txQty" min="0" step="any" placeholder="0.1"></label>`
       + `<label>${e(T("Giá (USD)"))}<input type="number" id="txPrice" min="0" step="any" value="${lp ? e(String(+lp.toPrecision(6))) : ""}"></label>`
       + `<label>${e(T("Phí (USD)"))}<input type="number" id="txFee" min="0" step="any" value="0"></label>`
-      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toLocaleDateString("sv")}"></label>`
+      + `<label>${e(T("Ngày (dd/mm/yyyy)"))}<div class="date-pick-row"><input type="text" id="txDate" value="${e(dateText)}" placeholder="dd/mm/yyyy" autocomplete="off" inputmode="numeric"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="txDatePick" tabindex="-1" title="${e(T("Chọn ngày trên lịch"))}"></span></div></label>`
       + `<label class="wide">${e(T("Ghi chú"))}<input type="text" id="txNote" maxlength="200" placeholder="${e(T("VD: DCA tuần 1"))}"></label>`
       + `<button class="main" data-pf="addTx">${e(T("Ghi giao dịch"))}</button>`
+      + `<button type="button" data-pf="importCsv" title="${e(T("Nhập lịch sử lệnh Spot từ CSV (file chỉ đọc trong trình duyệt, không gửi đi đâu)"))}">${e(T("⬆ Nhập CSV từ sàn"))}</button>`
       + (summary.length ? `<button data-pf="syncHold" title="${e(T("Cập nhật số lượng và giá vốn WAC từ nhật ký sang vị thế ★"))}">${e(T("Đồng bộ sang vị thế ★"))}</button>` : "") + `</div>`
       + (summary.length ? `<div class="cards">${card(T("Lãi/lỗ đã chốt"), (totReal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totReal)), Fmt.tone(totReal))}`
         + `${card(T("Lãi/lỗ chưa chốt"), (totUnreal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totUnreal)), Fmt.tone(totUnreal))}${card(T("Tổng phí"), Fmt.money(totFees))}</div>`
         + `<div class="dsec"><b>${e(T("Tổng hợp theo coin (WAC)"))}</b></div>`
-        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>`
+        + `<div class="csv-scroll"><table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table></div>`
         + (over.length ? `<p class="sc-note warn">${e(T("⚠ {list}: bán nhiều hơn số đã ghi mua. Phần thiếu lệnh mua không tính vào lãi đã chốt và coin này không được đồng bộ sang vị thế ★ — ghi thêm lệnh mua còn thiếu.", { list: over.map(st => `${st.sym} ${Fmt.qty(st.oversold)}`).join(", ") }))}</p>` : "") : "")
-      + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${txs.length})</b></div>`
-      + (txs.length ? `<table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
-        + txs.slice(0, 100).map(t => `<tr><td class="muted">${e(Fmt.date(t.time))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table>`
+      + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${filterSym ? `${filtered.length}/${txs.length}` : txs.length})</b></div>`
+      + (txs.length ? `<div class="tx-bar"><label class="chk">${e(T("Lọc coin"))} <select id="txFilter"><option value="">${e(T("Tất cả coin"))}</option>${syms.map(s => `<option value="${e(s)}"${filterSym === s ? " selected" : ""}>${e(s)}</option>`).join("")}</select></label></div>`
+        + `<div class="csv-scroll"><table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
+        + shown.map(t => `<tr><td class="muted" title="${e(t.time ? new Date(t.time).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "")}">${e(TxCsvHelp.fmtDmy(t.time, t.dateOnly))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table></div>`
+        + (remain > 0 ? `<button type="button" class="tx-more" data-pf="moreTx">${e(T("Xem thêm 100 (còn {n})", { n: remain }))}</button>` : "")
         : `<p class="muted">${e(T("Chưa có giao dịch nào. Ghi lệnh mua/bán ở trên để theo dõi giá vốn WAC và lãi đã chốt."))}</p>`);
   }
 
@@ -124,6 +134,7 @@ const PortfolioDlg = (() => {
 
   function init() {
     const dlg = $("toolDlg");
+    if (typeof TxCsvImport !== "undefined") TxCsvImport.init();
     dlg.addEventListener("click", ev => {
       if (dlg.dataset.kind !== "portfolio") return;
       const b = ev.target.closest("[data-pf]");
@@ -132,10 +143,16 @@ const PortfolioDlg = (() => {
       if (a === "close") dlg.close();
       if (a === "tab") { tab = b.dataset.v; render(); }
       if (a === "days") { days = +b.dataset.v; render(); }
+      if (a === "importCsv") { TxCsvImport.open(() => open("journal", sym)); return; }
+      if (a === "undoCsv") { if (TxCsvImport.undoLast()) render(); return; }
+      if (a === "moreTx") { historyLimit += 100; render(); return; }
       if (a === "addTx") {
         const s = CoinParse.norm($("txSym").value);
         if (!CoinParse.isSymbol(s)) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
-        const r = TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value || new Date().toLocaleDateString("sv")), dateOnly: true, note: $("txNote").value });
+        dateText = $("txDate").value.trim();
+        const dt = TxCsvHelp.parseDmy(dateText);
+        if (dt.error) { PersonalUI.toast(T(dt.error, dt.params), "down"); return; }
+        const r = TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: dt.time, dateOnly: true, note: $("txNote").value });
         if (!r.saved) {
           const msg = r.invalid ? T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0.")
             : r.overflow ? T("Nhật ký đã đầy (tối đa {n} giao dịch).", { n: TxLog.MAX })
@@ -159,8 +176,15 @@ const PortfolioDlg = (() => {
         held.forEach(r => { targets[r.sym] = w; }); render();
       }
     });
+    dlg.addEventListener("change", ev => {
+      if (dlg.dataset.kind !== "portfolio") return;
+      if (ev.target.id === "txFilter") { filterSym = ev.target.value; historyLimit = 100; render(); }
+      if (ev.target.id === "txDatePick") { const dmy = TxCsvHelp.isoToDmy(ev.target.value); if (dmy) { dateText = dmy; if ($("txDate")) $("txDate").value = dmy; } }
+    });
     dlg.addEventListener("input", ev => {
-      if (dlg.dataset.kind !== "portfolio" || tab !== "rebal") return;
+      if (dlg.dataset.kind !== "portfolio") return;
+      if (ev.target.id === "txDate") { dateText = ev.target.value; return; }
+      if (tab !== "rebal") return;
       if (ev.target.id === "rbExtra") extraUsd = +ev.target.value || 0;
       else if (ev.target.dataset.rb) targets[ev.target.dataset.rb] = +ev.target.value || 0;
       else return;
@@ -168,6 +192,7 @@ const PortfolioDlg = (() => {
       if (note) note.innerHTML = rebalSummaryHtml(heldRows().filter(r => r.price > 0));
     });
     dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } });
+    I18n.onChange(() => { if (dlg.open && dlg.dataset.kind === "portfolio") render(); });
   }
 
   return { init, open };
