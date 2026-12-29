@@ -79,6 +79,11 @@
   .status-row { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; min-height:20px; }
   #status { font-weight:600; }
   #err { margin:4px 0; padding:6px 8px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); border-radius:6px; color:var(--bad); font:calc(12px * var(--ui-k, 1))/1.4 Consolas, monospace; white-space:pre-wrap; cursor:pointer; }
+  .err-tools, .paste-hint { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0 2px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .paste-hint { padding:4px 8px; border-radius:6px; background:color-mix(in srgb, var(--acc) 10%, var(--panel)); color:var(--ink); }
+  .fix-list { margin:4px 0 2px; padding:6px 10px 6px 28px; max-height:140px; overflow:auto; border:1px solid var(--line); border-radius:6px; background:var(--code); font-size:calc(12px * var(--ui-k, 1)); }
+  .fix-list li { padding:2px 0; cursor:pointer; }
+  .fix-list li:hover { color:var(--acc); text-decoration:underline; }
 
   dialog { width:min(760px, 94vw); max-height:84vh; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
   #pwDlg { width:min(420px, 92vw); }

@@ -171,5 +171,5 @@ const FormatExtras = (() => {
     return { valid: errors.length === 0, errors, unchecked: [...unchecked] };
   }
 
-  return { DEFAULT_REDACT, redactJson, redactMarkup, unescapeJson, validateSchema };
+  return { DEFAULT_REDACT, maskText, redactJson, redactMarkup, unescapeJson, validateSchema };
 })();

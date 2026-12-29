@@ -89,6 +89,8 @@ function switchEngine(id, run = true) {
   $("stage").replaceChildren(); $("stage").classList.remove("stale");
   $("view").style.backgroundColor = lastBg = "#ffffff";
   report("", "muted"); if (Date.now() > heldUntil) flash("");
+  clearErrTools();
+  if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
   saved?.forget();

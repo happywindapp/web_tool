@@ -17,7 +17,7 @@ giữa JSON/CSV/XML/YAML/SQL; xem-sửa CSV dạng bảng; so 2 phiên bản; fo
 | Giao diện | Hợp đồng |
 |-----------|----------|
 | URL `?tab=format\|convert\|csv\|diff\|code` | Mở thẳng tab; không có thì mở tab dùng lần trước (localStorage) |
-| URL `?demo=json\|xml\|html\|nested\|log` | Tab Format: nạp mẫu lỗi rồi chạy "Format & sửa lỗi" ngay. Không kèm `tab` ⇒ tab Format |
+| URL `?demo=json\|xml\|html\|nested\|log\|pii` | Tab Format: nạp mẫu rồi chạy "Format & sửa lỗi" ngay (`pii` = log chứa JSON/JSON thoát/XML/FIX nhạy cảm). Không kèm `tab` ⇒ tab Format |
 | Link chia sẻ `?tab=<id>#pako:<b64url>` | Nút **🔗 Chia sẻ link** (header) chép link của tab đang mở: `base64url(zlib(JSON {tab, text, text2?, opts}))` — `text2` = bên phải tab So sánh, `opts` = giá trị mọi `select`/`input` trong toolbar tab (trừ mẫu, gửi sang, file); Bảng CSV gửi bảng hiện tại (đã sửa) dạng CSV. Dữ liệu nằm **sau `#` ⇒ không gửi lên server** (ADR #9). Nhận thêm `#base64:` (không nén). Mở link ⇒ nạp + chạy ngay, rồi xoá hash khỏi URL (F5 không đè bài). Dán link mới vào thanh địa chỉ (`hashchange`) cũng nạp |
 | URL `?data=<text>` | Dữ liệu thô tự soạn (URL-encode), vào tab `?tab=` (mặc định Format) rồi chạy; giá trị bắt đầu `pako:`/`base64:` được giải như link chia sẻ. Đi qua query ⇒ **có gửi lên server** và dễ lỗi 414 khi dài — chỉ dùng cho dữ liệu ngắn, không nhạy cảm |
 | Khôi phục bản trước | Nạp link hoặc chọn mẫu khi tab đang có nội dung khác (không phải mẫu) ⇒ giữ bản cũ (nội dung + tuỳ chọn) trong bộ nhớ trang, hiện nút **↶ Khôi phục bản trước**; bấm là trả lại và ẩn nút. Mất khi đóng/F5 trang |
@@ -102,7 +102,7 @@ HTML: tên thẻ/thuộc tính hạ chữ thường; `script style textarea titl
   không đoán trong chuỗi lỗi. Ghi 1 dòng thông tin vào danh sách (không tính là lỗi).
 - **Thành chuỗi JSON** / **Giải thoát (Unescape)**: bọc kết quả thành 1 chuỗi JSON hoặc giải thoát ngược chuỗi JSON escape từ log (`"{\"a\":1}"` hoặc `{\"a\":1}`).
 - **Truy vấn JSONPath / XPath** (`JsonPath`, `XPathQuery`): lọc nhanh nhánh JSON hoặc node XML/HTML, xem kết quả và gửi sang tab khác.
-- **Che nhạy cảm (Redact PII)** (`FormatExtras`): che giá trị của các khóa nhạy cảm (`password`, `token`, `secret`, `phone`, `email`, `accountNo`… tuỳ chỉnh được) trên JSON/XML/HTML trước khi chia sẻ.
+- **Che nhạy cảm (Redact PII)** (`FormatExtras` + `AnonTool` / `SmartAnonPure` dùng chung từ One Editor): hỗ trợ 2 chế độ `Bí danh nhất quán` (`ACCT_01`, `user_01@example.test`, `SECRET_01`, `ID_01`, `IP_01`, `PHONE_01`, `JWT_01`, `KEY_01`…) và `*** (như cũ)`; bật/tắt từng loại (mặc định bật hết); khóa tự thêm; quét lần 2 mọi giá trị ≥ 6 ký tự theo ranh giới từ. JSON thay theo AST (luôn hợp lệ, số bị che đổi thành chuỗi + ghi chú); log che **cả đoạn log** (dùng văn bản gốc `raw()`); bảng ánh xạ, nút `Khôi phục` và `Xoá ánh xạ` **chỉ lưu trong bộ nhớ trang** (không vào `localStorage`, link chia sẻ `#pako:`, phiên đã lưu). Tab Bảng CSV có thanh `Che cột` để che theo cột (hỗ trợ `Ctrl+Z` hoàn tác). Nhắc người dùng đọc lại kết quả trước khi gửi.
 - **Kiểm Schema** (`FormatExtras.validateSchema` + `JsonSchemaGen`): sinh JSON Schema mẫu từ nguồn hoặc dán schema để kiểm tra kiểu, `required`, `properties`, `additionalProperties`, `allOf/anyOf/oneOf/not`, `if/then/else`, schema `false`, `multipleOf`, `uniqueItems`, `minProperties/maxProperties`, `enum`, `const`, `minimum/maximum`, `minLength/maxLength`, `pattern`, `format`, `$ref` cục bộ. Từ khóa chưa kiểm được (`patternProperties`, `contains`, `prefixItems`…) được liệt kê và trạng thái chuyển màu cảnh báo.
 - **Cây dữ liệu**: tìm kiếm key/value trực tiếp, nút **Mở hết / Thu gọn**, nút `#` để chép JSONPath/XPath (giữ `Shift+#` để chép cả nhánh JSON/XML con).
 - **Tìm & Thay thế (`Ctrl+F` / `Ctrl+H`)**: áp dụng cho mọi ô nhập `LineEditor` (hỗ trợ Regex, phân biệt hoa/thường, đếm kết quả khớp).
@@ -216,11 +216,11 @@ src/data-workbench/
                   · TextSelSync (đồng bộ vùng chọn, CSS Custom Highlight) · TwoWayOut (ô kết quả sửa được + ⇄ ghi về nguồn) — module thuần `@include` từ One Editor: `JsonSpan`, `SelectionSyncPure`
                   · dùng chung với tool khác: ThemePicker (giao diện) · SavedSessions (💾 lưu phiên) · ColFilter (lọc cột + chip) — css `styles/theme-filter-popover-chips.css`, EN `js/i18n/en-shared-theme-sessions-filters.js`
   js/i18n/        từ điển English: en-markup-labels · en-tab-status-messages · en-parser-converter-messages (khoá = chuỗi VI)
-  js/parsers/     Detect · JsonTool · JsonAst · MarkupTool · CsvTool · CssMin
+  js/parsers/     Detect · JsonTool · JsonAst · MarkupTool · CsvTool · CssMin · FormatExtras · AnonTool (`consistent-redact.js`, dùng `SmartAnonPure` từ One Editor)
   js/render/      ViewRender
   js/converters/  Val · TableShape · XmlMap · Writers · Convert
   js/diff/        SeqDiff · JsonDiff
-  js/tabs/        DEMOS · format (+ format-tab-two-way: ghi ngược + sửa lá trên cây) · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
+  js/tabs/        DEMOS · format (+ format-tab-two-way: ghi ngược + sửa lá trên cây) · redact-bar-helper (`RedactUi`) · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
   tests/pure-modules.test.js    # node --test, nạp module thuần qua vm (không localStorage/navigator ⇒ VI)
   tests/i18n-dictionary-coverage.test.js  # mọi chuỗi VI ở markup / literal / T() phải có English, placeholder {x} khớp
 ```

@@ -16,7 +16,7 @@
     <button id="fmt-redact-toggle" title="Che giá trị các trường nhạy cảm (mật khẩu, token, SĐT, email…) trước khi chia sẻ">Che nhạy cảm</button>
     <button id="fmt-schema-toggle" title="Kiểm tra JSON theo một JSON Schema">Kiểm Schema</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
-    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option></select>
+    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option><option value="pii">Dữ liệu nhạy cảm (PII)</option></select>
     <span class="muted" id="fmt-kind-now"></span>
   </div>
   <div id="fmt-subbars" class="subbars">
@@ -26,11 +26,33 @@
       <button id="fmt-q-run" class="main" data-pane-go="1">Lọc</button>
       <button id="fmt-q-close">✕</button>
     </div>
-    <div id="fmt-redact-bar" class="subbar" hidden>
-      <b>Khóa cần che</b>
-      <input id="fmt-red-keys" type="text" class="grow" placeholder="password, token, secret, phone, email…">
-      <button id="fmt-red-run" class="main" data-pane-go="1">Che ngay</button>
-      <button id="fmt-red-close">✕</button>
+    <div id="fmt-redact-bar" class="subbar subbar-col" hidden>
+      <div class="subbar-row">
+        <b>Che nhạy cảm</b>
+        <select id="fmt-red-mode" title="Chọn kiểu che dữ liệu">
+          <option value="alias">Bí danh nhất quán</option>
+          <option value="mask">*** (như cũ)</option>
+        </select>
+        <input id="fmt-red-keys" type="text" class="grow" placeholder="Khóa tự thêm (vd: customerCode, taxId)…" title="Danh sách khóa bổ sung ngăn bằng dấu phẩy">
+        <button id="fmt-red-run" class="main" data-pane-go="1">Che ngay</button>
+        <button id="fmt-red-map-toggle">Bảng ánh xạ (0)</button>
+        <button id="fmt-red-restore-toggle">Khôi phục</button>
+        <button id="fmt-red-clear" title="Xoá toàn bộ bảng ánh xạ khỏi bộ nhớ trang">Xoá ánh xạ</button>
+        <button id="fmt-red-close">✕</button>
+      </div>
+      <div class="subbar-row red-kinds" id="fmt-red-kinds"></div>
+      <div id="fmt-red-map-wrap" class="red-panel" hidden>
+        <div class="subbar-row">
+          <span class="muted">Bảng ánh xạ (chỉ lưu trong bộ nhớ trang, đóng/tải lại trang sẽ mất)</span>
+          <button id="fmt-red-show">Hiện giá trị gốc</button>
+        </div>
+        <div id="fmt-red-map-box" class="red-map" data-i18n-skip></div>
+      </div>
+      <div id="fmt-red-restore-wrap" class="red-panel" hidden>
+        <textarea id="fmt-red-restore-in" class="code red-in" spellcheck="false" placeholder="Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, SECRET_01…) để đổi về giá trị gốc…"></textarea>
+        <div class="subbar-row"><button id="fmt-red-restore-run" class="main" data-pane-go="1">Khôi phục về gốc</button></div>
+      </div>
+      <div class="muted hint red-warn">Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.</div>
     </div>
     <div id="fmt-schema-bar" class="subbar subbar-col" hidden>
       <div class="subbar-row">

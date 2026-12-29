@@ -121,6 +121,13 @@
   <div class="status-row"><span id="status" class="muted"></span><span id="info" class="muted"></span>
     <!-- @include ../data-workbench/partials/author-credit-in-footer.html -->
   </div>
+  <div id="pasteHint" class="paste-hint" hidden></div>
+  <div id="errTools" class="err-tools" hidden>
+    <button id="btnAutoFix" type="button" class="main" hidden></button>
+    <button id="btnFixList" type="button" hidden aria-expanded="false"></button>
+    <button id="btnCopyAi" type="button" title="Chép mã sơ đồ + lỗi để hỏi AI (có chứa mã nguồn sơ đồ)" hidden>Chép câu hỏi cho AI</button>
+  </div>
+  <ol id="fixList" class="fix-list" hidden></ol>
   <pre id="err" hidden title="Bấm để nhảy tới dòng lỗi"></pre>
 </footer>
 <dialog id="hist">
@@ -193,6 +200,8 @@ const $ = id => document.getElementById(id);
 // @include js/core/svg-output-sanitizer.js
 // @include js/core/diagram-image-meta.js
 // @include js/core/markdown-fence-extractor.js
+// @include js/core/pasted-diagram-detect-pure.js
+// @include js/core/mermaid-autofix-pure.js
 // @include ../one-editor/js/core/sql-ddl-tokenizer-pure.js
 // @include ../one-editor/js/core/sql-ddl-column-parser-pure.js
 // @include ../one-editor/js/core/sql-ddl-script-parser-pure.js

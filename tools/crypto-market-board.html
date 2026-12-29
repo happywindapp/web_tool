@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://community-api.coinmetrics.io https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://www.deribit.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://community-api.coinmetrics.io https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
 <title>Bảng giá Crypto &amp; On-chain</title>
 <style>
   :root { --bg:#f8fafc; --panel:#fff; --line:#cbd5e1; --ink:#0f172a; --muted:#64748b; --acc:#0e7490;
@@ -747,6 +747,44 @@ tr.wall { background:color-mix(in srgb, var(--acc) 14%, transparent); font-weigh
   .csv-dlg-foot .muted { flex-basis:100%; margin-right:0; }
   .csv-dlg-foot button.main { flex:1; }
   .dlg-head button[data-csv="back"] { white-space:nowrap; font-size:calc(12px * var(--ui-k, 1)); padding:4px 8px; }
+}
+/* Deribit options panel (BTC/ETH DVOL, P/C, max pain, strike OI chart) */
+.opt-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 8px; }
+.opt-bar .seg button { padding:3px 10px; font-size:calc(12px * var(--ui-k, 1)); }
+.opt-bar .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.opt-bar .opt-meta { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); }
+.opt-cards { padding:0 0 8px; }
+.opt-tbl-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:var(--panel); margin-bottom:10px; }
+.opt-tbl { width:100%; font-variant-numeric:tabular-nums; }
+.opt-tbl th, .opt-tbl td { white-space:nowrap; }
+.opt-tbl tbody tr { cursor:pointer; }
+.opt-tbl tbody tr.sel td { background:var(--sel); }
+.opt-detail { border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:8px; margin-bottom:8px; }
+.opt-leg { display:inline-flex; align-items:center; gap:6px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+.opt-leg .dot { display:inline-block; width:9px; height:9px; border-radius:2px; }
+.opt-leg .dot.put { background:var(--down); } .opt-leg .dot.call { background:var(--up); }
+.opt-svg { width:100%; height:auto; display:block; }
+.opt-svg .opt-ax { font-size:10px; fill:var(--muted); font-family:var(--mono); }
+.opt-svg .opt-mk-spot { font-size:10.5px; font-weight:700; fill:var(--acc); }
+.opt-svg .opt-mk-mp { font-size:10.5px; font-weight:700; fill:var(--ref); }
+.opt-strikes { max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:3px; padding:4px 0; font-variant-numeric:tabular-nums; }
+.opt-chart-mob { display:none; }
+.opt-srow { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; font-size:calc(12px * var(--ui-k, 1)); padding:2px 4px; border-radius:4px; }
+.opt-srow.is-mp { background:color-mix(in srgb, var(--ref) 14%, transparent); }
+.opt-sbar { display:flex; align-items:center; gap:4px; min-width:0; }
+.opt-sbar.put { justify-content:flex-end; }
+.opt-sbar i { display:block; height:10px; border-radius:2px; min-width:1px; }
+.opt-sbar.put i { background:var(--down); }
+.opt-sbar.call i { background:var(--up); }
+.opt-sk { text-align:center; white-space:nowrap; min-width:68px; display:flex; flex-direction:column; align-items:center; gap:1px; }
+.opt-b-spot { color:var(--acc); border-color:var(--acc); font-size:calc(10px * var(--ui-k, 1)); padding:0 4px; }
+.opt-b-mp { color:var(--ref); border-color:var(--ref); font-size:calc(10px * var(--ui-k, 1)); padding:0 4px; }
+@media (max-width: 640px) {
+  .opt-detail .dsec { flex-wrap:wrap; }
+  .opt-chart-desk { display:none; }
+  .opt-chart-mob { display:flex; }
+  .opt-bar .opt-meta { margin-left:0; }
+  .opt-cards { grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); }
 }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
@@ -2376,6 +2414,38 @@ I18n.add({
   "Trên {s}: {n} lần (chưa đủ 20 ngày để chốt).": "On {s}: {n} occurrences (not enough 20-day data to settle).",
   "Trên {s}: {n} lần (ít mẫu), sau 20 ngày {a} (mọi ngày {b})": "On {s}: {n} times (low sample), 20d {a} (all days {b})",
   "Trên {s}: {n} lần, sau 20 ngày {a} (mọi ngày {b})": "On {s}: {n} times, 20d {a} (all days {b})",
+});
+// English strings for the Deribit BTC/ETH Options panel (DVOL, P/C ratios, max pain, strike OI chart).
+I18n.add({
+  "🎯 Quyền chọn": "🎯 Options",
+  "{h} giờ": "{h}h",
+  "{d} ngày": "{d}d",
+  "Kỳ đáo hạn này chưa có hợp đồng mở (OI = 0).": "This expiry has no open interest (OI = 0).",
+  "Biểu đồ OI theo giá thực hiện": "Open interest by strike chart",
+  "Giá {p}": "Spot {p}",
+  "Max pain {p}": "Max pain {p}",
+  "Gần giá": "ATM",
+  "Max pain": "Max pain",
+  "Tải lại": "Refresh",
+  "Không tải được dữ liệu quyền chọn Deribit.": "Could not load Deribit options data.",
+  "Đang tải dữ liệu quyền chọn Deribit…": "Loading Deribit options data…",
+  "Cập nhật {t}": "Updated {t}",
+  "Phân vị 365 ngày: {p}% · {lo}–{hi}": "365d percentile: {p}% · {lo}–{hi}",
+  "Lỗi tải DVOL": "DVOL load error",
+  "Đang tải DVOL…": "Loading DVOL…",
+  "Put / Call (OI)": "Put / Call (OI)",
+  "Theo KL 24h: {v}": "By 24h vol: {v}",
+  "Tổng OI (USD)": "Total OI (USD)",
+  "Biên độ ngụ ý (≥ 7 ngày)": "Implied move (≥ 7d)",
+  "{exp} · IV {iv}%": "{exp} · IV {iv}%",
+  "Không tải được chỉ số DVOL Deribit.": "Could not load Deribit DVOL index.",
+  "Đáo hạn (08:00 UTC)": "Expiry (08:00 UTC)",
+  "OI (USD)": "OI (USD)",
+  "Cách giá": "vs Spot",
+  "OI theo giá thực hiện — {exp}": "Open interest by strike — {exp}",
+  "Giá cơ sở: {p}": "Underlying: {p}",
+  "Đã bỏ qua {n} mã tên lạ.": "Skipped {n} unrecognized instrument names.",
+  "Dữ liệu chỉ từ Deribit (không đại diện toàn thị trường). Max pain là thống kê vị thế mở, không phải dự báo giá. Quyền chọn SOL nằm ở nhóm USDC, ngoài phạm vi.": "Deribit data only (does not represent the entire market). Max pain is an open-interest statistic, not a price forecast. SOL options are USDC-settled and out of scope.",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -4032,6 +4102,162 @@ const DerivMath = (() => {
   }
 
   return { per8h, history8h, marketOverview, cashAndCarry, oiDivergence, FEE_ROUNDTRIP };
+})();
+// Pure Deribit options chain maths (no DOM / network): name parser, expiry grouping, P/C ratios, max pain, ATM IV, implied move, DVOL percentile.
+const OptionsMath = (() => {
+  const DAY_MS = 86400e3;
+  const MONTHS = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+  const NAME_RE = /^([A-Z0-9]+)-(\d{1,2})([A-Z]{3})(\d{2})-(\d+(?:\.\d+)?)-([CP])$/;
+  const isPos = v => Number.isFinite(v) && v > 0;
+  const nonNeg = v => Number.isFinite(v) && v >= 0 ? v : 0;
+
+  // Deribit options settle at 08:00 UTC on expiry day.
+  function parseExpiry(dayStr, monStr, yrStr) {
+    const mon = MONTHS[monStr];
+    if (mon == null) return null;
+    const day = Number(dayStr), year = 2000 + Number(yrStr);
+    const ms = Date.UTC(year, mon, day, 8, 0, 0);
+    const d = new Date(ms);
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== mon || d.getUTCDate() !== day) return null;
+    return ms;
+  }
+
+  function parseName(name) {
+    if (typeof name !== "string") return null;
+    const m = NAME_RE.exec(name.trim());
+    if (!m) return null;
+    const expiryMs = parseExpiry(m[2], m[3], m[4]);
+    const strike = Number(m[5]);
+    if (expiryMs == null || !isPos(strike)) return null;
+    return { currency: m[1], expiry: m[2] + m[3] + m[4], expiryMs, strike, side: m[6] };
+  }
+
+  function maxPain(strikes) {
+    if (!Array.isArray(strikes) || !strikes.length) return null;
+    let total = 0;
+    for (const s of strikes) total += nonNeg(s.callOI) + nonNeg(s.putOI);
+    if (total <= 0) return null;
+    const sorted = strikes.slice().sort((a, b) => a.strike - b.strike);
+    let bestK = null, bestPain = Infinity;
+    for (const cand of sorted) {
+      const K = cand.strike;
+      let pain = 0;
+      for (const s of sorted) {
+        pain += nonNeg(s.callOI) * Math.max(K - s.strike, 0) + nonNeg(s.putOI) * Math.max(s.strike - K, 0);
+      }
+      if (pain < bestPain) { bestPain = pain; bestK = K; }
+    }
+    return bestK == null ? null : { strike: bestK, payout: bestPain };
+  }
+
+  function strikeIv(s) {
+    const c = isPos(s.callIv) ? s.callIv : null;
+    const p = isPos(s.putIv) ? s.putIv : null;
+    if (c != null && p != null) return (c + p) / 2;
+    return c != null ? c : p;
+  }
+
+  function atmIv(strikes, spot) {
+    if (!isPos(spot) || !Array.isArray(strikes) || !strikes.length) return null;
+    let lo = null, hi = null;
+    for (const s of strikes) {
+      const iv = strikeIv(s);
+      if (iv == null || !isPos(s.strike)) continue;
+      if (s.strike === spot) return iv;
+      if (s.strike < spot) { if (!lo || s.strike > lo.k) lo = { k: s.strike, iv }; }
+      else { if (!hi || s.strike < hi.k) hi = { k: s.strike, iv }; }
+    }
+    if (lo && hi) return lo.iv + (hi.iv - lo.iv) * (spot - lo.k) / (hi.k - lo.k);
+    return lo ? lo.iv : hi ? hi.iv : null;
+  }
+
+  function impliedMove(ivPct, daysLeft) {
+    if (!isPos(ivPct) || !Number.isFinite(daysLeft) || daysLeft <= 0) return null;
+    return ivPct * Math.sqrt(daysLeft / 365);
+  }
+
+  function analyzeBook(rows, nowMs = Date.now(), filterCurrency = null) {
+    const curFilter = filterCurrency ? String(filterCurrency).toUpperCase() : null;
+    const groups = new Map();
+    let skipped = 0, count = 0, totalCallOI = 0, totalPutOI = 0, totalCallVol = 0, totalPutVol = 0, totalOiUsd = 0, underlying = null;
+    for (const r of Array.isArray(rows) ? rows : []) {
+      if (!r || typeof r !== "object") { skipped++; continue; }
+      const p = parseName(r.instrument_name);
+      if (!p || (curFilter && p.currency !== curFilter)) { skipped++; continue; }
+      count++;
+      let g = groups.get(p.expiry);
+      if (!g) {
+        g = { expiry: p.expiry, expiryMs: p.expiryMs, count: 0, callOI: 0, putOI: 0, callVol: 0, putVol: 0, underlying: null, strikes: new Map() };
+        groups.set(p.expiry, g);
+      }
+      g.count++;
+      const u = isPos(r.underlying_price) ? r.underlying_price : isPos(r.estimated_delivery_price) ? r.estimated_delivery_price : null;
+      if (u != null) { if (g.underlying == null) g.underlying = u; if (underlying == null) underlying = u; }
+      const oi = nonNeg(Number(r.open_interest));
+      const vol = nonNeg(Number(r.volume));
+      const iv = isPos(Number(r.mark_iv)) ? Number(r.mark_iv) : null;
+      let st = g.strikes.get(p.strike);
+      if (!st) { st = { strike: p.strike, callOI: 0, putOI: 0, callVol: 0, putVol: 0, callIv: null, putIv: null }; g.strikes.set(p.strike, st); }
+      if (p.side === "C") { g.callOI += oi; g.callVol += vol; totalCallOI += oi; totalCallVol += vol; st.callOI += oi; st.callVol += vol; if (iv != null) st.callIv = iv; }
+      else { g.putOI += oi; g.putVol += vol; totalPutOI += oi; totalPutVol += vol; st.putOI += oi; st.putVol += vol; if (iv != null) st.putIv = iv; }
+    }
+    const expiries = [...groups.values()].map(g => {
+      const strikes = [...g.strikes.values()].sort((a, b) => a.strike - b.strike);
+      const totalOI = g.callOI + g.putOI;
+      const spot = g.underlying != null ? g.underlying : underlying;
+      const oiUsd = isPos(spot) ? totalOI * spot : null;
+      if (oiUsd != null) totalOiUsd += oiUsd;
+      const rawDays = (g.expiryMs - nowMs) / DAY_MS;
+      const expired = rawDays <= 0;
+      const daysLeft = expired ? 0 : rawDays;
+      const mp = maxPain(strikes);
+      const mpStrike = mp ? mp.strike : null;
+      const iv = atmIv(strikes, spot);
+      return {
+        expiry: g.expiry, expiryMs: g.expiryMs, count: g.count,
+        daysLeft, expired, underlying: spot,
+        callOI: g.callOI, putOI: g.putOI, totalOI, oiUsd,
+        callVol: g.callVol, putVol: g.putVol,
+        pcOi: g.callOI > 0 ? g.putOI / g.callOI : null,
+        pcVol: g.callVol > 0 ? g.putVol / g.callVol : null,
+        maxPain: mpStrike,
+        distPct: mpStrike != null && isPos(spot) ? (mpStrike - spot) / spot * 100 : null,
+        iv, movePct: impliedMove(iv, daysLeft),
+        strikes,
+      };
+    }).sort((a, b) => a.expiryMs - b.expiryMs);
+    const nearest7d = expiries.find(x => x.daysLeft >= 7 && x.iv != null) || null;
+    return {
+      expiries, count, skipped, underlying,
+      totalCallOI, totalPutOI, totalOI: totalCallOI + totalPutOI, totalOiUsd,
+      totalCallVol, totalPutVol,
+      pcOi: totalCallOI > 0 ? totalPutOI / totalCallOI : null,
+      pcVol: totalCallVol > 0 ? totalPutVol / totalCallVol : null,
+      nearest7d,
+    };
+  }
+
+  function analyzeDvol(rows) {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const byT = new Map();
+    for (const r of rows) {
+      if (!Array.isArray(r) || r.length < 5) continue;
+      const t = Number(r[0]), c = Number(r[4]);
+      if (Number.isFinite(t) && isPos(c)) byT.set(t, c);
+    }
+    const series = [...byT.entries()].sort((a, b) => a[0] - b[0]).map(([t, c]) => ({ t, value: c }));
+    if (!series.length) return null;
+    const last = series[series.length - 1];
+    let min = Infinity, max = -Infinity, le = 0;
+    for (const s of series) {
+      if (s.value < min) min = s.value;
+      if (s.value > max) max = s.value;
+      if (s.value <= last.value) le++;
+    }
+    return { series, current: last.value, at: last.t, min, max, percentile: le / series.length * 100 };
+  }
+
+  return { parseName, parseExpiry, maxPain, atmIv, impliedMove, analyzeBook, analyzeDvol, DAY_MS };
 })();
 // Column sets of the four price tables (★ watchlist, top by market cap, Binance spot, perpetual futures) + sort + 7-day sparkline SVG.
 // Column = { k, h (Vietnamese header), v(row) → sort value, f(row, ctx) → { t, c } }; rowCells() feeds both the table and the CSV export.
@@ -6424,6 +6650,40 @@ const LiqStream = (() => {
 
   return { sub, recent, totals, reset, status: () => mode };
 })();
+// Deribit public options API v2 client (no auth, CORS echoes Origin): book summary (ttl 60s) and 365d DVOL index (ttl 10m).
+const DeribitOptions = (() => {
+  const BASE = "https://www.deribit.com/api/v2/public";
+  const CURS = new Set(["BTC", "ETH"]);
+  const BOOK_TTL = 60e3;
+  const DVOL_TTL = 10 * 60e3;
+  const YEAR_MS = 365 * 86400e3;
+
+  const checkCur = cur => {
+    const c = String(cur || "").toUpperCase();
+    if (!CURS.has(c)) throw new Error(`Unsupported Deribit option currency: ${c}`);
+    return c;
+  };
+
+  async function book(cur) {
+    const c = checkCur(cur);
+    const url = `${BASE}/get_book_summary_by_currency?currency=${c}&kind=option`;
+    const json = await Http.json(url, { ttl: BOOK_TTL, timeout: 25000 });
+    if (!json || !Array.isArray(json.result)) throw new Error("Deribit book invalid response");
+    return json.result;
+  }
+
+  async function dvol(cur) {
+    const c = checkCur(cur);
+    const end = Math.floor(Date.now() / DVOL_TTL) * DVOL_TTL;
+    const start = end - YEAR_MS;
+    const url = `${BASE}/get_volatility_index_data?currency=${c}&start_timestamp=${start}&end_timestamp=${end}&resolution=1D`;
+    const json = await Http.json(url, { ttl: DVOL_TTL, timeout: 20000 });
+    if (!json || !json.result || !Array.isArray(json.result.data)) throw new Error("Deribit DVOL invalid response");
+    return json.result.data;
+  }
+
+  return { book, dvol, CURS: ["BTC", "ETH"], BOOK_TTL, DVOL_TTL };
+})();
 // Crypto news & Binance announcements client: Tree News (public, CORS *) + Binance CMS announcements (public, CORS *).
 const NewsClient = (() => {
   const TREE = "https://news.treeofalpha.com/api/news?limit=200";
@@ -8472,9 +8732,242 @@ const PortfolioDlg = (() => {
 
   return { init, open };
 })();
+// Deribit BTC/ETH Options panel inside the Futures tab (mode "options"): DVOL, P/C ratios, total OI, implied move, expiry table, strike OI chart.
+const OptionsPanel = (() => {
+  const REFRESH_MS = 120e3;
+  const e = s => Dom.esc(s ?? "");
+  const card = (l, v, sub = "", cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b>${sub ? `<em class="muted">${e(sub)}</em>` : ""}</div>`;
+  const fresh = () => ({ book: null, dvol: null, errBook: null, errDvol: null, loading: false, at: 0, ver: 0 });
+  const store = { BTC: fresh(), ETH: fresh() };
+  let cur = "BTC", selectedExp = "", host = null, active = false, timer = 0, gen = 0, lastKey = "", visBound = false;
+
+  const expDate = ms => new Date(ms).toISOString().slice(0, 10);
+  const fmtPc = v => v == null || !Number.isFinite(v) ? "—" : Fmt.en(v, 2);
+  const fmtDays = d => d < 1 ? T("{h} giờ", { h: Math.max(0, Math.round(d * 24)) }) : T("{d} ngày", { d: Math.round(d) });
+
+  function clearTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+
+  function onVis() {
+    if (!active) { clearTimer(); return; }
+    if (document.hidden) clearTimer();
+    else {
+      if (Date.now() - store[cur].at >= REFRESH_MS) load(cur, false);
+      startTimer();
+    }
+  }
+
+  function bindVis() {
+    if (visBound) return;
+    visBound = true;
+    document.addEventListener("visibilitychange", onVis);
+  }
+
+  function startTimer() {
+    clearTimer();
+    if (!active || document.hidden) return;
+    timer = setInterval(() => { if (active && !document.hidden) load(cur, false); }, REFRESH_MS);
+  }
+
+  function renderKey() {
+    const s = store[cur];
+    return `${cur}|${selectedExp}|${s.ver}|${s.loading ? 1 : 0}|${I18n.lang}|${Currency.active()}|${Currency.rate()}`;
+  }
+
+  async function load(c, force = false) {
+    const s = store[c], my = gen;
+    if (s.loading && !force) return;
+    s.loading = true;
+    if (force) { s.errBook = null; s.errDvol = null; }
+    s.ver++;
+    if (active && c === cur) render(host, true);
+    const [bRes, dRes] = await Promise.allSettled([DeribitOptions.book(c), DeribitOptions.dvol(c)]);
+    if (my !== gen) return;
+    s.loading = false;
+    s.at = Date.now();
+    if (bRes.status === "fulfilled") { s.book = OptionsMath.analyzeBook(bRes.value, Date.now(), c); s.errBook = null; }
+    else if (!s.book || force) s.errBook = bRes.reason || new Error("book fail");
+    if (dRes.status === "fulfilled") { s.dvol = OptionsMath.analyzeDvol(dRes.value); s.errDvol = null; }
+    else if (!s.dvol || force) s.errDvol = dRes.reason || new Error("dvol fail");
+    if (c === cur && s.book) {
+      if (!s.book.expiries.some(x => x.expiry === selectedExp)) {
+        selectedExp = (s.book.nearest7d && s.book.nearest7d.expiry) || (s.book.expiries[0] && s.book.expiries[0].expiry) || "";
+      }
+    }
+    s.ver++;
+    if (active && c === cur) render(host, true);
+  }
+
+  function strikeSvg(ex) {
+    const rows = ex.strikes.filter(s => s.callOI > 0 || s.putOI > 0);
+    if (!rows.length) return `<p class="muted pad">${e(T("Kỳ đáo hạn này chưa có hợp đồng mở (OI = 0)."))}</p>`;
+    const W = 760, H = 220, padL = 46, padR = 16, padT = 26, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxOI = Math.max(...rows.map(r => Math.max(r.callOI, r.putOI)), 1);
+    const step = plotW / rows.length, bw = Math.max(2, Math.min(12, step * 0.42));
+    const idxX = i => padL + (i + 0.5) * step;
+    const valY = v => padT + plotH - (v / maxOI) * plotH;
+    const strikeToX = k => {
+      if (k <= rows[0].strike) return idxX(0);
+      if (k >= rows[rows.length - 1].strike) return idxX(rows.length - 1);
+      for (let i = 0; i < rows.length - 1; i++) {
+        const a = rows[i].strike, b = rows[i + 1].strike;
+        if (k >= a && k <= b) return idxX(i) + ((k - a) / (b - a)) * step;
+      }
+      return idxX(0);
+    };
+    const labelEvery = Math.max(1, Math.ceil(rows.length / 10));
+    const bars = rows.map((r, i) => {
+      const cx = idxX(i), hc = (r.callOI / maxOI) * plotH, hp = (r.putOI / maxOI) * plotH;
+      const tip = `${Fmt.en(r.strike, 0)} · Call ${Fmt.en(r.callOI, 1)} · Put ${Fmt.en(r.putOI, 1)}`;
+      return `<g><title>${e(tip)}</title>`
+        + `<rect x="${(cx - bw - 0.5).toFixed(1)}" y="${(padT + plotH - hp).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hp, 0).toFixed(1)}" fill="var(--down)" opacity="0.85"/>`
+        + `<rect x="${(cx + 0.5).toFixed(1)}" y="${(padT + plotH - hc).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hc, 0).toFixed(1)}" fill="var(--up)" opacity="0.85"/>`
+        + (i % labelEvery === 0 ? `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" class="opt-ax">${e(Fmt.big(r.strike))}</text>` : "")
+        + `</g>`;
+    }).join("");
+    const spotX = ex.underlying > 0 ? strikeToX(ex.underlying) : null;
+    const mpX = ex.maxPain != null ? strikeToX(ex.maxPain) : null;
+    const closeLabels = spotX != null && mpX != null && Math.abs(spotX - mpX) < 95;
+    const spotLine = spotX != null ? (() => {
+      const anchor = closeLabels && spotX <= mpX ? "end" : closeLabels ? "start" : "middle";
+      const tx = anchor === "end" ? spotX - 4 : anchor === "start" ? spotX + 4 : Math.min(W - 44, Math.max(padL + 26, spotX));
+      return `<line x1="${spotX.toFixed(1)}" y1="${padT - 8}" x2="${spotX.toFixed(1)}" y2="${padT + plotH}" stroke="var(--acc)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+        + `<text x="${tx.toFixed(1)}" y="14" text-anchor="${anchor}" class="opt-mk-spot">${e(T("Giá {p}", { p: Fmt.big(ex.underlying) }))}</text>`;
+    })() : "";
+    const mpLine = mpX != null ? (() => {
+      const anchor = closeLabels && mpX < spotX ? "end" : closeLabels ? "start" : "middle";
+      const tx = anchor === "end" ? mpX - 4 : anchor === "start" ? mpX + 4 : Math.min(W - 44, Math.max(padL + 30, mpX));
+      return `<line x1="${mpX.toFixed(1)}" y1="${padT - 2}" x2="${mpX.toFixed(1)}" y2="${padT + plotH}" stroke="var(--ref)" stroke-width="1.6" stroke-dasharray="2 2"/>`
+        + `<text x="${tx.toFixed(1)}" y="${padT + 10}" text-anchor="${anchor}" class="opt-mk-mp">${e(T("Max pain {p}", { p: Fmt.big(ex.maxPain) }))}</text>`;
+    })() : "";
+    const yTicks = [0, 0.5, 1].map(f => {
+      const y = valY(maxOI * f);
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-opacity="0.4"/>`
+        + `<text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="opt-ax">${e(Fmt.big(maxOI * f))}</text>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" class="opt-svg opt-chart-desk" role="img" aria-label="${e(T("Biểu đồ OI theo giá thực hiện"))}">${yTicks}${bars}${spotLine}${mpLine}</svg>`;
+  }
+
+  function strikeList(ex) {
+    const rows = ex.strikes.filter(s => s.callOI > 0 || s.putOI > 0);
+    if (!rows.length) return `<p class="muted pad">${e(T("Kỳ đáo hạn này chưa có hợp đồng mở (OI = 0)."))}</p>`;
+    const maxOI = Math.max(...rows.map(r => Math.max(r.callOI, r.putOI)), 1);
+    let spotIdx = -1, minDiff = Infinity;
+    if (ex.underlying > 0) rows.forEach((r, i) => { const d = Math.abs(r.strike - ex.underlying); if (d < minDiff) { minDiff = d; spotIdx = i; } });
+    return `<div class="opt-strikes opt-chart-mob" data-i18n-skip>`
+      + rows.map((r, i) => {
+        const pw = (r.putOI / maxOI * 100).toFixed(1), cw = (r.callOI / maxOI * 100).toFixed(1);
+        const badges = (i === spotIdx ? ` <span class="badge opt-b-spot">${e(T("Gần giá"))}</span>` : "")
+          + (ex.maxPain != null && r.strike === ex.maxPain ? ` <span class="badge opt-b-mp">${e(T("Max pain"))}</span>` : "");
+        return `<div class="opt-srow${ex.maxPain === r.strike ? " is-mp" : ""}">`
+          + `<div class="opt-sbar put"><span class="muted">${e(Fmt.big(r.putOI))}</span><i style="width:${pw}%"></i></div>`
+          + `<div class="opt-sk"><b>${e(Fmt.en(r.strike, 0))}</b>${badges}</div>`
+          + `<div class="opt-sbar call"><i style="width:${cw}%"></i><span class="muted">${e(Fmt.big(r.callOI))}</span></div>`
+          + `</div>`;
+      }).join("")
+      + `</div>`;
+  }
+
+  function html() {
+    const s = store[cur], b = s.book, d = s.dvol;
+    const head = `<div class="opt-bar"><div class="seg" role="group" aria-label="${e(T("Chọn tài sản"))}">`
+      + `<button data-opt-act="cur" data-v="BTC" class="${cur === "BTC" ? "on" : ""}">BTC</button>`
+      + `<button data-opt-act="cur" data-v="ETH" class="${cur === "ETH" ? "on" : ""}">ETH</button></div>`
+      + `<span class="muted opt-meta">${s.at ? e(T("Cập nhật {t}", { t: new Date(s.at).toLocaleTimeString(I18n.lang, { hour12: false }) })) : ""}</span>`
+      + `<button data-opt-act="retry" class="opt-refresh" title="${e(T("Tải lại"))}">↻ ${e(T("Tải lại"))}</button></div>`;
+    if (!b && s.errBook) {
+      return `<div data-fm="opt">${head}<div class="errbox">${e(T("Không tải được dữ liệu quyền chọn Deribit."))}<button data-opt-act="retry">${e(T("Thử lại"))}</button></div></div>`;
+    }
+    if (!b) {
+      return `<div data-fm="opt">${head}<p class="muted pad">${e(T("Đang tải dữ liệu quyền chọn Deribit…"))}</p></div>`;
+    }
+    const n7 = b.nearest7d;
+    const dvolSub = d ? T("Phân vị 365 ngày: {p}% · {lo}–{hi}", { p: Fmt.en(d.percentile, 0), lo: Fmt.en(d.min, 1), hi: Fmt.en(d.max, 1) })
+      : s.errDvol ? T("Lỗi tải DVOL") : T("Đang tải DVOL…");
+    const cards = `<div class="cards opt-cards">`
+      + card("DVOL", d ? Fmt.en(d.current, 2) : "—", dvolSub)
+      + card(T("Put / Call (OI)"), fmtPc(b.pcOi), T("Theo KL 24h: {v}", { v: fmtPc(b.pcVol) }))
+      + card(T("Tổng OI (USD)"), b.totalOiUsd > 0 ? Fmt.moneyBig(b.totalOiUsd) : "—", `${Fmt.big(b.totalOI)} ${cur}`)
+      + card(T("Biên độ ngụ ý (≥ 7 ngày)"), n7 && n7.movePct != null ? `±${Fmt.en(n7.movePct, 1)}%` : "—", n7 ? T("{exp} · IV {iv}%", { exp: n7.expiry, iv: Fmt.en(n7.iv, 1) }) : "—")
+      + `</div>`;
+    const dvolErrHtml = !d && s.errDvol ? `<div class="errbox">${e(T("Không tải được chỉ số DVOL Deribit."))}<button data-opt-act="retry">${e(T("Thử lại"))}</button></div>` : "";
+    const tbl = `<div class="opt-tbl-wrap"><table class="dtable opt-tbl"><thead><tr>`
+      + `<th>${e(T("Đáo hạn (08:00 UTC)"))}</th><th>${e(T("OI (USD)"))}</th><th>P/C</th><th>Max pain</th><th>${e(T("Cách giá"))}</th><th>IV</th>`
+      + `</tr></thead><tbody>`
+      + b.expiries.map(x => `<tr data-opt-exp="${e(x.expiry)}" class="${x.expiry === selectedExp ? "sel" : ""}">`
+        + `<td><b>${e(x.expiry)}</b> <span class="muted">${e(expDate(x.expiryMs))} · ${e(fmtDays(x.daysLeft))}</span></td>`
+        + `<td>${x.oiUsd > 0 ? e(Fmt.moneyBig(x.oiUsd)) : "—"}</td>`
+        + `<td>${e(fmtPc(x.pcOi))}</td>`
+        + `<td>${x.maxPain != null ? `<b>${e(Fmt.en(x.maxPain, 0))}</b>` : "—"}</td>`
+        + `<td class="${x.distPct != null ? Fmt.tone(x.distPct) : "muted"}">${x.distPct != null ? e(Fmt.pct(x.distPct, 1)) : "—"}</td>`
+        + `<td>${x.iv != null ? e(Fmt.en(x.iv, 1) + "%") : "—"}</td></tr>`).join("")
+      + `</tbody></table></div>`;
+    const sel = b.expiries.find(x => x.expiry === selectedExp) || b.expiries[0];
+    const chartHtml = sel ? `<div class="opt-detail"><div class="dsec"><b>${e(T("OI theo giá thực hiện — {exp}", { exp: sel.expiry }))}</b>`
+      + `<span class="opt-leg"><i class="dot put"></i>Put (${e(Fmt.big(sel.putOI))}) <i class="dot call"></i>Call (${e(Fmt.big(sel.callOI))})</span>`
+      + (sel.underlying > 0 ? `<span class="muted">${e(T("Giá cơ sở: {p}", { p: Fmt.money(sel.underlying) }))}</span>` : "")
+      + (sel.maxPain != null ? `<span class="ref">Max pain: ${e(Fmt.en(sel.maxPain, 0))}</span>` : `<span class="muted">Max pain: —</span>`)
+      + `</div>${strikeSvg(sel)}${strikeList(sel)}</div>` : "";
+    const skipNote = b.skipped > 0 ? ` ${T("Đã bỏ qua {n} mã tên lạ.", { n: b.skipped })}` : "";
+    const note = `<p class="sc-note">${e(T("Dữ liệu chỉ từ Deribit (không đại diện toàn thị trường). Max pain là thống kê vị thế mở, không phải dự báo giá. Quyền chọn SOL nằm ở nhóm USDC, ngoài phạm vi."))}${e(skipNote)}</p>`;
+    return `<div data-fm="opt">${head}${dvolErrHtml}${cards}${tbl}${chartHtml}${note}</div>`;
+  }
+
+  function render(box, force = false) {
+    if (!box) return;
+    host = box;
+    bindVis();
+    if (!active) { active = true; startTimer(); }
+    if (!store[cur].book && !store[cur].errBook && !store[cur].loading) { load(cur, false); return; }
+    const k = renderKey();
+    if (!force && k === lastKey && box.querySelector(".opt-bar")) return;
+    const scroller = $("boardBox"), topMain = scroller ? scroller.scrollTop : 0;
+    const oldList = box.querySelector(".opt-strikes"), topList = oldList ? oldList.scrollTop : 0;
+    const oldTbl = box.querySelector(".opt-tbl-wrap"), leftTbl = oldTbl ? oldTbl.scrollLeft : 0;
+    lastKey = k;
+    box.innerHTML = html();
+    if (scroller) scroller.scrollTop = topMain;
+    const newList = box.querySelector(".opt-strikes"); if (newList) newList.scrollTop = topList;
+    const newTbl = box.querySelector(".opt-tbl-wrap"); if (newTbl) newTbl.scrollLeft = leftTbl;
+  }
+
+  function act(el) {
+    const a = el.closest("[data-opt-act]");
+    if (a) {
+      const k = a.dataset.optAct;
+      if (k === "cur") {
+        const next = a.dataset.v === "ETH" ? "ETH" : "BTC";
+        if (next !== cur) {
+          cur = next;
+          selectedExp = "";
+          const b = store[cur].book;
+          if (b) selectedExp = (b.nearest7d && b.nearest7d.expiry) || (b.expiries[0] && b.expiries[0].expiry) || "";
+          if (!b || Date.now() - store[cur].at >= REFRESH_MS) load(cur, false);
+          else render(host, true);
+        }
+        return true;
+      }
+      if (k === "retry") { load(cur, true); return true; }
+    }
+    const tr = el.closest("[data-opt-exp]");
+    if (tr) { selectedExp = tr.dataset.optExp; render(host, true); return true; }
+    return false;
+  }
+
+  function onLeave() {
+    active = false;
+    gen++;
+    store.BTC.loading = false;
+    store.ETH.loading = false;
+    clearTimer();
+    lastKey = "";
+  }
+
+  return { render, act, onLeave, _timerActive: () => timer !== 0 };
+})();
 // Futures tab sub-bar & specialized panels: All Perpetuals summary bar, Cash & Carry Funding Arbitrage scanner, Realtime Liquidations & OI Divergence.
 const FuturesPanel = (() => {
-  const MODES = [["all", "Tất cả hợp đồng"], ["arb", "💰 Funding Arbitrage"], ["liq", "🔥 Thanh lý & OI"]];
+  const MODES = [["all", "Tất cả hợp đồng"], ["arb", "💰 Funding Arbitrage"], ["liq", "🔥 Thanh lý & OI"], ["options", "🎯 Quyền chọn"]];
   let mode = "all", posOnly = true, minLiq = 0, oiMap = new Map(), oiLoading = false, unsubLiq = null, liqTimer = 0;
   const e = s => Dom.esc(s ?? "");
   const card = (l, v, sub = "", cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b>${sub ? `<em class="muted">${e(sub)}</em>` : ""}</div>`;
@@ -8544,31 +9037,34 @@ const FuturesPanel = (() => {
   function renderPanel() {
     const box = $("futExtra"), futRows = Board.state().fut || [];
     if (!box) return;
-    if (mode === "all") { box.hidden = true; box.innerHTML = ""; $("board").hidden = false; return; }
+    if (mode === "all") { OptionsPanel.onLeave(); box.hidden = true; box.innerHTML = ""; $("board").hidden = false; return; }
     $("board").hidden = true;
     box.hidden = false;
+    if (mode === "options") { ensureLiq(false); OptionsPanel.render(box); return; }
+    OptionsPanel.onLeave();
     box.innerHTML = mode === "arb" ? arbHtml(futRows) : liqOiHtml(futRows);
   }
 
   function barHtml() {
     const futRows = Board.state().fut || [];
     ensureOi(futRows);
-    ensureLiq(futRows.length > 0);
+    ensureLiq(futRows.length > 0 && mode !== "options");
     return `<div class="fut-sub"><div class="seg">${MODES.map(([k, l]) => `<button data-fm="mode" data-v="${k}"${k === mode ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</div>${overviewCards(futRows)}</div>`;
   }
 
   function act(el) {
+    if (mode === "options" && OptionsPanel.act(el)) return false;
     const b = el.closest("[data-fm]");
     if (!b) return false;
     const f = b.dataset.fm;
-    if (f === "mode") { mode = b.dataset.v; renderPanel(); return true; }
+    if (f === "mode") { const prev = mode; mode = b.dataset.v; if (prev === "options" && mode !== "options") OptionsPanel.onLeave(); renderPanel(); return true; }
     if (f === "posOnly") { posOnly = b.checked; renderPanel(); return false; }
     if (f === "minLiq") { minLiq = +b.dataset.v || 0; renderPanel(); return false; }
     if (f === "resetLiq") { LiqStream.reset(); renderPanel(); return false; }
     return false;
   }
 
-  function onLeave() { ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
+  function onLeave() { OptionsPanel.onLeave(); ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
 
   return { barHtml, renderPanel, act, onLeave, isCustomMode: () => mode !== "all" };
 })();

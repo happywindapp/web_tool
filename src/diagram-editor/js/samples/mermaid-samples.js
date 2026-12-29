@@ -219,4 +219,13 @@ Investing,Bonds,5`],
         "Real estate": 15
     "Bonds": 35
     "Cash": 20`],
+  "ai-broken": ["Mã AI lỗi — thử tự sửa", `flowchart LR
+  subgraph API (v2)
+    Order Service --> A[/api/orders] %% call backend
+    A -->|Yes (ok)| B[Payload {id}<br>"OK"]
+    B –> C[@notify]
+    C --> end
+    end[Done]
+  end
+  style end fill:#dcfce7`],
 };

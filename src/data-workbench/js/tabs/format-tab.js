@@ -1,6 +1,6 @@
 // Tab "Format JSON · XML · HTML": check, tolerant repair, pretty / minify / escape-to-string, sort keys, decode nested JSON, tree; the result and tree are editable and sync back (FmtTwoWay, TwoWayOut).
 (() => {
-  const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML" };
+  const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML", text: "TEXT" };
   const HINT = "Bấm “Format & sửa lỗi” để tự sửa.";
   const AUTO = 500 * 1024;
   let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], paths = [], treeText = "", redo = () => check();
@@ -173,12 +173,13 @@
       };
     });
     FmtTools.bind({
-      src: source, raw: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
+      src: source, raw: () => ed.value, isLog: () => !!log(), kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
       showResult(res, k, status, cls, items = []) {
-        lastKind = k; last = { mode: "pretty", k };
-        try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }
+        lastKind = k; last = k === "text" ? null : { mode: "pretty", k };
+        if (k === "text") model = null;
+        else try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }
         out.show(res, { key: `${k}|tool`, reversible: false, lossy: true });
-        paintTree(res);
+        paintTree(k === "text" ? "" : res);
         $("fmt-info").textContent = `${KIND_LABEL[k] || k.toUpperCase()} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
         report.show(status, cls, items);
       },
@@ -192,7 +193,7 @@
     label: "Format JSON · XML · HTML", init, onFile, demo,
     primary: () => run("pretty"),
     receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty", "force"); },
-    relang: () => { showName(); showKind(); out.labels(); redo(); },
+    relang: () => { showName(); showKind(); out.labels(); FmtTools.relang(); redo(); },
     snapshot: () => ({ text: ed.value }),
     open: p => { load("", p.text); run("pretty", "force"); },
   });

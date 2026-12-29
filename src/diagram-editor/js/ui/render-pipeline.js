@@ -1,4 +1,79 @@
 const readyEngines = new Set();
+let pendingFix = null, lastErrCode = "", lastErrDetail = "";
+
+function clearErrTools() {
+  pendingFix = null; lastErrCode = ""; lastErrDetail = "";
+  const tools = $("errTools"), list = $("fixList"), btnFix = $("btnAutoFix"), btnList = $("btnFixList"), btnAi = $("btnCopyAi");
+  if (!tools) return;
+  tools.hidden = list.hidden = btnFix.hidden = btnList.hidden = btnAi.hidden = true;
+  btnList.setAttribute("aria-expanded", "false");
+  list.replaceChildren();
+}
+
+function jumpToLine(line) {
+  const ta = $("src"), lines = ta.value.split("\n");
+  if (engine.external || !line || line > lines.length) return;
+  showEditorTab("code");
+  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+  ta.focus(); ta.setSelectionRange(start, start + lines[line - 1].length);
+  ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight)); syncScroll();
+}
+
+function showFixOffer(fixed) {
+  pendingFix = fixed;
+  const n = fixed.fixes.length, btnFix = $("btnAutoFix"), btnList = $("btnFixList"), list = $("fixList");
+  btnFix.textContent = T("🔧 Sửa {n} chỗ", { n });
+  btnFix.hidden = false;
+  btnList.textContent = T("Xem danh sách ({n})", { n });
+  btnList.hidden = false;
+  btnList.setAttribute("aria-expanded", "false");
+  list.replaceChildren(...fixed.fixes.map(f => {
+    const li = document.createElement("li");
+    li.textContent = T("dòng {line}:{col} — {msg}", { line: f.line, col: f.col, msg: f.msg });
+    li.onclick = () => jumpToLine(f.line);
+    return li;
+  }));
+  list.hidden = true;
+  $("btnCopyAi").hidden = true;
+  $("errTools").hidden = false;
+}
+
+function showCopyAiOffer() {
+  pendingFix = null;
+  $("btnAutoFix").hidden = $("btnFixList").hidden = $("fixList").hidden = true;
+  $("btnCopyAi").hidden = false;
+  $("errTools").hidden = false;
+}
+
+function applyAutoFix() {
+  if (!pendingFix || engine.id !== "mermaid") return;
+  const ta = $("src"), { code, fixes } = pendingFix;
+  showEditorTab("code");
+  ta.focus({ preventScroll: true });
+  ta.setSelectionRange(0, ta.value.length);
+  // Use execCommand so Ctrl+Z reverts the entire autofix in one undo step.
+  if (!document.execCommand("insertText", false, code)) ta.value = code;
+  clearErrTools();
+  paint(); saveDraft();
+  holdFlash(T("✔ Đã sửa {n} chỗ — nhấn Ctrl+Z trong ô Mã để hoàn tác.", { n: fixes.length }), "good");
+  render();
+}
+
+function copyAiPrompt() {
+  if (!lastErrCode) return;
+  const promptText = [
+    T("Sơ đồ Mermaid sau đang bị lỗi khi vẽ:"),
+    "",
+    lastErrDetail,
+    "",
+    "```mermaid",
+    lastErrCode.replace(/\s+$/, ""),
+    "```",
+    "",
+    T("Hãy sửa lỗi cú pháp và trả lại toàn bộ mã Mermaid hợp lệ."),
+  ].join("\n");
+  copy(promptText, T("Đã chép câu hỏi cho AI (lưu ý: có chứa mã nguồn sơ đồ)."));
+}
 
 // Returns false when the renderer files are missing; the editor locks so the draft is not overwritten.
 async function ensureReady(eng, seq) {
@@ -38,25 +113,39 @@ function fillPick(pick) {
   sel.dataset.key = pick.key;
 }
 
-function renderFailed(e, code) {
+async function renderFailed(e, code, eng, seq) {
   const line = e.line || 0, syntax = e.syntax;
   const what = e.what || (line && syntax ? T("Lỗi cú pháp ở dòng {line}", { line }) : syntax ? T("Lỗi cú pháp") : T("Lỗi khi vẽ"));
+  const detail = String(e?.message || e);
   $("stage").classList.toggle("stale", !!currentSvg());
   const lines = code.split("\n").length;
-  report(`✖ ${what}` + (currentSvg() ? T(" — đang hiện bản vẽ hợp lệ gần nhất (mờ).") : "."), "bad", String(e?.message || e), Math.min(line, lines));
+  clearErrTools();
+  lastErrCode = code; lastErrDetail = detail;
+  report(`✖ ${what}` + (currentSvg() ? T(" — đang hiện bản vẽ hợp lệ gần nhất (mờ).") : "."), "bad", detail, Math.min(line, lines));
+  if (eng?.id !== "mermaid" || typeof MermaidFix === "undefined") return;
+  const fixed = MermaidFix.run(code);
+  if (fixed.fixes.length > 0 && fixed.code !== code) {
+    try {
+      await mermaid.parse(fixed.code);
+      if (seq === renderSeq) showFixOffer(fixed);
+      return;
+    } catch { /* only offer the button when the repaired code actually parses */ }
+  }
+  if (seq === renderSeq) showCopyAiOffer();
 }
 
 async function render() {
   const seq = ++renderSeq, eng = engine, code = $("src").value, cfgText = $("cfg").value;
   let cfg;
-  try { cfg = readConfig(); } catch (e) { return report(T("✖ Cấu hình JSON lỗi: {msg}", { msg: e.message }), "bad"); }
-  if (!code.trim()) { $("stage").replaceChildren(); return report(T("Chưa có nội dung."), "muted"); }
+  try { cfg = readConfig(); } catch (e) { clearErrTools(); return report(T("✖ Cấu hình JSON lỗi: {msg}", { msg: e.message }), "bad"); }
+  if (!code.trim()) { clearErrTools(); $("stage").replaceChildren(); return report(T("Chưa có nội dung."), "muted"); }
   if (!await ensureReady(eng, seq) || seq !== renderSeq) return;
   const t0 = performance.now();
   try {
     const res = await eng.render(code, cfg, seq);
     if (seq !== renderSeq) return;
     if (res.external) return drawioReport();
+    clearErrTools();
     mountSvg(res);
     fillPick(res.pick);
     $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
@@ -67,6 +156,6 @@ async function render() {
     else if (Date.now() > heldUntil) flash("");
     VersionHistory.add(store, code, cfgText);
   } catch (e) {
-    if (seq === renderSeq) renderFailed(e, code);
+    if (seq === renderSeq) await renderFailed(e, code, eng, seq);
   }
 }

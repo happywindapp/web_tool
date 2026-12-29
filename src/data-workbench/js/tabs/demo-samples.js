@@ -6,6 +6,7 @@ const DEMOS = {
     html: { name: "broken.html", text: `<!DOCTYPE html><html><head><title>Test page</title></head><body><div class=box><h1>Forum<p>Paragraph 1<p>Paragraph 2 <b>bold <i>italic</b></i><ul><li>Item 1<li>Item 2</ul></span><img src="a.png"></img></div></body></html>` },
     log: { name: "gateway.log", text: `2026-12-25 10:00:01 INFO [worker-42] order.created payload={"orderId":1234567890123456789,"side":"BUY","price":27.50} took 12ms
 2026-12-25 10:00:02 WARN [worker-42] order.rejected payload={"orderId":1234567890123456790,"reason":"PRICE_LIMIT"}` },
+    pii: { name: "sensitive-sample.log", text: `2026-12-25 10:00:01 INFO [auth-svc] login email=alice@demo.example ip=10.20.30.40 phone=0912345678\n2026-12-25 10:00:02 INFO [order-svc] req={"accountNo":"DEMO001001","password":"secretPass99","cccd":"079099123456","nested":"{\\"accountNo\\":\\"DEMO001001\\",\\"token\\":\\"tok_demo_12345678\\"}"}\n2026-12-25 10:00:03 INFO [xml-gw] <req accountNo="DEMO001001"><accountNo>DEMO001001</accountNo><password>secretPass99</password></req>\n2026-12-25 10:00:04 INFO [fix-gw] 8=FIX.4.4|35=D|1=DEMO001001|11=ORD987654|55=HPG|\n2026-12-25 10:00:05 WARN [audit] failed auth for DEMO001001 from 10.20.30.40 password secretPass99` },
     nested: { name: "log-payload.json", text: `{"event":"order.created","payload":"{\\"orderId\\":12345678901234567890,\\"items\\":[{\\"sku\\":\\"A01\\",\\"qty\\":2}]}","ts":"2026-10-28T09:00:00Z"}` },
   },
   convert: {

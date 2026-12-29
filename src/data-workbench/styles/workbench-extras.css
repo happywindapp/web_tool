@@ -18,3 +18,12 @@
   .tbl-diff td { padding:3px 8px; border-bottom:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
   .tbl-diff td.td-chg del { background:var(--del2); text-decoration:none; }
   .tbl-diff td.td-chg ins { background:var(--add2); text-decoration:none; }
+  .red-kinds { gap:10px; }
+  .red-cols { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .red-panel { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  .red-map { max-height:180px; overflow:auto; }
+  .red-in { height:84px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  .rx-tab { width:100%; border-collapse:collapse; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .rx-tab th, .rx-tab td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); font-family:var(--mono); }
+  .rx-tab th { background:var(--gut); font-family:inherit; }
+  .red-warn { color:var(--warn, #b45309); }

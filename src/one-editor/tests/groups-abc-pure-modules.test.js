@@ -79,6 +79,46 @@ test("SmartAnonPure: consistent aliases and exact reverse restore", () => {
   assert.equal(back.text, input);
 });
 
+test("SmartAnonPure: masks JSON, escaped JSON, XML tag/attr, FIX 1= (not 11=), and second-pass refs", () => {
+  const json = '{"accountNo":"DEMO001001","password":"abcdef12","other":"DEMO001001"}';
+  const rJson = SmartAnonPure.anonymize(json);
+  assert.ok(!rJson.text.includes("DEMO001001"), `accountNo leaked: ${rJson.text}`);
+  assert.ok(!rJson.text.includes("abcdef12"), `password leaked: ${rJson.text}`);
+  assert.equal((rJson.text.match(/ACCT_01/g) || []).length, 2, `second-pass missed: ${rJson.text}`);
+  assert.equal(SmartAnonPure.restore(rJson.text, rJson.session).text, json);
+
+  const escaped = 'payload="{\\"accountNo\\":\\"DEMO001001\\",\\"password\\":\\"abcdef12\\"}"';
+  const rEsc = SmartAnonPure.anonymize(escaped);
+  assert.ok(!rEsc.text.includes("DEMO001001"), `escaped accountNo leaked: ${rEsc.text}`);
+  assert.ok(!rEsc.text.includes("abcdef12"), `escaped password leaked: ${rEsc.text}`);
+  assert.equal(SmartAnonPure.restore(rEsc.text, rEsc.session).text, escaped);
+
+  const xml = '<req accountNo="DEMO001001"><accountNo>DEMO001001</accountNo><ns:password>abcdef12</ns:password><note>ref DEMO001001 and XDEMO001001Y</note></req>';
+  const rXml = SmartAnonPure.anonymize(xml);
+  assert.ok(!rXml.text.includes('"DEMO001001"'), `xml attr leaked: ${rXml.text}`);
+  assert.ok(!rXml.text.includes(">DEMO001001<"), `xml tag leaked: ${rXml.text}`);
+  assert.ok(!rXml.text.includes(">abcdef12<"), `xml ns tag leaked: ${rXml.text}`);
+  assert.ok(rXml.text.includes("ref ACCT_01"), `second-pass word match missed: ${rXml.text}`);
+  assert.ok(rXml.text.includes("XDEMO001001Y"), `second-pass broke word boundary: ${rXml.text}`);
+  assert.equal(SmartAnonPure.restore(rXml.text, rXml.session).text, xml);
+
+  const fix = "8=FIX.4.4|35=D|1=DEMO001001|11=ORD987654|55=HPG|";
+  const rFix = SmartAnonPure.anonymize(fix);
+  assert.ok(!rFix.text.includes("1=DEMO001001"), `FIX 1= leaked: ${rFix.text}`);
+  assert.ok(rFix.text.includes("11=ORD987654"), `FIX 11= wrongly masked: ${rFix.text}`);
+
+  const shortVal = '{"password":"12345","note":"12345"}';
+  const rShort = SmartAnonPure.anonymize(shortVal, { extraKeys: ["password"] });
+  assert.ok(!rShort.text.includes('"password":"12345"'), `extraKey missed: ${rShort.text}`);
+  assert.ok(rShort.text.includes('"note":"12345"'), `short value (<6) wrongly replaced on 2nd pass: ${rShort.text}`);
+
+  const ts = "2026-12-25 10:00:01 INFO phone=0912345678 intl=+84912345679";
+  const rTs = SmartAnonPure.anonymize(ts);
+  assert.ok(rTs.text.startsWith("2026-12-25 10:00:01 INFO"), `timestamp eaten by phone rule: ${rTs.text}`);
+  assert.ok(!rTs.text.includes("0912345678") && !rTs.text.includes("+84912345679"));
+  assert.equal(SmartAnonPure.restore(rTs.text, rTs.session).text, ts);
+});
+
 test("MathScratchpadPure: variables, percent, aggregates, units, dates", () => {
   const out = MathScratchpadPure.evaluate([
     "qty = 100",

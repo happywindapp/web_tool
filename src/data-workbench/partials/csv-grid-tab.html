@@ -10,6 +10,7 @@
     <button id="csv-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
     <button id="csv-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
     <button id="csv-clean-toggle" title="Xoá dòng trùng, cắt khoảng trắng, chuyển vị, tìm &amp; thay thế">Công cụ bảng</button>
+    <button id="csv-redact-toggle" title="Che dữ liệu nhạy cảm theo cột (bí danh nhất quán hoặc ***)">Che cột</button>
     <button id="csv-paste-toggle">Dán dữ liệu…</button>
     <span class="sep"></span>
     <button id="csv-save" class="main">Tải CSV</button>
@@ -33,6 +34,35 @@
     <label class="chk"><input id="csv-fr-re" type="checkbox">Regex</label>
     <button id="csv-fr-go">Thay thế</button>
     <button id="csv-tools-close">✕</button>
+  </div>
+  <div id="csv-redact-bar" class="subbar subbar-col" hidden>
+    <div class="subbar-row">
+      <b>Che theo cột</b>
+      <select id="csv-red-mode" title="Chọn kiểu che dữ liệu">
+        <option value="alias">Bí danh nhất quán</option>
+        <option value="mask">*** (như cũ)</option>
+      </select>
+      <button id="csv-red-run" class="main">Che cột đã chọn</button>
+      <button id="csv-red-map-toggle">Bảng ánh xạ (0)</button>
+      <button id="csv-red-restore-toggle">Khôi phục</button>
+      <button id="csv-red-clear" title="Xoá toàn bộ bảng ánh xạ khỏi bộ nhớ trang">Xoá ánh xạ</button>
+      <button id="csv-red-close">✕</button>
+    </div>
+    <div class="subbar-row red-cols" id="csv-red-cols" data-i18n-skip></div>
+    <div class="subbar-row red-kinds" id="csv-red-kinds"></div>
+    <div id="csv-red-map-wrap" class="red-panel" hidden>
+      <div class="subbar-row">
+        <span class="muted">Bảng ánh xạ (chỉ lưu trong bộ nhớ trang, đóng/tải lại trang sẽ mất)</span>
+        <button id="csv-red-show">Hiện giá trị gốc</button>
+      </div>
+      <div id="csv-red-map-box" class="red-map" data-i18n-skip></div>
+    </div>
+    <div id="csv-red-restore-wrap" class="red-panel" hidden>
+      <textarea id="csv-red-restore-in" class="code red-in" spellcheck="false" placeholder="Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, KEY_01…) để đổi về giá trị gốc…"></textarea>
+      <div class="subbar-row"><button id="csv-red-restore-run" class="main">Khôi phục về gốc</button><button id="csv-red-restore-copy" hidden>Sao chép</button></div>
+      <textarea id="csv-red-restore-out" class="code red-in" readonly hidden spellcheck="false"></textarea>
+    </div>
+    <div class="muted hint red-warn">Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.</div>
   </div>
   <div class="grid-area">
     <div id="csv-paste" class="paste" hidden>

@@ -1,9 +1,11 @@
 // Format tab sub-tools: JSONPath / XPath query, PII redaction, Unescape, JSON Schema validation, and Tree toolbar (search / expand / collapse / copy path & subtree).
 const FmtTools = (() => {
+  let redUi = null;
+
   function toggleBar(id) {
     ["fmt-query-bar", "fmt-redact-bar", "fmt-schema-bar"].forEach(x => { $(x).hidden = x === id ? !$(x).hidden : true; });
     if (id === "fmt-query-bar" && !$(id).hidden) $("fmt-q-expr").focus();
-    if (id === "fmt-redact-bar" && !$(id).hidden) { if (!$("fmt-red-keys").value.trim()) $("fmt-red-keys").value = FormatExtras.DEFAULT_REDACT; $("fmt-red-keys").focus(); }
+    if (id === "fmt-redact-bar" && !$(id).hidden) $("fmt-red-keys").focus();
     if (id === "fmt-schema-bar" && !$(id).hidden) $("fmt-sc-text").focus();
   }
 
@@ -60,19 +62,71 @@ const FmtTools = (() => {
     $("fmt-q-run").onclick = runQuery;
     $("fmt-q-expr").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); runQuery(); } });
 
+    redUi = RedactUi.mount({
+      kindsEl: $("fmt-red-kinds"),
+      mapToggle: $("fmt-red-map-toggle"),
+      mapWrap: $("fmt-red-map-wrap"),
+      mapBox: $("fmt-red-map-box"),
+      showBtn: $("fmt-red-show"),
+      restoreToggle: $("fmt-red-restore-toggle"),
+      restoreWrap: $("fmt-red-restore-wrap"),
+      restoreIn: $("fmt-red-restore-in"),
+      restoreRun: $("fmt-red-restore-run"),
+      clearBtn: $("fmt-red-clear"),
+      onStatus: (msg, cls) => ctx.report.show(msg, cls),
+      onRestored: r => ctx.showResult(r.text, "text", T("✔ Đã khôi phục {n} bí danh về giá trị gốc.", { n: r.restored }), r.restored ? "good" : "warn"),
+    });
+
+    const syncRedMode = () => {
+      const isMask = $("fmt-red-mode").value === "mask";
+      $("fmt-red-keys").placeholder = isMask ? T("Danh sách khóa cần che (để trống dùng mặc định)…") : T("Khóa tự thêm (vd: customerCode, taxId)…");
+      $("fmt-red-map-toggle").hidden = isMask;
+      $("fmt-red-restore-toggle").hidden = isMask;
+      $("fmt-red-clear").hidden = isMask;
+      if (isMask) { $("fmt-red-map-wrap").hidden = true; $("fmt-red-restore-wrap").hidden = true; }
+    };
+    $("fmt-red-mode").onchange = syncRedMode;
+    syncRedMode();
+
     const runRedact = () => {
-      const text = ctx.src(), k = ctx.kind(), keys = $("fmt-red-keys").value || FormatExtras.DEFAULT_REDACT;
-      if (!text.trim()) return ctx.report.show(T("Chưa có nội dung."), "muted");
+      const raw = ctx.raw(), isLog = ctx.isLog(), k = ctx.kind();
+      const mode = $("fmt-red-mode").value, extraRaw = $("fmt-red-keys").value;
+      const kinds = redUi.readKinds();
+      if (!raw.trim()) return ctx.report.show(T("Chưa có nội dung."), "muted");
       try {
-        if (k === "json") {
-          const p = JsonTool.parse(text), r = FormatExtras.redactJson(p.ast, keys);
-          const res = JsonTool.stringify(r.ast, ctx.indent());
-          ctx.showResult(res, "json", r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
-        } else {
-          const p = MarkupTool.build(text, k === "html"), r = FormatExtras.redactMarkup(p.root, keys);
+        if (mode === "mask") {
+          if (isLog) {
+            const r = AnonTool.maskPlainText(raw, { ...kinds, extraKeys: extraRaw });
+            return ctx.showResult(r.text, "text", r.count ? T("✔ Đã che {n} giá trị nhạy cảm trong toàn bộ đoạn log.", { n: r.count }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn");
+          }
+          const keys = extraRaw.trim() || FormatExtras.DEFAULT_REDACT;
+          if (k === "json") {
+            const p = JsonTool.parse(raw), r = FormatExtras.redactJson(p.ast, keys);
+            const res = JsonTool.stringify(r.ast, ctx.indent());
+            return ctx.showResult(res, "json", r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
+          }
+          const p = MarkupTool.build(raw, k === "html"), r = FormatExtras.redactMarkup(p.root, keys);
           const res = MarkupTool.serialize(r.root, ctx.indent(), k === "html");
-          ctx.showResult(res, k, r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
+          return ctx.showResult(res, k, r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
         }
+        const opts = { ...kinds, extraKeys: extraRaw };
+        const notes = [{ line: 0, msg: T("Tự động che có thể sót — hãy đọc lại trước khi gửi.") }];
+        if (isLog) {
+          const r = AnonTool.redactText(raw, opts, redUi.session);
+          redUi.refresh();
+          return ctx.showResult(r.text, "text", r.count ? T("✔ Đã che {n} vị trí ({k} bí danh duy nhất) trong toàn bộ đoạn log.", { n: r.count, k: r.entries.length }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn", notes);
+        }
+        if (k === "json") {
+          const p = JsonTool.parse(raw), r = AnonTool.redactJson(p.ast, opts, redUi.session);
+          const res = JsonTool.stringify(r.ast, ctx.indent());
+          if (r.numToStr) notes.push({ line: 0, msg: T("Đã chuyển {n} giá trị số thành chuỗi để giữ JSON hợp lệ.", { n: r.numToStr }) });
+          redUi.refresh();
+          return ctx.showResult(res, "json", r.count ? T("✔ Đã che {n} vị trí ({k} bí danh duy nhất).", { n: r.count, k: r.entries.length }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn", [...p.fixes, ...notes]);
+        }
+        const p = MarkupTool.build(raw, k === "html"), r = AnonTool.redactMarkup(p.root, opts, redUi.session);
+        const res = MarkupTool.serialize(r.root, ctx.indent(), k === "html");
+        redUi.refresh();
+        ctx.showResult(res, k, r.count ? T("✔ Đã che {n} vị trí ({k} bí danh duy nhất).", { n: r.count, k: r.entries.length }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn", [...p.fixes, ...notes]);
       } catch (e) { ctx.report.show(T("✖ Không che được dữ liệu: {msg}", { msg: e.message }), "bad"); }
     };
     $("fmt-red-run").onclick = runRedact;
@@ -116,5 +170,5 @@ const FmtTools = (() => {
     });
   }
 
-  return { bind, filterTree };
+  return { bind, filterTree, relang: () => { if (redUi) redUi.relang(); const isMask = $("fmt-red-mode").value === "mask"; $("fmt-red-keys").placeholder = isMask ? T("Danh sách khóa cần che (để trống dùng mặc định)…") : T("Khóa tự thêm (vd: customerCode, taxId)…"); } };
 })();

@@ -41,12 +41,7 @@ function readFile(f) {
 }
 
 function jumpToError() {
-  const line = +$("err").dataset.line, ta = $("src"), lines = ta.value.split("\n");
-  if (engine.external || !line || line > lines.length) return;
-  showEditorTab("code");
-  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
-  ta.focus(); ta.setSelectionRange(start, start + lines[line - 1].length);
-  ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight)); syncScroll();
+  jumpToLine(+$("err").dataset.line);
 }
 
 function exportOpts() {
@@ -103,6 +98,13 @@ function bindActions() {
   $("auto").onchange = () => { EngineStore.ui.set("auto", $("auto").checked); if ($("auto").checked) render(); };
   $("pickSel").onchange = e => patchConfig({ key: e.target.dataset.key }, e.target.value);
   $("err").onclick = jumpToError;
+  $("btnAutoFix").onclick = applyAutoFix;
+  $("btnFixList").onclick = () => {
+    const list = $("fixList"), open = list.hidden;
+    list.hidden = !open;
+    $("btnFixList").setAttribute("aria-expanded", String(open));
+  };
+  $("btnCopyAi").onclick = copyAiPrompt;
   $("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
   $("demo").onchange = e => { const d = engine.samples[e.target.value]; if (d) setState({ code: d[1], config: $("cfg").value }, ""); e.target.value = ""; };
   $("btnShare").onclick = ShareLink.share;

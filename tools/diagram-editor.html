@@ -175,6 +175,11 @@
   .status-row { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; min-height:20px; }
   #status { font-weight:600; }
   #err { margin:4px 0; padding:6px 8px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); border-radius:6px; color:var(--bad); font:calc(12px * var(--ui-k, 1))/1.4 Consolas, monospace; white-space:pre-wrap; cursor:pointer; }
+  .err-tools, .paste-hint { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0 2px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .paste-hint { padding:4px 8px; border-radius:6px; background:color-mix(in srgb, var(--acc) 10%, var(--panel)); color:var(--ink); }
+  .fix-list { margin:4px 0 2px; padding:6px 10px 6px 28px; max-height:140px; overflow:auto; border:1px solid var(--line); border-radius:6px; background:var(--code); font-size:calc(12px * var(--ui-k, 1)); }
+  .fix-list li { padding:2px 0; cursor:pointer; }
+  .fix-list li:hover { color:var(--acc); text-decoration:underline; }
 
   dialog { width:min(760px, 94vw); max-height:84vh; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
   #pwDlg { width:min(420px, 92vw); }
@@ -409,6 +414,13 @@
   <span>GitHub:</span><a href="https://github.com/happywindapp/web_tool/">happywindapp</a>
 </div>
   </div>
+  <div id="pasteHint" class="paste-hint" hidden></div>
+  <div id="errTools" class="err-tools" hidden>
+    <button id="btnAutoFix" type="button" class="main" hidden></button>
+    <button id="btnFixList" type="button" hidden aria-expanded="false"></button>
+    <button id="btnCopyAi" type="button" title="Chép mã sơ đồ + lỗi để hỏi AI (có chứa mã nguồn sơ đồ)" hidden>Chép câu hỏi cho AI</button>
+  </div>
+  <ol id="fixList" class="fix-list" hidden></ol>
   <pre id="err" hidden title="Bấm để nhảy tới dòng lỗi"></pre>
 </footer>
 <dialog id="hist">
@@ -923,6 +935,36 @@ I18n.add({
   "Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)": "Download SVG (labels are real text, so Inkscape and other apps show them)",
   "Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source (comments included) so the image can be dropped back in — untick before sending the image out",
   "Nhúng mã nguồn vào SVG để mở lại được bằng draw.io — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source in the SVG so draw.io can reopen it — untick before sending the image out",
+  "Mã AI lỗi — thử tự sửa": "Broken AI code — try autofix",
+  "Chép câu hỏi cho AI": "Copy question for AI",
+  "Chép mã sơ đồ + lỗi để hỏi AI (có chứa mã nguồn sơ đồ)": "Copy the diagram code + error to ask an AI (contains diagram source)",
+  "nội dung dán": "pasted text",
+  "Phát hiện mã {tab} trong nội dung vừa dán.": "Detected {tab} diagram code in pasted text.",
+  "Mở ở tab {tab}": "Open in {tab} tab",
+  "✔ Đã nhận sơ đồ {tab} từ nội dung dán.": "✔ Loaded {tab} diagram from pasted text.",
+  "🔧 Sửa {n} chỗ": "🔧 Fix {n} issues",
+  "Xem danh sách ({n})": "Show details ({n})",
+  "dòng {line}:{col} — {msg}": "line {line}:{col} — {msg}",
+  "✔ Đã sửa {n} chỗ — nhấn Ctrl+Z trong ô Mã để hoàn tác.": "✔ Fixed {n} issues — press Ctrl+Z in the Code box to undo.",
+  "Sơ đồ Mermaid sau đang bị lỗi khi vẽ:": "This Mermaid diagram fails to render:",
+  "Hãy sửa lỗi cú pháp và trả lại toàn bộ mã Mermaid hợp lệ.": "Please fix the syntax errors and return the complete valid Mermaid code.",
+  "Đã chép câu hỏi cho AI (lưu ý: có chứa mã nguồn sơ đồ).": "Copied question for AI (note: contains diagram source).",
+  "Đổi mũi tên gạch dài “{old}” thành “{next}”.": "Replaced Unicode dash arrow “{old}” with “{next}”.",
+  "Bọc tiêu đề subgraph bằng ngoặc kép: {old} → {next}.": "Quoted subgraph title: {old} → {next}.",
+  "Đổi dấu ngoặc kép bên trong nhãn thành &quot;.": "Replaced inner double quotes in label with &quot;.",
+  "Bọc nhãn và đổi dấu ngoặc kép sau <br> thành &quot;.": "Quoted label and replaced double quotes after <br> with &quot;.",
+  "Bọc nhãn bắt đầu bằng dấu / bằng ngoặc kép: {old} → {next}.": "Quoted label starting with /: {old} → {next}.",
+  "Bọc nhãn có ký tự đặc biệt bằng ngoặc kép: {old} → {next}.": "Quoted label containing special characters: {old} → {next}.",
+  "Bọc nhãn cạnh bằng ngoặc kép: |{old}| → |{next}|.": "Quoted edge label: |{old}| → |{next}|.",
+  "Đổi id “end” (từ khoá) thành “{next}”.": "Renamed reserved id “end” to “{next}”.",
+  "Đổi id có dấu cách “{old}” thành “{next}”.": "Renamed spaced id “{old}” to “{next}”.",
+  "Đổi participant “end” (từ khoá) thành “{next}”.": "Renamed reserved participant “end” to “{next}”.",
+  "Bỏ/đổi dấu “;” trong tin nhắn sequenceDiagram.": "Removed or replaced “;” in sequenceDiagram message.",
+  "Thêm nhãn rỗng : \"\" cho quan hệ ER.": "Added empty label : \"\" to ER relationship.",
+  "Bọc nhãn biểu đồ pie bằng ngoặc kép: “{old}” → “\"{next}\"”.": "Quoted pie label: “{old}” → “\"{next}\"”.",
+  "Bọc node mindmap có ngoặc bằng [\"…\"]: {old} → {next}.": "Wrapped mindmap node with brackets in [\"…\"]: {old} → {next}.",
+  "Đổi giờ trên timeline để tránh trùng dấu “:”: {old} → {next}.": "Replaced time colon on timeline to avoid “:” conflict: {old} → {next}.",
+  "Chuyển chú thích %% cuối dòng lên dòng trên.": "Moved inline %% comment to the line above.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -1572,6 +1614,598 @@ const MdBlocks = (() => {
   return { extract, ALIAS };
 })();
 if (typeof module !== "undefined") module.exports = { MdBlocks };
+// Detects whether pasted text is plain text, a single diagram (fenced or raw), or multiple fenced diagrams.
+const PasteDetect = (() => {
+  const MERMAID_UNIQUE = /^(?:sequenceDiagram|classDiagram(?:-v2)?|stateDiagram(?:-v2)?|erDiagram|gitGraph|quadrantChart|xychart-beta|sankey-beta|block-beta|architecture-beta|requirementDiagram|packet-beta|radar-beta|treemap-beta|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)(?:\s|$)/;
+  const MERMAID_DIR = /^(?:flowchart|graph)\s+(?:TB|TD|BT|RL|LR)(?:\s|;|$)/;
+  const MERMAID_SOLO = /^(?:pie(?:\s+showData)?(?:\s+title\s+.+)?|gantt|journey|mindmap|timeline|kanban|xychart|sankey|block|architecture|packet)\s*$/;
+
+  function skipComments(text) {
+    let s = text.replace(/^\uFEFF/, "");
+    // Strip leading // line comments and /* ... */ block comments for DOT / DBML / Structurizr.
+    for (;;) {
+      const m = /^(?:\s+|\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)/.exec(s);
+      if (!m) break;
+      s = s.slice(m[0].length);
+    }
+    return s;
+  }
+
+  function firstMermaidContent(lines) {
+    let i = 0;
+    if (i < lines.length && /^-{3}\s*$/.test(lines[i])) {
+      const end = lines.findIndex((l, k) => k > 0 && /^-{3}\s*$/.test(l));
+      if (end > 0) i = end + 1;
+    }
+    while (i < lines.length) {
+      const t = lines[i].trim();
+      if (!t || /^%%/.test(t)) { i++; continue; }
+      const rest = lines.slice(i + 1).some(l => l.trim() && !/^%%/.test(l.trim()));
+      return { head: t, hasMore: rest };
+    }
+    return { head: "", hasMore: false };
+  }
+
+  function detectRaw(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return "";
+
+    if (/^@start(?:uml|mindmap|gantt|wbs|salt|json)\b/i.test(trimmed)) return "plantuml";
+    if (/^(?:<\?xml[\s\S]*?\?>\s*)?<(?:mxfile|mxGraphModel)\b/i.test(trimmed)) return "drawio";
+
+    const clean = skipComments(trimmed);
+    if (/^(?:strict\s+)?(?:di)?graph\s+(?:[A-Za-z_]\w*|"[^"]*")?\s*\{/i.test(clean)) return "graphviz";
+    if (/^workspace\s*(?:"[^"]*"\s*){0,2}\{/.test(clean)) return "structurizr";
+    if (/^(?:Project|Enum|TableGroup|Table)\s+(?:[\w"`']+\.)?[\w"`']+(?:\s+as\s+\w+)?(?:\s+\[[^\]]*\])?\s*\{/i.test(clean) &&
+        /(?:^|\n)\s*Table\s+(?:[\w"`']+\.)?[\w"`']+(?:\s+as\s+\w+)?(?:\s+\[[^\]]*\])?\s*\{/i.test(clean) &&
+        (clean.includes("\n") || /\{\s*[\w"`']+\s+[\w"(`']+(?:\s*\[[^\]]*\])?\s*\}/.test(clean))) {
+      return "dbml";
+    }
+
+    const { head, hasMore } = firstMermaidContent(trimmed.split(/\r?\n/));
+    if (head && (MERMAID_UNIQUE.test(head) || MERMAID_DIR.test(head) || (hasMore && MERMAID_SOLO.test(head)))) {
+      return "mermaid";
+    }
+    return "";
+  }
+
+  function read(text) {
+    const raw = String(text ?? "");
+    const blocks = typeof MdBlocks !== "undefined" ? MdBlocks.extract(raw) : [];
+    if (blocks.length > 1) return { kind: "many", tab: "", code: "", blocks };
+    if (blocks.length === 1) return { kind: "one", tab: blocks[0].engine, code: blocks[0].code, blocks };
+
+    const tab = detectRaw(raw);
+    if (tab) {
+      const code = raw.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "");
+      return { kind: "one", tab, code, blocks: [] };
+    }
+    return { kind: "plain", tab: "", code: raw, blocks: [] };
+  }
+
+  return { read };
+})();
+if (typeof module !== "undefined") module.exports = { PasteDetect };
+// Rule-based autofixer for common Mermaid syntax mistakes. Every change is recorded in fixes ({ line, col, msg }).
+const MermaidFix = (() => {
+  const SKIP_DIRECTIVE = /^\s*(?:classDef|style|click)\b/;
+  const ARROW_RE = /<-->|<->|o--o|x--x|-->|---|-\.->|-\.-|==>|===|--o|--x|->|->>|-->>|--\)|-\)/;
+  const UNICODE_DASH_RE = /[\u2013\u2014\u2212]/;
+
+  function detectType(lines) {
+    let i = 0;
+    if (i < lines.length && /^-{3}\s*$/.test(lines[i])) {
+      const end = lines.findIndex((l, k) => k > 0 && /^-{3}\s*$/.test(l));
+      if (end > 0) i = end + 1;
+    }
+    for (; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (!t || /^%%/.test(t)) continue;
+      if (/^(?:flowchart|graph)\b/.test(t)) return "flowchart";
+      if (/^sequenceDiagram\b/.test(t)) return "sequence";
+      if (/^erDiagram\b/.test(t)) return "er";
+      if (/^pie\b/.test(t)) return "pie";
+      if (/^mindmap\b/.test(t)) return "mindmap";
+      if (/^timeline\b/.test(t)) return "timeline";
+      return "other";
+    }
+    return "other";
+  }
+
+  function skippableMap(lines) {
+    const skip = new Array(lines.length).fill(false);
+    let i = 0;
+    if (i < lines.length && /^-{3}\s*$/.test(lines[i])) {
+      const end = lines.findIndex((l, k) => k > 0 && /^-{3}\s*$/.test(l));
+      if (end > 0) { for (let k = 0; k <= end; k++) skip[k] = true; i = end + 1; }
+    }
+    for (; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (!t || /^%%/.test(t) || SKIP_DIRECTIVE.test(lines[i])) skip[i] = true;
+    }
+    return skip;
+  }
+
+  function escapeQuotes(text) {
+    return text.replace(/&quot;/g, "\u0000Q\u0000").replace(/"/g, "&quot;").replace(/\u0000Q\u0000/g, "&quot;");
+  }
+
+  function mapOutsideQuotes(line, fn) {
+    let out = "", inQ = false, buf = "";
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"' && line[i - 1] !== "\\") {
+        if (!inQ) { out += fn(buf); buf = ""; inQ = true; out += ch; }
+        else { inQ = false; out += ch; }
+      } else if (inQ) {
+        out += ch;
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf) out += fn(buf);
+    return out;
+  }
+
+  // Rule 1: Unicode dash arrows (–>, —>, –>>) -> ASCII arrows
+  function fixUnicodeArrows(lines, skip, type, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i] || !UNICODE_DASH_RE.test(lines[i])) continue;
+      let line = lines[i];
+      const next = mapOutsideQuotes(line, seg => {
+        return seg.replace(/(?:<|o|x)?[\u2013\u2014\u2212.]+(?:>>|>|x|o|\)|[\u2013\u2014\u2212])/g, m => {
+          let asc = m.replace(/[\u2013\u2014\u2212]/g, "-");
+          if (type === "flowchart" && asc === "->") asc = "-->";
+          if (asc !== m) {
+            const col = line.indexOf(m) + 1;
+            fixes.push({ line: i + 1, col, msg: T("Đổi mũi tên gạch dài “{old}” thành “{next}”.", { old: m, next: asc }) });
+          }
+          return asc;
+        });
+      });
+      lines[i] = next;
+    }
+  }
+
+  // Rule 2: flowchart subgraph header containing brackets / parens / braces / @
+  function fixSubgraphHeader(lines, skip, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      const m = /^(\s*subgraph\s+)(.+?)\s*$/.exec(lines[i]);
+      if (!m) continue;
+      const [, prefix, rest] = m;
+      const br = /^([A-Za-z0-9_.-]+)(\s*\[)([\s\S]*)\]$/.exec(rest);
+      if (br) {
+        const [, id, gap, inner] = br;
+        if (/^".*"$/.test(inner.trim())) continue;
+        if (!/[()[\]{}@"]/.test(inner)) continue;
+        const quoted = `"${escapeQuotes(inner)}"`;
+        lines[i] = `${prefix}${id}${gap}${quoted}]`;
+        fixes.push({ line: i + 1, col: prefix.length + id.length + gap.length + 1, msg: T("Bọc tiêu đề subgraph bằng ngoặc kép: {old} → {next}.", { old: `[${inner}]`, next: `[${quoted}]` }) });
+        continue;
+      }
+      if (/^".*"$/.test(rest)) continue;
+      if (!/[()[\]{}@]/.test(rest)) continue;
+      const quoted = `"${escapeQuotes(rest)}"`;
+      lines[i] = `${prefix}${quoted}`;
+      fixes.push({ line: i + 1, col: prefix.length + 1, msg: T("Bọc tiêu đề subgraph bằng ngoặc kép: {old} → {next}.", { old: rest, next: quoted }) });
+    }
+  }
+
+  // Scans node shape delimiters like [...], (...), {...}, ([...]), [(...)], ((...)), {{...}}, >...], [/.../].
+  const SHAPE_OPENERS = [
+    ["(((", ")))"], ["((", "))"], ["([", "])"], ["[(", ")]"], ["[[", "]]"],
+    ["{{", "}}"], ["[", "]"], ["(", ")"], ["{", "}"], [">", "]"],
+  ];
+
+  function isValidParallelogram(inner) {
+    return /^(?:\/[\s\S]*\/|\\[\s\S]*\\|\/[\s\S]*\\|\\[\s\S]*\/)$/.test(inner) &&
+      !/[()[\]{}@"]/.test(inner.slice(1, -1));
+  }
+
+  function matchShapeClose(line, pos, close) {
+    if (close.length === 1) {
+      let depth = 1, inQ = false;
+      const open = line[pos];
+      for (let j = pos + 1; j < line.length; j++) {
+        const ch = line[j];
+        if (ch === '"' && line[j - 1] !== "\\") { inQ = !inQ; continue; }
+        if (inQ) continue;
+        // Stop before another arrow or statement terminator when brackets are unbalanced.
+        if (ch === open && open !== ">") { depth++; continue; }
+        if (ch === close) {
+          depth--;
+          if (depth === 0) return j;
+        }
+      }
+      return -1;
+    }
+    const idx = line.indexOf(close, pos + close.length);
+    return idx;
+  }
+
+  // Rule 3: flowchart labels with parens/brackets/braces/@, leading /, or <br>"..."
+  function fixNodeLabels(lines, skip, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i] || /^\s*subgraph\b/.test(lines[i])) continue;
+      let line = lines[i], out = "", changed = false;
+      for (let p = 0; p < line.length; p++) {
+        const ch = line[p], prev = p > 0 ? line[p - 1] : " ";
+        // Only treat delimiters as node labels when attached to an id char (avoid edge arrows/pipes).
+        const attached = /[A-Za-z0-9_]/.test(prev);
+        if (!attached) { out += ch; continue; }
+        let hit = null;
+        for (const [op, cl] of SHAPE_OPENERS) {
+          if (line.startsWith(op, p)) { hit = [op, cl]; break; }
+        }
+        if (!hit) { out += ch; continue; }
+        const [op, cl] = hit;
+        // Wait for inner quote check if already started with ".
+        const end = matchShapeClose(line, p, cl);
+        if (end < 0) { out += ch; continue; }
+        const inner = line.slice(p + op.length, end);
+        if (op === "[" && isValidParallelogram(inner)) {
+          out += line.slice(p, end + cl.length);
+          p = end + cl.length - 1;
+          continue;
+        }
+        if (/^"[\s\S]*"$/.test(inner)) {
+          const core = inner.slice(1, -1);
+          if (core.includes('"')) {
+            const fixedCore = escapeQuotes(core);
+            out += `${op}"${fixedCore}"${cl}`;
+            fixes.push({ line: i + 1, col: p + op.length + 1, msg: T("Đổi dấu ngoặc kép bên trong nhãn thành &quot;.") });
+            changed = true;
+          } else {
+            out += line.slice(p, end + cl.length);
+          }
+          p = end + cl.length - 1;
+          continue;
+        }
+        const hasBrQuote = /<br\s*\/?>\s*"/i.test(inner) || inner.includes('"');
+        const badSlash = op === "[" && (inner.startsWith("/") || inner.startsWith("\\"));
+        const badChars = /[()[\]{}@]/.test(inner);
+        if (hasBrQuote || badSlash || badChars) {
+          const quoted = `"${escapeQuotes(inner)}"`;
+          out += `${op}${quoted}${cl}`;
+          const msg = hasBrQuote
+            ? T("Bọc nhãn và đổi dấu ngoặc kép sau <br> thành &quot;.")
+            : badSlash
+              ? T("Bọc nhãn bắt đầu bằng dấu / bằng ngoặc kép: {old} → {next}.", { old: inner, next: quoted })
+              : T("Bọc nhãn có ký tự đặc biệt bằng ngoặc kép: {old} → {next}.", { old: inner, next: quoted });
+          fixes.push({ line: i + 1, col: p + op.length + 1, msg });
+          changed = true;
+        } else {
+          out += line.slice(p, end + cl.length);
+        }
+        p = end + cl.length - 1;
+      }
+      if (changed) lines[i] = out;
+    }
+  }
+
+  // Rule 4: flowchart edge labels |...| containing parens/brackets/braces/@/"
+  function fixEdgePipeLabels(lines, skip, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      lines[i] = lines[i].replace(/((?:-->|---|-\.->|-\.-|==>|===|--o|--x|<-->|o--o|x--x)\s*\|)([^|\n]+)(\|)/g, (m, pre, inner, post, offset) => {
+        if (/^"[\s\S]*"$/.test(inner.trim())) return m;
+        if (!/[()[\]{}@"]/.test(inner)) return m;
+        const quoted = `"${escapeQuotes(inner)}"`;
+        fixes.push({ line: i + 1, col: offset + pre.length + 1, msg: T("Bọc nhãn cạnh bằng ngoặc kép: |{old}| → |{next}|.", { old: inner, next: quoted }) });
+        return `${pre}${quoted}${post}`;
+      });
+    }
+  }
+
+  function isEndNodeToken(line) {
+    if (/^\s*end\s*$/.test(line)) return false;
+    if (/^\s*(?:style|class|click)\s+end(?=\s|,|$)/.test(line)) return true;
+    return /(?:^|[\s&;>ox\-=.])end(?=\s*(?:\[|\(|\{|:::|-->|---|-\.->|-\.-|==>|===|--o|--x|<-->|&|$|;|%%))/.test(line);
+  }
+
+  function pickEndReplacement(lines) {
+    const joined = lines.join("\n");
+    let name = "end_", n = 2;
+    while (new RegExp(`\\b${name}\\b`).test(joined)) name = `end_${n++}`;
+    return name;
+  }
+
+  // Rule 5: flowchart node id named `end` (outside subgraph closers)
+  function fixEndNodeId(lines, skip, fixes) {
+    let depth = 0, usedAsNode = false;
+    const isCloser = new Array(lines.length).fill(false);
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i] && !/^\s*(?:style|class|click)\b/.test(lines[i])) continue;
+      if (/^\s*subgraph\b/.test(lines[i])) { depth++; continue; }
+      if (/^\s*end\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; continue; }
+      const codePart = lines[i].replace(/%%.*$/, "");
+      const noLabels = codePart.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/\[[^\]]*\]/g, "[]");
+      if (isEndNodeToken(noLabels)) usedAsNode = true;
+    }
+    if (!usedAsNode) return;
+    const repl = pickEndReplacement(lines);
+    for (let i = 0; i < lines.length; i++) {
+      if (isCloser[i] || /^\s*(?:classDef|%%|---)/.test(lines[i])) continue;
+      const line = lines[i];
+      if (/^\s*(?:style|class|click)\s+end(?=\s|,|$)/.test(line)) {
+        const next = line.replace(/^(\s*(?:style|class|click)\s+)end(?=\s|,|$)/, `$1${repl}`);
+        if (next !== line) {
+          lines[i] = next;
+          fixes.push({ line: i + 1, col: line.indexOf("end") + 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
+        }
+        continue;
+      }
+      if (skip[i]) continue;
+      let changed = false, firstCol = 0;
+      const next = mapOutsideBracketAndQuote(line, seg => {
+        return seg.replace(/(^|[\s&;>ox\-=.|])end(?=$|[\s&;\[({:<>\-=.|])/g, (m, pre, off) => {
+          changed = true;
+          if (!firstCol) firstCol = off + pre.length + 1;
+          return pre + repl;
+        });
+      });
+      if (changed) {
+        lines[i] = next;
+        fixes.push({ line: i + 1, col: firstCol || 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
+      }
+    }
+  }
+
+  function mapOutsideBracketAndQuote(line, fn) {
+    let out = "", buf = "", inQ = false, bDepth = 0;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"' && line[i - 1] !== "\\") {
+        if (!inQ && bDepth === 0) { out += fn(buf); buf = ""; }
+        inQ = !inQ; out += ch; continue;
+      }
+      if (inQ) { out += ch; continue; }
+      if (ch === "[" || ch === "(" || ch === "{") {
+        if (bDepth === 0) { out += fn(buf); buf = ""; }
+        bDepth++; out += ch; continue;
+      }
+      if ((ch === "]" || ch === ")" || ch === "}") && bDepth > 0) {
+        bDepth--; out += ch; continue;
+      }
+      if (bDepth > 0) { out += ch; continue; }
+      buf += ch;
+    }
+    if (buf) out += fn(buf);
+    return out;
+  }
+
+  const FLOW_ARROW_SPLIT = /(\s*(?:<-->|o--o|x--x|-\.->|-\.-|==>|===|-->|---|--o|--x|--\s+[^-\n]+?\s+-->|-\.\s+[^.\n]+?\s+\.->|==\s+[^=\n]+?\s+==>)\s*)/;
+
+  // Rule 6: flowchart bare node ids containing spaces (e.g. Order Service --> Payment API)
+  function fixSpacedNodeIds(lines, skip, fixes) {
+    const map = new Map();
+    const declared = new Set();
+    const slug = raw => {
+      if (map.has(raw)) return map.get(raw);
+      let base = raw.trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "");
+      if (!base) base = "node";
+      if (base === "end") base = "end_";
+      let id = base, n = 2;
+      while ([...map.values()].includes(id)) id = `${base}_${n++}`;
+      map.set(raw, id);
+      return id;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i] || /^\s*(?:subgraph|end|direction|linkStyle|class|accTitle|accDescr)\b/.test(lines[i])) continue;
+      if (!ARROW_RE.test(lines[i])) continue;
+      // Ignore inline %% comment when inspecting spaced node ids; fixInlineComments moves it last.
+      const lead = /^\s*/.exec(lines[i])[0], rawBody = lines[i].slice(lead.length);
+      const cIdx = findInlineComment(rawBody);
+      const body = cIdx >= 0 ? rawBody.slice(0, cIdx) : rawBody;
+      const tailComment = cIdx >= 0 ? rawBody.slice(cIdx) : "";
+      const parts = body.split(FLOW_ARROW_SPLIT);
+      if (parts.length < 3) continue;
+      let changed = false;
+      for (let k = 0; k < parts.length; k += 2) {
+        let seg = parts[k], prePipe = "";
+        if (k > 0) {
+          const pm = /^(\|[^|]*\|\s*)/.exec(seg);
+          if (pm) { prePipe = pm[1]; seg = seg.slice(prePipe.length); }
+        }
+        const subs = seg.split(/(\s*&\s*)/);
+        for (let j = 0; j < subs.length; j += 2) {
+          const s = subs[j].trim();
+          if (!s || /^%%/.test(s)) continue;
+          const m = /^([A-Za-z0-9_][^[\](){}|:;]*?)\s+([A-Za-z0-9_][^[\](){}|:;]*?)(\s*(?:[\[(>{][\s\S]*|:::[\w-]+)?)$/.exec(s);
+          if (!m) continue;
+          const rawId = `${m[1]} ${m[2]}`.trim(), suffix = m[3] || "";
+          // Ignore valid edge label fragments or keywords.
+          if (/^(?:--|\.\.|==|subgraph|end)\b/.test(rawId)) continue;
+          const id = slug(rawId);
+          const hasLabel = /^[\[(>{]/.test(suffix.trim());
+          const next = hasLabel || declared.has(id) ? `${id}${suffix}` : `${id}["${escapeQuotes(rawId)}"]${suffix}`;
+          declared.add(id);
+          subs[j] = subs[j].replace(s, next);
+          fixes.push({ line: i + 1, col: lines[i].indexOf(rawId) + 1, msg: T("Đổi id có dấu cách “{old}” thành “{next}”.", { old: rawId, next: id }) });
+          changed = true;
+        }
+        parts[k] = prePipe + subs.join("");
+      }
+      if (changed) lines[i] = lead + parts.join("") + tailComment;
+    }
+  }
+
+  // Rule 7: sequenceDiagram participant named `end` (outside block closers)
+  function fixSequenceEndParticipant(lines, skip, fixes) {
+    let depth = 0, used = false;
+    const isCloser = new Array(lines.length).fill(false);
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      if (/^\s*(?:loop|alt|opt|par|critical|break|rect|box)\b/.test(lines[i])) { depth++; continue; }
+      if (/^\s*end\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; continue; }
+      if (/^\s*(?:create\s+)?(?:participant|actor)\s+end(?:\s|$)/.test(lines[i]) ||
+          /^\s*end\s*<?-{1,2}[>x)]{0,2}/.test(lines[i]) ||
+          /<?-{1,2}[>x)]{0,2}\s*[+-]?\s*end\s*:/.test(lines[i]) ||
+          /^\s*(?:activate|deactivate|destroy)\s+end\s*$/.test(lines[i]) ||
+          /^\s*Note\s+(?:left of|right of|over)\s+[^:]*\bend\b[^:]*:/i.test(lines[i])) {
+        used = true;
+      }
+    }
+    if (!used) return;
+    const repl = pickEndReplacement(lines);
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i] || isCloser[i]) continue;
+      const line = lines[i];
+      let next = line;
+      next = next.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end(\s+as\s+)/, `$1${repl}$2`);
+      if (next === line) next = next.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end\s*$/, `$1${repl} as end`);
+      next = next.replace(/^(\s*(?:activate|deactivate|destroy)\s+)end(\s*)$/, `$1${repl}$2`);
+      const colon = next.indexOf(":");
+      const head = colon >= 0 ? next.slice(0, colon) : next;
+      const tail = colon >= 0 ? next.slice(colon) : "";
+      let nextHead = head;
+      if (/^\s*Note\s+(?:left of|right of|over)\s+/i.test(head)) {
+        nextHead = head.replace(/(^|[\s,])end(?=$|[\s,])/g, `$1${repl}`);
+      } else if (/<?-{1,2}[>x)]{0,2}/.test(head)) {
+        nextHead = head.replace(/(^|[\s+\->x)])end(?=$|[\s\-<])/g, `$1${repl}`);
+      }
+      next = nextHead + tail;
+      if (next !== line) {
+        lines[i] = next;
+        fixes.push({ line: i + 1, col: line.indexOf("end") + 1, msg: T("Đổi participant “end” (từ khoá) thành “{next}”.", { next: repl }) });
+      }
+    }
+  }
+
+  // Rule 8: sequenceDiagram semicolons (remove trailing `;`, replace mid-line `;` with `,`)
+  function fixSequenceSemicolons(lines, skip, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      const line = lines[i];
+      const colon = line.indexOf(":");
+      if (colon < 0) continue;
+      const head = line.slice(0, colon + 1), body = line.slice(colon + 1);
+      if (!body.includes(";")) continue;
+      const trimmedEnd = body.replace(/;\s*$/, "");
+      const fixedBody = trimmedEnd.replace(/;/g, ",");
+      lines[i] = head + fixedBody;
+      fixes.push({ line: i + 1, col: colon + body.indexOf(";") + 2, msg: T("Bỏ/đổi dấu “;” trong tin nhắn sequenceDiagram.") });
+    }
+  }
+
+  // Rule 9: erDiagram relationship missing `: "label"`
+  function fixErMissingLabels(lines, skip, fixes) {
+    const REL = /^(\s*(?:"[^"]+"|[A-Za-z0-9_-]+)\s+(?:\|\||\|o|o\||\}\||\}\{|\|\{|\}o|o\{|1)(?:--|\.\.)(?:\|\||\|o|o\||\}\||\}\{|\|\{|\}o|o\{|1)\s+(?:"[^"]+"|[A-Za-z0-9_-]+))(\s*)$/;
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      const m = REL.exec(lines[i]);
+      if (!m) continue;
+      lines[i] = `${m[1]} : ""`;
+      fixes.push({ line: i + 1, col: m[1].length + 1, msg: T("Thêm nhãn rỗng : \"\" cho quan hệ ER.") });
+    }
+  }
+
+  // Rule 10: pie unquoted labels
+  function fixPieUnquotedLabels(lines, skip, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      const t = lines[i].trim();
+      if (/^(?:pie|title|accTitle|accDescr)\b/.test(t)) continue;
+      const m = /^(\s*)([^"'\s][^:]*?)\s*:\s*(-?\d+(?:\.\d+)?)\s*$/.exec(lines[i]);
+      if (!m) continue;
+      const [, indent, label, num] = m;
+      const clean = escapeQuotes(label.trim());
+      lines[i] = `${indent}"${clean}" : ${num}`;
+      fixes.push({ line: i + 1, col: indent.length + 1, msg: T("Bọc nhãn biểu đồ pie bằng ngoặc kép: “{old}” → “\"{next}\"”.", { old: label.trim(), next: clean }) });
+    }
+  }
+
+  // Rule 11: mindmap nodes with parens/brackets mixed into plain text
+  function fixMindmapBrackets(lines, skip, fixes) {
+    const SHAPED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\(\([^)]*\)\)\)|\(\([^)]*\)\)|\([^)]*\)|\[\[[^\]]*\]\]|\[[^\]]*\]|\{\{[^}]*\}\}|\)[^(\n]*\()$/;
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      const m = /^(\s*)(.+?)\s*$/.exec(lines[i]);
+      if (!m) continue;
+      const [, indent, body] = m;
+      if (/^(?:mindmap|::icon\(|:::)/.test(body) || !/[()[\]]/.test(body)) continue;
+      if (/^\[".*"\]$/.test(body) || SHAPED.test(body)) continue;
+      const next = `["${escapeQuotes(body)}"]`;
+      lines[i] = indent + next;
+      fixes.push({ line: i + 1, col: indent.length + 1, msg: T("Bọc node mindmap có ngoặc bằng [\"…\"]: {old} → {next}.", { old: body, next }) });
+    }
+  }
+
+  // Rule 12: timeline time label like `09:00 : Start` -> `09.00 : Start`
+  function fixTimelineTimeColons(lines, skip, fixes) {
+    for (let i = 0; i < lines.length; i++) {
+      if (skip[i]) continue;
+      const m = /^(\s*)(\d{1,2}):(\d{2}(?::\d{2})?)(\s*:.*)$/.exec(lines[i]);
+      if (!m) continue;
+      const [, indent, hh, restTime, tail] = m;
+      const oldT = `${hh}:${restTime}`, newT = oldT.replace(/:/g, ".");
+      lines[i] = `${indent}${newT}${tail}`;
+      fixes.push({ line: i + 1, col: indent.length + 1, msg: T("Đổi giờ trên timeline để tránh trùng dấu “:”: {old} → {next}.", { old: oldT, next: newT }) });
+    }
+  }
+
+  function findInlineComment(line) {
+    let inQ = false;
+    for (let j = 0; j < line.length - 1; j++) {
+      const ch = line[j];
+      if (ch === '"' && line[j - 1] !== "\\") { inQ = !inQ; continue; }
+      if (!inQ && ch === "%" && line[j + 1] === "%" && j > 0 && /\s/.test(line[j - 1])) return j;
+    }
+    return -1;
+  }
+
+  // Rule 13: inline %% comments moved to the line above (runs last so earlier line numbers stay exact)
+  function fixInlineComments(lines, skip, fixes) {
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (skip[i]) continue;
+      const line = lines[i], splitAt = findInlineComment(line);
+      if (splitAt < 0) continue;
+      const indent = /^\s*/.exec(line)[0];
+      const before = line.slice(0, splitAt).replace(/\s+$/, "");
+      const comment = line.slice(splitAt).trim();
+      if (!before.trim()) continue;
+      lines.splice(i, 1, indent + comment, before);
+      fixes.push({ line: i + 1, col: splitAt + 1, msg: T("Chuyển chú thích %% cuối dòng lên dòng trên.") });
+    }
+  }
+
+  function run(source) {
+    const raw = String(source ?? "").replace(/\r\n?/g, "\n");
+    const lines = raw.split("\n");
+    const type = detectType(lines);
+    const skip = skippableMap(lines);
+    const fixes = [];
+
+    fixUnicodeArrows(lines, skip, type, fixes);
+    if (type === "flowchart") {
+      fixSubgraphHeader(lines, skip, fixes);
+      fixNodeLabels(lines, skip, fixes);
+      fixEdgePipeLabels(lines, skip, fixes);
+      fixEndNodeId(lines, skip, fixes);
+      fixSpacedNodeIds(lines, skip, fixes);
+    } else if (type === "sequence") {
+      fixSequenceEndParticipant(lines, skip, fixes);
+      fixSequenceSemicolons(lines, skip, fixes);
+    } else if (type === "er") {
+      fixErMissingLabels(lines, skip, fixes);
+    } else if (type === "pie") {
+      fixPieUnquotedLabels(lines, skip, fixes);
+    } else if (type === "mindmap") {
+      fixMindmapBrackets(lines, skip, fixes);
+    } else if (type === "timeline") {
+      fixTimelineTimeColons(lines, skip, fixes);
+    }
+    fixInlineComments(lines, skip, fixes);
+
+    fixes.sort((a, b) => a.line - b.line || a.col - b.col);
+    return { code: lines.join("\n"), fixes };
+  }
+
+  return { run, detectType };
+})();
+if (typeof module !== "undefined") module.exports = { MermaidFix };
 // SQL text → tokens { t: w(ord) q(uoted name) s(tring) n(umber) p(unctuation), v, u (upper-case word), a, b (offsets) } for PostgreSQL, SQL Server, MySQL, Oracle and SQLite scripts.
 const SqlDdlTokens = (() => {
   const WORD = /[\p{L}_#@][\p{L}\p{N}_$#@]*/uy, NUM = /\d[\w.]*/y, DOLLAR = /\$\w*\$/y, ARRAY = /\[\s*\d*\s*\]/y;
@@ -2691,6 +3325,15 @@ Investing,Bonds,5`],
         "Real estate": 15
     "Bonds": 35
     "Cash": 20`],
+  "ai-broken": ["Mã AI lỗi — thử tự sửa", `flowchart LR
+  subgraph API (v2)
+    Order Service --> A[/api/orders] %% call backend
+    A -->|Yes (ok)| B[Payload {id}<br>"OK"]
+    B –> C[@notify]
+    C --> end
+    end[Done]
+  end
+  style end fill:#dcfce7`],
 };
 const PLANTUML_SAMPLES = {
   sequence: ["Sequence — tuần tự", `@startuml
@@ -10893,6 +11536,8 @@ function switchEngine(id, run = true) {
   $("stage").replaceChildren(); $("stage").classList.remove("stale");
   $("view").style.backgroundColor = lastBg = "#ffffff";
   report("", "muted"); if (Date.now() > heldUntil) flash("");
+  clearErrTools();
+  if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
   saved?.forget();
@@ -10919,6 +11564,81 @@ function patchConfig(ctl, val) {
   $("cfg").value = JSON.stringify(c, null, 2); saveDraft(); render();
 }
 const readyEngines = new Set();
+let pendingFix = null, lastErrCode = "", lastErrDetail = "";
+
+function clearErrTools() {
+  pendingFix = null; lastErrCode = ""; lastErrDetail = "";
+  const tools = $("errTools"), list = $("fixList"), btnFix = $("btnAutoFix"), btnList = $("btnFixList"), btnAi = $("btnCopyAi");
+  if (!tools) return;
+  tools.hidden = list.hidden = btnFix.hidden = btnList.hidden = btnAi.hidden = true;
+  btnList.setAttribute("aria-expanded", "false");
+  list.replaceChildren();
+}
+
+function jumpToLine(line) {
+  const ta = $("src"), lines = ta.value.split("\n");
+  if (engine.external || !line || line > lines.length) return;
+  showEditorTab("code");
+  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+  ta.focus(); ta.setSelectionRange(start, start + lines[line - 1].length);
+  ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight)); syncScroll();
+}
+
+function showFixOffer(fixed) {
+  pendingFix = fixed;
+  const n = fixed.fixes.length, btnFix = $("btnAutoFix"), btnList = $("btnFixList"), list = $("fixList");
+  btnFix.textContent = T("🔧 Sửa {n} chỗ", { n });
+  btnFix.hidden = false;
+  btnList.textContent = T("Xem danh sách ({n})", { n });
+  btnList.hidden = false;
+  btnList.setAttribute("aria-expanded", "false");
+  list.replaceChildren(...fixed.fixes.map(f => {
+    const li = document.createElement("li");
+    li.textContent = T("dòng {line}:{col} — {msg}", { line: f.line, col: f.col, msg: f.msg });
+    li.onclick = () => jumpToLine(f.line);
+    return li;
+  }));
+  list.hidden = true;
+  $("btnCopyAi").hidden = true;
+  $("errTools").hidden = false;
+}
+
+function showCopyAiOffer() {
+  pendingFix = null;
+  $("btnAutoFix").hidden = $("btnFixList").hidden = $("fixList").hidden = true;
+  $("btnCopyAi").hidden = false;
+  $("errTools").hidden = false;
+}
+
+function applyAutoFix() {
+  if (!pendingFix || engine.id !== "mermaid") return;
+  const ta = $("src"), { code, fixes } = pendingFix;
+  showEditorTab("code");
+  ta.focus({ preventScroll: true });
+  ta.setSelectionRange(0, ta.value.length);
+  // Use execCommand so Ctrl+Z reverts the entire autofix in one undo step.
+  if (!document.execCommand("insertText", false, code)) ta.value = code;
+  clearErrTools();
+  paint(); saveDraft();
+  holdFlash(T("✔ Đã sửa {n} chỗ — nhấn Ctrl+Z trong ô Mã để hoàn tác.", { n: fixes.length }), "good");
+  render();
+}
+
+function copyAiPrompt() {
+  if (!lastErrCode) return;
+  const promptText = [
+    T("Sơ đồ Mermaid sau đang bị lỗi khi vẽ:"),
+    "",
+    lastErrDetail,
+    "",
+    "```mermaid",
+    lastErrCode.replace(/\s+$/, ""),
+    "```",
+    "",
+    T("Hãy sửa lỗi cú pháp và trả lại toàn bộ mã Mermaid hợp lệ."),
+  ].join("\n");
+  copy(promptText, T("Đã chép câu hỏi cho AI (lưu ý: có chứa mã nguồn sơ đồ)."));
+}
 
 // Returns false when the renderer files are missing; the editor locks so the draft is not overwritten.
 async function ensureReady(eng, seq) {
@@ -10958,25 +11678,39 @@ function fillPick(pick) {
   sel.dataset.key = pick.key;
 }
 
-function renderFailed(e, code) {
+async function renderFailed(e, code, eng, seq) {
   const line = e.line || 0, syntax = e.syntax;
   const what = e.what || (line && syntax ? T("Lỗi cú pháp ở dòng {line}", { line }) : syntax ? T("Lỗi cú pháp") : T("Lỗi khi vẽ"));
+  const detail = String(e?.message || e);
   $("stage").classList.toggle("stale", !!currentSvg());
   const lines = code.split("\n").length;
-  report(`✖ ${what}` + (currentSvg() ? T(" — đang hiện bản vẽ hợp lệ gần nhất (mờ).") : "."), "bad", String(e?.message || e), Math.min(line, lines));
+  clearErrTools();
+  lastErrCode = code; lastErrDetail = detail;
+  report(`✖ ${what}` + (currentSvg() ? T(" — đang hiện bản vẽ hợp lệ gần nhất (mờ).") : "."), "bad", detail, Math.min(line, lines));
+  if (eng?.id !== "mermaid" || typeof MermaidFix === "undefined") return;
+  const fixed = MermaidFix.run(code);
+  if (fixed.fixes.length > 0 && fixed.code !== code) {
+    try {
+      await mermaid.parse(fixed.code);
+      if (seq === renderSeq) showFixOffer(fixed);
+      return;
+    } catch { /* only offer the button when the repaired code actually parses */ }
+  }
+  if (seq === renderSeq) showCopyAiOffer();
 }
 
 async function render() {
   const seq = ++renderSeq, eng = engine, code = $("src").value, cfgText = $("cfg").value;
   let cfg;
-  try { cfg = readConfig(); } catch (e) { return report(T("✖ Cấu hình JSON lỗi: {msg}", { msg: e.message }), "bad"); }
-  if (!code.trim()) { $("stage").replaceChildren(); return report(T("Chưa có nội dung."), "muted"); }
+  try { cfg = readConfig(); } catch (e) { clearErrTools(); return report(T("✖ Cấu hình JSON lỗi: {msg}", { msg: e.message }), "bad"); }
+  if (!code.trim()) { clearErrTools(); $("stage").replaceChildren(); return report(T("Chưa có nội dung."), "muted"); }
   if (!await ensureReady(eng, seq) || seq !== renderSeq) return;
   const t0 = performance.now();
   try {
     const res = await eng.render(code, cfg, seq);
     if (seq !== renderSeq) return;
     if (res.external) return drawioReport();
+    clearErrTools();
     mountSvg(res);
     fillPick(res.pick);
     $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
@@ -10987,7 +11721,7 @@ async function render() {
     else if (Date.now() > heldUntil) flash("");
     VersionHistory.add(store, code, cfgText);
   } catch (e) {
-    if (seq === renderSeq) renderFailed(e, code);
+    if (seq === renderSeq) await renderFailed(e, code, eng, seq);
   }
 }
 // draw.io tab: #src keeps the XML, so history, saved diagrams and share links work as in every other tab.
@@ -11693,14 +12427,68 @@ const CodeEditor = (() => {
     }
   });
 
-  // Paste share link directly into an empty or fully-selected editor → offer to decode it.
+  let pasteOffer = null;
+
+  function hidePasteHint() {
+    pasteOffer = null;
+    const el = $("pasteHint");
+    if (el) { el.hidden = true; el.replaceChildren(); }
+  }
+
+  function showPasteHint(tab, code) {
+    const el = $("pasteHint");
+    if (!el || !Object.hasOwn(ENGINES, tab)) return;
+    pasteOffer = { tab, code };
+    const label = ENGINES[tab].label || tab;
+    const msg = document.createElement("span");
+    msg.textContent = T("Phát hiện mã {tab} trong nội dung vừa dán.", { tab: label });
+    const btnOpen = document.createElement("button");
+    btnOpen.type = "button";
+    btnOpen.textContent = T("Mở ở tab {tab}", { tab: label });
+    btnOpen.onclick = () => {
+      const offer = pasteOffer;
+      hidePasteHint();
+      if (!offer) return;
+      switchEngine(offer.tab, false);
+      setState({ code: offer.code, config: ENGINES[offer.tab].defaultConfig }, "");
+    };
+    const btnClose = document.createElement("button");
+    btnClose.type = "button";
+    btnClose.textContent = "×";
+    btnClose.title = T("Đóng");
+    btnClose.onclick = hidePasteHint;
+    el.replaceChildren(msg, btnOpen, btnClose);
+    el.hidden = false;
+  }
+
+  // Paste share links first (keeps #pako:/#base64:/#enc: intact), then fenced or raw diagrams from AI replies.
   ta.addEventListener("paste", e => {
-    const raw = (e.clipboardData?.getData("text/plain") || "").trim();
-    if (!raw || !/#(?:pako|base64|enc):/.test(raw)) return;
+    const raw = e.clipboardData?.getData("text/plain") || "";
+    const trimmed = raw.trim();
+    if (!trimmed) return;
     const allSelected = ta.selectionStart === 0 && ta.selectionEnd === ta.value.length;
-    if (!ta.value.trim() || allSelected) {
+    const emptyOrAll = !ta.value.trim() || allSelected;
+    if (/#(?:pako|base64|enc):/.test(trimmed) && emptyOrAll) {
       e.preventDefault();
-      ShareLink.open(raw.slice(raw.indexOf("#")), "từ link");
+      hidePasteHint();
+      ShareLink.open(trimmed.slice(trimmed.indexOf("#")), "từ link");
+      return;
+    }
+    if (typeof PasteDetect === "undefined") return;
+    const det = PasteDetect.read(raw);
+    if (det.kind === "plain") return;
+    if (emptyOrAll) {
+      e.preventDefault();
+      hidePasteHint();
+      if (det.kind === "many") {
+        DiagramTools.pickMarkdownBlock(det.blocks, T("nội dung dán"));
+      } else {
+        if (det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) switchEngine(det.tab, false);
+        setState({ code: det.code, config: $("cfg").value }, "");
+        flash(T("✔ Đã nhận sơ đồ {tab} từ nội dung dán.", { tab: ENGINES[det.tab]?.label || det.tab }), "good");
+      }
+    } else if (det.kind === "one" && det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) {
+      showPasteHint(det.tab, det.code);
     }
   });
 
@@ -11739,8 +12527,8 @@ const CodeEditor = (() => {
     replaceRange(s, e, prefix + item[1]);
   };
 
-  I18n.onChange(() => { refreshSnippets(); FindReplace.labels(); });
-  return { refreshSnippets };
+  I18n.onChange(() => { refreshSnippets(); FindReplace.labels(); if (pasteOffer) showPasteHint(pasteOffer.tab, pasteOffer.code); });
+  return { refreshSnippets, hidePasteHint };
 })();
 function openEmbeddedMeta(meta, name) {
   const id = Object.hasOwn(ENGINES, meta.tab) ? meta.tab : engine.id;
@@ -11785,12 +12573,7 @@ function readFile(f) {
 }
 
 function jumpToError() {
-  const line = +$("err").dataset.line, ta = $("src"), lines = ta.value.split("\n");
-  if (engine.external || !line || line > lines.length) return;
-  showEditorTab("code");
-  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
-  ta.focus(); ta.setSelectionRange(start, start + lines[line - 1].length);
-  ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight)); syncScroll();
+  jumpToLine(+$("err").dataset.line);
 }
 
 function exportOpts() {
@@ -11847,6 +12630,13 @@ function bindActions() {
   $("auto").onchange = () => { EngineStore.ui.set("auto", $("auto").checked); if ($("auto").checked) render(); };
   $("pickSel").onchange = e => patchConfig({ key: e.target.dataset.key }, e.target.value);
   $("err").onclick = jumpToError;
+  $("btnAutoFix").onclick = applyAutoFix;
+  $("btnFixList").onclick = () => {
+    const list = $("fixList"), open = list.hidden;
+    list.hidden = !open;
+    $("btnFixList").setAttribute("aria-expanded", String(open));
+  };
+  $("btnCopyAi").onclick = copyAiPrompt;
   $("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
   $("demo").onchange = e => { const d = engine.samples[e.target.value]; if (d) setState({ code: d[1], config: $("cfg").value }, ""); e.target.value = ""; };
   $("btnShare").onclick = ShareLink.share;

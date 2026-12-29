@@ -172,6 +172,15 @@
   .tbl-diff td { padding:3px 8px; border-bottom:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
   .tbl-diff td.td-chg del { background:var(--del2); text-decoration:none; }
   .tbl-diff td.td-chg ins { background:var(--add2); text-decoration:none; }
+  .red-kinds { gap:10px; }
+  .red-cols { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .red-panel { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  .red-map { max-height:180px; overflow:auto; }
+  .red-in { height:84px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  .rx-tab { width:100%; border-collapse:collapse; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .rx-tab th, .rx-tab td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); font-family:var(--mono); }
+  .rx-tab th { background:var(--gut); font-family:inherit; }
+  .red-warn { color:var(--warn, #b45309); }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -317,7 +326,7 @@
     <button id="fmt-redact-toggle" title="Che giá trị các trường nhạy cảm (mật khẩu, token, SĐT, email…) trước khi chia sẻ">Che nhạy cảm</button>
     <button id="fmt-schema-toggle" title="Kiểm tra JSON theo một JSON Schema">Kiểm Schema</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
-    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option></select>
+    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option><option value="pii">Dữ liệu nhạy cảm (PII)</option></select>
     <span class="muted" id="fmt-kind-now"></span>
   </div>
   <div id="fmt-subbars" class="subbars">
@@ -327,11 +336,33 @@
       <button id="fmt-q-run" class="main" data-pane-go="1">Lọc</button>
       <button id="fmt-q-close">✕</button>
     </div>
-    <div id="fmt-redact-bar" class="subbar" hidden>
-      <b>Khóa cần che</b>
-      <input id="fmt-red-keys" type="text" class="grow" placeholder="password, token, secret, phone, email…">
-      <button id="fmt-red-run" class="main" data-pane-go="1">Che ngay</button>
-      <button id="fmt-red-close">✕</button>
+    <div id="fmt-redact-bar" class="subbar subbar-col" hidden>
+      <div class="subbar-row">
+        <b>Che nhạy cảm</b>
+        <select id="fmt-red-mode" title="Chọn kiểu che dữ liệu">
+          <option value="alias">Bí danh nhất quán</option>
+          <option value="mask">*** (như cũ)</option>
+        </select>
+        <input id="fmt-red-keys" type="text" class="grow" placeholder="Khóa tự thêm (vd: customerCode, taxId)…" title="Danh sách khóa bổ sung ngăn bằng dấu phẩy">
+        <button id="fmt-red-run" class="main" data-pane-go="1">Che ngay</button>
+        <button id="fmt-red-map-toggle">Bảng ánh xạ (0)</button>
+        <button id="fmt-red-restore-toggle">Khôi phục</button>
+        <button id="fmt-red-clear" title="Xoá toàn bộ bảng ánh xạ khỏi bộ nhớ trang">Xoá ánh xạ</button>
+        <button id="fmt-red-close">✕</button>
+      </div>
+      <div class="subbar-row red-kinds" id="fmt-red-kinds"></div>
+      <div id="fmt-red-map-wrap" class="red-panel" hidden>
+        <div class="subbar-row">
+          <span class="muted">Bảng ánh xạ (chỉ lưu trong bộ nhớ trang, đóng/tải lại trang sẽ mất)</span>
+          <button id="fmt-red-show">Hiện giá trị gốc</button>
+        </div>
+        <div id="fmt-red-map-box" class="red-map" data-i18n-skip></div>
+      </div>
+      <div id="fmt-red-restore-wrap" class="red-panel" hidden>
+        <textarea id="fmt-red-restore-in" class="code red-in" spellcheck="false" placeholder="Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, SECRET_01…) để đổi về giá trị gốc…"></textarea>
+        <div class="subbar-row"><button id="fmt-red-restore-run" class="main" data-pane-go="1">Khôi phục về gốc</button></div>
+      </div>
+      <div class="muted hint red-warn">Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.</div>
     </div>
     <div id="fmt-schema-bar" class="subbar subbar-col" hidden>
       <div class="subbar-row">
@@ -451,6 +482,7 @@
     <button id="csv-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
     <button id="csv-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
     <button id="csv-clean-toggle" title="Xoá dòng trùng, cắt khoảng trắng, chuyển vị, tìm &amp; thay thế">Công cụ bảng</button>
+    <button id="csv-redact-toggle" title="Che dữ liệu nhạy cảm theo cột (bí danh nhất quán hoặc ***)">Che cột</button>
     <button id="csv-paste-toggle">Dán dữ liệu…</button>
     <span class="sep"></span>
     <button id="csv-save" class="main">Tải CSV</button>
@@ -474,6 +506,35 @@
     <label class="chk"><input id="csv-fr-re" type="checkbox">Regex</label>
     <button id="csv-fr-go">Thay thế</button>
     <button id="csv-tools-close">✕</button>
+  </div>
+  <div id="csv-redact-bar" class="subbar subbar-col" hidden>
+    <div class="subbar-row">
+      <b>Che theo cột</b>
+      <select id="csv-red-mode" title="Chọn kiểu che dữ liệu">
+        <option value="alias">Bí danh nhất quán</option>
+        <option value="mask">*** (như cũ)</option>
+      </select>
+      <button id="csv-red-run" class="main">Che cột đã chọn</button>
+      <button id="csv-red-map-toggle">Bảng ánh xạ (0)</button>
+      <button id="csv-red-restore-toggle">Khôi phục</button>
+      <button id="csv-red-clear" title="Xoá toàn bộ bảng ánh xạ khỏi bộ nhớ trang">Xoá ánh xạ</button>
+      <button id="csv-red-close">✕</button>
+    </div>
+    <div class="subbar-row red-cols" id="csv-red-cols" data-i18n-skip></div>
+    <div class="subbar-row red-kinds" id="csv-red-kinds"></div>
+    <div id="csv-red-map-wrap" class="red-panel" hidden>
+      <div class="subbar-row">
+        <span class="muted">Bảng ánh xạ (chỉ lưu trong bộ nhớ trang, đóng/tải lại trang sẽ mất)</span>
+        <button id="csv-red-show">Hiện giá trị gốc</button>
+      </div>
+      <div id="csv-red-map-box" class="red-map" data-i18n-skip></div>
+    </div>
+    <div id="csv-red-restore-wrap" class="red-panel" hidden>
+      <textarea id="csv-red-restore-in" class="code red-in" spellcheck="false" placeholder="Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, KEY_01…) để đổi về giá trị gốc…"></textarea>
+      <div class="subbar-row"><button id="csv-red-restore-run" class="main">Khôi phục về gốc</button><button id="csv-red-restore-copy" hidden>Sao chép</button></div>
+      <textarea id="csv-red-restore-out" class="code red-in" readonly hidden spellcheck="false"></textarea>
+    </div>
+    <div class="muted hint red-warn">Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.</div>
   </div>
   <div class="grid-area">
     <div id="csv-paste" class="paste" hidden>
@@ -1235,6 +1296,48 @@ I18n.add({
   "biểu thức phải bắt đầu bằng $": "expression must start with $",
   "XML lỗi — XPath cần XML hợp lệ: {msg}": "Invalid XML — XPath requires well-formed XML: {msg}",
   "XPath lỗi: {msg}": "XPath error: {msg}",
+  // Phase 06: consistent anonymizer
+  "Số TK/FIX 1=": "Account/FIX 1=",
+  "✔ Đã khôi phục {n} bí danh về giá trị gốc.": "✔ Restored {n} alias(es) to original values.",
+  "Danh sách khóa cần che (để trống dùng mặc định)…": "Keys to mask (blank = default list)…",
+  "Khóa tự thêm (vd: customerCode, taxId)…": "Extra keys (e.g. customerCode, taxId)…",
+  "✔ Đã che {n} giá trị nhạy cảm trong toàn bộ đoạn log.": "✔ Masked {n} sensitive value(s) across the full log.",
+  "Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn.": "No sensitive data matched the selected options.",
+  "Tự động che có thể sót — hãy đọc lại trước khi gửi.": "Auto-redaction can miss items — review before sending.",
+  "✔ Đã che {n} vị trí ({k} bí danh duy nhất) trong toàn bộ đoạn log.": "✔ Redacted {n} occurrence(s) ({k} unique aliases) across the full log.",
+  "Đã chuyển {n} giá trị số thành chuỗi để giữ JSON hợp lệ.": "Converted {n} numeric value(s) to strings to keep JSON valid.",
+  "✔ Đã che {n} vị trí ({k} bí danh duy nhất).": "✔ Redacted {n} occurrence(s) ({k} unique aliases).",
+  "Chưa có ánh xạ nào trong bộ nhớ trang.": "No alias mappings in page memory yet.",
+  "Bí danh": "Alias",
+  "Loại": "Kind",
+  "Giá trị gốc": "Original value",
+  "Bảng ánh xạ ({n})": "Mapping ({n})",
+  "Ẩn giá trị gốc": "Hide originals",
+  "Hiện giá trị gốc": "Show originals",
+  "✔ Đã xoá bảng ánh xạ trong bộ nhớ trang.": "✔ Cleared the in-memory mapping table.",
+  "Chưa có cột nào.": "No columns yet.",
+  "Hãy chọn ít nhất 1 cột để che.": "Select at least 1 column to redact.",
+  "Không có ô có dữ liệu trong các cột đã chọn.": "No non-empty cells in the selected columns.",
+  "✔ Đã che {n} ô trong {k} cột.": "✔ Masked {n} cell(s) across {k} column(s).",
+  "✔ Đã che {n} vị trí ({k} bí danh duy nhất). Tự động che có thể sót — hãy đọc lại trước khi gửi.": "✔ Redacted {n} occurrence(s) ({k} unique aliases). Auto-redaction can miss items — review before sending.",
+  "Che cột": "Redact cols",
+  "Che theo cột": "Redact columns",
+  "Bí danh nhất quán": "Consistent aliases",
+  "*** (như cũ)": "*** (legacy mask)",
+  "Che cột đã chọn": "Redact selected",
+  "Bảng ánh xạ (0)": "Mapping (0)",
+  "Khôi phục": "Restore",
+  "Xoá ánh xạ": "Clear map",
+  "Bảng ánh xạ (chỉ lưu trong bộ nhớ trang, đóng/tải lại trang sẽ mất)": "Mapping table (stored in page memory only — lost on close/reload)",
+  "Khôi phục về gốc": "Restore originals",
+  "Tự động che có thể sót — hãy đọc lại kết quả trước khi gửi. Bảng ánh xạ chỉ ở bộ nhớ trang, không lưu và không đi theo link chia sẻ.": "Auto-redaction can miss items — review before sending. The mapping table lives in page memory only, never saved or shared in links.",
+  "Che dữ liệu nhạy cảm theo cột (bí danh nhất quán hoặc ***)": "Redact sensitive data by column (consistent aliases or ***)",
+  "Chọn kiểu che dữ liệu": "Choose redaction mode",
+  "Xoá toàn bộ bảng ánh xạ khỏi bộ nhớ trang": "Clear all alias mappings from page memory",
+  "Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, KEY_01…) để đổi về giá trị gốc…": "Paste text containing aliases (ACCT_01, user_01@example.test, KEY_01…) to restore originals…",
+  "Dữ liệu nhạy cảm (PII)": "Sensitive data (PII)",
+  "Danh sách khóa bổ sung ngăn bằng dấu phẩy": "Comma-separated extra key names",
+  "Dán văn bản chứa bí danh (ACCT_01, user_01@example.test, SECRET_01…) để đổi về giá trị gốc…": "Paste text containing aliases (ACCT_01, user_01@example.test, SECRET_01…) to restore originals…",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -2643,6 +2746,116 @@ const JsonAst = (() => {
 
   return { sortKeys, decodeNested, stripEmpty, stats };
 })();
+// Consistent smart anonymizer for logs / JSON / XML / FIX / text before pasting into AI chats or bug reports.
+// Pure module: maps real values to deterministic-per-session aliases (user_01@example.test, IP_01, ACCT_01...) and reverses aliases back to originals.
+const SmartAnonPure = (() => {
+  const DEFAULTS = { email: true, phone: true, ip: true, jwt: true, secret: true, account: true, cccd: true };
+  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)$/;
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  // Builds key=value (plain, JSON, escaped JSON \"k\":\"v\", XML attr) + XML tag (<ns:k>v</ns:k>) rules for one kind.
+  const keyRules = (kind, prefix, keys, valPat, skip) => [
+    { kind, prefix, group: 2, skip, re: new RegExp(`((?:^|(?<=[^\\w]))(?:${keys})(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?)(${valPat})`, "gi") },
+    { kind, prefix, group: 2, skip, re: new RegExp(`(<(?:[A-Za-z_][\\w.-]*:)?(?:${keys})(?:\\s+[^<>]*)?>\\s*)(${valPat})(?=\\s*<\\/)`, "gi") },
+  ];
+
+  // Order matters: longer structured tokens (JWT, secrets, email) match before short digits (account / phone).
+  const RULES = [
+    { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
+    { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
+    ...keyRules("secret", "SECRET_", "api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|pwd|authorization|secret|token", "[A-Za-z0-9._~+\\/!@#$%^&*-]{6,}"),
+    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
+    { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
+    ...keyRules("cccd", "ID_", "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", "\\d{9,12}\\b"),
+    ...keyRules("account", "ACCT_", "account(?:no|number|id|_id|_no|_number)?|acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk|so[_-]?tai[_-]?khoan", "[A-Za-z0-9_-]{6,24}\\b", v => !/\d/.test(v)),
+    { kind: "account", prefix: "ACCT_", group: 2, skip: v => !/\d/.test(v), re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    { kind: "phone", prefix: "PHONE_", re: /(?<![A-Za-z0-9_])(?:\+84|0)(?:[\s.-]?\d){8,10}\b/g },
+  ];
+
+  function createSession() {
+    const forward = new Map(), reverse = new Map(), counts = new Map();
+    const alias = (raw, kind, prefix, fmt) => {
+      if (forward.has(raw)) return forward.get(raw).token;
+      const n = (counts.get(kind) || 0) + 1;
+      counts.set(kind, n);
+      const token = fmt ? fmt(raw, n) : prefix + String(n).padStart(2, "0");
+      forward.set(raw, { token, kind });
+      reverse.set(token, raw);
+      return token;
+    };
+    return { forward, reverse, counts, alias, clear() { forward.clear(); reverse.clear(); counts.clear(); } };
+  }
+
+  function applyRule(text, rule, session, hitCount) {
+    return text.replace(rule.re, (...args) => {
+      const full = args[0];
+      if (rule.group) {
+        const head = args[1], val = args[rule.group];
+        if (!val || (rule.skip && rule.skip(val)) || ALREADY.test(val)) return full;
+        hitCount[rule.kind] = (hitCount[rule.kind] || 0) + 1;
+        return head + session.alias(val, rule.kind, rule.prefix, rule.fmt);
+      }
+      if ((rule.skip && rule.skip(full)) || ALREADY.test(full)) return full;
+      hitCount[rule.kind] = (hitCount[rule.kind] || 0) + 1;
+      return session.alias(full, rule.kind, rule.prefix, rule.fmt);
+    });
+  }
+
+  // Second pass: replace any already-aliased value (>= 6 chars) wherever else it appears on word boundaries.
+  function replaceKnown(text, session, hitCount = {}) {
+    if (!session || !session.forward.size) return String(text || "");
+    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length);
+    if (!origs.length) return String(text || "");
+    const rx = new RegExp(`(?<![A-Za-z0-9_])(?:${origs.map(escRe).join("|")})(?![A-Za-z0-9_])`, "g");
+    return String(text || "").replace(rx, m => {
+      const info = session.forward.get(m);
+      if (!info) return m;
+      hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
+      return info.token;
+    });
+  }
+
+  function anonymize(text, opts = {}, session = createSession()) {
+    const cfg = { ...DEFAULTS, ...opts };
+    let out = String(text || "");
+    const hitCount = {};
+    const extraKeys = (Array.isArray(opts.extraKeys) ? opts.extraKeys : []).map(s => String(s || "").trim()).filter(Boolean);
+    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", extraKeys.map(escRe).join("|"), "[^\\s\"'\\\\,<>;|]+", v => /^(?:true|false|null)$/i.test(v)) : [];
+    for (const rule of [...RULES.slice(0, -1), ...extraRules, RULES[RULES.length - 1]]) {
+      if (rule.kind !== "extra" && !cfg[rule.kind]) continue;
+      out = applyRule(out, rule, session, hitCount);
+    }
+    if (Array.isArray(opts.custom)) {
+      opts.custom.forEach((c, idx) => {
+        if (!c || !c.pattern) return;
+        let rx;
+        try { rx = new RegExp(c.pattern, c.caseSensitive ? "g" : "gi"); } catch { return; }
+        const pfx = (c.prefix || ("CUSTOM" + (idx + 1) + "_")).replace(/[^A-Za-z0-9_]/g, "");
+        out = out.replace(rx, m => {
+          hitCount.custom = (hitCount.custom || 0) + 1;
+          return session.alias(m, "custom_" + idx, pfx);
+        });
+      });
+    }
+    if (opts.secondPass !== false) out = replaceKnown(out, session, hitCount);
+    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
+    return { text: out, entries, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
+  }
+
+  function restore(text, session) {
+    if (!session || !session.reverse.size) return { text: String(text || ""), restored: 0 };
+    const tokens = [...session.reverse.keys()].sort((a, b) => b.length - a.length);
+    let restored = 0;
+    const out = String(text || "").replace(new RegExp(tokens.map(escRe).join("|"), "g"), m => {
+      const orig = session.reverse.get(m);
+      if (orig !== undefined) { restored++; return orig; }
+      return m;
+    });
+    return { text: out, restored };
+  }
+
+  return { DEFAULTS, RULES, ALREADY, createSession, replaceKnown, anonymize, restore };
+})();
 // Format tab extras: redact sensitive fields (JSON/XML/HTML), unescape JSON string payloads, and lightweight JSON Schema validation.
 const FormatExtras = (() => {
   const DEFAULT_REDACT = "password,passwd,pwd,secret,token,accessToken,refreshToken,apiKey,authorization,auth,phone,mobile,email,idCard,cccd,cmnd,ssn,accountNo,accountNumber,cardNumber,cvv,pin";
@@ -2816,7 +3029,211 @@ const FormatExtras = (() => {
     return { valid: errors.length === 0, errors, unchecked: [...unchecked] };
   }
 
-  return { DEFAULT_REDACT, redactJson, redactMarkup, unescapeJson, validateSchema };
+  return { DEFAULT_REDACT, maskText, redactJson, redactMarkup, unescapeJson, validateSchema };
+})();
+// Consistent PII redaction across JSON AST, XML/HTML markup, logs/FIX/plain text, and CSV columns.
+// Reuses SmartAnonPure; mapping sessions live strictly in RAM (never persisted or serialized).
+const AnonTool = (() => {
+  const KINDS = [
+    ["email", "Email"],
+    ["phone", "SĐT"],
+    ["ip", "IP"],
+    ["jwt", "JWT"],
+    ["secret", "Secret/Token"],
+    ["account", "Số TK/FIX 1="],
+    ["cccd", "CCCD/CMND"],
+  ];
+
+  const EMAIL_KEYS = ["email", "mail"];
+  const PHONE_KEYS = ["phone", "mobile", "tel", "sdt", "telephone"];
+  const IP_KEYS = ["ip", "clientip", "remoteaddr", "sourceip", "ipaddress"];
+  const JWT_KEYS = ["jwt", "idtoken"];
+  const SECRET_KEYS = ["password", "passwd", "pwd", "secret", "token", "accesstoken", "refreshtoken", "apikey", "authorization", "auth", "clientsecret", "pin", "cvv"];
+  const CCCD_KEYS = ["cccd", "cmnd", "idno", "idcard", "citizenid", "passport", "ssn"];
+  const ACCOUNT_KEYS = ["account", "accountno", "accountnumber", "accountid", "acct", "acctno", "acctid", "cardno", "cardnumber", "stk", "sotaikhoan"];
+  const SHORT_EXACT = new Set(["ip", "pin", "cvv", "ssn", "pwd", "stk", "tel", "sdt", "auth", "jwt", "mail", "idno", "acct"]);
+
+  const normKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const parseKeys = raw => String(raw || "").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+
+  function segHit(rawKey, target) {
+    const low = String(rawKey || "").toLowerCase();
+    return low === target || new RegExp(`(?:^|[_.-])${target}(?:$|[_.-])`).test(low);
+  }
+
+  function matchBuiltIn(key) {
+    const n = normKey(key);
+    if (!n) return null;
+    const groups = [
+      ["email", "USER_", EMAIL_KEYS, (_, i) => "user_" + String(i).padStart(2, "0") + "@example.test"],
+      ["jwt", "JWT_", JWT_KEYS],
+      ["secret", "SECRET_", SECRET_KEYS],
+      ["cccd", "ID_", CCCD_KEYS],
+      ["account", "ACCT_", ACCOUNT_KEYS],
+      ["ip", "IP_", IP_KEYS],
+      ["phone", "PHONE_", PHONE_KEYS],
+    ];
+    for (const [kind, prefix, list, fmt] of groups) {
+      if (list.some(p => SHORT_EXACT.has(p) ? (n === p || segHit(key, p)) : n.includes(p))) return { kind, prefix, fmt };
+    }
+    return null;
+  }
+
+  function keyMeta(key, cfg, extraKeys) {
+    const hit = matchBuiltIn(key);
+    if (hit && cfg[hit.kind]) return hit;
+    const low = normKey(key);
+    if (low && extraKeys.some(k => low.includes(normKey(k)))) return { kind: "extra", prefix: "KEY_" };
+    return null;
+  }
+
+  const normalizeOpts = (opts = {}) => {
+    const cfg = { ...SmartAnonPure.DEFAULTS };
+    for (const [k] of KINDS) if (Object.hasOwn(opts, k)) cfg[k] = !!opts[k];
+    const extraKeys = Array.isArray(opts.extraKeys) ? opts.extraKeys.filter(Boolean) : parseKeys(opts.extraKeys);
+    return { ...cfg, extraKeys, secondPass: opts.secondPass !== false };
+  };
+
+  const sessionEntries = session => [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
+
+  function aliasValue(raw, meta, session, hits) {
+    const s = String(raw ?? "");
+    if (!s || SmartAnonPure.ALREADY.test(s)) return s;
+    hits[meta.kind] = (hits[meta.kind] || 0) + 1;
+    return session.alias(s, meta.kind, meta.prefix, meta.fmt);
+  }
+
+  // Pass 1 walks the JSON AST (keeps valid JSON); pass 2 replaces known >= 6-char values inside remaining string leaves.
+  function redactJson(ast, opts = {}, session = SmartAnonPure.createSession()) {
+    const cfg = normalizeOpts(opts), hits = {};
+    let numToStr = 0;
+    const maskAll = n => {
+      if (n.t === "str") {
+        if (!n.v) return n;
+        if (/[{<"]/.test(n.v) && (n.v.trimStart().startsWith("{") || n.v.trimStart().startsWith("[") || n.v.includes('"'))) {
+          const r = SmartAnonPure.anonymize(n.v, { ...cfg, secondPass: false }, session);
+          if (r.total > 0) { for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v; return { t: "str", v: r.text }; }
+        }
+        return { t: "str", v: aliasValue(n.v, { kind: "extra", prefix: "KEY_" }, session, hits) };
+      }
+      if (n.t === "num") { numToStr++; return { t: "str", v: aliasValue(n.raw, { kind: "extra", prefix: "KEY_" }, session, hits) }; }
+      if (n.t === "arr") return { t: "arr", items: n.items.map(maskAll) };
+      if (n.t === "obj") return { t: "obj", items: n.items.map(it => {
+        const sub = keyMeta(it.k, cfg, cfg.extraKeys);
+        if (sub && it.v.t === "str") return { k: it.k, v: { t: "str", v: aliasValue(it.v.v, sub, session, hits) } };
+        if (sub && it.v.t === "num") { numToStr++; return { k: it.k, v: { t: "str", v: aliasValue(it.v.raw, sub, session, hits) } }; }
+        return { k: it.k, v: maskAll(it.v) };
+      }) };
+      return n;
+    };
+    const walk1 = n => {
+      if (n.t === "obj") {
+        return { t: "obj", items: n.items.map(it => {
+          const meta = keyMeta(it.k, cfg, cfg.extraKeys);
+          if (!meta) return { k: it.k, v: walk1(it.v) };
+          if (it.v.t === "str") return { k: it.k, v: { t: "str", v: aliasValue(it.v.v, meta, session, hits) } };
+          if (it.v.t === "num") { numToStr++; return { k: it.k, v: { t: "str", v: aliasValue(it.v.raw, meta, session, hits) } }; }
+          if (it.v.t === "lit" && it.v.v !== "null") return { k: it.k, v: { t: "str", v: aliasValue(it.v.v, meta, session, hits) } };
+          return { k: it.k, v: maskAll(it.v) };
+        }) };
+      }
+      if (n.t === "arr") return { t: "arr", items: n.items.map(walk1) };
+      if (n.t === "str") {
+        const r = SmartAnonPure.anonymize(n.v, { ...cfg, secondPass: false }, session);
+        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
+        return { t: "str", v: r.text };
+      }
+      return n;
+    };
+    const pass1 = walk1(ast);
+    const walk2 = n => {
+      if (!cfg.secondPass) return n;
+      if (n.t === "str") return { t: "str", v: SmartAnonPure.replaceKnown(n.v, session, hits) };
+      if (n.t === "arr") return { t: "arr", items: n.items.map(walk2) };
+      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: walk2(it.v) })) };
+      return n;
+    };
+    const out = walk2(pass1);
+    const total = Object.values(hits).reduce((a, b) => a + b, 0);
+    return { ast: out, count: total, numToStr, entries: sessionEntries(session), session };
+  }
+
+  function redactMarkup(root, opts = {}, session = SmartAnonPure.createSession()) {
+    const cfg = normalizeOpts(opts), hits = {};
+    const walk1 = n => {
+      if (n.comment || n.cdata || n.pi || n.doctype) return { ...n };
+      if (n.text !== undefined) {
+        const r = SmartAnonPure.anonymize(n.text, { ...cfg, secondPass: false }, session);
+        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
+        return { ...n, text: r.text };
+      }
+      const attrs = (n.attrs || []).map(a => {
+        if (a.v === null) return { ...a };
+        const meta = keyMeta(a.n, cfg, cfg.extraKeys);
+        if (meta) return { n: a.n, v: aliasValue(a.v, meta, session, hits) };
+        const r = SmartAnonPure.anonymize(a.v, { ...cfg, secondPass: false }, session);
+        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
+        return { n: a.n, v: r.text };
+      });
+      const tagMeta = keyMeta(n.name, cfg, cfg.extraKeys);
+      const children = (n.children || []).map(c => {
+        if (tagMeta && c.text !== undefined && c.text.trim()) {
+          const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(c.text);
+          return { text: m[1] + aliasValue(m[2], tagMeta, session, hits) + m[3] };
+        }
+        return walk1(c);
+      });
+      return { ...n, attrs, children };
+    };
+    const walk2 = n => {
+      if (!cfg.secondPass) return n;
+      if (n.text !== undefined) return { ...n, text: SmartAnonPure.replaceKnown(n.text, session, hits) };
+      if (n.comment || n.cdata || n.pi || n.doctype) return n;
+      return { ...n, attrs: (n.attrs || []).map(a => a.v === null ? a : { n: a.n, v: SmartAnonPure.replaceKnown(a.v, session, hits) }), children: (n.children || []).map(walk2) };
+    };
+    const out = walk2(walk1(root));
+    const total = Object.values(hits).reduce((a, b) => a + b, 0);
+    return { root: out, count: total, entries: sessionEntries(session), session };
+  }
+
+  function redactText(text, opts = {}, session = SmartAnonPure.createSession()) {
+    const cfg = normalizeOpts(opts);
+    const r = SmartAnonPure.anonymize(text, cfg, session);
+    return { text: r.text, count: r.total, entries: r.entries, hitCount: r.hitCount, session };
+  }
+
+  // Masks a full log/text using "***" (same SmartAnonPure matching rules, without creating aliases).
+  function maskPlainText(text, opts = {}) {
+    const tmp = SmartAnonPure.createSession();
+    const r = SmartAnonPure.anonymize(text, normalizeOpts(opts), tmp);
+    let out = r.text;
+    const tokens = [...tmp.reverse.keys()].sort((a, b) => b.length - a.length);
+    if (tokens.length) {
+      const esc = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      out = out.replace(new RegExp(esc.join("|"), "g"), m => FormatExtras.maskText ? FormatExtras.maskText(tmp.reverse.get(m)) : "***");
+    }
+    return { text: out, count: r.total };
+  }
+
+  function redactCsvColumns(head, rows, colIndices, opts = {}, session = SmartAnonPure.createSession()) {
+    const cfg = normalizeOpts(opts), picked = new Set(colIndices), hits = {};
+    const pass1 = rows.map(r => r.map((cell, c) => {
+      const s = String(cell ?? "");
+      if (!s.trim()) return s;
+      if (!picked.has(c)) return s;
+      const inline = SmartAnonPure.anonymize(s, { ...cfg, secondPass: false }, session);
+      if (inline.total > 0) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
+      const meta = matchBuiltIn(head[c]) || { kind: "extra", prefix: "KEY_" };
+      return aliasValue(s.trim(), meta, session, hits);
+    }));
+    const out = cfg.secondPass ? pass1.map(r => r.map(cell => SmartAnonPure.replaceKnown(cell, session, hits))) : pass1;
+    const total = Object.values(hits).reduce((a, b) => a + b, 0);
+    return { rows: out, count: total, entries: sessionEntries(session), session };
+  }
+
+  const restore = (text, session) => SmartAnonPure.restore(text, session);
+
+  return { KINDS, parseKeys, matchBuiltIn, redactJson, redactMarkup, redactText, maskPlainText, redactCsvColumns, restore };
 })();
 // Log lines → the JSON / XML payloads inside them. Text around a payload is blanked, not cut, so line:col still match the source.
 const LogPayload = (() => {
@@ -4924,6 +5341,7 @@ const DEMOS = {
     html: { name: "broken.html", text: `<!DOCTYPE html><html><head><title>Test page</title></head><body><div class=box><h1>Forum<p>Paragraph 1<p>Paragraph 2 <b>bold <i>italic</b></i><ul><li>Item 1<li>Item 2</ul></span><img src="a.png"></img></div></body></html>` },
     log: { name: "gateway.log", text: `2026-12-25 10:00:01 INFO [worker-42] order.created payload={"orderId":1234567890123456789,"side":"BUY","price":27.50} took 12ms
 2026-12-25 10:00:02 WARN [worker-42] order.rejected payload={"orderId":1234567890123456790,"reason":"PRICE_LIMIT"}` },
+    pii: { name: "sensitive-sample.log", text: `2026-12-25 10:00:01 INFO [auth-svc] login email=alice@demo.example ip=10.20.30.40 phone=0912345678\n2026-12-25 10:00:02 INFO [order-svc] req={"accountNo":"DEMO001001","password":"secretPass99","cccd":"079099123456","nested":"{\\"accountNo\\":\\"DEMO001001\\",\\"token\\":\\"tok_demo_12345678\\"}"}\n2026-12-25 10:00:03 INFO [xml-gw] <req accountNo="DEMO001001"><accountNo>DEMO001001</accountNo><password>secretPass99</password></req>\n2026-12-25 10:00:04 INFO [fix-gw] 8=FIX.4.4|35=D|1=DEMO001001|11=ORD987654|55=HPG|\n2026-12-25 10:00:05 WARN [audit] failed auth for DEMO001001 from 10.20.30.40 password secretPass99` },
     nested: { name: "log-payload.json", text: `{"event":"order.created","payload":"{\\"orderId\\":12345678901234567890,\\"items\\":[{\\"sku\\":\\"A01\\",\\"qty\\":2}]}","ts":"2026-10-28T09:00:00Z"}` },
   },
   convert: {
@@ -5038,12 +5456,154 @@ const FmtTwoWay = (() => {
 
   return { serialize, reverse, reparse, setLeaf, bindTree };
 })();
+// Shared UI helper for consistent-anonymizer controls: kind toggles, RAM-only mapping table, restore box, clear button.
+// Used by both Format tab and CSV Grid tab. Never reads or writes localStorage / URL / sessions.
+const RedactUi = (() => {
+  const esc = Dom.esc;
+
+  function buildKinds(host) {
+    const checks = {};
+    host.innerHTML = "";
+    for (const [k, label] of AnonTool.KINDS) {
+      const lb = document.createElement("label");
+      lb.className = "chk";
+      const ck = document.createElement("input");
+      ck.type = "checkbox"; ck.checked = true; ck.dataset.kind = k;
+      checks[k] = ck;
+      const span = document.createElement("span");
+      span.textContent = T(label);
+      lb.append(ck, span);
+      host.append(lb);
+    }
+    return {
+      read: () => Object.fromEntries(Object.entries(checks).map(([k, ck]) => [k, ck.checked])),
+      relang() {
+        for (const [k, label] of AnonTool.KINDS) checks[k].nextSibling.textContent = T(label);
+      },
+    };
+  }
+
+  function renderMap(box, session, showOrig) {
+    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
+    if (!entries.length) {
+      box.innerHTML = `<div class="muted">${esc(T("Chưa có ánh xạ nào trong bộ nhớ trang."))}</div>`;
+      return;
+    }
+    const rows = entries.slice(0, 200).map(e => `<tr><td>${esc(e.token)}</td><td>${esc(e.kind)}</td><td>${esc(showOrig ? e.orig : "••••••")}</td></tr>`).join("");
+    const more = entries.length > 200 ? `<div class="muted">${esc(T("… và {n} mục nữa", { n: entries.length - 200 }))}</div>` : "";
+    box.innerHTML = `<table class="rx-tab"><thead><tr><th>${esc(T("Bí danh"))}</th><th>${esc(T("Loại"))}</th><th>${esc(T("Giá trị gốc"))}</th></tr></thead><tbody>${rows}</tbody></table>${more}`;
+  }
+
+  function mount(cfg) {
+    const session = SmartAnonPure.createSession();
+    const kinds = buildKinds(cfg.kindsEl);
+    let showOrig = false;
+
+    const refresh = () => {
+      cfg.mapToggle.textContent = T("Bảng ánh xạ ({n})", { n: session.forward.size });
+      cfg.showBtn.textContent = showOrig ? T("Ẩn giá trị gốc") : T("Hiện giá trị gốc");
+      if (!cfg.mapWrap.hidden) renderMap(cfg.mapBox, session, showOrig);
+    };
+
+    cfg.mapToggle.onclick = () => { cfg.mapWrap.hidden = !cfg.mapWrap.hidden; cfg.restoreWrap.hidden = true; refresh(); };
+    cfg.showBtn.onclick = () => { showOrig = !showOrig; refresh(); };
+    cfg.restoreToggle.onclick = () => { cfg.restoreWrap.hidden = !cfg.restoreWrap.hidden; cfg.mapWrap.hidden = true; if (!cfg.restoreWrap.hidden) cfg.restoreIn.focus(); };
+    cfg.clearBtn.onclick = () => {
+      session.clear();
+      refresh();
+      cfg.onStatus(T("✔ Đã xoá bảng ánh xạ trong bộ nhớ trang."), "good");
+    };
+    cfg.restoreRun.onclick = () => {
+      const r = AnonTool.restore(cfg.restoreIn.value, session);
+      cfg.onRestored(r);
+    };
+    refresh();
+    return {
+      session,
+      readKinds: kinds.read,
+      refresh,
+      relang() { kinds.relang(); refresh(); },
+    };
+  }
+
+  function bindCsv(ctx) {
+    const ui = mount({
+      kindsEl: $("csv-red-kinds"),
+      mapToggle: $("csv-red-map-toggle"),
+      mapWrap: $("csv-red-map-wrap"),
+      mapBox: $("csv-red-map-box"),
+      showBtn: $("csv-red-show"),
+      restoreToggle: $("csv-red-restore-toggle"),
+      restoreWrap: $("csv-red-restore-wrap"),
+      restoreIn: $("csv-red-restore-in"),
+      restoreRun: $("csv-red-restore-run"),
+      clearBtn: $("csv-red-clear"),
+      onStatus: ctx.report,
+      onRestored: r => {
+        const out = $("csv-red-restore-out");
+        out.value = r.text; out.hidden = false; $("csv-red-restore-copy").hidden = false;
+        ctx.report(T("✔ Đã khôi phục {n} bí danh về giá trị gốc.", { n: r.restored }), r.restored ? "good" : "warn");
+      },
+    });
+    let lastColsKey = "";
+    const syncCols = () => {
+      const host = $("csv-red-cols"), head = ctx.head(), key = head.join("\u0001");
+      const prev = key === lastColsKey ? new Set([...host.querySelectorAll("input:checked")].map(x => +x.dataset.col)) : null;
+      lastColsKey = key;
+      host.innerHTML = "";
+      if (!head.length) { host.innerHTML = `<span class="muted">${esc(T("Chưa có cột nào."))}</span>`; return; }
+      head.forEach((h, c) => {
+        const lb = document.createElement("label");
+        lb.className = "chk";
+        const ck = document.createElement("input");
+        ck.type = "checkbox"; ck.dataset.col = String(c);
+        ck.checked = prev ? prev.has(c) : !!AnonTool.matchBuiltIn(h);
+        lb.append(ck, document.createTextNode(h || T("Cột {n}", { n: c + 1 })));
+        host.append(lb);
+      });
+    };
+    const syncMode = () => {
+      const isMask = $("csv-red-mode").value === "mask";
+      $("csv-red-map-toggle").hidden = isMask;
+      $("csv-red-restore-toggle").hidden = isMask;
+      $("csv-red-clear").hidden = isMask;
+      if (isMask) { $("csv-red-map-wrap").hidden = true; $("csv-red-restore-wrap").hidden = true; }
+    };
+    $("csv-redact-toggle").onclick = () => { $("csv-redact-bar").hidden = !$("csv-redact-bar").hidden; if (!$("csv-redact-bar").hidden) syncCols(); };
+    $("csv-red-close").onclick = () => { $("csv-redact-bar").hidden = true; };
+    $("csv-red-mode").onchange = syncMode;
+    $("csv-red-restore-copy").onclick = () => Dom.copy($("csv-red-restore-out").value).then(ok => ctx.report(ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C."), ok ? "good" : "warn"));
+    $("csv-red-run").onclick = () => {
+      const cols = [...$("csv-red-cols").querySelectorAll("input:checked")].map(x => +x.dataset.col);
+      if (!cols.length) return ctx.report(T("Hãy chọn ít nhất 1 cột để che."), "warn");
+      const mode = $("csv-red-mode").value, opts = ui.readKinds();
+      if (mode === "mask") {
+        let count = 0;
+        const next = ctx.rows().map(r => r.map((v, c) => cols.includes(c) && String(v ?? "").trim() ? (count++, FormatExtras.maskText(v)) : v));
+        if (!count) return ctx.report(T("Không có ô có dữ liệu trong các cột đã chọn."), "muted");
+        ctx.apply(next);
+        return ctx.report(T("✔ Đã che {n} ô trong {k} cột.", { n: count, k: cols.length }), "good");
+      }
+      const r = AnonTool.redactCsvColumns(ctx.head(), ctx.rows(), cols, opts, ui.session);
+      if (!r.count) return ctx.report(T("Không có ô có dữ liệu trong các cột đã chọn."), "muted");
+      ctx.apply(r.rows);
+      ui.refresh();
+      ctx.report(T("✔ Đã che {n} vị trí ({k} bí danh duy nhất). Tự động che có thể sót — hãy đọc lại trước khi gửi.", { n: r.count, k: r.entries.length }), "good");
+    };
+    syncMode();
+    return { syncCols, relang: () => { ui.relang(); syncCols(); } };
+  }
+
+  return { mount, renderMap, bindCsv };
+})();
 // Format tab sub-tools: JSONPath / XPath query, PII redaction, Unescape, JSON Schema validation, and Tree toolbar (search / expand / collapse / copy path & subtree).
 const FmtTools = (() => {
+  let redUi = null;
+
   function toggleBar(id) {
     ["fmt-query-bar", "fmt-redact-bar", "fmt-schema-bar"].forEach(x => { $(x).hidden = x === id ? !$(x).hidden : true; });
     if (id === "fmt-query-bar" && !$(id).hidden) $("fmt-q-expr").focus();
-    if (id === "fmt-redact-bar" && !$(id).hidden) { if (!$("fmt-red-keys").value.trim()) $("fmt-red-keys").value = FormatExtras.DEFAULT_REDACT; $("fmt-red-keys").focus(); }
+    if (id === "fmt-redact-bar" && !$(id).hidden) $("fmt-red-keys").focus();
     if (id === "fmt-schema-bar" && !$(id).hidden) $("fmt-sc-text").focus();
   }
 
@@ -5100,19 +5660,71 @@ const FmtTools = (() => {
     $("fmt-q-run").onclick = runQuery;
     $("fmt-q-expr").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); runQuery(); } });
 
+    redUi = RedactUi.mount({
+      kindsEl: $("fmt-red-kinds"),
+      mapToggle: $("fmt-red-map-toggle"),
+      mapWrap: $("fmt-red-map-wrap"),
+      mapBox: $("fmt-red-map-box"),
+      showBtn: $("fmt-red-show"),
+      restoreToggle: $("fmt-red-restore-toggle"),
+      restoreWrap: $("fmt-red-restore-wrap"),
+      restoreIn: $("fmt-red-restore-in"),
+      restoreRun: $("fmt-red-restore-run"),
+      clearBtn: $("fmt-red-clear"),
+      onStatus: (msg, cls) => ctx.report.show(msg, cls),
+      onRestored: r => ctx.showResult(r.text, "text", T("✔ Đã khôi phục {n} bí danh về giá trị gốc.", { n: r.restored }), r.restored ? "good" : "warn"),
+    });
+
+    const syncRedMode = () => {
+      const isMask = $("fmt-red-mode").value === "mask";
+      $("fmt-red-keys").placeholder = isMask ? T("Danh sách khóa cần che (để trống dùng mặc định)…") : T("Khóa tự thêm (vd: customerCode, taxId)…");
+      $("fmt-red-map-toggle").hidden = isMask;
+      $("fmt-red-restore-toggle").hidden = isMask;
+      $("fmt-red-clear").hidden = isMask;
+      if (isMask) { $("fmt-red-map-wrap").hidden = true; $("fmt-red-restore-wrap").hidden = true; }
+    };
+    $("fmt-red-mode").onchange = syncRedMode;
+    syncRedMode();
+
     const runRedact = () => {
-      const text = ctx.src(), k = ctx.kind(), keys = $("fmt-red-keys").value || FormatExtras.DEFAULT_REDACT;
-      if (!text.trim()) return ctx.report.show(T("Chưa có nội dung."), "muted");
+      const raw = ctx.raw(), isLog = ctx.isLog(), k = ctx.kind();
+      const mode = $("fmt-red-mode").value, extraRaw = $("fmt-red-keys").value;
+      const kinds = redUi.readKinds();
+      if (!raw.trim()) return ctx.report.show(T("Chưa có nội dung."), "muted");
       try {
-        if (k === "json") {
-          const p = JsonTool.parse(text), r = FormatExtras.redactJson(p.ast, keys);
-          const res = JsonTool.stringify(r.ast, ctx.indent());
-          ctx.showResult(res, "json", r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
-        } else {
-          const p = MarkupTool.build(text, k === "html"), r = FormatExtras.redactMarkup(p.root, keys);
+        if (mode === "mask") {
+          if (isLog) {
+            const r = AnonTool.maskPlainText(raw, { ...kinds, extraKeys: extraRaw });
+            return ctx.showResult(r.text, "text", r.count ? T("✔ Đã che {n} giá trị nhạy cảm trong toàn bộ đoạn log.", { n: r.count }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn");
+          }
+          const keys = extraRaw.trim() || FormatExtras.DEFAULT_REDACT;
+          if (k === "json") {
+            const p = JsonTool.parse(raw), r = FormatExtras.redactJson(p.ast, keys);
+            const res = JsonTool.stringify(r.ast, ctx.indent());
+            return ctx.showResult(res, "json", r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
+          }
+          const p = MarkupTool.build(raw, k === "html"), r = FormatExtras.redactMarkup(p.root, keys);
           const res = MarkupTool.serialize(r.root, ctx.indent(), k === "html");
-          ctx.showResult(res, k, r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
+          return ctx.showResult(res, k, r.count ? T("✔ Đã che {n} giá trị nhạy cảm.", { n: r.count }) : T("Không tìm thấy khóa nhạy cảm nào khớp danh sách."), r.count ? "good" : "warn", p.fixes);
         }
+        const opts = { ...kinds, extraKeys: extraRaw };
+        const notes = [{ line: 0, msg: T("Tự động che có thể sót — hãy đọc lại trước khi gửi.") }];
+        if (isLog) {
+          const r = AnonTool.redactText(raw, opts, redUi.session);
+          redUi.refresh();
+          return ctx.showResult(r.text, "text", r.count ? T("✔ Đã che {n} vị trí ({k} bí danh duy nhất) trong toàn bộ đoạn log.", { n: r.count, k: r.entries.length }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn", notes);
+        }
+        if (k === "json") {
+          const p = JsonTool.parse(raw), r = AnonTool.redactJson(p.ast, opts, redUi.session);
+          const res = JsonTool.stringify(r.ast, ctx.indent());
+          if (r.numToStr) notes.push({ line: 0, msg: T("Đã chuyển {n} giá trị số thành chuỗi để giữ JSON hợp lệ.", { n: r.numToStr }) });
+          redUi.refresh();
+          return ctx.showResult(res, "json", r.count ? T("✔ Đã che {n} vị trí ({k} bí danh duy nhất).", { n: r.count, k: r.entries.length }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn", [...p.fixes, ...notes]);
+        }
+        const p = MarkupTool.build(raw, k === "html"), r = AnonTool.redactMarkup(p.root, opts, redUi.session);
+        const res = MarkupTool.serialize(r.root, ctx.indent(), k === "html");
+        redUi.refresh();
+        ctx.showResult(res, k, r.count ? T("✔ Đã che {n} vị trí ({k} bí danh duy nhất).", { n: r.count, k: r.entries.length }) : T("Không tìm thấy dữ liệu nhạy cảm khớp tuỳ chọn."), r.count ? "good" : "warn", [...p.fixes, ...notes]);
       } catch (e) { ctx.report.show(T("✖ Không che được dữ liệu: {msg}", { msg: e.message }), "bad"); }
     };
     $("fmt-red-run").onclick = runRedact;
@@ -5156,11 +5768,11 @@ const FmtTools = (() => {
     });
   }
 
-  return { bind, filterTree };
+  return { bind, filterTree, relang: () => { if (redUi) redUi.relang(); const isMask = $("fmt-red-mode").value === "mask"; $("fmt-red-keys").placeholder = isMask ? T("Danh sách khóa cần che (để trống dùng mặc định)…") : T("Khóa tự thêm (vd: customerCode, taxId)…"); } };
 })();
 // Tab "Format JSON · XML · HTML": check, tolerant repair, pretty / minify / escape-to-string, sort keys, decode nested JSON, tree; the result and tree are editable and sync back (FmtTwoWay, TwoWayOut).
 (() => {
-  const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML" };
+  const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML", text: "TEXT" };
   const HINT = "Bấm “Format & sửa lỗi” để tự sửa.";
   const AUTO = 500 * 1024;
   let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], paths = [], treeText = "", redo = () => check();
@@ -5333,12 +5945,13 @@ const FmtTools = (() => {
       };
     });
     FmtTools.bind({
-      src: source, raw: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
+      src: source, raw: () => ed.value, isLog: () => !!log(), kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
       showResult(res, k, status, cls, items = []) {
-        lastKind = k; last = { mode: "pretty", k };
-        try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }
+        lastKind = k; last = k === "text" ? null : { mode: "pretty", k };
+        if (k === "text") model = null;
+        else try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }
         out.show(res, { key: `${k}|tool`, reversible: false, lossy: true });
-        paintTree(res);
+        paintTree(k === "text" ? "" : res);
         $("fmt-info").textContent = `${KIND_LABEL[k] || k.toUpperCase()} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
         report.show(status, cls, items);
       },
@@ -5352,7 +5965,7 @@ const FmtTools = (() => {
     label: "Format JSON · XML · HTML", init, onFile, demo,
     primary: () => run("pretty"),
     receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty", "force"); },
-    relang: () => { showName(); showKind(); out.labels(); redo(); },
+    relang: () => { showName(); showKind(); out.labels(); FmtTools.relang(); redo(); },
     snapshot: () => ({ text: ed.value }),
     open: p => { load("", p.text); run("pretty", "force"); },
   });
@@ -5699,7 +6312,7 @@ const CsvPopovers = (() => {
   const collator = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
   const hist = CsvExtras.History(30);
   let report, head = [], rows = [], sort = { col: -1, dir: 1 }, page = 0, editBefore = "", colFilters = [], dragCol = -1, dirty = false;
-  let lastFile = null, lastText = "", fileName = "", delimUsed = ",", lastShow = () => {};
+  let lastFile = null, lastText = "", fileName = "", delimUsed = ",", lastShow = () => {}, csvRed = null;
 
   const delimSel = () => ({ auto: "", tab: "\t" }[$("csv-delim").value] ?? $("csv-delim").value);
   const genHead = n => Array.from({ length: n }, (_, i) => T("Cột {n}", { n: i + 1 }));
@@ -5711,6 +6324,7 @@ const CsvPopovers = (() => {
     const sel = $("csv-tool-col"), cur = sel.value;
     sel.innerHTML = `<option value="-1">${Dom.esc(T("Tất cả cột"))}</option>` + head.map((h, i) => `<option value="${i}">${Dom.esc(h || T("Cột {n}", { n: i + 1 }))}</option>`).join("");
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    if (csvRed) csvRed.syncCols();
   }
 
   function loadText(text, name = "", extra = () => []) {
@@ -5885,6 +6499,7 @@ const CsvPopovers = (() => {
     report = ReportPanel($("csv-status"), $("csv-msgs"));
     bindTable();
     bindTools();
+    csvRed = RedactUi.bindCsv({ head: () => head, rows: () => rows, apply: next => { snap(); rows = next; render(); }, report: (msg, cls) => report.show(msg, cls) });
     const table = $("csv-table");
     table.addEventListener("contextmenu", e => {
       const td = e.target.closest("td[data-c]");
@@ -5946,7 +6561,7 @@ const CsvPopovers = (() => {
   function demo(name) { const d = DEMOS.csv[name]; if (d) { lastFile = null; loadText(d.text, d.name); } }
 
   Workbench.register("csv", {
-    label: "Bảng CSV", init, onFile, receive, demo, relang: () => { render(); lastShow(); },
+    label: "Bảng CSV", init, onFile, receive, demo, relang: () => { render(); if (csvRed) csvRed.relang(); lastShow(); },
     snapshot: () => ({ text: head.length ? csvText() : "" }),
     open: p => { lastFile = null; loadText(p.text); },
   });

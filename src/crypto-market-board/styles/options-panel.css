@@ -1,0 +1,38 @@
+/* Deribit options panel (BTC/ETH DVOL, P/C, max pain, strike OI chart) */
+.opt-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 8px; }
+.opt-bar .seg button { padding:3px 10px; font-size:calc(12px * var(--ui-k, 1)); }
+.opt-bar .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.opt-bar .opt-meta { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); }
+.opt-cards { padding:0 0 8px; }
+.opt-tbl-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:var(--panel); margin-bottom:10px; }
+.opt-tbl { width:100%; font-variant-numeric:tabular-nums; }
+.opt-tbl th, .opt-tbl td { white-space:nowrap; }
+.opt-tbl tbody tr { cursor:pointer; }
+.opt-tbl tbody tr.sel td { background:var(--sel); }
+.opt-detail { border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:8px; margin-bottom:8px; }
+.opt-leg { display:inline-flex; align-items:center; gap:6px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+.opt-leg .dot { display:inline-block; width:9px; height:9px; border-radius:2px; }
+.opt-leg .dot.put { background:var(--down); } .opt-leg .dot.call { background:var(--up); }
+.opt-svg { width:100%; height:auto; display:block; }
+.opt-svg .opt-ax { font-size:10px; fill:var(--muted); font-family:var(--mono); }
+.opt-svg .opt-mk-spot { font-size:10.5px; font-weight:700; fill:var(--acc); }
+.opt-svg .opt-mk-mp { font-size:10.5px; font-weight:700; fill:var(--ref); }
+.opt-strikes { max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:3px; padding:4px 0; font-variant-numeric:tabular-nums; }
+.opt-chart-mob { display:none; }
+.opt-srow { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; font-size:calc(12px * var(--ui-k, 1)); padding:2px 4px; border-radius:4px; }
+.opt-srow.is-mp { background:color-mix(in srgb, var(--ref) 14%, transparent); }
+.opt-sbar { display:flex; align-items:center; gap:4px; min-width:0; }
+.opt-sbar.put { justify-content:flex-end; }
+.opt-sbar i { display:block; height:10px; border-radius:2px; min-width:1px; }
+.opt-sbar.put i { background:var(--down); }
+.opt-sbar.call i { background:var(--up); }
+.opt-sk { text-align:center; white-space:nowrap; min-width:68px; display:flex; flex-direction:column; align-items:center; gap:1px; }
+.opt-b-spot { color:var(--acc); border-color:var(--acc); font-size:calc(10px * var(--ui-k, 1)); padding:0 4px; }
+.opt-b-mp { color:var(--ref); border-color:var(--ref); font-size:calc(10px * var(--ui-k, 1)); padding:0 4px; }
+@media (max-width: 640px) {
+  .opt-detail .dsec { flex-wrap:wrap; }
+  .opt-chart-desk { display:none; }
+  .opt-chart-mob { display:flex; }
+  .opt-bar .opt-meta { margin-left:0; }
+  .opt-cards { grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); }
+}

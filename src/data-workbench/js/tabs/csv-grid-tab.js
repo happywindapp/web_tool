@@ -4,7 +4,7 @@
   const collator = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
   const hist = CsvExtras.History(30);
   let report, head = [], rows = [], sort = { col: -1, dir: 1 }, page = 0, editBefore = "", colFilters = [], dragCol = -1, dirty = false;
-  let lastFile = null, lastText = "", fileName = "", delimUsed = ",", lastShow = () => {};
+  let lastFile = null, lastText = "", fileName = "", delimUsed = ",", lastShow = () => {}, csvRed = null;
 
   const delimSel = () => ({ auto: "", tab: "\t" }[$("csv-delim").value] ?? $("csv-delim").value);
   const genHead = n => Array.from({ length: n }, (_, i) => T("Cột {n}", { n: i + 1 }));
@@ -16,6 +16,7 @@
     const sel = $("csv-tool-col"), cur = sel.value;
     sel.innerHTML = `<option value="-1">${Dom.esc(T("Tất cả cột"))}</option>` + head.map((h, i) => `<option value="${i}">${Dom.esc(h || T("Cột {n}", { n: i + 1 }))}</option>`).join("");
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    if (csvRed) csvRed.syncCols();
   }
 
   function loadText(text, name = "", extra = () => []) {
@@ -190,6 +191,7 @@
     report = ReportPanel($("csv-status"), $("csv-msgs"));
     bindTable();
     bindTools();
+    csvRed = RedactUi.bindCsv({ head: () => head, rows: () => rows, apply: next => { snap(); rows = next; render(); }, report: (msg, cls) => report.show(msg, cls) });
     const table = $("csv-table");
     table.addEventListener("contextmenu", e => {
       const td = e.target.closest("td[data-c]");
@@ -251,7 +253,7 @@
   function demo(name) { const d = DEMOS.csv[name]; if (d) { lastFile = null; loadText(d.text, d.name); } }
 
   Workbench.register("csv", {
-    label: "Bảng CSV", init, onFile, receive, demo, relang: () => { render(); lastShow(); },
+    label: "Bảng CSV", init, onFile, receive, demo, relang: () => { render(); if (csvRed) csvRed.relang(); lastShow(); },
     snapshot: () => ({ text: head.length ? csvText() : "" }),
     open: p => { lastFile = null; loadText(p.text); },
   });

@@ -1,6 +1,6 @@
 // Futures tab sub-bar & specialized panels: All Perpetuals summary bar, Cash & Carry Funding Arbitrage scanner, Realtime Liquidations & OI Divergence.
 const FuturesPanel = (() => {
-  const MODES = [["all", "Tất cả hợp đồng"], ["arb", "💰 Funding Arbitrage"], ["liq", "🔥 Thanh lý & OI"]];
+  const MODES = [["all", "Tất cả hợp đồng"], ["arb", "💰 Funding Arbitrage"], ["liq", "🔥 Thanh lý & OI"], ["options", "🎯 Quyền chọn"]];
   let mode = "all", posOnly = true, minLiq = 0, oiMap = new Map(), oiLoading = false, unsubLiq = null, liqTimer = 0;
   const e = s => Dom.esc(s ?? "");
   const card = (l, v, sub = "", cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b>${sub ? `<em class="muted">${e(sub)}</em>` : ""}</div>`;
@@ -70,31 +70,34 @@ const FuturesPanel = (() => {
   function renderPanel() {
     const box = $("futExtra"), futRows = Board.state().fut || [];
     if (!box) return;
-    if (mode === "all") { box.hidden = true; box.innerHTML = ""; $("board").hidden = false; return; }
+    if (mode === "all") { OptionsPanel.onLeave(); box.hidden = true; box.innerHTML = ""; $("board").hidden = false; return; }
     $("board").hidden = true;
     box.hidden = false;
+    if (mode === "options") { ensureLiq(false); OptionsPanel.render(box); return; }
+    OptionsPanel.onLeave();
     box.innerHTML = mode === "arb" ? arbHtml(futRows) : liqOiHtml(futRows);
   }
 
   function barHtml() {
     const futRows = Board.state().fut || [];
     ensureOi(futRows);
-    ensureLiq(futRows.length > 0);
+    ensureLiq(futRows.length > 0 && mode !== "options");
     return `<div class="fut-sub"><div class="seg">${MODES.map(([k, l]) => `<button data-fm="mode" data-v="${k}"${k === mode ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</div>${overviewCards(futRows)}</div>`;
   }
 
   function act(el) {
+    if (mode === "options" && OptionsPanel.act(el)) return false;
     const b = el.closest("[data-fm]");
     if (!b) return false;
     const f = b.dataset.fm;
-    if (f === "mode") { mode = b.dataset.v; renderPanel(); return true; }
+    if (f === "mode") { const prev = mode; mode = b.dataset.v; if (prev === "options" && mode !== "options") OptionsPanel.onLeave(); renderPanel(); return true; }
     if (f === "posOnly") { posOnly = b.checked; renderPanel(); return false; }
     if (f === "minLiq") { minLiq = +b.dataset.v || 0; renderPanel(); return false; }
     if (f === "resetLiq") { LiqStream.reset(); renderPanel(); return false; }
     return false;
   }
 
-  function onLeave() { ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
+  function onLeave() { OptionsPanel.onLeave(); ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
 
   return { barHtml, renderPanel, act, onLeave, isCustomMode: () => mode !== "all" };
 })();

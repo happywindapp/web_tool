@@ -90,14 +90,68 @@ const CodeEditor = (() => {
     }
   });
 
-  // Paste share link directly into an empty or fully-selected editor → offer to decode it.
+  let pasteOffer = null;
+
+  function hidePasteHint() {
+    pasteOffer = null;
+    const el = $("pasteHint");
+    if (el) { el.hidden = true; el.replaceChildren(); }
+  }
+
+  function showPasteHint(tab, code) {
+    const el = $("pasteHint");
+    if (!el || !Object.hasOwn(ENGINES, tab)) return;
+    pasteOffer = { tab, code };
+    const label = ENGINES[tab].label || tab;
+    const msg = document.createElement("span");
+    msg.textContent = T("Phát hiện mã {tab} trong nội dung vừa dán.", { tab: label });
+    const btnOpen = document.createElement("button");
+    btnOpen.type = "button";
+    btnOpen.textContent = T("Mở ở tab {tab}", { tab: label });
+    btnOpen.onclick = () => {
+      const offer = pasteOffer;
+      hidePasteHint();
+      if (!offer) return;
+      switchEngine(offer.tab, false);
+      setState({ code: offer.code, config: ENGINES[offer.tab].defaultConfig }, "");
+    };
+    const btnClose = document.createElement("button");
+    btnClose.type = "button";
+    btnClose.textContent = "×";
+    btnClose.title = T("Đóng");
+    btnClose.onclick = hidePasteHint;
+    el.replaceChildren(msg, btnOpen, btnClose);
+    el.hidden = false;
+  }
+
+  // Paste share links first (keeps #pako:/#base64:/#enc: intact), then fenced or raw diagrams from AI replies.
   ta.addEventListener("paste", e => {
-    const raw = (e.clipboardData?.getData("text/plain") || "").trim();
-    if (!raw || !/#(?:pako|base64|enc):/.test(raw)) return;
+    const raw = e.clipboardData?.getData("text/plain") || "";
+    const trimmed = raw.trim();
+    if (!trimmed) return;
     const allSelected = ta.selectionStart === 0 && ta.selectionEnd === ta.value.length;
-    if (!ta.value.trim() || allSelected) {
+    const emptyOrAll = !ta.value.trim() || allSelected;
+    if (/#(?:pako|base64|enc):/.test(trimmed) && emptyOrAll) {
       e.preventDefault();
-      ShareLink.open(raw.slice(raw.indexOf("#")), "từ link");
+      hidePasteHint();
+      ShareLink.open(trimmed.slice(trimmed.indexOf("#")), "từ link");
+      return;
+    }
+    if (typeof PasteDetect === "undefined") return;
+    const det = PasteDetect.read(raw);
+    if (det.kind === "plain") return;
+    if (emptyOrAll) {
+      e.preventDefault();
+      hidePasteHint();
+      if (det.kind === "many") {
+        DiagramTools.pickMarkdownBlock(det.blocks, T("nội dung dán"));
+      } else {
+        if (det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) switchEngine(det.tab, false);
+        setState({ code: det.code, config: $("cfg").value }, "");
+        flash(T("✔ Đã nhận sơ đồ {tab} từ nội dung dán.", { tab: ENGINES[det.tab]?.label || det.tab }), "good");
+      }
+    } else if (det.kind === "one" && det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) {
+      showPasteHint(det.tab, det.code);
     }
   });
 
@@ -136,6 +190,6 @@ const CodeEditor = (() => {
     replaceRange(s, e, prefix + item[1]);
   };
 
-  I18n.onChange(() => { refreshSnippets(); FindReplace.labels(); });
-  return { refreshSnippets };
+  I18n.onChange(() => { refreshSnippets(); FindReplace.labels(); if (pasteOffer) showPasteHint(pasteOffer.tab, pasteOffer.code); });
+  return { refreshSnippets, hidePasteHint };
 })();

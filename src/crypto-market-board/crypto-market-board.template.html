@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://community-api.coinmetrics.io https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://www.deribit.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://community-api.coinmetrics.io https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
 <title>Bảng giá Crypto &amp; On-chain</title>
 <style>
 /* @include ../data-workbench/styles/base.css */
@@ -21,6 +21,7 @@
 /* @include styles/correlation-and-multi-chart.css */
 /* @include styles/crypto-pro-features.css */
 /* @include styles/crypto-journal-import.css */
+/* @include styles/options-panel.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -137,6 +138,7 @@
 // @include js/i18n/en-crypto-journal-perf-strings.js
 // @include js/i18n/en-crypto-chart-mine-strings.js
 // @include js/i18n/en-crypto-signal-track-record-strings.js
+// @include js/i18n/en-crypto-options-strings.js
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
@@ -156,6 +158,7 @@
 // @include js/model/chart-trade-markers.js
 // @include js/model/seasonality-and-rotation-math.js
 // @include js/model/derivatives-arbitrage-and-oi-math.js
+// @include js/model/options-chain-math.js
 // @include js/model/board-columns-crypto.js
 // @include js/model/watchlist-export-file-format.js
 // @include js/model/market-overview-math.js
@@ -187,6 +190,7 @@
 // @include js/data/binance-live-stream.js
 // @include js/data/binance-futures-client.js
 // @include js/data/binance-liquidation-stream.js
+// @include js/data/deribit-options-client.js
 // @include js/data/crypto-news-client.js
 // @include js/data/multichain-wallet-client.js
 // @include js/data/coingecko-client.js
@@ -211,6 +215,7 @@
 // @include js/ui/exchange-csv-import-dialog.js
 // @include js/ui/journal-performance-view.js
 // @include js/ui/portfolio-journal-and-analytics-dialog.js
+// @include js/ui/options-panel.js
 // @include js/ui/futures-analytics-panel.js
 // @include js/ui/rrg-rotation-chart.js
 // @include js/ui/coin-seasonality-section.js
