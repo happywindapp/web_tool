@@ -11638,8 +11638,8 @@ const PanZoomCtl = {
     // false while the view or the stage has no size yet (hidden tab, nothing drawn).
     function center(scale) {
       const r = view.getBoundingClientRect(), w = stage.offsetWidth, h = stage.offsetHeight;
-      if (!w || !h || !r.width) return false;
-      s = scale ?? Math.min((r.width - 32) / w, (r.height - 32) / h);
+      if (!w || !h || !r.width || !r.height) return false;
+      s = Math.max(0.05, scale ?? Math.min((r.width - 32) / w, (r.height - 32) / h));
       x = (r.width - w * s) / 2; y = Math.max(16, (r.height - h * s) / 2); apply();
       return true;
     }

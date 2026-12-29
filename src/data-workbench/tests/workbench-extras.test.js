@@ -10,6 +10,7 @@ const FILES = [
   "third-party/js-yaml.min.js",
   "js/core/i18n-ui-language-vi-en.js",
   "js/core/text-utils.js",
+  "js/core/number-style.js",
   "js/parsers/format-detect.js",
   "js/parsers/json-tolerant-parser.js",
   "js/parsers/json-ast-transforms.js",

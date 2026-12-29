@@ -194,7 +194,7 @@ nguồn ──read──► value model ──write──► đích
 | Theo dòng | Myers O(ND) (`SeqDiff`), cắt phần đầu/cuối giống nhau trước; tuỳ chọn bỏ khoảng trắng / hoa-thường |
 | JSON theo cấu trúc | Parse chịu lỗi 2 bên → chuẩn hoá (`DiffExtras.normalizeAst`: bỏ danh sách khóa `ignoreKeys`, sắp xếp mảng hoặc ghép mảng object theo khóa `arrayKey`) → pretty → diff dòng; kèm danh sách đường dẫn `+ − ~ $.a.b[0]` (**bấm để cuộn tới đúng dòng trên bảng diff**) |
 | XML/HTML | `MarkupTool` format 2 bên rồi diff dòng |
-| Bảng theo khóa (CSV / JSON mảng) | `DiffTableView` + `TableCmp`: ghép 2 bảng theo cột khóa (tự đoán `id`/`code` hoặc nhập tay), lọc `all / diff / left / right / same / dup`, tô ô thay đổi, tải CSV đối chiếu |
+| Bảng theo khóa (CSV / JSON mảng) | `DiffTableView` + `TableCmp`: ghép 2 bảng theo cột khóa (tự đoán `id`/`code` hoặc nhập tay), **dung sai số thập phân chính xác (BigInt)** chung hoặc theo cột (`price:0.01, qty:0`), **kiểu số VN/EN** mỗi bên (`auto`/`vn`/`en`, cùng luật `NumStyle`), **kiểu ngày** mỗi bên (`auto`/`dmy`/`mdy`/`ymd`/`iso` — mơ hồ thì cảnh báo, không tự chọn), **ghép cột khác tên** (`ma_lenh=orderId`); áp chuẩn hoá cho cả cột khóa; trạng thái mới `approx` (**≈ khớp nhờ chuẩn hoá / dung sai** — tô màu riêng, lọc được, xuất `_status=approx`, luôn hiện số hàng khớp nhờ dung sai). Không nhập tuỳ chọn thì kết quả giữ nguyên 100% ở cả Data Workbench và One Editor |
 | Tự nhận diện | Cả 2 bắt đầu `{`/`[` → JSON; cả 2 bắt đầu `<` → XML/HTML; còn lại theo dòng |
 
 - Điều hướng `↑ Trước` / `↓ Tiếp` và dropdown **Xuất Diff…**: chép **Unified diff (`.patch`)**, **JSON Patch (RFC 6902)**, hoặc **Tải CSV đối chiếu**.
@@ -215,7 +215,7 @@ src/data-workbench/
   data-workbench.template.html  # khung trang + marker @include (thứ tự include = thứ tự chạy)
   styles/*.css  partials/*.html  third-party/ (js-beautify, js-yaml + LICENSE)
                   · `styles/app-bar-tabs-toolbar-surfaces.css` dùng chung với FIX Parser: header teal đậm = điều hướng + việc cấp ứng dụng, tab bật liền nền với toolbar, toolbar nền tint = việc của tab đang mở; đổi màu bằng biến CSS override ngay tại `header.top` / `.toolbar`
-  js/core/        I18n + T() (song ngữ, nạp đầu tiên) · TextUtil · ShareCodec (link pako:) · Dom/Store · LineEditor (gutter + nháp) · ReportPanel · Workbench (router tab)
+  js/core/        I18n + T() (song ngữ, nạp đầu tiên) · TextUtil · NumStyle (đoán số VN/EN & thập phân BigInt dùng chung cho CSV Grid, So bảng, phase 07) · ShareCodec (link pako:) · Dom/Store · LineEditor (gutter + nháp) · ReportPanel · Workbench (router tab)
                   · TextSelSync (đồng bộ vùng chọn, CSS Custom Highlight) · TwoWayOut (ô kết quả sửa được + ⇄ ghi về nguồn) — module thuần `@include` từ One Editor: `JsonSpan`, `SelectionSyncPure`
                   · dùng chung với tool khác: ThemePicker (giao diện) · SavedSessions (💾 lưu phiên) · ColFilter (lọc cột + chip) — css `styles/theme-filter-popover-chips.css`, EN `js/i18n/en-shared-theme-sessions-filters.js`
   js/i18n/        từ điển English: en-markup-labels · en-tab-status-messages · en-parser-converter-messages (khoá = chuỗi VI)

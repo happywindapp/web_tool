@@ -172,6 +172,8 @@
   .tbl-diff td { padding:3px 8px; border-bottom:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
   .tbl-diff td.td-chg del { background:var(--del2); text-decoration:none; }
   .tbl-diff td.td-chg ins { background:var(--add2); text-decoration:none; }
+  .tbl-diff tr.approx td:first-child { color:#0369a1; }
+  .tbl-diff td.td-approx { background:color-mix(in srgb, #0284c7 14%, transparent); }
   .red-kinds { gap:10px; }
   .red-cols { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .red-panel { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
@@ -593,7 +595,13 @@
     <label class="chk" data-df-json title="Sắp xếp phần tử mảng trước khi so"><input id="df-arr-order" type="checkbox">Bỏ thứ tự mảng</label>
     <label data-df-json title="Ghép phần tử mảng object theo khóa (vd id, code)">Ghép mảng theo <input id="df-arr-key" type="text" class="short" placeholder="id"></label>
     <label data-df-tbl title="Cột khóa để ghép 2 bảng (để trống để tự đoán, nhiều cột ngăn bằng dấu phẩy)">Cột khóa <input id="df-tbl-key" type="text" class="short" placeholder="id"></label>
-    <select id="df-tbl-show" data-df-tbl title="Lọc hàng đối chiếu"><option value="all">Tất cả hàng</option><option value="diff">Chỉ hàng khác</option><option value="left">Chỉ có bên trái</option><option value="right">Chỉ có bên phải</option><option value="same">Hàng giống nhau</option><option value="dup">Khóa bị trùng</option></select>
+    <label data-df-tbl title="Dung sai số chung (vd: 0.01) hoặc theo cột (vd: price:0.01, qty:0). Mặc định 0.">Dung sai <input id="df-tbl-tol" type="text" class="short" placeholder="0"></label>
+    <label data-df-tbl title="Kiểu số bảng trái">Số T <select id="df-tbl-num-l"><option value="auto">Tự đoán</option><option value="vn">VN (1.234,5)</option><option value="en">EN (1,234.5)</option></select></label>
+    <label data-df-tbl title="Kiểu số bảng phải">Số P <select id="df-tbl-num-r"><option value="auto">Tự đoán</option><option value="vn">VN (1.234,5)</option><option value="en">EN (1,234.5)</option></select></label>
+    <label data-df-tbl title="Kiểu ngày bảng trái">Ngày T <select id="df-tbl-date-l"><option value="auto">Tự đoán</option><option value="dmy">dd/mm/yyyy</option><option value="mdy">mm/dd/yyyy</option><option value="ymd">yyyymmdd</option><option value="iso">ISO</option></select></label>
+    <label data-df-tbl title="Kiểu ngày bảng phải">Ngày P <select id="df-tbl-date-r"><option value="auto">Tự đoán</option><option value="dmy">dd/mm/yyyy</option><option value="mdy">mm/dd/yyyy</option><option value="ymd">yyyymmdd</option><option value="iso">ISO</option></select></label>
+    <label data-df-tbl title="Ghép cột khác tên (ngăn bằng dấu phẩy, vd: ma_lenh=orderId)">Ghép cột <input id="df-tbl-map" type="text" class="short" placeholder="a=b"></label>
+    <select id="df-tbl-show" data-df-tbl title="Lọc hàng đối chiếu"><option value="all">Tất cả hàng</option><option value="diff">Chỉ hàng khác</option><option value="approx">Khớp nhờ chuẩn hoá / dung sai</option><option value="left">Chỉ có bên trái</option><option value="right">Chỉ có bên phải</option><option value="same">Hàng giống nhau</option><option value="dup">Khóa bị trùng</option></select>
     <span class="sep"></span>
     <button id="df-run" class="main" title="Ctrl+Enter" data-pane-go="2">So sánh</button>
     <button id="df-swap">⇄ Đổi bên</button>
@@ -601,7 +609,7 @@
     <button id="df-next" title="Chỗ khác tiếp theo">↓ Tiếp</button>
     <select id="df-export" title="Sao chép / tải kết quả so sánh"><option value="">Xuất Diff…</option><option value="unified">Chép Unified (.patch)</option><option value="jsonpatch">Chép JSON Patch (RFC 6902)</option><option value="csv">Tải CSV đối chiếu</option></select>
     <button id="df-clear" data-pane-go="0">Xoá</button>
-    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option><option value="table">Đối chiếu bảng CSV</option></select>
+    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option><option value="table">Đối chiếu bảng CSV</option><option value="tablenorm">So bảng VN/EN + ngày + dung sai</option></select>
   </div>
   <div class="seg pane-switch"><button>Bên trái (cũ)</button><button>Bên phải (mới)</button><button>Kết quả</button></div>
   <div class="diff-body pane-scroller">
@@ -1412,6 +1420,24 @@ I18n.add({
   "Workbook dùng hệ ngày 1904 (Mac) — đã tự quy đổi sang yyyy-mm-dd.": "Workbook uses the 1904 date system (Mac) — automatically converted to yyyy-mm-dd.",
   "Bên trái": "Left side",
   "Bên phải": "Right side",
+  // Phase 05: table diff tolerance & normalization
+  "Ngày mơ hồ ({side}, cột {col}): “{sample}” — hãy chọn rõ kiểu ngày thay vì tự đoán": "Ambiguous date ({side}, column {col}): “{sample}” — select an explicit date format instead of auto-guessing",
+  "Số mơ hồ ({side}, cột {col}): “{sample}” — đang tạm đọc theo kiểu EN, hãy kiểm tra lại": "Ambiguous number ({side}, column {col}): “{sample}” — temporarily read as EN, please verify",
+  "{n} khớp nhờ chuẩn hoá/dung sai ({tol} do dung sai)": "{n} matched via normalization/tolerance ({tol} via tolerance)",
+  "Số T": "Num L",
+  "Tự đoán": "Auto",
+  "Số P": "Num R",
+  "Ngày T": "Date L",
+  "Ngày P": "Date R",
+  "Ghép cột": "Map cols",
+  "Khớp nhờ chuẩn hoá / dung sai": "Matched via norm / tol",
+  "So bảng VN/EN + ngày + dung sai": "Table diff VN/EN + dates + tol",
+  "Dung sai số chung (vd: 0.01) hoặc theo cột (vd: price:0.01, qty:0). Mặc định 0.": "Global numeric tolerance (e.g. 0.01) or per-column (e.g. price:0.01, qty:0). Default 0.",
+  "Kiểu số bảng trái": "Left table number style",
+  "Kiểu số bảng phải": "Right table number style",
+  "Kiểu ngày bảng trái": "Left table date format",
+  "Kiểu ngày bảng phải": "Right table date format",
+  "Ghép cột khác tên (ngăn bằng dấu phẩy, vd: ma_lenh=orderId)": "Map differently-named columns (comma-separated, e.g. ma_lenh=orderId)",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -1431,6 +1457,103 @@ const TextUtil = (() => {
   // Excel would drop leading zeros, round >15-digit ids, cut trailing decimals and reformat times → write those as ="…" text.
   const excelExact = v => (/^-?\d+(\.\d+)?$/.test(v) && (String(Number(v)) !== v || v.replace(/\D/g, "").length > 15)) || /^\d{1,2}:\d{2}(:\d{2})?(\.\d+)?$/.test(v);
   return { stripBom, lineCol, indentUnit, countLines, sizeKb, excelExact };
+})();
+// Shared VN/EN number-style guesser & exact BigInt decimal parser (reused by CsvExtras, CSV Grid sort/filter, TableDiff, and phase 07 pivot).
+const NumStyle = (() => {
+  const PLAIN = /^-?\d+$/;
+  const VN = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/;
+  const EN = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+  const PLAIN_DEC = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+  const LEAD0 = /^[-+]?0\d/;
+
+  const isPlain = s => PLAIN.test(s);
+  const isVn = s => VN.test(s);
+  const isEn = s => EN.test(s);
+
+  // One number style per column. "27.500" / "1,234" fit both, so they follow cells that fit only one; none ⇒ "en", ambiguous.
+  function guess(values) {
+    let vn = 0, en = 0, both = 0;
+    for (const raw of values) {
+      const v = String(raw ?? "").trim();
+      if (!v || PLAIN.test(v)) continue;
+      const a = VN.test(v), b = EN.test(v);
+      if (a && b) both++; else if (a) vn++; else if (b) en++;
+    }
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0) };
+  }
+
+  const pow10 = k => 10n ** BigInt(k);
+  const scaleUp = (d, s) => d.s === s ? d.n : d.n * pow10(s - d.s);
+
+  function parsePlainDecimal(s) {
+    if (!PLAIN_DEC.test(s)) return null;
+    let t = s.trim(), neg = false;
+    if (t[0] === "-") { neg = true; t = t.slice(1); }
+    else if (t[0] === "+") t = t.slice(1);
+    let exp = 0;
+    const eAt = t.search(/e/i);
+    if (eAt >= 0) { exp = Number(t.slice(eAt + 1)); t = t.slice(0, eAt); }
+    if (!Number.isFinite(exp) || Math.abs(exp) > 80) return null;
+    const [ip = "", fp = ""] = t.split(".");
+    if (ip.length + fp.length > 80) return null;
+    let n = BigInt((ip + fp) || "0"), sc = fp.length;
+    if (exp > 0) {
+      if (exp >= sc) { n *= pow10(exp - sc); sc = 0; }
+      else sc -= exp;
+    } else if (exp < 0) sc -= exp;
+    if (neg && n !== 0n) n = -n;
+    return { n, s: sc };
+  }
+
+  function parseDecimal(raw, style = "en", { allowLeadingZero = true } = {}) {
+    const t = String(raw ?? "").trim();
+    if (!t) return null;
+    if (!allowLeadingZero && LEAD0.test(t)) return null;
+    if (style === "vn") {
+      if (!VN.test(t)) return null;
+      return parsePlainDecimal(t.replace(/\./g, "").replace(",", "."));
+    }
+    if (style === "en") {
+      if (EN.test(t)) return parsePlainDecimal(t.replace(/,/g, ""));
+      return parsePlainDecimal(t);
+    }
+    return parsePlainDecimal(t);
+  }
+
+  function toNum(raw, style = "en") {
+    const t = String(raw ?? "").trim();
+    if (!t) return NaN;
+    if (style === "vn") return VN.test(t) ? +t.replace(/\./g, "").replace(",", ".") : NaN;
+    return EN.test(t) ? +t.replace(/,/g, "") : NaN;
+  }
+
+  function compareDec(a, b) {
+    const s = Math.max(a.s, b.s), x = scaleUp(a, s), y = scaleUp(b, s);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+
+  function withinDec(a, b, tol) {
+    const s = Math.max(a.s, b.s, tol.s);
+    const diff = scaleUp(a, s) - scaleUp(b, s);
+    const abs = diff < 0n ? -diff : diff;
+    return abs <= scaleUp(tol, s);
+  }
+
+  function formatDec(d) {
+    const neg = d.n < 0n;
+    const digits = (neg ? -d.n : d.n).toString().padStart(d.s + 1, "0");
+    if (!d.s) return (neg ? "-" : "") + digits;
+    const frac = digits.slice(-d.s).replace(/0+$/, "");
+    return (neg ? "-" : "") + digits.slice(0, -d.s) + (frac ? "." + frac : "");
+  }
+
+  function compareCell(a, b, style = "en") {
+    const da = parseDecimal(a, style), db = parseDecimal(b, style);
+    if (!da || !db) return null;
+    return compareDec(da, db);
+  }
+
+  return { isPlain, isVn, isEn, guess, parseDecimal, toNum, compareDec, withinDec, formatDec, compareCell };
 })();
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -6077,18 +6200,95 @@ const DiffExtras = (() => {
 
   return { normalizeAst, toJsonPatch, toUnified, indexJsonLines };
 })();
-// Compare 2 tables by key, pure (node test; also runs in the compare worker as "(" + tableCompareFactory + ")()"): pairs like SQL INNER JOIN on the key columns, the rest like LEFT / RIGHT JOIN; cells with trim / ignore case / numeric tolerance; Match & Fill = VLOOKUP (first match).
+// Compare 2 tables by key, pure (node test; also runs in the compare worker as "(" + tableCompareFactory + ")()"): pairs like SQL INNER JOIN on the key columns, the rest like LEFT / RIGHT JOIN; exact BigInt decimal tolerance, optional VN/EN number + date normalization and column mapping; Match & Fill = VLOOKUP (first match).
 function tableCompareFactory() {
-  const SEP = String.fromCharCode(1), SHOW = ["all", "diff", "same", "left", "right", "dup"], KIND = ["same", "diff", "left", "right"];
+  const SEP = String.fromCharCode(1), SHOW = ["all", "diff", "approx", "same", "left", "right", "dup"], KIND = ["same", "diff", "left", "right", "approx"];
   const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+  const VN_NUM = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/, EN_NUM = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/, PLAIN_INT = /^-?\d+$/;
+  const LEAD0 = /^[-+]?0\d/;
+  const DATE_ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+  const DATE_YMD = /^(\d{4})(\d{2})(\d{2})$/;
+  const DATE_SEP = /^(\d{1,2})([/. -])(\d{1,2})\2(\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+  const NUM_STYLES = ["auto", "vn", "en"], DATE_STYLES = ["auto", "dmy", "mdy", "ymd", "iso"];
   const names = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(s => s.slice(0, 200)))].slice(0, 50) : [];
 
-  // Options from the pane / a link: known keys, right types, bounded values only.
-  function clean(o) {
-    const tol = Number(o?.tol);
-    return { right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", keys: names(o?.keys), cols: names(o?.cols), fill: names(o?.fill),
-      trim: o?.trim !== false, ci: o?.ci === true, tol: Number.isFinite(tol) && tol >= 0 ? Math.min(tol, 1e12) : 0, show: SHOW.includes(o?.show) ? o.show : "all" };
+  const pow10 = k => 10n ** BigInt(k);
+  const scaleUp = (d, s) => d.s === s ? d.n : d.n * pow10(s - d.s);
+  function decParse(raw) {
+    const t = String(raw ?? "").trim();
+    if (!NUMBER.test(t)) return null;
+    let s = t, neg = false, exp = 0;
+    if (s[0] === "-") { neg = true; s = s.slice(1); } else if (s[0] === "+") s = s.slice(1);
+    const eAt = s.search(/e/i);
+    if (eAt >= 0) { exp = Number(s.slice(eAt + 1)); s = s.slice(0, eAt); }
+    if (!Number.isFinite(exp) || Math.abs(exp) > 80) return null;
+    const [ip = "", fp = ""] = s.split(".");
+    if (ip.length + fp.length > 80) return null;
+    let n = BigInt((ip + fp) || "0"), sc = fp.length;
+    if (exp > 0) { if (exp >= sc) { n *= pow10(exp - sc); sc = 0; } else sc -= exp; }
+    else if (exp < 0) sc -= exp;
+    if (neg && n !== 0n) n = -n;
+    return { n, s: sc };
   }
+  const decEq = (a, b) => { const s = Math.max(a.s, b.s); return scaleUp(a, s) === scaleUp(b, s); };
+  const decWithin = (a, b, tol) => {
+    const s = Math.max(a.s, b.s, tol.s), diff = scaleUp(a, s) - scaleUp(b, s);
+    return (diff < 0n ? -diff : diff) <= scaleUp(tol, s);
+  };
+  function decStr(d) {
+    const neg = d.n < 0n, t = (neg ? -d.n : d.n).toString().padStart(d.s + 1, "0");
+    const f = d.s ? t.slice(-d.s).replace(/0+$/, "") : "";
+    return (neg ? "-" : "") + (d.s ? t.slice(0, -d.s) : t) + (f ? "." + f : "");
+  }
+  function cleanTolRaw(v) {
+    if (v === undefined || v === null || v === "") return "0";
+    const s = String(v).trim().replace(",", ".");
+    const d = decParse(s);
+    if (!d || d.n < 0n) return "0";
+    return decStr(d);
+  }
+  function cleanColTol(obj) {
+    const out = {};
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    for (const k of Object.keys(obj).slice(0, 50)) {
+      const r = cleanTolRaw(obj[k]);
+      if (k.trim()) out[k.trim().toLowerCase()] = r;
+    }
+    return out;
+  }
+  function cleanColMap(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(p => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string" && p[0].trim() && p[1].trim())
+      .map(p => [p[0].trim().slice(0, 200), p[1].trim().slice(0, 200)]).slice(0, 50);
+  }
+  function cleanNorm(n) {
+    if (!n || typeof n !== "object") return null;
+    return {
+      numL: NUM_STYLES.includes(n.numL) ? n.numL : "auto",
+      numR: NUM_STYLES.includes(n.numR) ? n.numR : "auto",
+      dateL: DATE_STYLES.includes(n.dateL) ? n.dateL : "auto",
+      dateR: DATE_STYLES.includes(n.dateR) ? n.dateR : "auto",
+    };
+  }
+
+  // Options from the pane / a link: known keys, right types, bounded values only (extra keys attached only when passed to keep legacy shape).
+  function clean(o) {
+    const tolRaw = cleanTolRaw(o?.tolRaw ?? o?.tol);
+    const tol = Number(tolRaw);
+    const base = {
+      right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", keys: names(o?.keys), cols: names(o?.cols), fill: names(o?.fill),
+      trim: o?.trim !== false, ci: o?.ci === true, tol: Number.isFinite(tol) && tol >= 0 ? Math.min(tol, 1e12) : 0,
+      show: SHOW.includes(o?.show) ? o.show : "all",
+    };
+    const colTol = cleanColTol(o?.colTol), colMap = cleanColMap(o?.colMap), norm = cleanNorm(o?.norm);
+    if (o?.tolRaw !== undefined) base.tolRaw = tolRaw;
+    if (Object.keys(colTol).length) base.colTol = colTol;
+    if (colMap.length) base.colMap = colMap;
+    if (norm) base.norm = norm;
+    if (o?.markApprox === true) base.markApprox = true;
+    return base;
+  }
+  const hasExt = o => !!(o.markApprox || o.norm || (o.colMap && o.colMap.length) || (o.colTol && Object.keys(o.colTol).length));
 
   // Column by name: exact, else ignoring case (orders.Order_ID vs payments.order_id).
   function idx(cols, name) {
@@ -6098,42 +6298,191 @@ function tableCompareFactory() {
     return cols.findIndex(c => String(c).toLowerCase() === low);
   }
   const norm = (v, o) => { let s = v == null ? "" : String(v); if (o.trim) s = s.trim(); return o.ci ? s.toLowerCase() : s; };
+  function guessNumStyle(rows, ci) {
+    let vn = 0, en = 0, both = 0, sample = "";
+    for (const r of rows) {
+      const v = String(r[ci] ?? "").trim();
+      if (!v || PLAIN_INT.test(v)) continue;
+      const a = VN_NUM.test(v), b = EN_NUM.test(v);
+      if (a && b) { both++; if (!sample) sample = v; } else if (a) vn++; else if (b) en++;
+    }
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample };
+  }
+  function normNumStr(raw, style) {
+    const t = String(raw ?? "").trim();
+    if (!t || LEAD0.test(t)) return null;
+    if (style === "vn" && VN_NUM.test(t)) return decParse(t.replace(/\./g, "").replace(",", "."));
+    if (style === "en" && EN_NUM.test(t)) return decParse(t.replace(/,/g, ""));
+    return decParse(t);
+  }
+  function normDateStr(raw, style) {
+    const t = String(raw ?? "").trim();
+    if (!t) return null;
+    let y, mo, d, h = 0, mi = 0, s = 0, hasTime = false, m;
+    if ((m = DATE_ISO.exec(t))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+      if (m[4] !== undefined) { hasTime = true; h = +m[4]; mi = +m[5]; s = +(m[6] || 0); }
+    } else if ((m = DATE_YMD.exec(t))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+    } else if ((m = DATE_SEP.exec(t))) {
+      const a = +m[1], b = +m[3];
+      y = +m[4];
+      if (style === "dmy") { d = a; mo = b; }
+      else if (style === "mdy") { mo = a; d = b; }
+      else if (style === "auto") {
+        if (a <= 12 && b <= 12 && a !== b) return { ambiguous: true, sample: t };
+        if (a > 12 && b <= 12) { d = a; mo = b; }
+        else if (b > 12 && a <= 12) { mo = a; d = b; }
+        else { d = a; mo = b; }
+      } else return null;
+      if (m[5] !== undefined) { hasTime = true; h = +m[5]; mi = +m[6]; s = +(m[7] || 0); }
+    } else return null;
+    const x = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+    if (x.getUTCFullYear() !== y || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d) return null;
+    const p2 = n => String(n).padStart(2, "0");
+    return { val: `${y}-${p2(mo)}-${p2(d)}` + (hasTime ? ` ${p2(h)}:${p2(mi)}:${p2(s)}` : "") };
+  }
+  function normCell(v, o, numStyle, dateStyle, warnFn) {
+    const base = norm(v, o);
+    if (!base) return base;
+    if (dateStyle) {
+      const dr = normDateStr(base, dateStyle);
+      if (dr?.ambiguous) { warnFn?.("ambiguous-date", dr.sample); return base; }
+      if (dr?.val) return dr.val;
+    }
+    if (numStyle && !LEAD0.test(base)) {
+      const d = normNumStr(base, numStyle);
+      if (d) return decStr(d);
+    }
+    return base;
+  }
+
   // An empty key part never matches (SQL: NULL = NULL is not true).
-  function keyOf(row, at, o) {
+  function keyOf(row, at, o, styles, warnFn) {
+    let k = "";
+    for (let j = 0; j < at.length; j++) {
+      const raw = row[at[j]];
+      const p = styles ? normCell(raw, o, styles[j].num, styles[j].date, warnFn) : norm(raw, o);
+      if (p === "") return null;
+      k += (j ? SEP : "") + p;
+    }
+    return k;
+  }
+  function rawKeyOf(row, at, o) {
     let k = "";
     for (let j = 0; j < at.length; j++) { const p = norm(row[at[j]], o); if (p === "") return null; k += (j ? SEP : "") + p; }
     return k;
   }
-  const LEAD0 = /^[-+]?0\d/;
-  function same(a, b, o) {
+  function tolFor(colName, o) {
+    const key = String(colName || "").toLowerCase();
+    const raw = o.colTol && Object.hasOwn(o.colTol, key) ? o.colTol[key] : (o.tolRaw ?? String(o.tol || 0));
+    const d = decParse(raw);
+    return d && d.n >= 0n ? d : { n: 0n, s: 0 };
+  }
+  function cmpCell(a, b, o, tolDec, stL, stR, warnFn) {
     const x = norm(a, o), y = norm(b, o);
-    if (x === y) return true;
-    // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same number.
-    if (x === "" || y === "" || !NUMBER.test(x) || !NUMBER.test(y) || LEAD0.test(x) || LEAD0.test(y)) return false;
-    const p = +x, q = +y;
-    return Math.abs(p - q) <= o.tol + 1e-9 * Math.max(1, Math.abs(p), Math.abs(q));
+    if (x === y) return "exact";
+    if (x === "" || y === "") return "diff";
+    if (stL || stR) {
+      const dx = stL?.date ? normDateStr(x, stL.date) : null;
+      const dy = stR?.date ? normDateStr(y, stR.date) : null;
+      if (dx?.ambiguous) warnFn?.("ambiguous-date", dx.sample);
+      if (dy?.ambiguous) warnFn?.("ambiguous-date", dy.sample);
+      if (dx?.val && dy?.val) return dx.val === dy.val ? "norm" : "diff";
+      if (!LEAD0.test(x) && !LEAD0.test(y)) {
+        const na = normNumStr(x, stL?.num || "en"), nb = normNumStr(y, stR?.num || "en");
+        if (na && nb) {
+          if (decEq(na, nb)) return "norm";
+          if (tolDec.n > 0n && decWithin(na, nb, tolDec)) return "tol";
+          return "diff";
+        }
+      }
+      return "diff";
+    }
+    // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same exact decimal.
+    if (LEAD0.test(x) || LEAD0.test(y)) return "diff";
+    const na = decParse(x), nb = decParse(y);
+    if (!na || !nb) return "diff";
+    if (decEq(na, nb)) return "exact";
+    return tolDec.n > 0n && decWithin(na, nb, tolDec) ? "tol" : "diff";
+  }
+  function same(a, b, o) {
+    const tol = tolFor("", o);
+    return cmpCell(a, b, o, tol, null, null, null) !== "diff";
   }
 
+  function mapRightName(leftName, colMap) {
+    if (!colMap || !colMap.length) return leftName;
+    const low = String(leftName).toLowerCase();
+    const hit = colMap.find(([l]) => l.toLowerCase() === low);
+    return hit ? hit[1] : leftName;
+  }
   function keyCols(L, R, o) {
-    const kl = o.keys.map(k => idx(L.cols, k)), kr = o.keys.map(k => idx(R.cols, k));
+    const kl = o.keys.map(k => idx(L.cols, k));
+    const kr = o.keys.map(k => idx(R.cols, mapRightName(k, o.colMap)));
     const missing = o.keys.filter((k, i) => kl[i] < 0 || kr[i] < 0);
     if (!o.keys.length || missing.length) throw Object.assign(new Error(o.keys.length ? "missing key column: " + missing.join(", ") : "no key column"), { code: o.keys.length ? "missing" : "nokey", missing });
     return { kl, kr };
   }
-  // Columns compared: the picked ones, else every column in both tables that is not a key.
+  // Columns compared: the picked ones, else every column in both tables (incl. colMap pairs) that is not a key.
   function cmpCols(L, R, o) {
     const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
-    return (o.cols.length ? o.cols : L.cols).filter(n => !isKey(n)).map(name => ({ name, l: idx(L.cols, name), r: idx(R.cols, name) })).filter(c => c.l >= 0 && c.r >= 0);
+    const out = [], seenL = new Set();
+    for (const [ln, rn] of (o.colMap || [])) {
+      if (isKey(ln)) continue;
+      const l = idx(L.cols, ln), r = idx(R.cols, rn);
+      if (l >= 0 && r >= 0) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
+    }
+    for (const name of (o.cols.length ? o.cols : L.cols)) {
+      if (isKey(name)) continue;
+      const l = idx(L.cols, name), r = idx(R.cols, mapRightName(name, o.colMap));
+      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name, key: name, l, r }); seenL.add(l); }
+    }
+    return out;
   }
 
-  // → { kind: [0 same | 1 diff | 2 left | 3 right], li, ri (-1 = none), diff: { resultRow: [cmp col index] }, dupRow, stats, dups, cmp }.
+  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings }.
   function compare(L, R, o) {
+    const ext = hasExt(o);
     const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o);
+    const warnings = [], warnSeen = new Set();
+    const addWarn = (side, col, kind, sample) => {
+      const k = `${side}|${col}|${kind}|${sample}`;
+      if (warnSeen.has(k) || warnings.length >= 40) return;
+      warnSeen.add(k); warnings.push({ side, col, kind, sample });
+    };
+    const styleFor = (tbl, colIdx, sideTag) => {
+      if (!o.norm) return null;
+      const ns = sideTag === "L" ? o.norm.numL : o.norm.numR;
+      const ds = sideTag === "L" ? o.norm.dateL : o.norm.dateR;
+      let num = ns;
+      if (ns === "auto") {
+        const g = guessNumStyle(tbl.rows, colIdx);
+        num = g.style;
+        if (g.ambiguous) addWarn(sideTag, tbl.cols[colIdx], "ambiguous-num", g.sample);
+      }
+      return { num, date: ds };
+    };
+    const kStyleL = o.norm ? kl.map(c => styleFor(L, c, "L")) : null;
+    const kStyleR = o.norm ? kr.map(c => styleFor(R, c, "R")) : null;
+    const cStyleL = o.norm ? cmp.map(c => styleFor(L, c.l, "L")) : null;
+    const cStyleR = o.norm ? cmp.map(c => styleFor(R, c.r, "R")) : null;
+
     const byKey = new Map(), countL = new Map(), keysL = new Array(L.rows.length);
     let nullL = 0, nullR = 0;
-    R.rows.forEach((r, i) => { const k = keyOf(r, kr, o); if (k == null) { nullR++; return; } const a = byKey.get(k); if (a) a.push(i); else byKey.set(k, [i]); });
-    L.rows.forEach((r, i) => { const k = keysL[i] = keyOf(r, kl, o); if (k == null) nullL++; else countL.set(k, (countL.get(k) || 0) + 1); });
-    const kind = [], li = [], ri = [], dupRow = [], diff = {}, hitR = new Uint8Array(R.rows.length), st = { same: 0, diff: 0, left: 0, right: 0 };
+    R.rows.forEach((r, i) => {
+      const k = keyOf(r, kr, o, kStyleR, (kd, sp) => addWarn("R", o.keys[0], kd, sp));
+      if (k == null) { nullR++; return; }
+      const a = byKey.get(k); if (a) a.push(i); else byKey.set(k, [i]);
+    });
+    L.rows.forEach((r, i) => {
+      const k = keysL[i] = keyOf(r, kl, o, kStyleL, (kd, sp) => addWarn("L", o.keys[0], kd, sp));
+      if (k == null) nullL++; else countL.set(k, (countL.get(k) || 0) + 1);
+    });
+
+    const kind = [], li = [], ri = [], dupRow = [], diff = {}, approxCells = {}, hitR = new Uint8Array(R.rows.length);
+    const st = ext ? { same: 0, approx: 0, diff: 0, left: 0, right: 0 } : { same: 0, diff: 0, left: 0, right: 0 };
+    let tolMatched = 0, normMatched = 0;
     const dupOf = k => k != null && ((countL.get(k) || 0) > 1 || (byKey.get(k)?.length || 0) > 1);
     const push = (t, l, r, k) => { kind.push(t); li.push(l); ri.push(r); dupRow.push(dupOf(k) ? 1 : 0); st[KIND[t]]++; };
     L.rows.forEach((row, i) => {
@@ -6141,18 +6490,32 @@ function tableCompareFactory() {
       if (!m) { push(2, i, -1, k); return; }
       for (const j of m) {
         hitR[j] = 1;
-        const bad = [];
-        cmp.forEach((c, x) => { if (!same(row[c.l], R.rows[j][c.r], o)) bad.push(x); });
+        const bad = [], approx = [];
+        let rowTol = false, rowNorm = ext && rawKeyOf(row, kl, o) !== rawKeyOf(R.rows[j], kr, o);
+        cmp.forEach((c, x) => {
+          const tol = tolFor(c.key || c.name, o);
+          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tol, cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
+          if (status === "diff") bad.push(x);
+          else if (ext && (status === "tol" || status === "norm")) {
+            approx.push(x);
+            if (status === "tol") rowTol = true; else rowNorm = true;
+          }
+        });
         if (bad.length) diff[kind.length] = bad;
-        push(bad.length ? 1 : 0, i, j, k);
+        if (approx.length) approxCells[kind.length] = approx;
+        if (bad.length) push(1, i, j, k);
+        else if (ext && (rowTol || rowNorm)) { if (rowTol) tolMatched++; else normMatched++; push(4, i, j, k); }
+        else push(0, i, j, k);
       }
     });
-    R.rows.forEach((row, j) => { if (!hitR[j]) push(3, -1, j, keyOf(row, kr, o)); });
+    R.rows.forEach((row, j) => { if (!hitR[j]) push(3, -1, j, keyOf(row, kr, o, kStyleR, null)); });
     const dups = [], show = k => k.split(SEP).join(" | ");
     for (const [k, n] of countL) if (n > 1) dups.push({ side: "L", key: show(k), n });
     for (const [k, a] of byKey) if (a.length > 1) dups.push({ side: "R", key: show(k), n: a.length });
-    const stats = { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
-    return { kind, li, ri, diff, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr };
+    const stats = ext
+      ? { ...st, pairs: st.same + st.approx + st.diff, tolMatched, normMatched, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length }
+      : { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
+    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings };
   }
 
   // Result rows of one filter (indexes into the result).
@@ -6166,9 +6529,11 @@ function tableCompareFactory() {
   function rowAt(L, R, res, i) {
     const l = res.li[i] >= 0 ? L.rows[res.li[i]] : null, r = res.ri[i] >= 0 ? R.rows[res.ri[i]] : null;
     const key = l ? res.kl.map(c => l[c]) : res.kr.map(c => r[c]);
-    return { kind: KIND[res.kind[i]], key, vals: res.cmpAt.map(c => [l ? l[c.l] : null, r ? r[c.r] : null]), diff: res.diff[i] || [], dup: !!res.dupRow[i], line: [l ? res.li[i] + 2 : 0, r ? res.ri[i] + 2 : 0] };
+    const row = { kind: KIND[res.kind[i]], key, vals: res.cmpAt.map(c => [l ? l[c.l] : null, r ? r[c.r] : null]), diff: res.diff[i] || [], dup: !!res.dupRow[i], line: [l ? res.li[i] + 2 : 0, r ? res.ri[i] + 2 : 0] };
+    if (res.approxCells && res.approxCells[i]) row.approx = res.approxCells[i];
+    return row;
   }
-  const STATUS = { same: "same", diff: "diff", left: "left_only", right: "right_only" };
+  const STATUS = { same: "same", approx: "approx", diff: "diff", left: "left_only", right: "right_only" };
   function csvTable(L, R, res, o, ids) {
     const cols = ["_status", ...o.keys, ...res.cmp.flatMap(n => [n + " (L)", n + " (R)"])];
     return { cols, rows: ids.map(i => { const x = rowAt(L, R, res, i); return [STATUS[x.kind], ...x.key, ...x.vals.flat()]; }) };
@@ -6242,6 +6607,10 @@ const DEMOS = {
     table: {
       left: `id,symbol,qty,price,status\nORD01,HPG,1000,27500,FILLED\nORD02,VNM,200,61200,PENDING\nORD03,FPT,500,128000,FILLED`,
       right: `id,symbol,qty,price,status\nORD01,HPG,1000,27500,FILLED\nORD02,VNM,250,61500,FILLED\nORD04,VCB,300,91000,NEW`,
+    },
+    tablenorm: {
+      left: `ma_lenh;price;qty;trade_date\nORD01;"1.234,50";10;25/12/2026\nORD02;"100,01";5;20261226\nORD03;"100,05";5;05/06/2026`,
+      right: `orderId,price,qty,trade_date\nORD01,1234.5,10,2026-12-25\nORD02,100.00,5,2026-12-26\nORD03,100.00,5,2026-06-05`,
     },
   },
   code: {
@@ -7130,7 +7499,7 @@ const CsvExtras = (() => {
   const NUM = /^-?\d+(?:\.\d+)?$/;
   const OPS = { has: "∋", eq: "=", neq: "≠", range: "∈", empty: "∅", notempty: "≠∅", regex: "~/" };
 
-  function matchOne(f, raw) {
+  function matchOne(f, raw, style = "") {
     const v = String(raw ?? "");
     if (f.op === "empty") return v.trim() === "";
     if (f.op === "notempty") return v.trim() !== "";
@@ -7140,36 +7509,28 @@ const CsvExtras = (() => {
     if (f.op === "range") {
       const a = (f.v || "").trim(), b = (f.v2 || "").trim(), t = v.trim();
       if (!t) return false;
+      const st = style || "en";
+      const dt = NumStyle.parseDecimal(t, st);
+      const da = a ? NumStyle.parseDecimal(a, st) : null;
+      const db = b ? NumStyle.parseDecimal(b, st) : null;
+      if (dt && (!a || da) && (!b || db)) return (!da || NumStyle.compareDec(dt, da) >= 0) && (!db || NumStyle.compareDec(dt, db) <= 0);
       if ((!a || NUM.test(a)) && (!b || NUM.test(b)) && NUM.test(t)) return (!a || +t >= +a) && (!b || +t <= +b);
       return (!a || t >= a) && (!b || t <= b + "\uffff");
     }
     return v.toLowerCase().includes((f.v || "").toLowerCase());
   }
 
-  const matchAll = (filters, valueOf) => filters.every(f => matchOne(f, valueOf(f.col)));
-
-  // One number style per column. "27.500" and "1,234" fit both, so they follow the cells that fit only one; none ⇒ "en", ambiguous.
-  const PLAIN = /^-?\d+$/, VN = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/, EN = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
-  function numStyle(values) {
-    let vn = 0, en = 0, both = 0;
-    for (const v of values) {
-      if (PLAIN.test(v)) continue;
-      const a = VN.test(v), b = EN.test(v);
-      if (a && b) both++; else if (a) vn++; else if (b) en++;
-    }
-    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0) };
-  }
-  const toNum = (v, style) => style === "vn" ? (VN.test(v) ? +v.replace(/\./g, "").replace(",", ".") : NaN) : EN.test(v) ? +v.replace(/,/g, "") : NaN;
+  const matchAll = (filters, valueOf, styleOf) => filters.every(f => matchOne(f, valueOf(f.col), styleOf ? styleOf(f.col) : ""));
 
   function colStats(rows, c, want = "") {
-    const guess = numStyle(rows.map(r => String(r[c] ?? "").trim())), style = want || guess.style;
+    const guess = NumStyle.guess(rows.map(r => String(r[c] ?? "").trim())), style = want || guess.style;
     let nonEmpty = 0, numCount = 0, sum = 0, min = Infinity, max = -Infinity;
     const uniq = new Set();
     for (const r of rows) {
       const v = String(r[c] ?? "").trim();
       if (!v) continue;
       nonEmpty++; uniq.add(v);
-      const n = toNum(v, style);
+      const n = NumStyle.toNum(v, style);
       if (!Number.isNaN(n)) { numCount++; sum += n; if (n < min) min = n; if (n > max) max = n; }
     }
     const round = n => Math.round(n * 1e6) / 1e6;
@@ -7351,10 +7712,21 @@ const CsvPopovers = (() => {
 
   function viewIdx() {
     const f = $("csv-filter").value.trim().toLowerCase();
+    const colStyle = new Map();
+    const styleOf = c => {
+      if (!colStyle.has(c)) colStyle.set(c, NumStyle.guess(rows.map(r => r[c])).style);
+      return colStyle.get(c);
+    };
     let idx = rows.map((_, i) => i);
     if (f) idx = idx.filter(i => rows[i].some(v => v.toLowerCase().includes(f)));
-    if (colFilters.length) idx = idx.filter(i => CsvExtras.matchAll(colFilters, c => rows[i][c]));
-    if (sort.col >= 0) idx.sort((a, b) => sort.dir * cmp(rows[a][sort.col], rows[b][sort.col]));
+    if (colFilters.length) idx = idx.filter(i => CsvExtras.matchAll(colFilters, c => rows[i][c], styleOf));
+    if (sort.col >= 0) {
+      const st = styleOf(sort.col);
+      idx.sort((a, b) => {
+        const nc = NumStyle.compareCell(rows[a][sort.col], rows[b][sort.col], st);
+        return sort.dir * (nc !== null ? nc : cmp(rows[a][sort.col], rows[b][sort.col]));
+      });
+    }
     return idx;
   }
 
@@ -7636,10 +8008,10 @@ const DiffRender = (() => {
 
   return { render };
 })();
-// Table-by-key diff helper for the Diff tab using TableCmp: reads CSV/TSV or JSON arrays, auto-guesses key columns, renders diff table and exports CSV.
+// Table-by-key diff helper for the Diff tab using TableCmp: reads CSV/TSV or JSON arrays, supports tolerance, VN/EN numbers, dates, colMap, approx status & CSV export.
 const DiffTableView = (() => {
   const esc = Dom.esc;
-  const BADGE = { same: ["=", "eq"], diff: ["≠", "mod"], left: ["−", "del"], right: ["+", "ins"] };
+  const BADGE = { same: ["=", "eq"], approx: ["≈", "approx"], diff: ["≠", "mod"], left: ["−", "del"], right: ["+", "ins"] };
 
   function readTable(text) {
     const t = TextUtil.stripBom(text).trim();
@@ -7655,21 +8027,50 @@ const DiffTableView = (() => {
     return { cols, rows: p.rows.slice(1).map(r => cols.map((_, c) => r[c] ?? "")) };
   }
 
-  function run(textA, textB, keySpec, showMode) {
+  function parseTolSpec(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return { tolRaw: "0", colTol: {} };
+    if (!s.includes(":")) return { tolRaw: s, colTol: {} };
+    const colTol = {};
+    let tolRaw = "0";
+    for (const part of s.split(/[,;]+/)) {
+      const p = part.trim();
+      if (!p) continue;
+      if (p.includes(":")) { const [k, v] = p.split(":"); if (k.trim()) colTol[k.trim()] = (v || "0").trim(); }
+      else tolRaw = p;
+    }
+    return { tolRaw, colTol };
+  }
+
+  function parseColMap(raw) {
+    return String(raw || "").split(/[,;\n]+/).map(s => s.trim()).filter(s => s.includes("="))
+      .map(s => { const i = s.indexOf("="); return [s.slice(0, i).trim(), s.slice(i + 1).trim()]; })
+      .filter(([a, b]) => a && b);
+  }
+
+  function run(textA, textB, keySpec, showMode, extra = {}) {
     const L = readTable(textA), R = readTable(textB);
     if (!L.cols.length || !R.cols.length) throw new Error(T("Cần dữ liệu dạng bảng (CSV/TSV hoặc JSON mảng object) ở cả 2 bên."));
+    const colMap = parseColMap(extra.colMap);
     const wanted = String(keySpec || "").split(",").map(s => s.trim()).filter(Boolean);
-    const keys = wanted.length ? wanted : TableCmp.guessKeys(L, R);
+    const keys = wanted.length ? wanted : (colMap.length ? [colMap[0][0]] : TableCmp.guessKeys(L, R));
     if (!keys.length) throw new Error(T("Hai bảng không có cột chung nào để làm khóa."));
-    const o = TableCmp.clean({ keys, show: showMode || "all" });
+    const { tolRaw, colTol } = parseTolSpec(extra.tol);
+    const norm = extra.norm && Object.values(extra.norm).some(v => v && v !== "auto") ? extra.norm : null;
+    const o = TableCmp.clean({
+      keys, show: showMode || "all", tol: tolRaw, tolRaw, colTol, colMap,
+      markApprox: tolRaw !== "0" || Object.keys(colTol).length > 0 || colMap.length > 0 || !!norm,
+      norm: norm || (tolRaw !== "0" || Object.keys(colTol).length ? { numL: "auto", numR: "auto", dateL: "auto", dateR: "auto" } : null),
+    });
     const res = TableCmp.compare(L, R, o);
     const ids = TableCmp.order(res, o.show), MAX = 1000;
     const head = `<tr><th>${esc(T("Trạng thái"))}</th>${keys.map(k => `<th>${esc(k)}</th>`).join("")}${res.cmp.map(c => `<th>${esc(c)}</th>`).join("")}</tr>`;
     const body = ids.slice(0, MAX).map(i => {
       const row = TableCmp.rowAt(L, R, res, i), [sym, cls] = BADGE[row.kind];
       const cells = row.vals.map(([lv, rv], idx) => {
-        if (!row.diff.includes(idx)) return `<td>${esc(lv ?? rv ?? "")}</td>`;
-        return `<td class="td-chg"><del>${esc(lv ?? "")}</del> → <ins>${esc(rv ?? "")}</ins></td>`;
+        if (row.diff.includes(idx)) return `<td class="td-chg"><del>${esc(lv ?? "")}</del> → <ins>${esc(rv ?? "")}</ins></td>`;
+        if (row.approx && row.approx.includes(idx)) return `<td class="td-approx">${esc(lv ?? "")} ≈ ${esc(rv ?? "")}</td>`;
+        return `<td>${esc(lv ?? rv ?? "")}</td>`;
       }).join("");
       return `<tr class="${cls}"><td><b>${sym}</b>${row.dup ? " !" : ""}</td>${row.key.map(k => `<td><b>${esc(k ?? "")}</b></td>`).join("")}${cells}</tr>`;
     }).join("");
@@ -7679,10 +8080,10 @@ const DiffTableView = (() => {
       const tbl = TableCmp.csvTable(L, R, res, o, ids);
       return CsvTool.stringify([tbl.cols, ...tbl.rows.map(r => r.map(v => v ?? ""))], ",");
     };
-    return { html, stats: res.stats, keys, dups: res.dups, csv };
+    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], csv };
   }
 
-  return { run };
+  return { run, parseTolSpec, parseColMap };
 })();
 // Tab "So sánh": line diff (Myers), JSON structural diff (ignore keys, array order/key, RFC 6902 patch, click path → jump), XML/HTML formatted diff, and Key-based Table Diff (CSV/JSON).
 (() => {
@@ -7758,15 +8159,24 @@ const DiffTableView = (() => {
     if (!a.trim() && !b.trim()) { lastState = null; return report.show(T(EMPTY), "muted"); }
     if (m === "table") {
       try {
-        const t = DiffTableView.run(a, b, $("df-tbl-key").value, $("df-tbl-show").value);
+        const extra = {
+          tol: $("df-tbl-tol").value,
+          colMap: $("df-tbl-map").value,
+          norm: { numL: $("df-tbl-num-l").value, numR: $("df-tbl-num-r").value, dateL: $("df-tbl-date-l").value, dateR: $("df-tbl-date-r").value },
+        };
+        const t = DiffTableView.run(a, b, $("df-tbl-key").value, $("df-tbl-show").value, extra);
         $("df-result").innerHTML = t.html; hidden = []; cursor = -1;
         lastState = { mode: "table", csv: t.csv };
-        const s = t.stats, changed = s.diff + s.left + s.right;
-        const items = [...xlsxNotes.a, ...xlsxNotes.b, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
-        return report.show(changed
+        const s = t.stats, changed = s.diff + s.left + s.right, approx = s.approx || 0;
+        const warnItems = t.warnings.map(w => ({ line: 0, msg: w.kind === "ambiguous-date"
+          ? T("Ngày mơ hồ ({side}, cột {col}): “{sample}” — hãy chọn rõ kiểu ngày thay vì tự đoán", w)
+          : T("Số mơ hồ ({side}, cột {col}): “{sample}” — đang tạm đọc theo kiểu EN, hãy kiểm tra lại", w) }));
+        const items = [...xlsxNotes.a, ...xlsxNotes.b, ...warnItems, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
+        const approxMsg = approx ? " · " + T("{n} khớp nhờ chuẩn hoá/dung sai ({tol} do dung sai)", { n: approx, tol: s.tolMatched || 0 }) : "";
+        return report.show((changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
-          : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same }),
-          changed || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
+          : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same })) + approxMsg,
+          changed || approx || t.warnings.length || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }
     }
     const notes = [];
@@ -7848,7 +8258,13 @@ const DiffTableView = (() => {
   function demo(name) {
     const d = DEMOS.diff[name];
     if (!d) return;
-    $("df-mode").value = name === "table" ? "table" : "auto";
+    $("df-mode").value = name === "table" || name === "tablenorm" ? "table" : "auto";
+    if (name === "tablenorm") {
+      $("df-tbl-tol").value = "0.01";
+      $("df-tbl-num-l").value = "vn"; $("df-tbl-num-r").value = "en";
+      $("df-tbl-date-l").value = "dmy"; $("df-tbl-date-r").value = "iso";
+      $("df-tbl-map").value = "ma_lenh=orderId";
+    }
     edA.set(d.left); edB.set(d.right);
     run();
   }
@@ -7865,7 +8281,7 @@ const DiffTableView = (() => {
     $("df-swap").onclick = () => { const t = edA.value; edA.set(edB.value); edB.set(t); autoRun(); };
     $("df-clear").onclick = clear;
     $("df-export").onchange = e => { if (e.target.value) exportDiff(e.target.value); e.target.value = ""; };
-    document.querySelectorAll("#df-mode, #df-ws, #df-case, #df-ctx, #df-ignore, #df-arr-order, #df-arr-key, #df-tbl-key, #df-tbl-show")
+    document.querySelectorAll("#df-mode, #df-ws, #df-case, #df-ctx, #df-ignore, #df-arr-order, #df-arr-key, #df-tbl-key, #df-tbl-tol, #df-tbl-num-l, #df-tbl-num-r, #df-tbl-date-l, #df-tbl-date-r, #df-tbl-map, #df-tbl-show")
       .forEach(el => el.addEventListener("change", autoRun));
     $("df-result").onclick = e => { const tr = e.target.closest("tr.skip"); if (tr) tr.outerHTML = hidden[+tr.dataset.skip]; };
     $("df-demo").onchange = e => { Workbench.demo("diff", e.target.value); e.target.value = ""; };

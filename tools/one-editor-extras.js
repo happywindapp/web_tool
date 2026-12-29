@@ -15548,18 +15548,95 @@ I18n.add({
   "Dòng có khoá rỗng (không khớp, như NULL trong SQL): {l} bên trái, {r} bên phải — đã tính vào chỉ trái / chỉ phải.": "Rows with an empty key (never match, like NULL in SQL): {l} left, {r} right — counted as left only / right only.",
 });
 document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15c: table compare pane (options, column pickers, filter chips, changed cells) + .env matrix pane. */\n  .pv-tc { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .tc-opts { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:flex-end; padding:6px 12px 0; flex:none; }\n  .tc-opts .sql-f { min-width:min(220px, 100%); }\n  .tc-right, .tc-tol { min-width:0; max-width:100%; box-sizing:border-box; }\n  .tc-tol { width:7em; }\n  .tc-row, .pv-env > .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; flex:1 1 100%; min-width:0; }\n  .pv-env > .tc-cols, .pv-env > .chk { padding:6px 12px 0; flex:none; }\n  .tc-lab { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; min-width:0; }\n  .tc-cols .chk { overflow-wrap:anywhere; }\n  .tc-more { padding:4px 12px 0; flex:none; font-size:calc(13px * var(--ui-k, 1)); }\n  .tc-more > summary { cursor:pointer; color:var(--muted); }\n  .tc-more > .tc-cols { padding:4px 0 0 14px; max-height:22vh; overflow:auto; }\n  .tc-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 12px 4px; flex:none; }\n  .tc-chip { border-radius:999px; padding:2px 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }\n  .tc-chip.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }\n  .tc-chip.tc-diff { border-left:4px solid var(--warn); }\n  .tc-chip.tc-left, .tc-chip.tc-right { border-left:4px solid var(--bad); }\n  .tc-chip.tc-same { border-left:4px solid var(--good); }\n  .tc-tab .tc-key { font-weight:600; }\n  .tc-tab tr.tc-diff td.tc-st { color:var(--warn); }\n  .tc-tab tr.tc-left td, .tc-tab tr.tc-right td { background:color-mix(in srgb, var(--bad) 8%, transparent); }\n  .tc-tab td.tc-chg { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .tc-tab td.tc-chg del { color:var(--bad); text-decoration:line-through; margin-right:6px; }\n  .tc-tab td.tc-chg ins { color:var(--good); text-decoration:none; font-weight:600; }\n  .tc-tab td.tc-st { color:var(--muted); white-space:nowrap; }\n  @media (max-width:640px) {\n    .tc-opts .sql-f { flex:1 1 100%; }\n    .tc-chip { padding:6px 12px; }\n    .tc-right, .tc-tol { font-size:calc(16px * var(--ui-k, 1)); }\n  }" }));
-// Compare 2 tables by key, pure (node test; also runs in the compare worker as "(" + tableCompareFactory + ")()"): pairs like SQL INNER JOIN on the key columns, the rest like LEFT / RIGHT JOIN; cells with trim / ignore case / numeric tolerance; Match & Fill = VLOOKUP (first match).
+// Compare 2 tables by key, pure (node test; also runs in the compare worker as "(" + tableCompareFactory + ")()"): pairs like SQL INNER JOIN on the key columns, the rest like LEFT / RIGHT JOIN; exact BigInt decimal tolerance, optional VN/EN number + date normalization and column mapping; Match & Fill = VLOOKUP (first match).
 function tableCompareFactory() {
-  const SEP = String.fromCharCode(1), SHOW = ["all", "diff", "same", "left", "right", "dup"], KIND = ["same", "diff", "left", "right"];
+  const SEP = String.fromCharCode(1), SHOW = ["all", "diff", "approx", "same", "left", "right", "dup"], KIND = ["same", "diff", "left", "right", "approx"];
   const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+  const VN_NUM = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/, EN_NUM = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/, PLAIN_INT = /^-?\d+$/;
+  const LEAD0 = /^[-+]?0\d/;
+  const DATE_ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+  const DATE_YMD = /^(\d{4})(\d{2})(\d{2})$/;
+  const DATE_SEP = /^(\d{1,2})([/. -])(\d{1,2})\2(\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+  const NUM_STYLES = ["auto", "vn", "en"], DATE_STYLES = ["auto", "dmy", "mdy", "ymd", "iso"];
   const names = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(s => s.slice(0, 200)))].slice(0, 50) : [];
 
-  // Options from the pane / a link: known keys, right types, bounded values only.
-  function clean(o) {
-    const tol = Number(o?.tol);
-    return { right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", keys: names(o?.keys), cols: names(o?.cols), fill: names(o?.fill),
-      trim: o?.trim !== false, ci: o?.ci === true, tol: Number.isFinite(tol) && tol >= 0 ? Math.min(tol, 1e12) : 0, show: SHOW.includes(o?.show) ? o.show : "all" };
+  const pow10 = k => 10n ** BigInt(k);
+  const scaleUp = (d, s) => d.s === s ? d.n : d.n * pow10(s - d.s);
+  function decParse(raw) {
+    const t = String(raw ?? "").trim();
+    if (!NUMBER.test(t)) return null;
+    let s = t, neg = false, exp = 0;
+    if (s[0] === "-") { neg = true; s = s.slice(1); } else if (s[0] === "+") s = s.slice(1);
+    const eAt = s.search(/e/i);
+    if (eAt >= 0) { exp = Number(s.slice(eAt + 1)); s = s.slice(0, eAt); }
+    if (!Number.isFinite(exp) || Math.abs(exp) > 80) return null;
+    const [ip = "", fp = ""] = s.split(".");
+    if (ip.length + fp.length > 80) return null;
+    let n = BigInt((ip + fp) || "0"), sc = fp.length;
+    if (exp > 0) { if (exp >= sc) { n *= pow10(exp - sc); sc = 0; } else sc -= exp; }
+    else if (exp < 0) sc -= exp;
+    if (neg && n !== 0n) n = -n;
+    return { n, s: sc };
   }
+  const decEq = (a, b) => { const s = Math.max(a.s, b.s); return scaleUp(a, s) === scaleUp(b, s); };
+  const decWithin = (a, b, tol) => {
+    const s = Math.max(a.s, b.s, tol.s), diff = scaleUp(a, s) - scaleUp(b, s);
+    return (diff < 0n ? -diff : diff) <= scaleUp(tol, s);
+  };
+  function decStr(d) {
+    const neg = d.n < 0n, t = (neg ? -d.n : d.n).toString().padStart(d.s + 1, "0");
+    const f = d.s ? t.slice(-d.s).replace(/0+$/, "") : "";
+    return (neg ? "-" : "") + (d.s ? t.slice(0, -d.s) : t) + (f ? "." + f : "");
+  }
+  function cleanTolRaw(v) {
+    if (v === undefined || v === null || v === "") return "0";
+    const s = String(v).trim().replace(",", ".");
+    const d = decParse(s);
+    if (!d || d.n < 0n) return "0";
+    return decStr(d);
+  }
+  function cleanColTol(obj) {
+    const out = {};
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    for (const k of Object.keys(obj).slice(0, 50)) {
+      const r = cleanTolRaw(obj[k]);
+      if (k.trim()) out[k.trim().toLowerCase()] = r;
+    }
+    return out;
+  }
+  function cleanColMap(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(p => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string" && p[0].trim() && p[1].trim())
+      .map(p => [p[0].trim().slice(0, 200), p[1].trim().slice(0, 200)]).slice(0, 50);
+  }
+  function cleanNorm(n) {
+    if (!n || typeof n !== "object") return null;
+    return {
+      numL: NUM_STYLES.includes(n.numL) ? n.numL : "auto",
+      numR: NUM_STYLES.includes(n.numR) ? n.numR : "auto",
+      dateL: DATE_STYLES.includes(n.dateL) ? n.dateL : "auto",
+      dateR: DATE_STYLES.includes(n.dateR) ? n.dateR : "auto",
+    };
+  }
+
+  // Options from the pane / a link: known keys, right types, bounded values only (extra keys attached only when passed to keep legacy shape).
+  function clean(o) {
+    const tolRaw = cleanTolRaw(o?.tolRaw ?? o?.tol);
+    const tol = Number(tolRaw);
+    const base = {
+      right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", keys: names(o?.keys), cols: names(o?.cols), fill: names(o?.fill),
+      trim: o?.trim !== false, ci: o?.ci === true, tol: Number.isFinite(tol) && tol >= 0 ? Math.min(tol, 1e12) : 0,
+      show: SHOW.includes(o?.show) ? o.show : "all",
+    };
+    const colTol = cleanColTol(o?.colTol), colMap = cleanColMap(o?.colMap), norm = cleanNorm(o?.norm);
+    if (o?.tolRaw !== undefined) base.tolRaw = tolRaw;
+    if (Object.keys(colTol).length) base.colTol = colTol;
+    if (colMap.length) base.colMap = colMap;
+    if (norm) base.norm = norm;
+    if (o?.markApprox === true) base.markApprox = true;
+    return base;
+  }
+  const hasExt = o => !!(o.markApprox || o.norm || (o.colMap && o.colMap.length) || (o.colTol && Object.keys(o.colTol).length));
 
   // Column by name: exact, else ignoring case (orders.Order_ID vs payments.order_id).
   function idx(cols, name) {
@@ -15569,42 +15646,191 @@ function tableCompareFactory() {
     return cols.findIndex(c => String(c).toLowerCase() === low);
   }
   const norm = (v, o) => { let s = v == null ? "" : String(v); if (o.trim) s = s.trim(); return o.ci ? s.toLowerCase() : s; };
+  function guessNumStyle(rows, ci) {
+    let vn = 0, en = 0, both = 0, sample = "";
+    for (const r of rows) {
+      const v = String(r[ci] ?? "").trim();
+      if (!v || PLAIN_INT.test(v)) continue;
+      const a = VN_NUM.test(v), b = EN_NUM.test(v);
+      if (a && b) { both++; if (!sample) sample = v; } else if (a) vn++; else if (b) en++;
+    }
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample };
+  }
+  function normNumStr(raw, style) {
+    const t = String(raw ?? "").trim();
+    if (!t || LEAD0.test(t)) return null;
+    if (style === "vn" && VN_NUM.test(t)) return decParse(t.replace(/\./g, "").replace(",", "."));
+    if (style === "en" && EN_NUM.test(t)) return decParse(t.replace(/,/g, ""));
+    return decParse(t);
+  }
+  function normDateStr(raw, style) {
+    const t = String(raw ?? "").trim();
+    if (!t) return null;
+    let y, mo, d, h = 0, mi = 0, s = 0, hasTime = false, m;
+    if ((m = DATE_ISO.exec(t))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+      if (m[4] !== undefined) { hasTime = true; h = +m[4]; mi = +m[5]; s = +(m[6] || 0); }
+    } else if ((m = DATE_YMD.exec(t))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+    } else if ((m = DATE_SEP.exec(t))) {
+      const a = +m[1], b = +m[3];
+      y = +m[4];
+      if (style === "dmy") { d = a; mo = b; }
+      else if (style === "mdy") { mo = a; d = b; }
+      else if (style === "auto") {
+        if (a <= 12 && b <= 12 && a !== b) return { ambiguous: true, sample: t };
+        if (a > 12 && b <= 12) { d = a; mo = b; }
+        else if (b > 12 && a <= 12) { mo = a; d = b; }
+        else { d = a; mo = b; }
+      } else return null;
+      if (m[5] !== undefined) { hasTime = true; h = +m[5]; mi = +m[6]; s = +(m[7] || 0); }
+    } else return null;
+    const x = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+    if (x.getUTCFullYear() !== y || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d) return null;
+    const p2 = n => String(n).padStart(2, "0");
+    return { val: `${y}-${p2(mo)}-${p2(d)}` + (hasTime ? ` ${p2(h)}:${p2(mi)}:${p2(s)}` : "") };
+  }
+  function normCell(v, o, numStyle, dateStyle, warnFn) {
+    const base = norm(v, o);
+    if (!base) return base;
+    if (dateStyle) {
+      const dr = normDateStr(base, dateStyle);
+      if (dr?.ambiguous) { warnFn?.("ambiguous-date", dr.sample); return base; }
+      if (dr?.val) return dr.val;
+    }
+    if (numStyle && !LEAD0.test(base)) {
+      const d = normNumStr(base, numStyle);
+      if (d) return decStr(d);
+    }
+    return base;
+  }
+
   // An empty key part never matches (SQL: NULL = NULL is not true).
-  function keyOf(row, at, o) {
+  function keyOf(row, at, o, styles, warnFn) {
+    let k = "";
+    for (let j = 0; j < at.length; j++) {
+      const raw = row[at[j]];
+      const p = styles ? normCell(raw, o, styles[j].num, styles[j].date, warnFn) : norm(raw, o);
+      if (p === "") return null;
+      k += (j ? SEP : "") + p;
+    }
+    return k;
+  }
+  function rawKeyOf(row, at, o) {
     let k = "";
     for (let j = 0; j < at.length; j++) { const p = norm(row[at[j]], o); if (p === "") return null; k += (j ? SEP : "") + p; }
     return k;
   }
-  const LEAD0 = /^[-+]?0\d/;
-  function same(a, b, o) {
+  function tolFor(colName, o) {
+    const key = String(colName || "").toLowerCase();
+    const raw = o.colTol && Object.hasOwn(o.colTol, key) ? o.colTol[key] : (o.tolRaw ?? String(o.tol || 0));
+    const d = decParse(raw);
+    return d && d.n >= 0n ? d : { n: 0n, s: 0 };
+  }
+  function cmpCell(a, b, o, tolDec, stL, stR, warnFn) {
     const x = norm(a, o), y = norm(b, o);
-    if (x === y) return true;
-    // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same number.
-    if (x === "" || y === "" || !NUMBER.test(x) || !NUMBER.test(y) || LEAD0.test(x) || LEAD0.test(y)) return false;
-    const p = +x, q = +y;
-    return Math.abs(p - q) <= o.tol + 1e-9 * Math.max(1, Math.abs(p), Math.abs(q));
+    if (x === y) return "exact";
+    if (x === "" || y === "") return "diff";
+    if (stL || stR) {
+      const dx = stL?.date ? normDateStr(x, stL.date) : null;
+      const dy = stR?.date ? normDateStr(y, stR.date) : null;
+      if (dx?.ambiguous) warnFn?.("ambiguous-date", dx.sample);
+      if (dy?.ambiguous) warnFn?.("ambiguous-date", dy.sample);
+      if (dx?.val && dy?.val) return dx.val === dy.val ? "norm" : "diff";
+      if (!LEAD0.test(x) && !LEAD0.test(y)) {
+        const na = normNumStr(x, stL?.num || "en"), nb = normNumStr(y, stR?.num || "en");
+        if (na && nb) {
+          if (decEq(na, nb)) return "norm";
+          if (tolDec.n > 0n && decWithin(na, nb, tolDec)) return "tol";
+          return "diff";
+        }
+      }
+      return "diff";
+    }
+    // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same exact decimal.
+    if (LEAD0.test(x) || LEAD0.test(y)) return "diff";
+    const na = decParse(x), nb = decParse(y);
+    if (!na || !nb) return "diff";
+    if (decEq(na, nb)) return "exact";
+    return tolDec.n > 0n && decWithin(na, nb, tolDec) ? "tol" : "diff";
+  }
+  function same(a, b, o) {
+    const tol = tolFor("", o);
+    return cmpCell(a, b, o, tol, null, null, null) !== "diff";
   }
 
+  function mapRightName(leftName, colMap) {
+    if (!colMap || !colMap.length) return leftName;
+    const low = String(leftName).toLowerCase();
+    const hit = colMap.find(([l]) => l.toLowerCase() === low);
+    return hit ? hit[1] : leftName;
+  }
   function keyCols(L, R, o) {
-    const kl = o.keys.map(k => idx(L.cols, k)), kr = o.keys.map(k => idx(R.cols, k));
+    const kl = o.keys.map(k => idx(L.cols, k));
+    const kr = o.keys.map(k => idx(R.cols, mapRightName(k, o.colMap)));
     const missing = o.keys.filter((k, i) => kl[i] < 0 || kr[i] < 0);
     if (!o.keys.length || missing.length) throw Object.assign(new Error(o.keys.length ? "missing key column: " + missing.join(", ") : "no key column"), { code: o.keys.length ? "missing" : "nokey", missing });
     return { kl, kr };
   }
-  // Columns compared: the picked ones, else every column in both tables that is not a key.
+  // Columns compared: the picked ones, else every column in both tables (incl. colMap pairs) that is not a key.
   function cmpCols(L, R, o) {
     const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
-    return (o.cols.length ? o.cols : L.cols).filter(n => !isKey(n)).map(name => ({ name, l: idx(L.cols, name), r: idx(R.cols, name) })).filter(c => c.l >= 0 && c.r >= 0);
+    const out = [], seenL = new Set();
+    for (const [ln, rn] of (o.colMap || [])) {
+      if (isKey(ln)) continue;
+      const l = idx(L.cols, ln), r = idx(R.cols, rn);
+      if (l >= 0 && r >= 0) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
+    }
+    for (const name of (o.cols.length ? o.cols : L.cols)) {
+      if (isKey(name)) continue;
+      const l = idx(L.cols, name), r = idx(R.cols, mapRightName(name, o.colMap));
+      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name, key: name, l, r }); seenL.add(l); }
+    }
+    return out;
   }
 
-  // → { kind: [0 same | 1 diff | 2 left | 3 right], li, ri (-1 = none), diff: { resultRow: [cmp col index] }, dupRow, stats, dups, cmp }.
+  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings }.
   function compare(L, R, o) {
+    const ext = hasExt(o);
     const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o);
+    const warnings = [], warnSeen = new Set();
+    const addWarn = (side, col, kind, sample) => {
+      const k = `${side}|${col}|${kind}|${sample}`;
+      if (warnSeen.has(k) || warnings.length >= 40) return;
+      warnSeen.add(k); warnings.push({ side, col, kind, sample });
+    };
+    const styleFor = (tbl, colIdx, sideTag) => {
+      if (!o.norm) return null;
+      const ns = sideTag === "L" ? o.norm.numL : o.norm.numR;
+      const ds = sideTag === "L" ? o.norm.dateL : o.norm.dateR;
+      let num = ns;
+      if (ns === "auto") {
+        const g = guessNumStyle(tbl.rows, colIdx);
+        num = g.style;
+        if (g.ambiguous) addWarn(sideTag, tbl.cols[colIdx], "ambiguous-num", g.sample);
+      }
+      return { num, date: ds };
+    };
+    const kStyleL = o.norm ? kl.map(c => styleFor(L, c, "L")) : null;
+    const kStyleR = o.norm ? kr.map(c => styleFor(R, c, "R")) : null;
+    const cStyleL = o.norm ? cmp.map(c => styleFor(L, c.l, "L")) : null;
+    const cStyleR = o.norm ? cmp.map(c => styleFor(R, c.r, "R")) : null;
+
     const byKey = new Map(), countL = new Map(), keysL = new Array(L.rows.length);
     let nullL = 0, nullR = 0;
-    R.rows.forEach((r, i) => { const k = keyOf(r, kr, o); if (k == null) { nullR++; return; } const a = byKey.get(k); if (a) a.push(i); else byKey.set(k, [i]); });
-    L.rows.forEach((r, i) => { const k = keysL[i] = keyOf(r, kl, o); if (k == null) nullL++; else countL.set(k, (countL.get(k) || 0) + 1); });
-    const kind = [], li = [], ri = [], dupRow = [], diff = {}, hitR = new Uint8Array(R.rows.length), st = { same: 0, diff: 0, left: 0, right: 0 };
+    R.rows.forEach((r, i) => {
+      const k = keyOf(r, kr, o, kStyleR, (kd, sp) => addWarn("R", o.keys[0], kd, sp));
+      if (k == null) { nullR++; return; }
+      const a = byKey.get(k); if (a) a.push(i); else byKey.set(k, [i]);
+    });
+    L.rows.forEach((r, i) => {
+      const k = keysL[i] = keyOf(r, kl, o, kStyleL, (kd, sp) => addWarn("L", o.keys[0], kd, sp));
+      if (k == null) nullL++; else countL.set(k, (countL.get(k) || 0) + 1);
+    });
+
+    const kind = [], li = [], ri = [], dupRow = [], diff = {}, approxCells = {}, hitR = new Uint8Array(R.rows.length);
+    const st = ext ? { same: 0, approx: 0, diff: 0, left: 0, right: 0 } : { same: 0, diff: 0, left: 0, right: 0 };
+    let tolMatched = 0, normMatched = 0;
     const dupOf = k => k != null && ((countL.get(k) || 0) > 1 || (byKey.get(k)?.length || 0) > 1);
     const push = (t, l, r, k) => { kind.push(t); li.push(l); ri.push(r); dupRow.push(dupOf(k) ? 1 : 0); st[KIND[t]]++; };
     L.rows.forEach((row, i) => {
@@ -15612,18 +15838,32 @@ function tableCompareFactory() {
       if (!m) { push(2, i, -1, k); return; }
       for (const j of m) {
         hitR[j] = 1;
-        const bad = [];
-        cmp.forEach((c, x) => { if (!same(row[c.l], R.rows[j][c.r], o)) bad.push(x); });
+        const bad = [], approx = [];
+        let rowTol = false, rowNorm = ext && rawKeyOf(row, kl, o) !== rawKeyOf(R.rows[j], kr, o);
+        cmp.forEach((c, x) => {
+          const tol = tolFor(c.key || c.name, o);
+          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tol, cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
+          if (status === "diff") bad.push(x);
+          else if (ext && (status === "tol" || status === "norm")) {
+            approx.push(x);
+            if (status === "tol") rowTol = true; else rowNorm = true;
+          }
+        });
         if (bad.length) diff[kind.length] = bad;
-        push(bad.length ? 1 : 0, i, j, k);
+        if (approx.length) approxCells[kind.length] = approx;
+        if (bad.length) push(1, i, j, k);
+        else if (ext && (rowTol || rowNorm)) { if (rowTol) tolMatched++; else normMatched++; push(4, i, j, k); }
+        else push(0, i, j, k);
       }
     });
-    R.rows.forEach((row, j) => { if (!hitR[j]) push(3, -1, j, keyOf(row, kr, o)); });
+    R.rows.forEach((row, j) => { if (!hitR[j]) push(3, -1, j, keyOf(row, kr, o, kStyleR, null)); });
     const dups = [], show = k => k.split(SEP).join(" | ");
     for (const [k, n] of countL) if (n > 1) dups.push({ side: "L", key: show(k), n });
     for (const [k, a] of byKey) if (a.length > 1) dups.push({ side: "R", key: show(k), n: a.length });
-    const stats = { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
-    return { kind, li, ri, diff, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr };
+    const stats = ext
+      ? { ...st, pairs: st.same + st.approx + st.diff, tolMatched, normMatched, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length }
+      : { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
+    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings };
   }
 
   // Result rows of one filter (indexes into the result).
@@ -15637,9 +15877,11 @@ function tableCompareFactory() {
   function rowAt(L, R, res, i) {
     const l = res.li[i] >= 0 ? L.rows[res.li[i]] : null, r = res.ri[i] >= 0 ? R.rows[res.ri[i]] : null;
     const key = l ? res.kl.map(c => l[c]) : res.kr.map(c => r[c]);
-    return { kind: KIND[res.kind[i]], key, vals: res.cmpAt.map(c => [l ? l[c.l] : null, r ? r[c.r] : null]), diff: res.diff[i] || [], dup: !!res.dupRow[i], line: [l ? res.li[i] + 2 : 0, r ? res.ri[i] + 2 : 0] };
+    const row = { kind: KIND[res.kind[i]], key, vals: res.cmpAt.map(c => [l ? l[c.l] : null, r ? r[c.r] : null]), diff: res.diff[i] || [], dup: !!res.dupRow[i], line: [l ? res.li[i] + 2 : 0, r ? res.ri[i] + 2 : 0] };
+    if (res.approxCells && res.approxCells[i]) row.approx = res.approxCells[i];
+    return row;
   }
-  const STATUS = { same: "same", diff: "diff", left: "left_only", right: "right_only" };
+  const STATUS = { same: "same", approx: "approx", diff: "diff", left: "left_only", right: "right_only" };
   function csvTable(L, R, res, o, ids) {
     const cols = ["_status", ...o.keys, ...res.cmp.flatMap(n => [n + " (L)", n + " (R)"])];
     return { cols, rows: ids.map(i => { const x = rowAt(L, R, res, i); return [STATUS[x.kind], ...x.key, ...x.vals.flat()]; }) };
@@ -33305,20 +33547,22 @@ const SchemaAlter = (() => {
   const line = s => String(s).replace(/\s*[\r\n]+\s*/g, " ");
 
   function write(diff, dialect) {
-    const pg = dialect === "pg", id = s => pg ? (/^[a-z_][a-z0-9_$]*$/.test(s) && !RESERVED.has(s) ? s : '"' + s.replace(/"/g, '""') + '"') : "[" + s.replace(/]/g, "]]") + "]";
-    const schemaOf = t => t.schema || (pg ? "" : "dbo"), full = (schema, name) => (schema ? id(schema) + "." : "") + id(name), T1 = t => full(schemaOf(t), t.name);
-    const text = s => "'" + s.replace(/'/g, "''") + "'", list = l => l.map(id).join(", ");
+    const pg = dialect === "pg", my = dialect === "mysql";
+    const id = s => pg ? (/^[a-z_][a-z0-9_$]*$/.test(s) && !RESERVED.has(s) ? s : '"' + s.replace(/"/g, '""') + '"') : my ? "`" + s.replace(/`/g, "``") + "`" : "[" + s.replace(/]/g, "]]") + "]";
+    const schemaOf = t => my ? (t.schema && !/^(?:dbo|public)$/i.test(t.schema) ? t.schema : "") : t.schema || (pg ? "" : "dbo"), full = (schema, name) => (schema ? id(schema) + "." : "") + id(name), T1 = t => full(schemaOf(t), t.name);
+    const text = s => "'" + (my ? s.replace(/\\/g, "\\\\") : s).replace(/'/g, "''") + "'", list = l => l.map(id).join(", ");
     const steps = { types: [], tables: [], columns: [], alters: [], keys: [], links: [] }, held = { links: [], keys: [], columns: [], tables: [], types: [] };
     let n = 0, risky = 0;
     const note = s => "-- " + line(s), hold = (where, why, sql) => held[where].push([...(why ? [note(why)] : []), ...sql.split("\n").map(x => "-- " + x)].join("\n"));
 
-    const defSql = c => c.def.kind === "string" ? (!pg && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
+    const defSql = c => c.def.kind === "string" ? (!pg && !my && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
     const collate = c => c.collate && SchemaNorm.chars(c.norm) ? " COLLATE " + c.collate : "";
     const hasDef = c => !!c.defKey;
-    const typeSql = c => c.auto && pg ? c.type.replace(/^(big|small)?serial\d?$/i, (m, k) => (k || "").toLowerCase() + (k ? "int" : "integer")) : c.type;
+    const typeSql = c => c.auto && (pg || my) ? c.type.replace(/^(big|small)?serial\d?$/i, (m, k) => (k || "").toLowerCase() + (k ? "int" : pg ? "integer" : "int")) : c.type;
     function colSql(c, nullable = false) {
-      if (c.calc) return pg ? `${id(c.name)} ${c.type === "computed" ? "text" : c.type} GENERATED ALWAYS AS (${c.expr.replace(/^\(([\s\S]*)\)$/, "$1")}) STORED${c.notNull ? " NOT NULL" : ""}` : `${id(c.name)} AS ${c.expr}`;
-      return `${id(c.name)} ${typeSql(c)}${collate(c)}${c.auto ? pg ? ` GENERATED ${c.always ? "ALWAYS" : "BY DEFAULT"} AS IDENTITY` : ` IDENTITY(${c.seed || "1,1"})` : ""}${c.notNull && !nullable ? " NOT NULL" : pg ? "" : " NULL"}${hasDef(c) && !c.auto ? " DEFAULT " + defSql(c) : ""}`;
+      if (c.calc) return pg || my ? `${id(c.name)} ${c.type === "computed" ? "text" : c.type} GENERATED ALWAYS AS (${c.expr.replace(/^\(([\s\S]*)\)$/, "$1")}) STORED${c.notNull ? " NOT NULL" : ""}` : `${id(c.name)} AS ${c.expr}`;
+      const autoSql = c.auto ? (pg ? ` GENERATED ${c.always ? "ALWAYS" : "BY DEFAULT"} AS IDENTITY` : my ? " AUTO_INCREMENT" : ` IDENTITY(${c.seed || "1,1"})`) : "";
+      return `${id(c.name)} ${typeSql(c)}${collate(c)}${autoSql}${c.notNull && !nullable ? " NOT NULL" : pg ? "" : " NULL"}${hasDef(c) && !c.auto ? " DEFAULT " + defSql(c) : ""}`;
     }
     const named = x => x.name ? "CONSTRAINT " + id(x.name) + " " : "";
     const colList = x => x.cols.map(c => (c.name !== undefined ? id(c.name) : "(" + c.expr + ")") + (c.ops ? " " + c.ops : "") + (c.desc ? " DESC" : "") + (c.nulls ? " NULLS " + c.nulls : "")).join(", "), mode = x => x.mode ? x.mode + " " : "";
@@ -33326,13 +33570,15 @@ const SchemaAlter = (() => {
     function keySql(t, x) {
       if (x.kind === "pk") return `ALTER TABLE ${T1(t)} ADD ${pkSql(x)};`;
       if (x.kind === "unique") return `ALTER TABLE ${T1(t)} ADD ${ukSql(x)};`;
-      if (x.kind === "fk") return `ALTER TABLE ${T1(t)} ADD ${named(x)}FOREIGN KEY (${list(x.cols)}) REFERENCES ${full(x.toSchema || (pg ? "" : "dbo"), x.toTable)} (${list(x.toCols)})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""};`;
+      if (x.kind === "fk") return `ALTER TABLE ${T1(t)} ADD ${named(x)}FOREIGN KEY (${list(x.cols)}) REFERENCES ${full(my ? (x.toSchema && !/^(?:dbo|public)$/i.test(x.toSchema) ? x.toSchema : "") : x.toSchema || (pg ? "" : "dbo"), x.toTable)} (${list(x.toCols)})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""};`;
       const name = x.name || ("ix_" + t.name + "_" + x.cols.map(c => c.name ?? "expr").join("_")).slice(0, 60);
       return `CREATE ${x.unique ? "UNIQUE " : ""}${mode(x)}INDEX ${id(name)} ON ${T1(t)} ${x.using ? "USING " + x.using + " " : ""}(${colList(x)})${x.include?.length ? ` INCLUDE (${list(x.include)})` : ""}${x.where ? " WHERE " + x.where : ""};`;
     }
-    const dropKey = (t, x) => x.kind === "index" ? pg ? `DROP INDEX ${x.name ? full(schemaOf(t), x.name) : "<" + T("tên index") + ">"};` : `DROP INDEX ${x.name ? id(x.name) : "<" + T("tên index") + ">"} ON ${T1(t)};` : `ALTER TABLE ${T1(t)} DROP CONSTRAINT ${x.name ? id(x.name) : "<" + T("tên ràng buộc") + ">"};`;
+    const dropKey = (t, x) => x.kind === "index" ? pg ? `DROP INDEX ${x.name ? full(schemaOf(t), x.name) : "<" + T("tên index") + ">"};` : `DROP INDEX ${x.name ? id(x.name) : "<" + T("tên index") + ">"} ON ${T1(t)};`
+      : my ? (x.kind === "pk" ? `ALTER TABLE ${T1(t)} DROP PRIMARY KEY;` : x.kind === "fk" ? `ALTER TABLE ${T1(t)} DROP FOREIGN KEY ${x.name ? id(x.name) : "<" + T("tên ràng buộc") + ">"};` : `DROP INDEX ${x.name ? id(x.name) : "<" + T("tên ràng buộc") + ">"} ON ${T1(t)};`)
+      : `ALTER TABLE ${T1(t)} DROP CONSTRAINT ${x.name ? id(x.name) : "<" + T("tên ràng buộc") + ">"};`;
     // Rows that would stop the new key.
-    const checkSql = (t, x) => x.kind === "fk" ? `SELECT COUNT(*) FROM ${T1(t)} c WHERE ${x.cols.map(c => `c.${id(c)} IS NOT NULL`).join(" AND ")} AND NOT EXISTS (SELECT 1 FROM ${full(x.toSchema || (pg ? "" : "dbo"), x.toTable)} p WHERE ${x.cols.map((c, i) => `p.${id(x.toCols[i] ?? c)} = c.${id(c)}`).join(" AND ")});`
+    const checkSql = (t, x) => x.kind === "fk" ? `SELECT COUNT(*) FROM ${T1(t)} c WHERE ${x.cols.map(c => `c.${id(c)} IS NOT NULL`).join(" AND ")} AND NOT EXISTS (SELECT 1 FROM ${full(my ? (x.toSchema && !/^(?:dbo|public)$/i.test(x.toSchema) ? x.toSchema : "") : x.toSchema || (pg ? "" : "dbo"), x.toTable)} p WHERE ${x.cols.map((c, i) => `p.${id(x.toCols[i] ?? c)} = c.${id(c)}`).join(" AND ")});`
       : x.cols.every(c => typeof c === "string" || c.name !== undefined) ? `SELECT ${list(x.cols.map(c => c.name ?? c))}, COUNT(*) FROM ${T1(t)} GROUP BY ${list(x.cols.map(c => c.name ?? c))} HAVING COUNT(*) > 1;` : "";
     function addKey(t, x, fresh) {
       const sql = keySql(t, x), check = fresh || (!x.unique && x.kind !== "pk" && x.kind !== "fk") ? "" : checkSql(t, x);
@@ -33341,36 +33587,39 @@ const SchemaAlter = (() => {
 
     // SQL Server names a default itself, so the name is looked up when the script runs.
     function dropDefault(t, c) {
-      if (pg) return `ALTER TABLE ${T1(t)} ALTER COLUMN ${id(c.name)} DROP DEFAULT;`;
+      if (pg || my) return `ALTER TABLE ${T1(t)} ALTER COLUMN ${id(c.name)} DROP DEFAULT;`;
       const v = "@df" + ++n, u = s => "N" + text(s);
       return `DECLARE ${v} nvarchar(300) = (SELECT QUOTENAME(d.name) FROM sys.default_constraints d JOIN sys.columns c ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id WHERE d.parent_object_id = OBJECT_ID(${u(T1(t))}) AND c.name = ${u(c.name)});\nIF ${v} IS NOT NULL EXEC(${u(`ALTER TABLE ${T1(t)} DROP CONSTRAINT `)} + ${v});`;
     }
-    const setDefault = (t, c) => pg ? `ALTER TABLE ${T1(t)} ALTER COLUMN ${id(c.name)} SET DEFAULT ${defSql(c)};` : `ALTER TABLE ${T1(t)} ADD DEFAULT ${defSql(c)} FOR ${id(c.name)};`;
+    const setDefault = (t, c) => pg || my ? `ALTER TABLE ${T1(t)} ALTER COLUMN ${id(c.name)} SET DEFAULT ${defSql(c)};` : `ALTER TABLE ${T1(t)} ADD DEFAULT ${defSql(c)} FOR ${id(c.name)};`;
     const usedBy = (t, name) => t.pk?.cols.includes(name) || t.indexes.some(x => x.cols.some(c => c.name === name) || x.include?.includes(name)) || t.fks.some(f => f.cols.includes(name));
 
     function alterColumn(t, c) {
       const { a } = c, has = w => c.changes.find(x => x.what === w), type = has("type"), keyed = has("null") && !c.b.notNull && t.pk?.cols.includes(c.a.name), nul = !keyed && has("null"), b = keyed ? { ...c.b, notNull: true } : c.b, def = has("default"), out = [], name = id(a.name), calc = has("calc"), auto = has("auto");
-      if (calc || a.calc || ((type || nul) && [a, b].some(x => x.norm.base === "rowversion"))) { hold("columns", T("{col}: cột này không đổi tại chỗ được, phải xoá cột rồi thêm lại.", { col: t.name + "." + a.name }), `ALTER TABLE ${T1(t)} DROP COLUMN ${name};\nALTER TABLE ${T1(t)} ADD ${pg ? "COLUMN " : ""}${colSql({ ...b, name: a.name })};`); return; }
-      if (keyed) hold("columns", T("{col}: chỉ cho phép NULL được sau khi đã bỏ khoá chính.", { col: t.name + "." + a.name }), `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${pg ? "DROP NOT NULL" : b.type + collate({ ...b, collate: a.collate }) + " NULL"};`);
-      if (auto) hold("columns", T("{col}: thêm hoặc bỏ số tự tăng phải làm tay, và đặt lại số bắt đầu theo giá trị lớn nhất đang có.", { col: t.name + "." + a.name }), pg ? (b.auto ? `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ADD GENERATED BY DEFAULT AS IDENTITY;` : `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} DROP IDENTITY;`) : T("SQL Server không đổi được IDENTITY của cột đang có: tạo cột hoặc bảng mới rồi chép dữ liệu."));
+      if (calc || a.calc || ((type || nul) && [a, b].some(x => x.norm.base === "rowversion"))) { hold("columns", T("{col}: cột này không đổi tại chỗ được, phải xoá cột rồi thêm lại.", { col: t.name + "." + a.name }), `ALTER TABLE ${T1(t)} DROP COLUMN ${name};\nALTER TABLE ${T1(t)} ADD ${pg || my ? "COLUMN " : ""}${colSql({ ...b, name: a.name })};`); return; }
+      if (keyed) hold("columns", T("{col}: chỉ cho phép NULL được sau khi đã bỏ khoá chính.", { col: t.name + "." + a.name }), my ? `ALTER TABLE ${T1(t)} MODIFY COLUMN ${colSql({ ...b, name: a.name }, true)};` : `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${pg ? "DROP NOT NULL" : b.type + collate({ ...b, collate: a.collate }) + " NULL"};`);
+      if (auto) hold("columns", T("{col}: thêm hoặc bỏ số tự tăng phải làm tay, và đặt lại số bắt đầu theo giá trị lớn nhất đang có.", { col: t.name + "." + a.name }), pg ? (b.auto ? `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ADD GENERATED BY DEFAULT AS IDENTITY;` : `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} DROP IDENTITY;`) : my ? `ALTER TABLE ${T1(t)} MODIFY COLUMN ${colSql({ ...b, name: a.name })};` : T("SQL Server không đổi được IDENTITY của cột đang có: tạo cột hoặc bảng mới rồi chép dữ liệu."));
       if (type && type.risk !== "safe") {
         risky++;
         out.push(note("⚠ " + T("Có thể mất dữ liệu hoặc chạy lỗi: {from} → {to}.", { from: type.from, to: type.to })));
-        if (type.risk === "narrow" && SchemaNorm.chars(b.norm) && Number.isFinite(SchemaNorm.len(b.norm))) out.push(note(`SELECT COUNT(*) FROM ${T1(t)} WHERE ${pg ? "char_length" : "LEN"}(${name}) > ${SchemaNorm.len(b.norm)};`));
+        if (type.risk === "narrow" && SchemaNorm.chars(b.norm) && Number.isFinite(SchemaNorm.len(b.norm))) out.push(note(`SELECT COUNT(*) FROM ${T1(t)} WHERE ${pg || my ? "char_length" : "LEN"}(${name}) > ${SchemaNorm.len(b.norm)};`));
       }
       if (nul && b.notNull) out.push(note(T("Chạy lỗi nếu cột còn dòng NULL:") + ` SELECT COUNT(*) FROM ${T1(t)} WHERE ${name} IS NULL;`), note(`TODO: UPDATE ${T1(t)} SET ${name} = <${T("giá trị")}> WHERE ${name} IS NULL;`));
       if ((type || (nul && !pg)) && usedBy(t, a.name)) out.push(note(T("Cột nằm trong khoá hoặc index: database có thể không cho đổi, khi đó phải bỏ khoá / index rồi tạo lại.")));
       const redo = type && hasDef(a) && !a.auto && (!pg || type.risk === "convert");
-      if ((def && hasDef(a)) || redo) if (!pg || redo || !hasDef(b)) out.push(dropDefault(t, a));
+      if (!my && ((def && hasDef(a)) || redo)) if (!pg || redo || !hasDef(b)) out.push(dropDefault(t, a));
       if (pg) {
         if (type) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} TYPE ${typeSql({ ...b, auto: true })}${collate({ ...b, collate: a.collate })}${type.risk === "convert" ? ` USING ${name}::${typeSql({ ...b, auto: true })}` : ""};`);
         if (nul) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${b.notNull ? "SET" : "DROP"} NOT NULL;`);
+      } else if (my) {
+        if (type || nul || def) out.push(`ALTER TABLE ${T1(t)} MODIFY COLUMN ${colSql({ ...b, name: a.name, auto: a.auto })};`);
       } else if (type || nul) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${b.type}${collate({ ...b, collate: a.collate })} ${b.notNull ? "NOT NULL" : "NULL"};`);
-      if ((def || redo) && hasDef(b) && !b.auto) out.push(setDefault(t, { ...b, name: a.name }));
+      if (!my && (def || redo) && hasDef(b) && !b.auto) out.push(setDefault(t, { ...b, name: a.name }));
       if (out.length) steps.alters.push(out.join("\n"));
     }
 
     for (const e of diff.enums) {
+      if (my) { hold("types", T("Kiểu {name}: MySQL khai báo ENUM trực tiếp trên cột.", { name: e.name }), ""); continue; }
       const make = e.b && `CREATE TYPE ${full(e.b.schema, e.name)} AS ENUM (${e.b.values.map(text).join(", ")});`;
       if (e.state === "add") steps.types.push(make);
       else if (e.state === "drop") hold("types", "", `DROP TYPE ${full(e.a.schema, e.name)};`);
@@ -33393,11 +33642,11 @@ const SchemaAlter = (() => {
           if (c.state === "drop") hold("columns", "", `ALTER TABLE ${T1(x.a)} DROP COLUMN ${id(c.a.name)};`);
           else if (c.state === "change") alterColumn(x.a, c);
           else if (blind(c.b)) tell(x.a, c.b);
-          else if (c.b.calc) steps.alters.push(`ALTER TABLE ${T1(x.a)} ADD ${pg ? "COLUMN " : ""}${colSql(c.b)};`);
+          else if (c.b.calc) steps.alters.push(`ALTER TABLE ${T1(x.a)} ADD ${pg || my ? "COLUMN " : ""}${colSql(c.b)};`);
           else {
             const wait = c.b.notNull && !hasDef(c.b) && !c.b.auto && c.b.norm.base !== "rowversion";
-            steps.columns.push(`ALTER TABLE ${T1(x.a)} ADD ${pg ? "COLUMN " : ""}${colSql(c.b, wait)};`);
-            if (wait) steps.alters.push(note(T("Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:")) + "\n" + note(`TODO: UPDATE ${T1(x.a)} SET ${id(c.b.name)} = <${T("giá trị")}> WHERE ${id(c.b.name)} IS NULL;`) + "\n" + (pg ? `ALTER TABLE ${T1(x.a)} ALTER COLUMN ${id(c.b.name)} SET NOT NULL;` : `ALTER TABLE ${T1(x.a)} ALTER COLUMN ${id(c.b.name)} ${c.b.type}${collate(c.b)} NOT NULL;`));
+            steps.columns.push(`ALTER TABLE ${T1(x.a)} ADD ${pg || my ? "COLUMN " : ""}${colSql(c.b, wait)};`);
+            if (wait) steps.alters.push(note(T("Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:")) + "\n" + note(`TODO: UPDATE ${T1(x.a)} SET ${id(c.b.name)} = <${T("giá trị")}> WHERE ${id(c.b.name)} IS NULL;`) + "\n" + (pg ? `ALTER TABLE ${T1(x.a)} ALTER COLUMN ${id(c.b.name)} SET NOT NULL;` : my ? `ALTER TABLE ${T1(x.a)} MODIFY COLUMN ${colSql({ ...c.b })};` : `ALTER TABLE ${T1(x.a)} ALTER COLUMN ${id(c.b.name)} ${c.b.type}${collate(c.b)} NOT NULL;`));
           }
         }
         for (const k of x.keys) {
@@ -33406,10 +33655,10 @@ const SchemaAlter = (() => {
         }
       }
     }
-    const guess = diff.renames.map(r => note(T("Có thể là đổi tên: {from} → {to}. Đúng vậy thì dùng câu dưới, thay cho thêm và xoá.", { from: (r.table ? r.table + "." : "") + r.from, to: r.to })) + "\n" + note(pg ? r.kind === "table" ? `ALTER TABLE ${T1(r.t)} RENAME TO ${id(r.to)};` : `ALTER TABLE ${T1(r.t)} RENAME COLUMN ${id(r.from)} TO ${id(r.to)};` : r.kind === "table" ? `EXEC sp_rename N${text(T1(r.t))}, N${text(r.to)};` : `EXEC sp_rename N${text(T1(r.t) + "." + id(r.from))}, N${text(r.to)}, N'COLUMN';`));
+    const guess = diff.renames.map(r => note(T("Có thể là đổi tên: {from} → {to}. Đúng vậy thì dùng câu dưới, thay cho thêm và xoá.", { from: (r.table ? r.table + "." : "") + r.from, to: r.to })) + "\n" + note(pg || my ? r.kind === "table" ? `ALTER TABLE ${T1(r.t)} RENAME TO ${id(r.to)};` : `ALTER TABLE ${T1(r.t)} RENAME COLUMN ${id(r.from)} TO ${id(r.to)};` : r.kind === "table" ? `EXEC sp_rename N${text(T1(r.t))}, N${text(r.to)};` : `EXEC sp_rename N${text(T1(r.t) + "." + id(r.from))}, N${text(r.to)}, N'COLUMN';`));
     const phases = Object.values(steps).filter(l => l.length), kept = Object.values(held).flat();
     // SQL Server checks a whole batch before running it, so a new column can only be used after GO.
-    const body = phases.map(l => l.join("\n")).join(pg ? "\n\n" : "\nGO\n\n");
+    const body = phases.map(l => l.join("\n")).join(pg || my ? "\n\n" : "\nGO\n\n");
     return { body, held: [...(guess.length ? guess : []), ...kept], ran: phases.reduce((s, l) => s + l.length, 0), risky, renames: guess.length };
   }
   return { write };

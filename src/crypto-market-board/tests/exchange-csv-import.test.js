@@ -27,7 +27,7 @@ function makeTxLog(initial = []) {
     get: (k, d) => (k in store ? JSON.parse(JSON.stringify(store[k])) : d),
     set: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); return true; },
   };
-  return load(["model/coin-symbol-parser.js", "ui/transaction-log-store.js"], "TxLog", { Prefs }).TxLog;
+  return load(["model/coin-symbol-parser.js", "model/exchange-csv-import-helpers.js", "ui/transaction-log-store.js"], "TxLog", { Prefs }).TxLog;
 }
 
 test("TxCsvHelp.headerSig & saveHeaderMap: normalizes headers, remembers up to 10 (newest first), restores safely", () => {

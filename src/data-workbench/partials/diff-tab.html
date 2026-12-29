@@ -8,7 +8,13 @@
     <label class="chk" data-df-json title="Sắp xếp phần tử mảng trước khi so"><input id="df-arr-order" type="checkbox">Bỏ thứ tự mảng</label>
     <label data-df-json title="Ghép phần tử mảng object theo khóa (vd id, code)">Ghép mảng theo <input id="df-arr-key" type="text" class="short" placeholder="id"></label>
     <label data-df-tbl title="Cột khóa để ghép 2 bảng (để trống để tự đoán, nhiều cột ngăn bằng dấu phẩy)">Cột khóa <input id="df-tbl-key" type="text" class="short" placeholder="id"></label>
-    <select id="df-tbl-show" data-df-tbl title="Lọc hàng đối chiếu"><option value="all">Tất cả hàng</option><option value="diff">Chỉ hàng khác</option><option value="left">Chỉ có bên trái</option><option value="right">Chỉ có bên phải</option><option value="same">Hàng giống nhau</option><option value="dup">Khóa bị trùng</option></select>
+    <label data-df-tbl title="Dung sai số chung (vd: 0.01) hoặc theo cột (vd: price:0.01, qty:0). Mặc định 0.">Dung sai <input id="df-tbl-tol" type="text" class="short" placeholder="0"></label>
+    <label data-df-tbl title="Kiểu số bảng trái">Số T <select id="df-tbl-num-l"><option value="auto">Tự đoán</option><option value="vn">VN (1.234,5)</option><option value="en">EN (1,234.5)</option></select></label>
+    <label data-df-tbl title="Kiểu số bảng phải">Số P <select id="df-tbl-num-r"><option value="auto">Tự đoán</option><option value="vn">VN (1.234,5)</option><option value="en">EN (1,234.5)</option></select></label>
+    <label data-df-tbl title="Kiểu ngày bảng trái">Ngày T <select id="df-tbl-date-l"><option value="auto">Tự đoán</option><option value="dmy">dd/mm/yyyy</option><option value="mdy">mm/dd/yyyy</option><option value="ymd">yyyymmdd</option><option value="iso">ISO</option></select></label>
+    <label data-df-tbl title="Kiểu ngày bảng phải">Ngày P <select id="df-tbl-date-r"><option value="auto">Tự đoán</option><option value="dmy">dd/mm/yyyy</option><option value="mdy">mm/dd/yyyy</option><option value="ymd">yyyymmdd</option><option value="iso">ISO</option></select></label>
+    <label data-df-tbl title="Ghép cột khác tên (ngăn bằng dấu phẩy, vd: ma_lenh=orderId)">Ghép cột <input id="df-tbl-map" type="text" class="short" placeholder="a=b"></label>
+    <select id="df-tbl-show" data-df-tbl title="Lọc hàng đối chiếu"><option value="all">Tất cả hàng</option><option value="diff">Chỉ hàng khác</option><option value="approx">Khớp nhờ chuẩn hoá / dung sai</option><option value="left">Chỉ có bên trái</option><option value="right">Chỉ có bên phải</option><option value="same">Hàng giống nhau</option><option value="dup">Khóa bị trùng</option></select>
     <span class="sep"></span>
     <button id="df-run" class="main" title="Ctrl+Enter" data-pane-go="2">So sánh</button>
     <button id="df-swap">⇄ Đổi bên</button>
@@ -16,7 +22,7 @@
     <button id="df-next" title="Chỗ khác tiếp theo">↓ Tiếp</button>
     <select id="df-export" title="Sao chép / tải kết quả so sánh"><option value="">Xuất Diff…</option><option value="unified">Chép Unified (.patch)</option><option value="jsonpatch">Chép JSON Patch (RFC 6902)</option><option value="csv">Tải CSV đối chiếu</option></select>
     <button id="df-clear" data-pane-go="0">Xoá</button>
-    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option><option value="table">Đối chiếu bảng CSV</option></select>
+    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option><option value="table">Đối chiếu bảng CSV</option><option value="tablenorm">So bảng VN/EN + ngày + dung sai</option></select>
   </div>
   <div class="seg pane-switch"><button>Bên trái (cũ)</button><button>Bên phải (mới)</button><button>Kết quả</button></div>
   <div class="diff-body pane-scroller">

@@ -12,9 +12,9 @@ const Board = (() => {
   // Every coin you hold, ★ or not.
   const heldRows = () => Object.entries(Holdings.entries()).filter(([, h]) => h.qty > 0).map(([s, hold]) => ({ ...Coins.row(s), hold }));
 
-  // Tickers the socket must follow: current table + strip coins + selected coin + holdings + armed alerts.
+  // Tickers the socket must follow: current table + strip coins + selected coin + holdings + armed alerts + floating window.
   function syncLive() {
-    const base = [...Strip.COINS, S.sel, ...heldRows().map(r => r.sym), ...Alerts.symbols()];
+    const base = [...Strip.COINS, S.sel, ...heldRows().map(r => r.sym), ...Alerts.symbols(), ...FloatingWin.syms()];
     const list = S.tab === "watch" ? [...Watch.all(), ...base] : S.tab === "top" ? [...Coins.list().map(g => g.sym), ...base] : TabSources.has(S.tab) ? [...TabSources.syms(S.tab), ...base] : base;
     Live.want(S.tab === "spot", [...new Set(list.map(Coins.pair).filter(Boolean))]);
   }
@@ -181,5 +181,5 @@ const Board = (() => {
   Live.onTicks(onTicks);
   Live.onStatus(() => Controls.status());
 
-  return { TABS, TAB_IDS, state: () => S, getOpts: () => opts, setTab, select, draw, boot, applyIncoming, setOpts, setFilter, payload, rows, setBad: b => { S.bad = b; }, relabelView: () => { if (S.view) S.view.relabel(); subBar(); } };
+  return { TABS, TAB_IDS, state: () => S, getOpts: () => opts, setTab, select, draw, boot, applyIncoming, setOpts, setFilter, payload, rows, syncLive, setBad: b => { S.bad = b; }, relabelView: () => { if (S.view) S.view.relabel(); subBar(); } };
 })();

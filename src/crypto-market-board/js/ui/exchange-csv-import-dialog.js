@@ -8,7 +8,7 @@ const TxCsvImport = (() => {
   const CAP_LIST = 100, DAY_MS = 86400e3;
   const e = s => Dom.esc(s ?? "");
   let rawText = "", fileName = "", parsed = null, map = {}, guessedStatus = null, useStatus = true;
-  let utc = true, dateFormat = "", mergeFills = true, savedHit = false;
+  let utc = true, dateFormat = "", decimal = "", mergeFills = true, savedHit = false;
   let prices = new Map(), priceState = "idle", priceText = "", priceMissing = [], feeZeroOk = false, lastFetchKey = "";
   let fetchSeq = 0, pasteTimer = 0, lastImport = null, lastResult = null, onBack = null;
 
@@ -16,7 +16,7 @@ const TxCsvImport = (() => {
     fetchSeq++;
     clearTimeout(pasteTimer);
     rawText = ""; fileName = ""; parsed = null; map = {}; guessedStatus = null; useStatus = true;
-    utc = true; dateFormat = ""; mergeFills = true; savedHit = false;
+    utc = true; dateFormat = ""; decimal = ""; mergeFills = true; savedHit = false;
     prices = new Map(); priceState = "idle"; priceText = ""; priceMissing = []; feeZeroOk = false; lastFetchKey = "";
     lastResult = null;
   }
@@ -39,12 +39,14 @@ const TxCsvImport = (() => {
       map = { ...saved.map };
       utc = saved.utc;
       dateFormat = saved.dateFormat;
+      decimal = saved.decimal;
       savedHit = true;
     } else {
       map = {};
       for (const [k] of MAP_META) map[k] = g[k] ?? null;
       utc = g.utc;
       dateFormat = "";
+      decimal = "";
       savedHit = false;
     }
     render();
@@ -54,12 +56,12 @@ const TxCsvImport = (() => {
   function compute() {
     if (!parsed || !parsed.header.length || !parsed.rows.length) return null;
     const miss = TxCsvHelp.requiredMissing(map);
-    if (miss.length) return { miss, txs: [], rawCount: 0, rejected: [], warnings: [], needPrice: [], duplicate: 0, fresh: [], overflow: 0, toAdd: 0, impact: [] };
+    if (miss.length) return { miss, txs: [], rawCount: 0, rejected: [], warnings: [], needPrice: [], duplicate: 0, fresh: [], accepted: [], overflow: 0, toAdd: 0, impact: [] };
     const runMap = { ...map, status: useStatus ? guessedStatus : null };
-    const res = TxCsv.toTxs(parsed.rows, runMap, { utc, dateFormat: dateFormat || undefined, mergeFills, delim: parsed.delim, lines: parsed.lines, prices });
+    const res = TxCsv.toTxs(parsed.rows, runMap, { utc, dateFormat: dateFormat || undefined, decimal: decimal || undefined, filledQty: TxCsv.isFilledHeader(parsed.header[map.qty]), mergeFills, delim: parsed.delim, lines: parsed.lines, prices });
     const existing = TxLog.all();
     const ded = TxCsvHelp.countDuplicates(existing, res.txs, TxLog.MAX);
-    const impact = TxCsvHelp.computeImpact(existing, ded.fresh);
+    const impact = TxCsvHelp.computeImpact(existing, ded.accepted);
     return { miss: [], ...res, ...ded, impact };
   }
 
@@ -131,6 +133,7 @@ const TxCsvImport = (() => {
       + `<div class="csv-map-grid">${fields}</div>`
       + `<div class="csv-opts"><label class="opt-sel">${e(T("Múi giờ trong file"))}<select id="csvTz"><option value="utc"${utc ? " selected" : ""}>UTC</option><option value="local"${!utc ? " selected" : ""}>${e(T("Giờ máy (Local)"))}</option></select></label>`
       + `<label class="opt-sel">${e(T("Định dạng ngày"))}<select id="csvDf"><option value=""${!dateFormat ? " selected" : ""}>${e(T("Tự nhận (báo nếu mơ hồ)"))}</option><option value="DMY"${dateFormat === "DMY" ? " selected" : ""}>dd/mm/yyyy</option><option value="MDY"${dateFormat === "MDY" ? " selected" : ""}>mm/dd/yyyy</option></select></label>`
+      + `<label class="opt-sel">${e(T("Dấu thập phân"))}<select id="csvDec"><option value=""${!decimal ? " selected" : ""}>${e(T("Tự nhận (báo nếu mơ hồ)"))}</option><option value="."${decimal === "." ? " selected" : ""}>1,234.56</option><option value=","${decimal === "," ? " selected" : ""}>1.234,56</option></select></label>`
       + `<label class="chk"><input type="checkbox" id="csvMerge"${mergeFills ? " checked" : ""}>${e(T("Gộp khớp lẻ liên tiếp cùng phút"))}</label>`
       + (guessedStatus != null ? `<label class="chk"><input type="checkbox" id="csvStatus"${useStatus ? " checked" : ""}>${e(T("Lọc trạng thái lệnh (cột: {c})", { c: statusCol }))}</label>` : "")
       + `</div></section>`;
@@ -241,12 +244,12 @@ const TxCsvImport = (() => {
   function commitImport() {
     const r = compute();
     if (!r || r.miss.length || !r.toAdd || priceState === "loading" || (r.warnings.length > 0 && !feeZeroOk)) return;
-    const res = TxLog.merge(r.fresh);
+    const res = TxLog.merge(r.txs);
     if (!res.saved) {
       PersonalUI.toast(T("Không lưu được nhật ký: bộ nhớ trình duyệt đầy, sổ cũ được giữ nguyên."), "down");
       return;
     }
-    const saved = TxCsvHelp.saveHeaderMap(Prefs.get("txCsv.map", []), parsed.header, map, { utc, dateFormat });
+    const saved = TxCsvHelp.saveHeaderMap(Prefs.get("txCsv.map", []), parsed.header, map, { utc, dateFormat, decimal });
     Prefs.set("txCsv.map", saved);
     lastImport = { ids: res.ids, added: res.added, duplicate: res.duplicate, overflow: res.overflow, name: fileName || T("văn bản dán"), at: Date.now() };
     const msg = res.overflow > 0
@@ -294,6 +297,7 @@ const TxCsvImport = (() => {
       if (t.dataset.csvMap) { map[t.dataset.csvMap] = t.value === "" ? null : +t.value; priceState = "idle"; lastFetchKey = ""; updateDynamic(); maybeAutoFetch(); return; }
       if (t.id === "csvTz") { utc = t.value === "utc"; updateDynamic(); maybeAutoFetch(); }
       if (t.id === "csvDf") { dateFormat = t.value; updateDynamic(); maybeAutoFetch(); }
+      if (t.id === "csvDec") { decimal = t.value; updateDynamic(); maybeAutoFetch(); }
       if (t.id === "csvMerge") { mergeFills = t.checked; updateDynamic(); }
       if (t.id === "csvStatus") { useStatus = t.checked; updateDynamic(); maybeAutoFetch(); }
       if (t.id === "csvFeeZero") { feeZeroOk = t.checked; updateDynamic(); }

@@ -10,6 +10,7 @@ I18n.add({
   "Gần giá": "ATM",
   "Max pain": "Max pain",
   "Tải lại": "Refresh",
+  "Không tải được số mới từ Deribit, đang hiện số cũ.": "Could not load new data from Deribit; showing the previous figures.",
   "Không tải được dữ liệu quyền chọn Deribit.": "Could not load Deribit options data.",
   "Đang tải dữ liệu quyền chọn Deribit…": "Loading Deribit options data…",
   "Cập nhật {t}": "Updated {t}",

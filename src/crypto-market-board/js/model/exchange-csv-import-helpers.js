@@ -6,7 +6,8 @@ const TxCsvHelp = (() => {
   const pad = n => String(n).padStart(2, "0");
   const fold = s => String(s ?? "").replace(/^\uFEFF/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d");
   const headerSig = header => (Array.isArray(header) ? header : []).map(h => fold(h).toLowerCase().replace(/[^a-z0-9]+/g, "")).join("|");
-  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`;
+  // Legs of a coin-quoted pair carry a USD price converted from a daily candle that still moves, so the pair name stands in for the price.
+  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.group ? "@" + x.note : x.price}|${x.time}`;
 
   function cleanMap(raw, width = Infinity) {
     const out = {};
@@ -24,7 +25,8 @@ const TxCsvHelp = (() => {
       if (!item || typeof item.sig !== "string" || !item.sig || seen.has(item.sig)) continue;
       seen.add(item.sig);
       const df = item.dateFormat === "DMY" || item.dateFormat === "MDY" ? item.dateFormat : "";
-      out.push({ sig: item.sig, map: cleanMap(item.map), utc: item.utc !== false, dateFormat: df, at: Number.isFinite(+item.at) ? +item.at : 0 });
+      const decimal = item.decimal === "," || item.decimal === "." ? item.decimal : "";
+      out.push({ sig: item.sig, map: cleanMap(item.map), utc: item.utc !== false, dateFormat: df, decimal, at: Number.isFinite(+item.at) ? +item.at : 0 });
       if (out.length >= MAX_MAPS) break;
     }
     return out;
@@ -34,7 +36,8 @@ const TxCsvHelp = (() => {
     const sig = headerSig(header);
     if (!sig) return cleanSavedMaps(savedList);
     const df = opt.dateFormat === "DMY" || opt.dateFormat === "MDY" ? opt.dateFormat : "";
-    const entry = { sig, map: cleanMap(map, Array.isArray(header) ? header.length : Infinity), utc: opt.utc !== false, dateFormat: df, at: Date.now() };
+    const decimal = opt.decimal === "," || opt.decimal === "." ? opt.decimal : "";
+    const entry = { sig, map: cleanMap(map, Array.isArray(header) ? header.length : Infinity), utc: opt.utc !== false, dateFormat: df, decimal, at: Date.now() };
     const rest = cleanSavedMaps(savedList).filter(x => x.sig !== sig);
     return [entry, ...rest].slice(0, MAX_MAPS);
   }
@@ -74,7 +77,8 @@ const TxCsvHelp = (() => {
     const cur = Array.isArray(existingTxs) ? existingTxs.length : 0;
     const room = Math.max(0, max - cur);
     const overflow = Math.max(0, fresh.length - room);
-    return { duplicate, fresh, overflow, toAdd: Math.min(fresh.length, room) };
+    const accepted = fresh.slice(0, room);
+    return { duplicate, fresh, accepted, overflow, toAdd: accepted.length };
   }
 
   // Matches TxLog.merge sort order so preview impact equals post-import replay.
@@ -142,5 +146,5 @@ const TxCsvHelp = (() => {
     return r.error ? r : { time: r.time, dateOnly: true };
   }
 
-  return { MAX_MAPS, MAP_FIELDS, headerSig, cleanSavedMaps, saveHeaderMap, findHeaderMap, requiredMissing, countDuplicates, computeImpact, groupNeedPrices, extractDailyPrices, fmtDmy, todayDmy, isoToDmy, parseDmy };
+  return { MAX_MAPS, MAP_FIELDS, keyOf, headerSig, cleanSavedMaps, saveHeaderMap, findHeaderMap, requiredMissing, countDuplicates, computeImpact, groupNeedPrices, extractDailyPrices, fmtDmy, todayDmy, isoToDmy, parseDmy };
 })();

@@ -3,7 +3,7 @@ const CsvExtras = (() => {
   const NUM = /^-?\d+(?:\.\d+)?$/;
   const OPS = { has: "∋", eq: "=", neq: "≠", range: "∈", empty: "∅", notempty: "≠∅", regex: "~/" };
 
-  function matchOne(f, raw) {
+  function matchOne(f, raw, style = "") {
     const v = String(raw ?? "");
     if (f.op === "empty") return v.trim() === "";
     if (f.op === "notempty") return v.trim() !== "";
@@ -13,36 +13,28 @@ const CsvExtras = (() => {
     if (f.op === "range") {
       const a = (f.v || "").trim(), b = (f.v2 || "").trim(), t = v.trim();
       if (!t) return false;
+      const st = style || "en";
+      const dt = NumStyle.parseDecimal(t, st);
+      const da = a ? NumStyle.parseDecimal(a, st) : null;
+      const db = b ? NumStyle.parseDecimal(b, st) : null;
+      if (dt && (!a || da) && (!b || db)) return (!da || NumStyle.compareDec(dt, da) >= 0) && (!db || NumStyle.compareDec(dt, db) <= 0);
       if ((!a || NUM.test(a)) && (!b || NUM.test(b)) && NUM.test(t)) return (!a || +t >= +a) && (!b || +t <= +b);
       return (!a || t >= a) && (!b || t <= b + "\uffff");
     }
     return v.toLowerCase().includes((f.v || "").toLowerCase());
   }
 
-  const matchAll = (filters, valueOf) => filters.every(f => matchOne(f, valueOf(f.col)));
-
-  // One number style per column. "27.500" and "1,234" fit both, so they follow the cells that fit only one; none ⇒ "en", ambiguous.
-  const PLAIN = /^-?\d+$/, VN = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/, EN = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
-  function numStyle(values) {
-    let vn = 0, en = 0, both = 0;
-    for (const v of values) {
-      if (PLAIN.test(v)) continue;
-      const a = VN.test(v), b = EN.test(v);
-      if (a && b) both++; else if (a) vn++; else if (b) en++;
-    }
-    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0) };
-  }
-  const toNum = (v, style) => style === "vn" ? (VN.test(v) ? +v.replace(/\./g, "").replace(",", ".") : NaN) : EN.test(v) ? +v.replace(/,/g, "") : NaN;
+  const matchAll = (filters, valueOf, styleOf) => filters.every(f => matchOne(f, valueOf(f.col), styleOf ? styleOf(f.col) : ""));
 
   function colStats(rows, c, want = "") {
-    const guess = numStyle(rows.map(r => String(r[c] ?? "").trim())), style = want || guess.style;
+    const guess = NumStyle.guess(rows.map(r => String(r[c] ?? "").trim())), style = want || guess.style;
     let nonEmpty = 0, numCount = 0, sum = 0, min = Infinity, max = -Infinity;
     const uniq = new Set();
     for (const r of rows) {
       const v = String(r[c] ?? "").trim();
       if (!v) continue;
       nonEmpty++; uniq.add(v);
-      const n = toNum(v, style);
+      const n = NumStyle.toNum(v, style);
       if (!Number.isNaN(n)) { numCount++; sum += n; if (n < min) min = n; if (n > max) max = n; }
     }
     const round = n => Math.round(n * 1e6) / 1e6;

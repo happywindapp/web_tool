@@ -2035,6 +2035,9 @@ I18n.add({
   "Tiền pháp định {q} chưa hỗ trợ (sổ chỉ tính USD)": "Fiat quote {q} is not supported (journal uses USD)",
   "Không rõ chiều mua/bán: {v}": "Unknown buy/sell side: {v}",
   "Số lượng, giá hoặc tổng không hợp lệ": "Invalid quantity, price, or total",
+  "Số mơ hồ ({v}) — chọn dấu thập phân ở mục Ghép cột": "Ambiguous number ({v}) — choose the decimal mark under Map columns",
+  "Số lượng × giá lệch tổng 1.000 lần — kiểm lại dấu thập phân": "Quantity × price is off from the total by 1,000× — check the decimal mark",
+  "Dấu thập phân": "Decimal mark",
   "Thiếu số lượng > 0 hoặc giá ≥ 0": "Missing quantity > 0 or price ≥ 0",
   "Phí không hợp lệ: {v}": "Invalid fee: {v}",
   "Thiếu giá ngày {d} của {q} cho cặp {p}": "Missing {q} daily price on {d} for pair {p}",
@@ -2433,6 +2436,7 @@ I18n.add({
   "Gần giá": "ATM",
   "Max pain": "Max pain",
   "Tải lại": "Refresh",
+  "Không tải được số mới từ Deribit, đang hiện số cũ.": "Could not load new data from Deribit; showing the previous figures.",
   "Không tải được dữ liệu quyền chọn Deribit.": "Could not load Deribit options data.",
   "Đang tải dữ liệu quyền chọn Deribit…": "Loading Deribit options data…",
   "Cập nhật {t}": "Updated {t}",
@@ -3113,6 +3117,11 @@ const TxCsv = (() => {
   const ALL_QUOTES = [...new Set([...USD_QUOTES, ...COIN_QUOTES, ...FIAT_QUOTES])].sort((a, b) => b.length - a.length);
   const RE_NUM = /^([+-]?(?:\d[\d,._]*|\.\d+)(?:[eE][+-]?\d+)?)\s*([A-Za-z][A-Za-z0-9]{0,14})?$/;
   const RE_BAD_STATUS = /cancel|reject|expire|fail|unfill|pending|\bopen\b|\bnew\b|waiting|\bhuy\b|tuchoi|hethan|chuakhop|chokhop|\bloi\b/i;
+  const RE_ENDED = /cancel|expire|partial|\bhuy\b|hethan|motphan|mot phan/i;
+  const FILLED_KEYS = new Set(["executed", "executedqty", "executedamount", "filled", "filledqty", "filledamount", "execqty", "klkhop"]);
+  const RE_COMMA_DEC = /^[+-]?(?:\d{1,3}(?:\.\d{3})+,\d|0+,\d|\d+,(?:\d{1,2}|\d{4,})(?:\D|$))/;
+  const RE_DOT_DEC = /^[+-]?(?:\d{1,3}(?:,\d{3})+\.\d|0*\.\d|\d+\.(?:\d{1,2}|\d{4,})(?:\D|$))/;
+  const RE_AMBIG_COMMA = /^[+-]?[1-9]\d{0,2},\d{3}(?:[^\d,.]|$)/;
   const FIELDS = ["time", "pair", "side", "qty", "price", "total", "fee", "feeCoin", "status"];
   const ALIASES = {
     time: ["dateutc", "timeutc", "tradetime", "createdtime", "ordertime", "executedtime", "exectime", "executedat", "timestamp", "datetime", "date", "time", "ngaygio", "thoigian", "ngay"],
@@ -3132,6 +3141,7 @@ const TxCsv = (() => {
   const dayStr = ms => new Date(ms).toISOString().slice(0, 10);
   const priceKey = (coin, day) => `${String(coin).toUpperCase()}|${day}`;
   const isUsd = s => USD_SET.has(s);
+  const isFilledHeader = h => FILLED_KEYS.has(normKey(h)) || FILLED_KEYS.has(normBaseKey(h));
 
   function splitCsv(text, delim) {
     const out = [];
@@ -3232,13 +3242,13 @@ const TxCsv = (() => {
       const commas = (numStr.match(/,/g) || []).length;
       if (opt.decimal === ",") numStr = commas === 1 ? numStr.replace(",", ".") : "";
       else if (commas > 1 && /^[+-]?\d{1,3}(,\d{3})+$/.test(numStr)) numStr = numStr.replace(/,/g, "");
-      else if (commas === 1 && /^[+-]?\d{1,3},\d{3}$/.test(numStr)) numStr = numStr.replace(/,/g, "");
+      else if (commas === 1 && /^[+-]?[1-9]\d{0,2},\d{3}$/.test(numStr)) numStr = numStr.replace(/,/g, "");
       else if (commas === 1) numStr = numStr.replace(",", ".");
       else return null;
       if (!numStr) return null;
     } else if (lastD >= 0) {
       const dots = (numStr.match(/\./g) || []).length;
-      if (dots > 1 && /^[+-]?\d{1,3}(\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, "");
+      if ((dots > 1 || opt.decimal === ",") && /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, "");
       else if (dots > 1) return null;
     }
     const v = Number(numStr);
@@ -3357,13 +3367,19 @@ const TxCsv = (() => {
     const rejected = [], warnings = [], needMap = new Map(), groups = [];
     const need = (coin, day) => { const k = priceKey(coin, day); if (!needMap.has(k)) needMap.set(k, { coin, day }); };
     const bMeansSell = list.some(r => { const k = normKey(col(r, "side")); return k === "m" || k === "mua"; });
-    const decimal = opt.decimal === "," ? "," : opt.decimal === "." ? "." : guessDecimal(list, m, opt.delim);
+    const decimal = opt.decimal === "," ? "," : opt.decimal === "." ? "." : guessDecimal(list, m);
     const numOpt = { decimal };
+    const ambiguous = s => !decimal && opt.delim === ";" && RE_AMBIG_COMMA.test(s);
+    // Some exchanges export a paid fee as a negative number; the file's majority sign means "paid".
+    const feeSign = list.reduce((n, r) => { const f = parseNum(col(r, "fee"), numOpt); return n + (f && f.value ? Math.sign(f.value) : 0); }, 0) < 0 ? -1 : 1;
 
     for (let i = 0; i < list.length; i++) {
       const r = list[i], line = lines && lines[i] != null ? lines[i] : startLine + i;
       const stRaw = col(r, "status");
-      if (stRaw && RE_BAD_STATUS.test(fold(stRaw))) { rejected.push({ line, reason: "Trạng thái lệnh bỏ qua: {v}", params: { v: stRaw } }); continue; }
+      const badStatus = stRaw && RE_BAD_STATUS.test(fold(stRaw));
+      // A cancelled / expired order still traded whatever its "filled" column says.
+      const keptFill = badStatus && opt.filledQty && RE_ENDED.test(fold(stRaw)) && (parseNum(col(r, "qty"), numOpt) || {}).value > 0;
+      if (badStatus && !keptFill) { rejected.push({ line, reason: "Trạng thái lệnh bỏ qua: {v}", params: { v: stRaw } }); continue; }
       const tm = parseTime(col(r, "time"), opt);
       if (tm.error) { rejected.push({ line, reason: tm.error, params: tm.params }); continue; }
       const pair = parsePair(col(r, "pair"));
@@ -3372,6 +3388,8 @@ const TxCsv = (() => {
       const side = parseSide(col(r, "side"), bMeansSell);
       if (!side) { rejected.push({ line, reason: "Không rõ chiều mua/bán: {v}", params: { v: col(r, "side") || "—" } }); continue; }
 
+      const amb = ["qty", "price", "total", "fee"].map(f => col(r, f)).find(ambiguous);
+      if (amb) { rejected.push({ line, reason: "Số mơ hồ ({v}) — chọn dấu thập phân ở mục Ghép cột", params: { v: amb } }); continue; }
       const qP = parseNum(col(r, "qty"), numOpt), pP = parseNum(col(r, "price"), numOpt), tP = parseNum(col(r, "total"), numOpt);
       if (!qP || !pP || !tP) { rejected.push({ line, reason: "Số lượng, giá hoặc tổng không hợp lệ" }); continue; }
       let qty = qP.value, price = pP.value, total = tP.value;
@@ -3380,11 +3398,15 @@ const TxCsv = (() => {
       if (!(qty > 0) || !(price >= 0) || !Number.isFinite(qty) || !Number.isFinite(price)) {
         rejected.push({ line, reason: "Thiếu số lượng > 0 hoặc giá ≥ 0" }); continue;
       }
-      if (total == null || !(total >= 0)) total = qty * price;
+      if (total > 0 && price > 0) {
+        const k = Math.log10(qty * price / total) / 3;
+        if (Math.round(k) !== 0 && Math.abs(k - Math.round(k)) < 0.01) { rejected.push({ line, reason: "Số lượng × giá lệch tổng 1.000 lần — kiểm lại dấu thập phân" }); continue; }
+      }
+      if (total == null || !(total >= 0) || (keptFill && Math.abs(total / (qty * price) - 1) > 0.01)) total = qty * price;
 
       const fP = parseNum(col(r, "fee"), numOpt);
       if (!fP) { rejected.push({ line, reason: "Phí không hợp lệ: {v}", params: { v: col(r, "fee") } }); continue; }
-      const feeVal = fP.value > 0 ? fP.value : 0;
+      const feeVal = Math.max(0, (fP.value || 0) * feeSign);
       const feeCoinRaw = (col(r, "feeCoin") || fP.coin || "").trim().toUpperCase();
       const feeCoin = feeCoinRaw && CoinParse.isSymbol(feeCoinRaw) ? feeCoinRaw : "";
       const day = dayStr(tm.time);
@@ -3423,16 +3445,18 @@ const TxCsv = (() => {
     return { txs, rejected, needPrice: [...needMap.values()], warnings, rawCount: rawTxs.length };
   }
 
-  function guessDecimal(rows, m, delim) {
-    if (delim !== ";") return undefined;
+  // Evidence from every number cell; conflicting or missing evidence → undefined.
+  function guessDecimal(rows, m) {
+    let comma = false, dot = false;
     const idxs = ["qty", "price", "total", "fee"].map(f => m[f]).filter(i => Number.isInteger(i) && i >= 0);
     for (const r of rows) {
       for (const i of idxs) {
         const s = String(r[i] ?? "").trim();
-        if (/^[+-]?\d{1,3}(\.\d{3})+,\d+/.test(s) || /^[+-]?\d+,(?:\d{1,2}|\d{4,})(?:\D|$)/.test(s)) return ",";
+        if (RE_COMMA_DEC.test(s)) comma = true;
+        if (RE_DOT_DEC.test(s)) dot = true;
       }
     }
-    return undefined;
+    return comma === dot ? undefined : comma ? "," : ".";
   }
 
   function resolveFee(feeVal, feeCoin, baseCoin, basePriceUsd, day, prices, need, warnings, line) {
@@ -3446,7 +3470,7 @@ const TxCsv = (() => {
     return 0;
   }
 
-  return { parse, guess, toTxs, mergeFills, parseNum, parsePair, parseTime, priceKey, dayStr };
+  return { parse, guess, isFilledHeader, toTxs, mergeFills, parseNum, parsePair, parseTime, priceKey, dayStr };
 })();
 // Pure helpers for the exchange CSV import dialog: header signatures, saved column maps (cap 10), duplicate/overflow preview, before/after WAC impact, price range grouping, dd/mm/yyyy dates.
 const TxCsvHelp = (() => {
@@ -3456,7 +3480,8 @@ const TxCsvHelp = (() => {
   const pad = n => String(n).padStart(2, "0");
   const fold = s => String(s ?? "").replace(/^\uFEFF/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d");
   const headerSig = header => (Array.isArray(header) ? header : []).map(h => fold(h).toLowerCase().replace(/[^a-z0-9]+/g, "")).join("|");
-  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`;
+  // Legs of a coin-quoted pair carry a USD price converted from a daily candle that still moves, so the pair name stands in for the price.
+  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.group ? "@" + x.note : x.price}|${x.time}`;
 
   function cleanMap(raw, width = Infinity) {
     const out = {};
@@ -3474,7 +3499,8 @@ const TxCsvHelp = (() => {
       if (!item || typeof item.sig !== "string" || !item.sig || seen.has(item.sig)) continue;
       seen.add(item.sig);
       const df = item.dateFormat === "DMY" || item.dateFormat === "MDY" ? item.dateFormat : "";
-      out.push({ sig: item.sig, map: cleanMap(item.map), utc: item.utc !== false, dateFormat: df, at: Number.isFinite(+item.at) ? +item.at : 0 });
+      const decimal = item.decimal === "," || item.decimal === "." ? item.decimal : "";
+      out.push({ sig: item.sig, map: cleanMap(item.map), utc: item.utc !== false, dateFormat: df, decimal, at: Number.isFinite(+item.at) ? +item.at : 0 });
       if (out.length >= MAX_MAPS) break;
     }
     return out;
@@ -3484,7 +3510,8 @@ const TxCsvHelp = (() => {
     const sig = headerSig(header);
     if (!sig) return cleanSavedMaps(savedList);
     const df = opt.dateFormat === "DMY" || opt.dateFormat === "MDY" ? opt.dateFormat : "";
-    const entry = { sig, map: cleanMap(map, Array.isArray(header) ? header.length : Infinity), utc: opt.utc !== false, dateFormat: df, at: Date.now() };
+    const decimal = opt.decimal === "," || opt.decimal === "." ? opt.decimal : "";
+    const entry = { sig, map: cleanMap(map, Array.isArray(header) ? header.length : Infinity), utc: opt.utc !== false, dateFormat: df, decimal, at: Date.now() };
     const rest = cleanSavedMaps(savedList).filter(x => x.sig !== sig);
     return [entry, ...rest].slice(0, MAX_MAPS);
   }
@@ -3524,7 +3551,8 @@ const TxCsvHelp = (() => {
     const cur = Array.isArray(existingTxs) ? existingTxs.length : 0;
     const room = Math.max(0, max - cur);
     const overflow = Math.max(0, fresh.length - room);
-    return { duplicate, fresh, overflow, toAdd: Math.min(fresh.length, room) };
+    const accepted = fresh.slice(0, room);
+    return { duplicate, fresh, accepted, overflow, toAdd: accepted.length };
   }
 
   // Matches TxLog.merge sort order so preview impact equals post-import replay.
@@ -3592,7 +3620,7 @@ const TxCsvHelp = (() => {
     return r.error ? r : { time: r.time, dateOnly: true };
   }
 
-  return { MAX_MAPS, MAP_FIELDS, headerSig, cleanSavedMaps, saveHeaderMap, findHeaderMap, requiredMissing, countDuplicates, computeImpact, groupNeedPrices, extractDailyPrices, fmtDmy, todayDmy, isoToDmy, parseDmy };
+  return { MAX_MAPS, MAP_FIELDS, keyOf, headerSig, cleanSavedMaps, saveHeaderMap, findHeaderMap, requiredMissing, countDuplicates, computeImpact, groupNeedPrices, extractDailyPrices, fmtDmy, todayDmy, isoToDmy, parseDmy };
 })();
 // Pure true-performance math from the transaction log: tradeStats, UTC day key normalization, dailyValue (forward-fill ≤ 3d), XIRR (bisection), proportional BTC benchmark (D3), TWR (start-of-day inflows).
 const JournalPerf = (() => {
@@ -6339,14 +6367,14 @@ const Http = (() => {
   const fromSession = url => { try { const v = JSON.parse(sessionStorage.getItem(SK + url) || "null"); if (v && v.at && "data" in v) { cache.set(url, v); return v; } } catch { /* blocked / full */ } return null; };
   const toSession = (url, v) => { try { sessionStorage.setItem(SK + url, JSON.stringify(v)); } catch { /* blocked / full */ } };
 
-  // opt: { ttl ms (0 = no cache), timeout ms, persist (survive reload within ttl), opaqueLimit (host answers 429 without CORS → a network error means "rate limited") }
+  // opt: { ttl ms (0 = no cache), timeout ms, persist (survive reload within ttl), noStale (fail instead of returning an expired copy), opaqueLimit (host answers 429 without CORS → a network error means "rate limited") }
   async function json(url, opt = {}) {
     const ttl = opt.ttl || 0, hit = cache.get(url) || (opt.persist ? fromSession(url) : null);
     if (ttl && hit && Date.now() - hit.at < ttl) return hit.data;
     if (inflight.has(url)) return inflight.get(url);
     const h = host(url), wait = (blockedUntil.get(h) || 0) - Date.now();
     if (wait > 0) {
-      if (hit) return hit.data;
+      if (hit && !opt.noStale) return hit.data;
       throw Object.assign(new Error(`rate limited by ${h}`), { status: 429, rateLimited: true, retryIn: Math.ceil(wait / 1000) });
     }
     const p = (async () => {
@@ -6733,10 +6761,10 @@ const DeribitOptions = (() => {
     return c;
   };
 
-  async function book(cur) {
+  async function book(cur, force = false) {
     const c = checkCur(cur);
     const url = `${BASE}/get_book_summary_by_currency?currency=${c}&kind=option`;
-    const json = await Http.json(url, { ttl: BOOK_TTL, timeout: 25000 });
+    const json = await Http.json(url, { ttl: force ? 1 : BOOK_TTL, timeout: 25000, noStale: true });
     if (!json || !Array.isArray(json.result)) throw new Error("Deribit book invalid response");
     return json.result;
   }
@@ -8018,7 +8046,7 @@ const TxLog = (() => {
   const MAX = 5000;
   let seq = 0;
   const uid = () => Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 5);
-  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`;
+  const { keyOf } = TxCsvHelp;
   const clean = (arr, max = MAX) => Array.isArray(arr) ? arr
     .filter(x => x && CoinParse.isSymbol(x.sym) && (x.side === "buy" || x.side === "sell") && Number.isFinite(+x.qty) && +x.qty > 0 && Number.isFinite(+x.price) && +x.price >= 0)
     .slice(0, max)
@@ -8105,7 +8133,7 @@ const TxCsvImport = (() => {
   const CAP_LIST = 100, DAY_MS = 86400e3;
   const e = s => Dom.esc(s ?? "");
   let rawText = "", fileName = "", parsed = null, map = {}, guessedStatus = null, useStatus = true;
-  let utc = true, dateFormat = "", mergeFills = true, savedHit = false;
+  let utc = true, dateFormat = "", decimal = "", mergeFills = true, savedHit = false;
   let prices = new Map(), priceState = "idle", priceText = "", priceMissing = [], feeZeroOk = false, lastFetchKey = "";
   let fetchSeq = 0, pasteTimer = 0, lastImport = null, lastResult = null, onBack = null;
 
@@ -8113,7 +8141,7 @@ const TxCsvImport = (() => {
     fetchSeq++;
     clearTimeout(pasteTimer);
     rawText = ""; fileName = ""; parsed = null; map = {}; guessedStatus = null; useStatus = true;
-    utc = true; dateFormat = ""; mergeFills = true; savedHit = false;
+    utc = true; dateFormat = ""; decimal = ""; mergeFills = true; savedHit = false;
     prices = new Map(); priceState = "idle"; priceText = ""; priceMissing = []; feeZeroOk = false; lastFetchKey = "";
     lastResult = null;
   }
@@ -8136,12 +8164,14 @@ const TxCsvImport = (() => {
       map = { ...saved.map };
       utc = saved.utc;
       dateFormat = saved.dateFormat;
+      decimal = saved.decimal;
       savedHit = true;
     } else {
       map = {};
       for (const [k] of MAP_META) map[k] = g[k] ?? null;
       utc = g.utc;
       dateFormat = "";
+      decimal = "";
       savedHit = false;
     }
     render();
@@ -8151,12 +8181,12 @@ const TxCsvImport = (() => {
   function compute() {
     if (!parsed || !parsed.header.length || !parsed.rows.length) return null;
     const miss = TxCsvHelp.requiredMissing(map);
-    if (miss.length) return { miss, txs: [], rawCount: 0, rejected: [], warnings: [], needPrice: [], duplicate: 0, fresh: [], overflow: 0, toAdd: 0, impact: [] };
+    if (miss.length) return { miss, txs: [], rawCount: 0, rejected: [], warnings: [], needPrice: [], duplicate: 0, fresh: [], accepted: [], overflow: 0, toAdd: 0, impact: [] };
     const runMap = { ...map, status: useStatus ? guessedStatus : null };
-    const res = TxCsv.toTxs(parsed.rows, runMap, { utc, dateFormat: dateFormat || undefined, mergeFills, delim: parsed.delim, lines: parsed.lines, prices });
+    const res = TxCsv.toTxs(parsed.rows, runMap, { utc, dateFormat: dateFormat || undefined, decimal: decimal || undefined, filledQty: TxCsv.isFilledHeader(parsed.header[map.qty]), mergeFills, delim: parsed.delim, lines: parsed.lines, prices });
     const existing = TxLog.all();
     const ded = TxCsvHelp.countDuplicates(existing, res.txs, TxLog.MAX);
-    const impact = TxCsvHelp.computeImpact(existing, ded.fresh);
+    const impact = TxCsvHelp.computeImpact(existing, ded.accepted);
     return { miss: [], ...res, ...ded, impact };
   }
 
@@ -8228,6 +8258,7 @@ const TxCsvImport = (() => {
       + `<div class="csv-map-grid">${fields}</div>`
       + `<div class="csv-opts"><label class="opt-sel">${e(T("Múi giờ trong file"))}<select id="csvTz"><option value="utc"${utc ? " selected" : ""}>UTC</option><option value="local"${!utc ? " selected" : ""}>${e(T("Giờ máy (Local)"))}</option></select></label>`
       + `<label class="opt-sel">${e(T("Định dạng ngày"))}<select id="csvDf"><option value=""${!dateFormat ? " selected" : ""}>${e(T("Tự nhận (báo nếu mơ hồ)"))}</option><option value="DMY"${dateFormat === "DMY" ? " selected" : ""}>dd/mm/yyyy</option><option value="MDY"${dateFormat === "MDY" ? " selected" : ""}>mm/dd/yyyy</option></select></label>`
+      + `<label class="opt-sel">${e(T("Dấu thập phân"))}<select id="csvDec"><option value=""${!decimal ? " selected" : ""}>${e(T("Tự nhận (báo nếu mơ hồ)"))}</option><option value="."${decimal === "." ? " selected" : ""}>1,234.56</option><option value=","${decimal === "," ? " selected" : ""}>1.234,56</option></select></label>`
       + `<label class="chk"><input type="checkbox" id="csvMerge"${mergeFills ? " checked" : ""}>${e(T("Gộp khớp lẻ liên tiếp cùng phút"))}</label>`
       + (guessedStatus != null ? `<label class="chk"><input type="checkbox" id="csvStatus"${useStatus ? " checked" : ""}>${e(T("Lọc trạng thái lệnh (cột: {c})", { c: statusCol }))}</label>` : "")
       + `</div></section>`;
@@ -8338,12 +8369,12 @@ const TxCsvImport = (() => {
   function commitImport() {
     const r = compute();
     if (!r || r.miss.length || !r.toAdd || priceState === "loading" || (r.warnings.length > 0 && !feeZeroOk)) return;
-    const res = TxLog.merge(r.fresh);
+    const res = TxLog.merge(r.txs);
     if (!res.saved) {
       PersonalUI.toast(T("Không lưu được nhật ký: bộ nhớ trình duyệt đầy, sổ cũ được giữ nguyên."), "down");
       return;
     }
-    const saved = TxCsvHelp.saveHeaderMap(Prefs.get("txCsv.map", []), parsed.header, map, { utc, dateFormat });
+    const saved = TxCsvHelp.saveHeaderMap(Prefs.get("txCsv.map", []), parsed.header, map, { utc, dateFormat, decimal });
     Prefs.set("txCsv.map", saved);
     lastImport = { ids: res.ids, added: res.added, duplicate: res.duplicate, overflow: res.overflow, name: fileName || T("văn bản dán"), at: Date.now() };
     const msg = res.overflow > 0
@@ -8391,6 +8422,7 @@ const TxCsvImport = (() => {
       if (t.dataset.csvMap) { map[t.dataset.csvMap] = t.value === "" ? null : +t.value; priceState = "idle"; lastFetchKey = ""; updateDynamic(); maybeAutoFetch(); return; }
       if (t.id === "csvTz") { utc = t.value === "utc"; updateDynamic(); maybeAutoFetch(); }
       if (t.id === "csvDf") { dateFormat = t.value; updateDynamic(); maybeAutoFetch(); }
+      if (t.id === "csvDec") { decimal = t.value; updateDynamic(); maybeAutoFetch(); }
       if (t.id === "csvMerge") { mergeFills = t.checked; updateDynamic(); }
       if (t.id === "csvStatus") { useStatus = t.checked; updateDynamic(); maybeAutoFetch(); }
       if (t.id === "csvFeeZero") { feeZeroOk = t.checked; updateDynamic(); }
@@ -8849,14 +8881,13 @@ const OptionsPanel = (() => {
     if (force) { s.errBook = null; s.errDvol = null; }
     s.ver++;
     if (active && c === cur) render(host, true);
-    const [bRes, dRes] = await Promise.allSettled([DeribitOptions.book(c), DeribitOptions.dvol(c)]);
+    const [bRes, dRes] = await Promise.allSettled([DeribitOptions.book(c, force), DeribitOptions.dvol(c)]);
     if (my !== gen) return;
     s.loading = false;
-    s.at = Date.now();
-    if (bRes.status === "fulfilled") { s.book = OptionsMath.analyzeBook(bRes.value, Date.now(), c); s.errBook = null; }
-    else if (!s.book || force) s.errBook = bRes.reason || new Error("book fail");
+    if (bRes.status === "fulfilled") { s.at = Date.now(); s.book = OptionsMath.analyzeBook(bRes.value, Date.now(), c); s.errBook = null; }
+    else { s.errBook = bRes.reason || new Error("book fail"); console.warn("OptionsPanel.load - book fail", c, s.errBook.message); }
     if (dRes.status === "fulfilled") { s.dvol = OptionsMath.analyzeDvol(dRes.value); s.errDvol = null; }
-    else if (!s.dvol || force) s.errDvol = dRes.reason || new Error("dvol fail");
+    else { s.errDvol = dRes.reason || new Error("dvol fail"); console.warn("OptionsPanel.load - dvol fail", c, s.errDvol.message); }
     if (c === cur && s.book) {
       if (!s.book.expiries.some(x => x.expiry === selectedExp)) {
         selectedExp = (s.book.nearest7d && s.book.nearest7d.expiry) || (s.book.expiries[0] && s.book.expiries[0].expiry) || "";
@@ -8959,6 +8990,7 @@ const OptionsPanel = (() => {
       + card(T("Tổng OI (USD)"), b.totalOiUsd > 0 ? Fmt.moneyBig(b.totalOiUsd) : "—", `${Fmt.big(b.totalOI)} ${cur}`)
       + card(T("Biên độ ngụ ý (≥ 7 ngày)"), n7 && n7.movePct != null ? `±${Fmt.en(n7.movePct, 1)}%` : "—", n7 ? T("{exp} · IV {iv}%", { exp: n7.expiry, iv: Fmt.en(n7.iv, 1) }) : "—")
       + `</div>`;
+    const staleHtml = s.errBook || (d && s.errDvol) ? `<div class="errbox opt-stale">${e(T("Không tải được số mới từ Deribit, đang hiện số cũ."))}<button data-opt-act="retry">${e(T("Thử lại"))}</button></div>` : "";
     const dvolErrHtml = !d && s.errDvol ? `<div class="errbox">${e(T("Không tải được chỉ số DVOL Deribit."))}<button data-opt-act="retry">${e(T("Thử lại"))}</button></div>` : "";
     const tbl = `<div class="opt-tbl-wrap"><table class="dtable opt-tbl"><thead><tr>`
       + `<th>${e(T("Đáo hạn (08:00 UTC)"))}</th><th>${e(T("OI (USD)"))}</th><th>P/C</th><th>Max pain</th><th>${e(T("Cách giá"))}</th><th>IV</th>`
@@ -8979,7 +9011,7 @@ const OptionsPanel = (() => {
       + `</div>${strikeSvg(sel)}${strikeList(sel)}</div>` : "";
     const skipNote = b.skipped > 0 ? ` ${T("Đã bỏ qua {n} mã tên lạ.", { n: b.skipped })}` : "";
     const note = `<p class="sc-note">${e(T("Dữ liệu chỉ từ Deribit (không đại diện toàn thị trường). Max pain là thống kê vị thế mở, không phải dự báo giá. Quyền chọn SOL nằm ở nhóm USDC, ngoài phạm vi."))}${e(skipNote)}</p>`;
-    return `<div data-fm="opt">${head}${dvolErrHtml}${cards}${tbl}${chartHtml}${note}</div>`;
+    return `<div data-fm="opt">${head}${staleHtml}${dvolErrHtml}${cards}${tbl}${chartHtml}${note}</div>`;
   }
 
   function render(box, force = false) {
@@ -10558,6 +10590,7 @@ const OnchainValSection = (() => {
     store = { btc: fresh(), eth: fresh() };
     attach(el, cb);
     loadMissing(asset);
+    if (asset !== "btc") loadKind("btc", "val"); // the cycle thermometer always shows BTC MVRV
   }
 
   function unmount() {
@@ -12818,9 +12851,9 @@ const Board = (() => {
   // Every coin you hold, ★ or not.
   const heldRows = () => Object.entries(Holdings.entries()).filter(([, h]) => h.qty > 0).map(([s, hold]) => ({ ...Coins.row(s), hold }));
 
-  // Tickers the socket must follow: current table + strip coins + selected coin + holdings + armed alerts.
+  // Tickers the socket must follow: current table + strip coins + selected coin + holdings + armed alerts + floating window.
   function syncLive() {
-    const base = [...Strip.COINS, S.sel, ...heldRows().map(r => r.sym), ...Alerts.symbols()];
+    const base = [...Strip.COINS, S.sel, ...heldRows().map(r => r.sym), ...Alerts.symbols(), ...FloatingWin.syms()];
     const list = S.tab === "watch" ? [...Watch.all(), ...base] : S.tab === "top" ? [...Coins.list().map(g => g.sym), ...base] : TabSources.has(S.tab) ? [...TabSources.syms(S.tab), ...base] : base;
     Live.want(S.tab === "spot", [...new Set(list.map(Coins.pair).filter(Boolean))]);
   }
@@ -12987,7 +13020,7 @@ const Board = (() => {
   Live.onTicks(onTicks);
   Live.onStatus(() => Controls.status());
 
-  return { TABS, TAB_IDS, state: () => S, getOpts: () => opts, setTab, select, draw, boot, applyIncoming, setOpts, setFilter, payload, rows, setBad: b => { S.bad = b; }, relabelView: () => { if (S.view) S.view.relabel(); subBar(); } };
+  return { TABS, TAB_IDS, state: () => S, getOpts: () => opts, setTab, select, draw, boot, applyIncoming, setOpts, setFilter, payload, rows, syncLive, setBad: b => { S.bad = b; }, relabelView: () => { if (S.view) S.view.relabel(); subBar(); } };
 })();
 // Document Picture-in-Picture floating price window (max 12 watchlist coins + total P&L) and live tab title price updater.
 const FloatingWin = (() => {
@@ -12995,7 +13028,8 @@ const FloatingWin = (() => {
   const e = s => Dom.esc(s ?? "");
   const supported = () => typeof globalThis.documentPictureInPicture === "object" && typeof globalThis.documentPictureInPicture?.requestWindow === "function";
   const throttle = TitleFmt.createThrottle(1000);
-  let pipWin = null, unsubRaw = null, obs = null, staleTimer = 0, renders = 0, lastRenderAt = 0, inited = false;
+  let pipWin = null, unsubRaw = null, obs = null, staleTimer = 0, renders = 0, lastRenderAt = 0, inited = false, shape = "";
+  const syms = () => pipWin ? Watch.all().slice(0, MAX_COINS) : [];
 
   function themeVars() {
     const cs = getComputedStyle(document.documentElement);
@@ -13051,15 +13085,23 @@ const FloatingWin = (() => {
     if (!root) return;
     const at = Live.status().at, now = Date.now(), stale = TitleFmt.isStale(at, now, STALE_MS);
     const tsText = at ? T("Cập nhật {t}", { t: new Date(at).toLocaleTimeString(I18n.lang, { hour12: false }) }) : T("Đang chờ giá…");
-    const list = Watch.all().slice(0, MAX_COINS);
-    const rowsHtml = list.length ? `<div class="rows">${list.map(sym => {
+    const list = syms(), nextShape = I18n.lang + "|" + list.join();
+    // Rebuild only when the coin list changes: replacing a button between press and release loses the click.
+    if (nextShape !== shape) {
+      shape = nextShape;
+      root.innerHTML = `<div class="hdr"><b>★ ${e(T("Danh mục"))}</b><span class="ts"></span></div>`
+        + (list.length ? `<div class="rows">${list.map(sym => `<button type="button" class="row" data-pip-coin="${e(sym)}"><span class="sym">${e(sym)}</span><span class="pr"></span><span class="pct"></span></button>`).join("")}</div>` : `<div class="empty">${e(T("Danh mục trống."))}</div>`)
+        + `<div class="pnl-box"></div>`;
+    }
+    const put = (el, cls, text) => { el.className = cls; el.textContent = text; };
+    put(root.querySelector(".ts"), stale ? "ts stale" : "ts", stale ? `${tsText} · ${T("giá cũ")}` : tsText);
+    const prices = root.querySelectorAll(".pr"), pcts = root.querySelectorAll(".pct");
+    list.forEach((sym, i) => {
       const r = Coins.row(sym), tone = Fmt.tone(r.pct);
-      return `<button type="button" class="row" data-pip-coin="${e(sym)}">`
-        + `<span class="sym">${e(sym)}</span>`
-        + `<span class="pr ${tone}">${e(Fmt.money(r.last) || "—")}</span>`
-        + `<span class="pct ${tone}">${e(Fmt.pct(r.pct, 2) || "—")}</span></button>`;
-    }).join("")}</div>` : `<div class="empty">${e(T("Danh mục trống."))}</div>`;
-    root.innerHTML = `<div class="hdr"><b>★ ${e(T("Danh mục"))}</b><span class="ts${stale ? " stale" : ""}">${e(stale ? `${tsText} · ${T("giá cũ")}` : tsText)}</span></div>${rowsHtml}${pnlHtml()}`;
+      put(prices[i], `pr ${tone}`, Fmt.money(r.last) || "—");
+      put(pcts[i], `pct ${tone}`, Fmt.pct(r.pct, 2) || "—");
+    });
+    root.querySelector(".pnl-box").innerHTML = pnlHtml();
     renders++; lastRenderAt = now;
   }
 
@@ -13077,7 +13119,9 @@ const FloatingWin = (() => {
       pipWin = null;
       try { w.document.removeEventListener("click", onPipClick); } catch {}
       try { w.removeEventListener("pagehide", cleanup); } catch {}
+      shape = "";
       Live.keepAwake(false);
+      Board.syncLive();
     }
     throttle.reset();
   }
@@ -13101,6 +13145,7 @@ const FloatingWin = (() => {
     obs = new MutationObserver(() => { applyStyle(); draw(true); });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-ui-size", "style"] });
     Live.keepAwake(true);
+    Board.syncLive();
     unsubRaw = Live.onRawTick(() => draw(false));
     staleTimer = setInterval(() => draw(true), 15000);
     draw(true);
@@ -13114,7 +13159,7 @@ const FloatingWin = (() => {
     }
     if (inited) return;
     inited = true;
-    Watch.onChange(() => { if (pipWin) draw(true); });
+    Watch.onChange(() => { if (pipWin) { Board.syncLive(); draw(true); } });
     Holdings.onChange(() => { if (pipWin) draw(true); });
     I18n.onChange(() => { if (pipWin) { applyStyle(); draw(true); } });
     addEventListener("pagehide", cleanup);
@@ -13123,7 +13168,7 @@ const FloatingWin = (() => {
   const refresh = (force = false) => { if (pipWin) draw(force); };
   const status = () => ({ supported: supported(), open: !!(pipWin && !pipWin.closed), rawSubs: Live.rawSubCount(), renders, lastRenderAt });
 
-  return { init, open, close: () => { const w = pipWin; cleanup(); if (w && !w.closed) w.close(); }, refresh, status, _supported: supported };
+  return { init, open, syms, close: () => { const w = pipWin; cleanup(); if (w && !w.closed) w.close(); }, refresh, status, _supported: supported };
 })();
 
 const TitlePrice = (() => {

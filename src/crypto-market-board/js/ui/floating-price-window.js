@@ -4,7 +4,8 @@ const FloatingWin = (() => {
   const e = s => Dom.esc(s ?? "");
   const supported = () => typeof globalThis.documentPictureInPicture === "object" && typeof globalThis.documentPictureInPicture?.requestWindow === "function";
   const throttle = TitleFmt.createThrottle(1000);
-  let pipWin = null, unsubRaw = null, obs = null, staleTimer = 0, renders = 0, lastRenderAt = 0, inited = false;
+  let pipWin = null, unsubRaw = null, obs = null, staleTimer = 0, renders = 0, lastRenderAt = 0, inited = false, shape = "";
+  const syms = () => pipWin ? Watch.all().slice(0, MAX_COINS) : [];
 
   function themeVars() {
     const cs = getComputedStyle(document.documentElement);
@@ -60,15 +61,23 @@ const FloatingWin = (() => {
     if (!root) return;
     const at = Live.status().at, now = Date.now(), stale = TitleFmt.isStale(at, now, STALE_MS);
     const tsText = at ? T("Cập nhật {t}", { t: new Date(at).toLocaleTimeString(I18n.lang, { hour12: false }) }) : T("Đang chờ giá…");
-    const list = Watch.all().slice(0, MAX_COINS);
-    const rowsHtml = list.length ? `<div class="rows">${list.map(sym => {
+    const list = syms(), nextShape = I18n.lang + "|" + list.join();
+    // Rebuild only when the coin list changes: replacing a button between press and release loses the click.
+    if (nextShape !== shape) {
+      shape = nextShape;
+      root.innerHTML = `<div class="hdr"><b>★ ${e(T("Danh mục"))}</b><span class="ts"></span></div>`
+        + (list.length ? `<div class="rows">${list.map(sym => `<button type="button" class="row" data-pip-coin="${e(sym)}"><span class="sym">${e(sym)}</span><span class="pr"></span><span class="pct"></span></button>`).join("")}</div>` : `<div class="empty">${e(T("Danh mục trống."))}</div>`)
+        + `<div class="pnl-box"></div>`;
+    }
+    const put = (el, cls, text) => { el.className = cls; el.textContent = text; };
+    put(root.querySelector(".ts"), stale ? "ts stale" : "ts", stale ? `${tsText} · ${T("giá cũ")}` : tsText);
+    const prices = root.querySelectorAll(".pr"), pcts = root.querySelectorAll(".pct");
+    list.forEach((sym, i) => {
       const r = Coins.row(sym), tone = Fmt.tone(r.pct);
-      return `<button type="button" class="row" data-pip-coin="${e(sym)}">`
-        + `<span class="sym">${e(sym)}</span>`
-        + `<span class="pr ${tone}">${e(Fmt.money(r.last) || "—")}</span>`
-        + `<span class="pct ${tone}">${e(Fmt.pct(r.pct, 2) || "—")}</span></button>`;
-    }).join("")}</div>` : `<div class="empty">${e(T("Danh mục trống."))}</div>`;
-    root.innerHTML = `<div class="hdr"><b>★ ${e(T("Danh mục"))}</b><span class="ts${stale ? " stale" : ""}">${e(stale ? `${tsText} · ${T("giá cũ")}` : tsText)}</span></div>${rowsHtml}${pnlHtml()}`;
+      put(prices[i], `pr ${tone}`, Fmt.money(r.last) || "—");
+      put(pcts[i], `pct ${tone}`, Fmt.pct(r.pct, 2) || "—");
+    });
+    root.querySelector(".pnl-box").innerHTML = pnlHtml();
     renders++; lastRenderAt = now;
   }
 
@@ -86,7 +95,9 @@ const FloatingWin = (() => {
       pipWin = null;
       try { w.document.removeEventListener("click", onPipClick); } catch {}
       try { w.removeEventListener("pagehide", cleanup); } catch {}
+      shape = "";
       Live.keepAwake(false);
+      Board.syncLive();
     }
     throttle.reset();
   }
@@ -110,6 +121,7 @@ const FloatingWin = (() => {
     obs = new MutationObserver(() => { applyStyle(); draw(true); });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-ui-size", "style"] });
     Live.keepAwake(true);
+    Board.syncLive();
     unsubRaw = Live.onRawTick(() => draw(false));
     staleTimer = setInterval(() => draw(true), 15000);
     draw(true);
@@ -123,7 +135,7 @@ const FloatingWin = (() => {
     }
     if (inited) return;
     inited = true;
-    Watch.onChange(() => { if (pipWin) draw(true); });
+    Watch.onChange(() => { if (pipWin) { Board.syncLive(); draw(true); } });
     Holdings.onChange(() => { if (pipWin) draw(true); });
     I18n.onChange(() => { if (pipWin) { applyStyle(); draw(true); } });
     addEventListener("pagehide", cleanup);
@@ -132,7 +144,7 @@ const FloatingWin = (() => {
   const refresh = (force = false) => { if (pipWin) draw(force); };
   const status = () => ({ supported: supported(), open: !!(pipWin && !pipWin.closed), rawSubs: Live.rawSubCount(), renders, lastRenderAt });
 
-  return { init, open, close: () => { const w = pipWin; cleanup(); if (w && !w.closed) w.close(); }, refresh, status, _supported: supported };
+  return { init, open, syms, close: () => { const w = pipWin; cleanup(); if (w && !w.closed) w.close(); }, refresh, status, _supported: supported };
 })();
 
 const TitlePrice = (() => {

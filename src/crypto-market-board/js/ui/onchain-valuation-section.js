@@ -124,6 +124,7 @@ const OnchainValSection = (() => {
     store = { btc: fresh(), eth: fresh() };
     attach(el, cb);
     loadMissing(asset);
+    if (asset !== "btc") loadKind("btc", "val"); // the cycle thermometer always shows BTC MVRV
   }
 
   function unmount() {

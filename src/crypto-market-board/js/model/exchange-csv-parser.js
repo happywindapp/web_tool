@@ -9,6 +9,11 @@ const TxCsv = (() => {
   const ALL_QUOTES = [...new Set([...USD_QUOTES, ...COIN_QUOTES, ...FIAT_QUOTES])].sort((a, b) => b.length - a.length);
   const RE_NUM = /^([+-]?(?:\d[\d,._]*|\.\d+)(?:[eE][+-]?\d+)?)\s*([A-Za-z][A-Za-z0-9]{0,14})?$/;
   const RE_BAD_STATUS = /cancel|reject|expire|fail|unfill|pending|\bopen\b|\bnew\b|waiting|\bhuy\b|tuchoi|hethan|chuakhop|chokhop|\bloi\b/i;
+  const RE_ENDED = /cancel|expire|partial|\bhuy\b|hethan|motphan|mot phan/i;
+  const FILLED_KEYS = new Set(["executed", "executedqty", "executedamount", "filled", "filledqty", "filledamount", "execqty", "klkhop"]);
+  const RE_COMMA_DEC = /^[+-]?(?:\d{1,3}(?:\.\d{3})+,\d|0+,\d|\d+,(?:\d{1,2}|\d{4,})(?:\D|$))/;
+  const RE_DOT_DEC = /^[+-]?(?:\d{1,3}(?:,\d{3})+\.\d|0*\.\d|\d+\.(?:\d{1,2}|\d{4,})(?:\D|$))/;
+  const RE_AMBIG_COMMA = /^[+-]?[1-9]\d{0,2},\d{3}(?:[^\d,.]|$)/;
   const FIELDS = ["time", "pair", "side", "qty", "price", "total", "fee", "feeCoin", "status"];
   const ALIASES = {
     time: ["dateutc", "timeutc", "tradetime", "createdtime", "ordertime", "executedtime", "exectime", "executedat", "timestamp", "datetime", "date", "time", "ngaygio", "thoigian", "ngay"],
@@ -28,6 +33,7 @@ const TxCsv = (() => {
   const dayStr = ms => new Date(ms).toISOString().slice(0, 10);
   const priceKey = (coin, day) => `${String(coin).toUpperCase()}|${day}`;
   const isUsd = s => USD_SET.has(s);
+  const isFilledHeader = h => FILLED_KEYS.has(normKey(h)) || FILLED_KEYS.has(normBaseKey(h));
 
   function splitCsv(text, delim) {
     const out = [];
@@ -128,13 +134,13 @@ const TxCsv = (() => {
       const commas = (numStr.match(/,/g) || []).length;
       if (opt.decimal === ",") numStr = commas === 1 ? numStr.replace(",", ".") : "";
       else if (commas > 1 && /^[+-]?\d{1,3}(,\d{3})+$/.test(numStr)) numStr = numStr.replace(/,/g, "");
-      else if (commas === 1 && /^[+-]?\d{1,3},\d{3}$/.test(numStr)) numStr = numStr.replace(/,/g, "");
+      else if (commas === 1 && /^[+-]?[1-9]\d{0,2},\d{3}$/.test(numStr)) numStr = numStr.replace(/,/g, "");
       else if (commas === 1) numStr = numStr.replace(",", ".");
       else return null;
       if (!numStr) return null;
     } else if (lastD >= 0) {
       const dots = (numStr.match(/\./g) || []).length;
-      if (dots > 1 && /^[+-]?\d{1,3}(\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, "");
+      if ((dots > 1 || opt.decimal === ",") && /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, "");
       else if (dots > 1) return null;
     }
     const v = Number(numStr);
@@ -253,13 +259,19 @@ const TxCsv = (() => {
     const rejected = [], warnings = [], needMap = new Map(), groups = [];
     const need = (coin, day) => { const k = priceKey(coin, day); if (!needMap.has(k)) needMap.set(k, { coin, day }); };
     const bMeansSell = list.some(r => { const k = normKey(col(r, "side")); return k === "m" || k === "mua"; });
-    const decimal = opt.decimal === "," ? "," : opt.decimal === "." ? "." : guessDecimal(list, m, opt.delim);
+    const decimal = opt.decimal === "," ? "," : opt.decimal === "." ? "." : guessDecimal(list, m);
     const numOpt = { decimal };
+    const ambiguous = s => !decimal && opt.delim === ";" && RE_AMBIG_COMMA.test(s);
+    // Some exchanges export a paid fee as a negative number; the file's majority sign means "paid".
+    const feeSign = list.reduce((n, r) => { const f = parseNum(col(r, "fee"), numOpt); return n + (f && f.value ? Math.sign(f.value) : 0); }, 0) < 0 ? -1 : 1;
 
     for (let i = 0; i < list.length; i++) {
       const r = list[i], line = lines && lines[i] != null ? lines[i] : startLine + i;
       const stRaw = col(r, "status");
-      if (stRaw && RE_BAD_STATUS.test(fold(stRaw))) { rejected.push({ line, reason: "Trạng thái lệnh bỏ qua: {v}", params: { v: stRaw } }); continue; }
+      const badStatus = stRaw && RE_BAD_STATUS.test(fold(stRaw));
+      // A cancelled / expired order still traded whatever its "filled" column says.
+      const keptFill = badStatus && opt.filledQty && RE_ENDED.test(fold(stRaw)) && (parseNum(col(r, "qty"), numOpt) || {}).value > 0;
+      if (badStatus && !keptFill) { rejected.push({ line, reason: "Trạng thái lệnh bỏ qua: {v}", params: { v: stRaw } }); continue; }
       const tm = parseTime(col(r, "time"), opt);
       if (tm.error) { rejected.push({ line, reason: tm.error, params: tm.params }); continue; }
       const pair = parsePair(col(r, "pair"));
@@ -268,6 +280,8 @@ const TxCsv = (() => {
       const side = parseSide(col(r, "side"), bMeansSell);
       if (!side) { rejected.push({ line, reason: "Không rõ chiều mua/bán: {v}", params: { v: col(r, "side") || "—" } }); continue; }
 
+      const amb = ["qty", "price", "total", "fee"].map(f => col(r, f)).find(ambiguous);
+      if (amb) { rejected.push({ line, reason: "Số mơ hồ ({v}) — chọn dấu thập phân ở mục Ghép cột", params: { v: amb } }); continue; }
       const qP = parseNum(col(r, "qty"), numOpt), pP = parseNum(col(r, "price"), numOpt), tP = parseNum(col(r, "total"), numOpt);
       if (!qP || !pP || !tP) { rejected.push({ line, reason: "Số lượng, giá hoặc tổng không hợp lệ" }); continue; }
       let qty = qP.value, price = pP.value, total = tP.value;
@@ -276,11 +290,15 @@ const TxCsv = (() => {
       if (!(qty > 0) || !(price >= 0) || !Number.isFinite(qty) || !Number.isFinite(price)) {
         rejected.push({ line, reason: "Thiếu số lượng > 0 hoặc giá ≥ 0" }); continue;
       }
-      if (total == null || !(total >= 0)) total = qty * price;
+      if (total > 0 && price > 0) {
+        const k = Math.log10(qty * price / total) / 3;
+        if (Math.round(k) !== 0 && Math.abs(k - Math.round(k)) < 0.01) { rejected.push({ line, reason: "Số lượng × giá lệch tổng 1.000 lần — kiểm lại dấu thập phân" }); continue; }
+      }
+      if (total == null || !(total >= 0) || (keptFill && Math.abs(total / (qty * price) - 1) > 0.01)) total = qty * price;
 
       const fP = parseNum(col(r, "fee"), numOpt);
       if (!fP) { rejected.push({ line, reason: "Phí không hợp lệ: {v}", params: { v: col(r, "fee") } }); continue; }
-      const feeVal = fP.value > 0 ? fP.value : 0;
+      const feeVal = Math.max(0, (fP.value || 0) * feeSign);
       const feeCoinRaw = (col(r, "feeCoin") || fP.coin || "").trim().toUpperCase();
       const feeCoin = feeCoinRaw && CoinParse.isSymbol(feeCoinRaw) ? feeCoinRaw : "";
       const day = dayStr(tm.time);
@@ -319,16 +337,18 @@ const TxCsv = (() => {
     return { txs, rejected, needPrice: [...needMap.values()], warnings, rawCount: rawTxs.length };
   }
 
-  function guessDecimal(rows, m, delim) {
-    if (delim !== ";") return undefined;
+  // Evidence from every number cell; conflicting or missing evidence → undefined.
+  function guessDecimal(rows, m) {
+    let comma = false, dot = false;
     const idxs = ["qty", "price", "total", "fee"].map(f => m[f]).filter(i => Number.isInteger(i) && i >= 0);
     for (const r of rows) {
       for (const i of idxs) {
         const s = String(r[i] ?? "").trim();
-        if (/^[+-]?\d{1,3}(\.\d{3})+,\d+/.test(s) || /^[+-]?\d+,(?:\d{1,2}|\d{4,})(?:\D|$)/.test(s)) return ",";
+        if (RE_COMMA_DEC.test(s)) comma = true;
+        if (RE_DOT_DEC.test(s)) dot = true;
       }
     }
-    return undefined;
+    return comma === dot ? undefined : comma ? "," : ".";
   }
 
   function resolveFee(feeVal, feeCoin, baseCoin, basePriceUsd, day, prices, need, warnings, line) {
@@ -342,5 +362,5 @@ const TxCsv = (() => {
     return 0;
   }
 
-  return { parse, guess, toTxs, mergeFills, parseNum, parsePair, parseTime, priceKey, dayStr };
+  return { parse, guess, isFilledHeader, toTxs, mergeFills, parseNum, parsePair, parseTime, priceKey, dayStr };
 })();

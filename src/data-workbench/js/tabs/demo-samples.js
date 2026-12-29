@@ -37,6 +37,10 @@ const DEMOS = {
       left: `id,symbol,qty,price,status\nORD01,HPG,1000,27500,FILLED\nORD02,VNM,200,61200,PENDING\nORD03,FPT,500,128000,FILLED`,
       right: `id,symbol,qty,price,status\nORD01,HPG,1000,27500,FILLED\nORD02,VNM,250,61500,FILLED\nORD04,VCB,300,91000,NEW`,
     },
+    tablenorm: {
+      left: `ma_lenh;price;qty;trade_date\nORD01;"1.234,50";10;25/12/2026\nORD02;"100,01";5;20261226\nORD03;"100,05";5;05/06/2026`,
+      right: `orderId,price,qty,trade_date\nORD01,1234.5,10,2026-12-25\nORD02,100.00,5,2026-12-26\nORD03,100.00,5,2026-06-05`,
+    },
   },
   code: {
     css: { name: "style.min.css", text: `/* banner */.btn{color:#fff;background:#0e7490;padding:4px 8px}.btn:hover,.btn:focus{background:#155e75}@media (max-width:600px){.btn{width:100%}}` },

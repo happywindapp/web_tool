@@ -46,14 +46,13 @@ const OptionsPanel = (() => {
     if (force) { s.errBook = null; s.errDvol = null; }
     s.ver++;
     if (active && c === cur) render(host, true);
-    const [bRes, dRes] = await Promise.allSettled([DeribitOptions.book(c), DeribitOptions.dvol(c)]);
+    const [bRes, dRes] = await Promise.allSettled([DeribitOptions.book(c, force), DeribitOptions.dvol(c)]);
     if (my !== gen) return;
     s.loading = false;
-    s.at = Date.now();
-    if (bRes.status === "fulfilled") { s.book = OptionsMath.analyzeBook(bRes.value, Date.now(), c); s.errBook = null; }
-    else if (!s.book || force) s.errBook = bRes.reason || new Error("book fail");
+    if (bRes.status === "fulfilled") { s.at = Date.now(); s.book = OptionsMath.analyzeBook(bRes.value, Date.now(), c); s.errBook = null; }
+    else { s.errBook = bRes.reason || new Error("book fail"); console.warn("OptionsPanel.load - book fail", c, s.errBook.message); }
     if (dRes.status === "fulfilled") { s.dvol = OptionsMath.analyzeDvol(dRes.value); s.errDvol = null; }
-    else if (!s.dvol || force) s.errDvol = dRes.reason || new Error("dvol fail");
+    else { s.errDvol = dRes.reason || new Error("dvol fail"); console.warn("OptionsPanel.load - dvol fail", c, s.errDvol.message); }
     if (c === cur && s.book) {
       if (!s.book.expiries.some(x => x.expiry === selectedExp)) {
         selectedExp = (s.book.nearest7d && s.book.nearest7d.expiry) || (s.book.expiries[0] && s.book.expiries[0].expiry) || "";
@@ -156,6 +155,7 @@ const OptionsPanel = (() => {
       + card(T("Tổng OI (USD)"), b.totalOiUsd > 0 ? Fmt.moneyBig(b.totalOiUsd) : "—", `${Fmt.big(b.totalOI)} ${cur}`)
       + card(T("Biên độ ngụ ý (≥ 7 ngày)"), n7 && n7.movePct != null ? `±${Fmt.en(n7.movePct, 1)}%` : "—", n7 ? T("{exp} · IV {iv}%", { exp: n7.expiry, iv: Fmt.en(n7.iv, 1) }) : "—")
       + `</div>`;
+    const staleHtml = s.errBook || (d && s.errDvol) ? `<div class="errbox opt-stale">${e(T("Không tải được số mới từ Deribit, đang hiện số cũ."))}<button data-opt-act="retry">${e(T("Thử lại"))}</button></div>` : "";
     const dvolErrHtml = !d && s.errDvol ? `<div class="errbox">${e(T("Không tải được chỉ số DVOL Deribit."))}<button data-opt-act="retry">${e(T("Thử lại"))}</button></div>` : "";
     const tbl = `<div class="opt-tbl-wrap"><table class="dtable opt-tbl"><thead><tr>`
       + `<th>${e(T("Đáo hạn (08:00 UTC)"))}</th><th>${e(T("OI (USD)"))}</th><th>P/C</th><th>Max pain</th><th>${e(T("Cách giá"))}</th><th>IV</th>`
@@ -176,7 +176,7 @@ const OptionsPanel = (() => {
       + `</div>${strikeSvg(sel)}${strikeList(sel)}</div>` : "";
     const skipNote = b.skipped > 0 ? ` ${T("Đã bỏ qua {n} mã tên lạ.", { n: b.skipped })}` : "";
     const note = `<p class="sc-note">${e(T("Dữ liệu chỉ từ Deribit (không đại diện toàn thị trường). Max pain là thống kê vị thế mở, không phải dự báo giá. Quyền chọn SOL nằm ở nhóm USDC, ngoài phạm vi."))}${e(skipNote)}</p>`;
-    return `<div data-fm="opt">${head}${dvolErrHtml}${cards}${tbl}${chartHtml}${note}</div>`;
+    return `<div data-fm="opt">${head}${staleHtml}${dvolErrHtml}${cards}${tbl}${chartHtml}${note}</div>`;
   }
 
   function render(box, force = false) {

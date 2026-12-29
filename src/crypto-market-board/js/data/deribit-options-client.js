@@ -12,10 +12,10 @@ const DeribitOptions = (() => {
     return c;
   };
 
-  async function book(cur) {
+  async function book(cur, force = false) {
     const c = checkCur(cur);
     const url = `${BASE}/get_book_summary_by_currency?currency=${c}&kind=option`;
-    const json = await Http.json(url, { ttl: BOOK_TTL, timeout: 25000 });
+    const json = await Http.json(url, { ttl: force ? 1 : BOOK_TTL, timeout: 25000, noStale: true });
     if (!json || !Array.isArray(json.result)) throw new Error("Deribit book invalid response");
     return json.result;
   }

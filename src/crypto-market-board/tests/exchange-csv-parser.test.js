@@ -33,7 +33,7 @@ function makeTxLog(initial = [], setImpl = null) {
       return true;
     },
   };
-  const { TxLog } = load(["model/coin-symbol-parser.js", "ui/transaction-log-store.js"], "TxLog", { Prefs });
+  const { TxLog } = load(["model/coin-symbol-parser.js", "model/exchange-csv-import-helpers.js", "ui/transaction-log-store.js"], "TxLog", { Prefs });
   return { TxLog, store, getCalls: () => calls };
 }
 

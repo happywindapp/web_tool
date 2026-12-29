@@ -7,14 +7,14 @@ const Http = (() => {
   const fromSession = url => { try { const v = JSON.parse(sessionStorage.getItem(SK + url) || "null"); if (v && v.at && "data" in v) { cache.set(url, v); return v; } } catch { /* blocked / full */ } return null; };
   const toSession = (url, v) => { try { sessionStorage.setItem(SK + url, JSON.stringify(v)); } catch { /* blocked / full */ } };
 
-  // opt: { ttl ms (0 = no cache), timeout ms, persist (survive reload within ttl), opaqueLimit (host answers 429 without CORS → a network error means "rate limited") }
+  // opt: { ttl ms (0 = no cache), timeout ms, persist (survive reload within ttl), noStale (fail instead of returning an expired copy), opaqueLimit (host answers 429 without CORS → a network error means "rate limited") }
   async function json(url, opt = {}) {
     const ttl = opt.ttl || 0, hit = cache.get(url) || (opt.persist ? fromSession(url) : null);
     if (ttl && hit && Date.now() - hit.at < ttl) return hit.data;
     if (inflight.has(url)) return inflight.get(url);
     const h = host(url), wait = (blockedUntil.get(h) || 0) - Date.now();
     if (wait > 0) {
-      if (hit) return hit.data;
+      if (hit && !opt.noStale) return hit.data;
       throw Object.assign(new Error(`rate limited by ${h}`), { status: 429, rateLimited: true, retryIn: Math.ceil(wait / 1000) });
     }
     const p = (async () => {

@@ -38,10 +38,21 @@
 
   function viewIdx() {
     const f = $("csv-filter").value.trim().toLowerCase();
+    const colStyle = new Map();
+    const styleOf = c => {
+      if (!colStyle.has(c)) colStyle.set(c, NumStyle.guess(rows.map(r => r[c])).style);
+      return colStyle.get(c);
+    };
     let idx = rows.map((_, i) => i);
     if (f) idx = idx.filter(i => rows[i].some(v => v.toLowerCase().includes(f)));
-    if (colFilters.length) idx = idx.filter(i => CsvExtras.matchAll(colFilters, c => rows[i][c]));
-    if (sort.col >= 0) idx.sort((a, b) => sort.dir * cmp(rows[a][sort.col], rows[b][sort.col]));
+    if (colFilters.length) idx = idx.filter(i => CsvExtras.matchAll(colFilters, c => rows[i][c], styleOf));
+    if (sort.col >= 0) {
+      const st = styleOf(sort.col);
+      idx.sort((a, b) => {
+        const nc = NumStyle.compareCell(rows[a][sort.col], rows[b][sort.col], st);
+        return sort.dir * (nc !== null ? nc : cmp(rows[a][sort.col], rows[b][sort.col]));
+      });
+    }
     return idx;
   }
 

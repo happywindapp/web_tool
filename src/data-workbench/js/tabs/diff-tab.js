@@ -72,15 +72,24 @@
     if (!a.trim() && !b.trim()) { lastState = null; return report.show(T(EMPTY), "muted"); }
     if (m === "table") {
       try {
-        const t = DiffTableView.run(a, b, $("df-tbl-key").value, $("df-tbl-show").value);
+        const extra = {
+          tol: $("df-tbl-tol").value,
+          colMap: $("df-tbl-map").value,
+          norm: { numL: $("df-tbl-num-l").value, numR: $("df-tbl-num-r").value, dateL: $("df-tbl-date-l").value, dateR: $("df-tbl-date-r").value },
+        };
+        const t = DiffTableView.run(a, b, $("df-tbl-key").value, $("df-tbl-show").value, extra);
         $("df-result").innerHTML = t.html; hidden = []; cursor = -1;
         lastState = { mode: "table", csv: t.csv };
-        const s = t.stats, changed = s.diff + s.left + s.right;
-        const items = [...xlsxNotes.a, ...xlsxNotes.b, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
-        return report.show(changed
+        const s = t.stats, changed = s.diff + s.left + s.right, approx = s.approx || 0;
+        const warnItems = t.warnings.map(w => ({ line: 0, msg: w.kind === "ambiguous-date"
+          ? T("Ngày mơ hồ ({side}, cột {col}): “{sample}” — hãy chọn rõ kiểu ngày thay vì tự đoán", w)
+          : T("Số mơ hồ ({side}, cột {col}): “{sample}” — đang tạm đọc theo kiểu EN, hãy kiểm tra lại", w) }));
+        const items = [...xlsxNotes.a, ...xlsxNotes.b, ...warnItems, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
+        const approxMsg = approx ? " · " + T("{n} khớp nhờ chuẩn hoá/dung sai ({tol} do dung sai)", { n: approx, tol: s.tolMatched || 0 }) : "";
+        return report.show((changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
-          : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same }),
-          changed || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
+          : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same })) + approxMsg,
+          changed || approx || t.warnings.length || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }
     }
     const notes = [];
@@ -162,7 +171,13 @@
   function demo(name) {
     const d = DEMOS.diff[name];
     if (!d) return;
-    $("df-mode").value = name === "table" ? "table" : "auto";
+    $("df-mode").value = name === "table" || name === "tablenorm" ? "table" : "auto";
+    if (name === "tablenorm") {
+      $("df-tbl-tol").value = "0.01";
+      $("df-tbl-num-l").value = "vn"; $("df-tbl-num-r").value = "en";
+      $("df-tbl-date-l").value = "dmy"; $("df-tbl-date-r").value = "iso";
+      $("df-tbl-map").value = "ma_lenh=orderId";
+    }
     edA.set(d.left); edB.set(d.right);
     run();
   }
@@ -179,7 +194,7 @@
     $("df-swap").onclick = () => { const t = edA.value; edA.set(edB.value); edB.set(t); autoRun(); };
     $("df-clear").onclick = clear;
     $("df-export").onchange = e => { if (e.target.value) exportDiff(e.target.value); e.target.value = ""; };
-    document.querySelectorAll("#df-mode, #df-ws, #df-case, #df-ctx, #df-ignore, #df-arr-order, #df-arr-key, #df-tbl-key, #df-tbl-show")
+    document.querySelectorAll("#df-mode, #df-ws, #df-case, #df-ctx, #df-ignore, #df-arr-order, #df-arr-key, #df-tbl-key, #df-tbl-tol, #df-tbl-num-l, #df-tbl-num-r, #df-tbl-date-l, #df-tbl-date-r, #df-tbl-map, #df-tbl-show")
       .forEach(el => el.addEventListener("change", autoRun));
     $("df-result").onclick = e => { const tr = e.target.closest("tr.skip"); if (tr) tr.outerHTML = hidden[+tr.dataset.skip]; };
     $("df-demo").onchange = e => { Workbench.demo("diff", e.target.value); e.target.value = ""; };

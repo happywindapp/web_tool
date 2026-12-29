@@ -18,6 +18,8 @@
   .tbl-diff td { padding:3px 8px; border-bottom:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
   .tbl-diff td.td-chg del { background:var(--del2); text-decoration:none; }
   .tbl-diff td.td-chg ins { background:var(--add2); text-decoration:none; }
+  .tbl-diff tr.approx td:first-child { color:#0369a1; }
+  .tbl-diff td.td-approx { background:color-mix(in srgb, #0284c7 14%, transparent); }
   .red-kinds { gap:10px; }
   .red-cols { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .red-panel { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }

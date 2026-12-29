@@ -3,7 +3,7 @@ const TxLog = (() => {
   const MAX = 5000;
   let seq = 0;
   const uid = () => Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 5);
-  const keyOf = x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`;
+  const { keyOf } = TxCsvHelp;
   const clean = (arr, max = MAX) => Array.isArray(arr) ? arr
     .filter(x => x && CoinParse.isSymbol(x.sym) && (x.side === "buy" || x.side === "sell") && Number.isFinite(+x.qty) && +x.qty > 0 && Number.isFinite(+x.price) && +x.price >= 0)
     .slice(0, max)
