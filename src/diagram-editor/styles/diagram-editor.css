@@ -106,6 +106,9 @@
   .hdiff-body .d-del { background:var(--del); }
   .hdiff-body .d-eq { color:var(--muted); }
   .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  #sqlDlg > .bar { flex-wrap:wrap; gap:6px; }
+  #sqlDlg > .bar .seg { flex-wrap:wrap; max-width:100%; min-width:0; gap:4px; }
+  #sqlDlg > .bar .seg button { border-radius:6px; margin-left:0; }
   .sql-ta { min-height:280px; max-height:52vh; border:1px solid var(--line); border-radius:6px; }
   #sqlDbPane { display:flex; flex-direction:column; gap:8px; }
   #sqlDbPane[hidden] { display:none; }

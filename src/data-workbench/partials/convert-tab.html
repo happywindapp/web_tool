@@ -1,7 +1,7 @@
 <section class="panel" data-wb-panel="convert" hidden>
   <div class="toolbar">
     <label class="btn">Mở file…<input id="cv-file" type="file"></label>
-    <label>Từ <select id="cv-from"><option value="auto">Tự nhận diện</option><option value="json">JSON</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="xml">XML</option><option value="yaml">YAML</option><option value="toml">TOML</option><option value="env">.env</option><option value="jsonl">JSONL (NDJSON)</option><option value="query">Query String</option></select></label>
+    <label>Từ <select id="cv-from"><option value="auto">Tự nhận diện</option><option value="json">JSON</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="xml">XML</option><option value="yaml">YAML</option><option value="toml">TOML</option><option value="env">.env</option><option value="jsonl">JSONL (NDJSON)</option><option value="query">Query String</option><option value="sql">SQL INSERT</option><option value="markdown">Bảng Markdown</option></select></label>
     <button id="cv-swap" title="Đưa kết quả về ô nguồn và đảo chiều chuyển đổi">⇄</button>
     <label>Sang <select id="cv-to">
       <optgroup data-og="data" label="Data">
@@ -17,27 +17,27 @@
     <select id="cv-indent" title="Thụt lề kết quả"><option value="2">Thụt 2 dấu cách</option><option value="4">Thụt 4 dấu cách</option><option value="tab">Thụt bằng Tab</option></select>
     <select id="cv-delim" data-show="from:csv|to:csv" title="Dấu phân cách CSV (đọc và ghi)"><option value="auto">Dấu phân cách: tự nhận diện</option><option value=",">Dấu phẩy ,</option><option value=";">Chấm phẩy ;</option><option value="tab">Tab</option><option value="|">Dấu |</option></select>
     <label class="chk" data-show="from:csv,tsv"><input id="cv-header" type="checkbox" checked>Dòng đầu là tiêu đề</label>
-    <label class="chk" data-show="from:csv,tsv,xml,env,query" title="&quot;123&quot; → số, &quot;true&quot; → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi."><input id="cv-infer" type="checkbox" checked>Tự đoán kiểu số / true / false</label>
-    <select id="cv-num" data-show="from:csv,tsv" title="Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi."><option value="json">Số: 1234.5 (JSON)</option><option value="vn">Số: 1.234,5 (VN)</option><option value="en">Số: 1,234.5 (EN)</option></select>
+    <label class="chk" data-show="from:csv,tsv,xml,env,query,markdown" title="&quot;123&quot; → số, &quot;true&quot; → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi."><input id="cv-infer" type="checkbox" checked>Tự đoán kiểu số / true / false</label>
+    <select id="cv-num" data-show="from:csv,tsv,markdown" title="Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi."><option value="json">Số: 1234.5 (JSON)</option><option value="vn">Số: 1.234,5 (VN)</option><option value="en">Số: 1,234.5 (EN)</option></select>
     <label class="chk" data-show="from:csv,tsv|to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Object lồng → cột &quot;a.b&quot;; đọc CSV thì cột &quot;a.b&quot; → object lồng"><input id="cv-flatten" type="checkbox" checked>Làm phẳng khóa lồng (a.b)</label>
     <label id="cv-explode-wrap" hidden>Tách hàng theo <select id="cv-explode" title="Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)"><option value="">Không</option></select></label>
     <label id="cv-explode-idx-wrap" class="chk" hidden title="Thêm cột &lt;mảng&gt;.# đánh số thứ tự phần tử từ 1"><input id="cv-explode-idx" type="checkbox">Cột thứ tự (#)</label>
     <button id="cv-cols-btn" data-show="to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Chọn hoặc ẩn bớt cột khi xuất dạng bảng / SQL">Chọn cột</button>
     <span data-show="from:xml|to:xml">XML: gốc <input id="cv-root" type="text" class="short" value="root"> mục <input id="cv-item" type="text" class="short" value="item"> tiền tố thuộc tính <input id="cv-attr" type="text" class="short" value="@"></span>
-    <select id="cv-sql" data-show="to:sql,sqlddl,sqlupd" title="Hệ quản trị CSDL — quyết định cách đặt nháy tên cột, thoát chuỗi và giá trị boolean"><option value="postgresql">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option><option value="sqlserver">SQL Server</option><option value="sqlite">SQLite</option></select>
+    <select id="cv-sql" data-show="from:sql|to:sql,sqlddl,sqlupd" title="Hệ quản trị CSDL — quyết định cách đặt nháy tên cột, thoát chuỗi và giá trị boolean"><option value="postgresql">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option><option value="sqlserver">SQL Server</option><option value="sqlite">SQLite</option></select>
     <label data-show="to:sql,sqlddl,sqlupd">Tên bảng <input id="cv-table" type="text" class="short" value="my_table"></label>
     <label data-show="to:sqlupd" title="Cột khóa dùng trong mệnh đề WHERE (nhiều cột ngăn bằng dấu phẩy)">Cột khóa <input id="cv-sql-key" type="text" class="short" placeholder="id"></label>
     <label data-show="to:jsonschema,go,ts,cs,java,cpp">Tên kiểu <input id="cv-typename" type="text" class="short" value="Root"></label>
     <span class="sep"></span>
     <button id="cv-run" class="main" title="Ctrl+Enter" data-pane-go="1">Chuyển đổi</button>
     <button id="cv-clear" data-pane-go="0">Xoá</button>
-    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="explode">Tách mảng con</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option><option value="toml">TOML → JSON</option><option value="env">.env → JSON</option><option value="jsonl">JSONL → CSV</option><option value="query">Query String → JSON</option></select>
+    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="explode">Tách mảng con</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option><option value="toml">TOML → JSON</option><option value="env">.env → JSON</option><option value="jsonl">JSONL → CSV</option><option value="query">Query String → JSON</option><option value="sql">SQL INSERT → JSON</option><option value="markdown">Markdown → JSON</option></select>
   </div>
   <div class="seg pane-switch"><button>Dữ liệu nguồn</button><button>Kết quả</button></div>
   <div class="work pane-scroller">
     <section class="pane">
       <div class="bar"><b>Dữ liệu nguồn</b><span class="muted" id="cv-fname">dán nội dung hoặc kéo thả file vào đây</span></div>
-      <div class="ed"><textarea id="cv-src" class="code" spellcheck="false" placeholder="Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String vào đây…"></textarea></div>
+      <div class="ed"><textarea id="cv-src" class="code" spellcheck="false" placeholder="Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / bảng Markdown vào đây…"></textarea></div>
     </section>
     <section class="pane">
       <div class="bar" id="cv-out-bar"><b>Kết quả</b><button id="cv-apply" data-pane-go="0">← Áp về nguồn</button>

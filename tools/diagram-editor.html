@@ -202,6 +202,9 @@
   .hdiff-body .d-del { background:var(--del); }
   .hdiff-body .d-eq { color:var(--muted); }
   .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  #sqlDlg > .bar { flex-wrap:wrap; gap:6px; }
+  #sqlDlg > .bar .seg { flex-wrap:wrap; max-width:100%; min-width:0; gap:4px; }
+  #sqlDlg > .bar .seg button { border-radius:6px; margin-left:0; }
   .sql-ta { min-height:280px; max-height:52vh; border:1px solid var(--line); border-radius:6px; }
   #sqlDbPane { display:flex; flex-direction:column; gap:8px; }
   #sqlDbPane[hidden] { display:none; }
@@ -1032,6 +1035,7 @@ I18n.add({
   "Dòng {line} chỉ có {got}/{need} cột — có thể dán nhầm bảng hoặc bị cắt.": "Row {line} only has {got}/{need} columns — wrong table pasted or truncated.",
   "Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.": "Row {line} has an invalid kind (“{kind}”) — check if a different table was pasted.",
   "Kết quả bị thiếu dòng: mới có {got}/{total} dòng. Hãy tắt giới hạn số dòng (SSMS: không chọn TOP; DBeaver/DataGrip: xuất toàn bộ; pgAdmin/Workbench: bỏ LIMIT) rồi dán lại.": "Truncated result: got {got}/{total} rows. Remove the row limit (SSMS: no TOP; DBeaver/DataGrip: export all rows; pgAdmin/Workbench: remove LIMIT) and paste again.",
+  "đoán theo tên cột": "guessed from column name",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -3530,7 +3534,8 @@ const FkGuess = (() => {
     const many = seen.size > 1;
     const id = s => /^[A-Za-z_]\w*$/.test(s) ? s : `"${String(s).replace(/"/g, "'")}"`;
     const full = (s, name) => many && !DEFAULT_SCHEMA.test(s || "") ? `${id(s)}.${id(name)}` : id(name);
-    const lines = selected.map(s => `Ref: ${full(s.fromSchema, s.fromTable)}.${id(s.fromCol)} > ${full(s.toSchema, s.toTable)}.${id(s.toCol)} // đoán theo tên cột`);
+    const note = typeof T === "function" ? T("đoán theo tên cột") : "guessed from column name";
+    const lines = selected.map(s => `Ref: ${full(s.fromSchema, s.fromTable)}.${id(s.fromCol)} > ${full(s.toSchema, s.toTable)}.${id(s.toCol)} // ${note}`);
     return `${String(dbml || "").trimEnd()}\n\n${lines.join("\n")}\n`;
   }
 

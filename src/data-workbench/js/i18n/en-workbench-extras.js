@@ -277,4 +277,16 @@ I18n.add({
   "Tách mảng con": "Explode nested array",
   "Chọn 1 mảng con để tách mỗi phần tử thành 1 hàng (không nhân chéo nhiều mảng)": "Pick 1 nested array to explode into rows (no cross-join across multiple arrays)",
   "Thêm cột <mảng>.# đánh số thứ tự phần tử từ 1": "Add <array>.# column numbering elements from 1",
+  // Phase 03: read SQL INSERT and Markdown table
+  "Không tìm thấy bảng Markdown hợp lệ (cần hàng phân cách |---|).": "No valid Markdown table found (requires |---| separator row).",
+  "Tìm thấy {n} bảng Markdown → chỉ lấy bảng đầu tiên": "Found {n} Markdown tables → using the first table only",
+  "Bỏ qua câu SQL không phải INSERT: {head}": "Skipped non-INSERT SQL statement: {head}",
+  "Bỏ qua câu INSERT thiếu tên bảng": "Skipped INSERT statement missing table name",
+  "Bỏ qua câu INSERT … SELECT (chỉ hỗ trợ VALUES)": "Skipped INSERT … SELECT (only VALUES is supported)",
+  "Bỏ qua câu INSERT không có mệnh đề VALUES": "Skipped INSERT statement without a VALUES clause",
+  "Tuple VALUES bị thiếu dấu đóng ngoặc )": "VALUES tuple is missing closing )",
+  "Không tìm thấy câu INSERT … VALUES nào.": "No INSERT … VALUES statements found.",
+  "Giữ nguyên văn {n} biểu thức/hàm SQL dạng chuỗi (vd: {ex})": "Kept {n} SQL expression(s)/function(s) verbatim as text (e.g. {ex})",
+  "Có {n} bảng trong SQL → gom thành object theo tên bảng": "Found {n} tables in SQL → grouped into an object keyed by table name",
+  "Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / bảng Markdown vào đây…": "Paste JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / Markdown table here…",
 });

@@ -34,6 +34,8 @@ const Convert = (() => {
     if (from === "env") { const r = ExtraFormats.envParse(text, o.infer); notes.push(...r.notes); return r; }
     if (from === "jsonl") { const r = ExtraFormats.jsonlParse(text); notes.push(...r.notes); return r; }
     if (from === "query") { const r = ExtraFormats.queryParse(text, o.infer); notes.push(...r.notes); return r; }
+    if (from === "sql" && typeof SqlInsertReader !== "undefined") { const r = SqlInsertReader.parse(text, { dialect: o.sqlDialect }); notes.push(...r.notes); return r; }
+    if (from === "markdown" && typeof MarkdownTableReader !== "undefined") { const r = MarkdownTableReader.parse(text, { infer: o.infer, numStyle: o.numStyle }); notes.push(...r.notes); return r; }
     if (from === "yaml") {
       let docs;
       const seen = { zeros: 0 };
@@ -99,5 +101,5 @@ const Convert = (() => {
     return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }
 
-  return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query"] };
+  return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query", "sql", "markdown"] };
 })();

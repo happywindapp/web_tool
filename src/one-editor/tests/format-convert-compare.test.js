@@ -14,7 +14,7 @@ const DW = "../data-workbench/";
 vm.runInContext([
   DW + "third-party/js-yaml.min.js", DW + "js/core/text-utils.js", DW + "js/parsers/format-detect.js", DW + "js/parsers/json-tolerant-parser.js",
   DW + "js/parsers/markup-tolerant-parser.js", DW + "js/parsers/csv-parser.js", DW + "js/parsers/css-minifier.js", DW + "js/converters/value-model.js",
-  DW + "js/converters/table-shape.js", DW + "js/converters/xml-value-mapper.js", DW + "js/converters/output-writers.js", DW + "js/converters/convert-engine.js",
+  DW + "js/converters/table-shape.js", DW + "js/converters/xml-value-mapper.js", DW + "js/converters/output-writers.js", DW + "js/converters/sql-insert-reader.js", DW + "js/converters/markdown-table-reader.js", DW + "js/converters/convert-engine.js",
   DW + "js/converters/json-to-type-definitions.js", "js/editor/language-detect.js", "js/core/layout-presets.js", "js/core/output-operations.js",
   "js/core/share-link-state.js", "js/core/demo-samples.js", "js/core/demo-samples-format-compare.js", "js/format/format-dispatcher-by-language.js", "js/format/format-actions.js",
 ].map(src).join("\n;\n") + "\n;Object.assign(globalThis, { OutputOps, ShareState, DEMOS, Formatter, FormatActions, TypeGen, JsonTool, LangDetect });", ctx);

@@ -6,7 +6,7 @@ const Detect = (() => {
     html: "html htm xhtml shtml",
     csv: "csv", tsv: "tsv tab", yaml: "yaml yml",
     toml: "toml", env: "env", jsonl: "jsonl ndjson", query: "qs",
-    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl",
+    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl", markdown: "md markdown",
   };
 
   function byExt(name, allowed) {
@@ -29,7 +29,7 @@ const Detect = (() => {
   }
 
   function data(text, name = "") {
-    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query"]);
+    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query", "sql", "markdown"]);
     if (k) return k;
     const t = head(text);
     const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -37,6 +37,12 @@ const Detect = (() => {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
     const first = lines[0] || "";
+    // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
+    if (/^(--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(t.slice(0, 4000))) return "sql";
+    // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
+    for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
+      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$/.test(lines[i + 1])) return "markdown";
+    }
     // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
     if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";
     if (/^[\[{]/.test(t)) return "json";

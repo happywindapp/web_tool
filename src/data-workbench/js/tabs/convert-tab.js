@@ -5,7 +5,7 @@
     jsonschema: "JSON Schema", ts: "TypeScript", go: "Go struct", cs: "C# class", java: "Java class", cpp: "C++ struct" };
   const label = k => T(LABEL[k] || k);
   const FROM = Convert.FROM;
-  const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
+  const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json", sql: "json", markdown: "json" };
   const AUTO_LIMIT = 500 * 1024;
   let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "";
 

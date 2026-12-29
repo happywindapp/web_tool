@@ -18,6 +18,8 @@ const DEMOS = {
     env: { name: ".env.sample", text: `# App config\nAPP_ENV=staging\nPORT=8080\nENABLE_CACHE=true\nDB_URL="postgres://user:pass@localhost:5432/demo"` },
     jsonl: { name: "events.jsonl", text: `{"id":1,"event":"login","user":"alice","ok":true}\n{"id":2,"event":"order","user":"bob","amount":250000}\n{"id":3,"event":"logout","user":"alice","ok":true}` },
     query: { name: "webhook.qs", text: `?symbol=VNM&side=BUY&qty=1000&price=61200&tags[]=vip&tags[]=margin` },
+    sql: { name: "seed-orders.sql", text: `-- Sample SQL INSERT seed\nCREATE TABLE ignored (id INT);\nINSERT INTO "public"."orders" ("id", "symbol", "qty", "price", "active", "note") VALUES\n  (1234567890123456789, 'HPG', 1000, 27.50, TRUE, 'O''Brien order'),\n  (2, 'VNM', 200, 61.20, FALSE, NULL);\nUPDATE orders SET qty = 300 WHERE id = 2;` },
+    markdown: { name: "orders.md", text: `| id | symbol | side | note |\n| ---: | --- | --- | --- |\n| 1234567890123456789 | HPG | BUY | batch \\| 1<br>urgent |\n| 2 | VNM | SELL | take profit |` },
   },
   csv: {
     csv: { name: "customers.csv", text: `No,Full name,Customer ID,Balance,Note\n1,Alice Nguyen,C000123,15000000,"VIP customer, priority"\n2,Bob Tran,C000002,250000\n3,Carol "Le",C000003,1200000,ok\n4,Dave Pham,C000004,98000000,"unclosed quote` },
