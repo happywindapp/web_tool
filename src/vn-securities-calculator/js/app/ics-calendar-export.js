@@ -79,22 +79,25 @@ const SecIcs = (() => {
   function bondCashflowEvents(rows, opts = {}) {
     const out = [];
     if (!Array.isArray(rows) || !rows.length) return out;
-    const matTag = opts.maturity ? String(opts.maturity).replace(/[^0-9]/g, "") : fmtDate(rows[rows.length - 1].payDate);
+    const matTag = fmtDate(opts.maturity ? DayCount.toJd(opts.maturity) : rows[rows.length - 1].payDate);
+    const tag = [opts.uidName, matTag, opts.tag].filter(Boolean).join("-"), s = opts.name ? " " + opts.name : "";
     for (const r of rows) {
+      // Unadjusted date: two coupons can roll to the same payment day after a long holiday.
+      const id = `${tag}-${fmtDate(r.unadjustedEnd ?? r.payDate)}`;
       if (Number.isInteger(r.recordDate)) {
         out.push({
-          uid: `bond-rec-${matTag}-k${r.k}-${fmtDate(r.recordDate)}`,
+          uid: `bond-rec-${id}`,
           jd: r.recordDate,
-          summary: T("Ngày ĐKCC trái phiếu — kỳ {k}", { k: r.k }),
+          summary: T("Ngày ĐKCC trái phiếu{s} — kỳ {k}", { k: r.k, s }),
           description: T("Ngày đăng ký cuối cùng hưởng lãi kỳ {k} (ngày trả: {d}).", { k: r.k, d: DayCount.toVn(r.payDate) }),
         });
       }
       if (Number.isInteger(r.payDate)) {
         const isMat = r.principal > 0;
         out.push({
-          uid: `bond-pay-${matTag}-k${r.k}-${fmtDate(r.payDate)}`,
+          uid: `bond-pay-${id}`,
           jd: r.payDate,
-          summary: isMat ? T("Đáo hạn & trả lãi trái phiếu — kỳ {k}", { k: r.k }) : T("Trả lãi trái phiếu — kỳ {k}", { k: r.k }),
+          summary: isMat ? T("Đáo hạn & trả lãi trái phiếu{s} — kỳ {k}", { k: r.k, s }) : T("Trả lãi trái phiếu{s} — kỳ {k}", { k: r.k, s }),
           description: T("Coupon: {c} · Gốc: {p} · Tổng dòng tiền: {t}", {
             c: Num.fmt(r.coupon, opts.dec ?? 2),
             p: Num.fmt(r.principal, opts.dec ?? 2),

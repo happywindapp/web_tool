@@ -69,8 +69,8 @@ const SecProfile = (() => {
     const next = { ...saved, ...(clean || {}) };
     if (partial && typeof partial.shareIncludeCfg === "boolean") next.shareIncludeCfg = partial.shareIncludeCfg;
     override = null;
-    if (persist(next)) { saved = next; lastSaveOk = true; }
-    else { lastSaveOk = false; }
+    saved = next;
+    lastSaveOk = persist(next);
     return get();
   };
   const reset = () => {
@@ -202,10 +202,9 @@ const SecProfile = (() => {
       const next = readForm();
       if (!next) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
       set({ ...next, shareIncludeCfg: chk.checked });
-      if (!lastSaveOk) { err.textContent = T("Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; return; }
       err.hidden = true;
       dlg.close();
-      if (onChange) onChange("save");
+      if (onChange) onChange(lastSaveOk ? "save" : "session");
     };
     acts.append(resetBtn, closeBtn, saveBtn);
     dlg.append(h3, sub, profRow, grid, chkLab, err, acts);

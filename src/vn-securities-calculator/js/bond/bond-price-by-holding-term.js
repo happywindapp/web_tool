@@ -142,12 +142,21 @@ const BondHoldingTerm = (() => {
     const buyJd = DayCount.toJd(buyDate);
     if (!Number.isInteger(buyJd)) return { value: null, error: T("Ngày mua chưa đúng định dạng dd/mm/yyyy."), steps: s.steps, formula: s.formula };
     const matJd = DayCount.toJd(maturity);
-    if (!Number.isInteger(matJd)) return { value: null, error: T("Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy."), steps: s.steps, formula: s.formula };
+    if (!Number.isInteger(matJd)) return { value: null, error: T("Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy."), badField: "maturity", steps: s.steps, formula: s.formula };
     if (buyJd >= matJd) return { value: null, error: T("Ngày mua phải trước ngày đáo hạn."), steps: s.steps, formula: s.formula };
 
+    const issJd = issue != null && issue !== "" ? DayCount.toJd(issue) : undefined;
+    if (buyJd < issJd) {
+      return { value: null, error: T("Ngày mua {b} trước ngày phát hành {i}.", { b: DayCount.toVn(buyJd), i: DayCount.toVn(issJd) }), badField: "buyDate", steps: s.steps, formula: s.formula };
+    }
+
+    const termField = termMode === "months" ? "termMonths" : termMode === "date" ? "sellDate" : "termDays";
     const sd = resolveSellDate({ buyJd, termMode, termDays, termMonths, sellDate, adjustSell });
-    if (sd.error) return { value: null, error: sd.error, steps: s.steps, formula: s.formula };
+    if (sd.error) return { value: null, error: sd.error, badField: termField, steps: s.steps, formula: s.formula };
     const { rawSellJd, sellJd, rolled, days } = sd;
+    if (rawSellJd > matJd) {
+      return { value: null, error: T("Ngày bán {s} sau ngày đáo hạn {m}. Hãy chọn kỳ hạn ngắn hơn.", { s: DayCount.toVn(rawSellJd), m: DayCount.toVn(matJd) }), badField: termField, steps: s.steps, formula: s.formula };
+    }
 
     const warnings = [];
     if (rolled) {
@@ -161,7 +170,6 @@ const BondHoldingTerm = (() => {
       }));
     }
 
-    const issJd = issue != null && issue !== "" ? DayCount.toJd(issue) : undefined;
     const fcJd = firstCoupon != null && firstCoupon !== "" ? DayCount.toJd(firstCoupon) : undefined;
     const col = collectCoupons({
       par, rate, frequency, basis,

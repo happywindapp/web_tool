@@ -36,7 +36,7 @@
   .gs-hint, .gs-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
 
   .sens-wrap { display:grid; gap:10px; min-width:0; }
-  .sens-notice { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
+  .sens-notice, .br-stale { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
                  border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
   .sens-ctrl { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); min-width:0; }
   .sens-top-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
@@ -100,6 +100,7 @@
   table.br-grid tbody tr.br-err-row td { background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }
   table.br-grid tbody tr.br-err-row td.br-sticky { background:color-mix(in srgb, var(--bad) 14%, var(--panel)); box-shadow:-3px 0 0 color-mix(in srgb, var(--bad) 14%, var(--panel)), 1px 0 0 var(--line); }
   table.br-grid td.br-err-cell { color:var(--bad); font-weight:600; white-space:normal; min-width:14em; max-width:28em; }
+  table.br-grid td.br-warn-cell { white-space:normal; min-width:14em; max-width:28em; }
 
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:17em; }
   .tab-tools-slot { display:contents; }

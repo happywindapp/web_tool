@@ -111,7 +111,7 @@ const DerivCalcsFutures = (() => {
           const chart = document.createElement("div"); chart.className = "chart-box";
           const ch = document.createElement("h3"); ch.textContent = T("Biểu đồ lãi / lỗ vị thế HĐTL theo giá thanh toán (đ)");
           const cw = document.createElement("div");
-          cw.innerHTML = DerivAdvanced.buildPayoffSvg({ points: pts, breakevenX: v.entryPrice, xLabel: v.spec ? v.spec.priceUnit : "", yLabel: "VM" });
+          cw.innerHTML = DerivAdvanced.buildPayoffSvg({ points: pts, breakevenX: v.entryPrice, xLabel: v.spec ? T(v.spec.priceUnit) : "", yLabel: "VM" });
           chart.append(ch, cw); box.append(chart);
         }
       }

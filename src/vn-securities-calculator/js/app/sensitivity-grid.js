@@ -6,6 +6,12 @@ const Sensitivity = (() => {
 
   const cleanNum = x => (Object.is(x, -0) ? 0 : Number(x.toPrecision(12)));
 
+  // Largest 1 / 2 / 2.5 / 5 × 10^k step not above max.
+  function niceStep(max) {
+    const p = 10 ** Math.floor(Math.log10(max) + 1e-9);
+    return cleanNum(p * [5, 2.5, 2, 1].find(m => m * p <= max * (1 + 1e-9)));
+  }
+
   function defaultRange(field, x0, count = 7) {
     const n = Math.min(MAX_POINTS, Math.max(3, count | 0));
     const oddN = n % 2 === 0 ? n + 1 : n;
@@ -14,18 +20,20 @@ const Sensitivity = (() => {
     const isInt = CalcRunner.isIntegerField(field);
     let step;
     if (isPct) {
-      step = 0.002;
+      step = x0 > 0 && x0 < 0.002 * half ? niceStep(x0 / half) : 0.002;
     } else if (isInt) {
       step = x0 === 0 ? 1 : Math.max(1, Math.round((Math.abs(x0) * 0.1) / half));
     } else {
       const rawStep = x0 === 0 ? 1 : (Math.abs(x0) * 0.1) / half;
       step = rawStep >= 100 ? Math.round(rawStep) : cleanNum(Number(rawStep.toPrecision(4)));
     }
-    const from = cleanNum(x0 - step * half);
-    const to = cleanNum(x0 + step * half);
+    const below = x0 === 0 ? 0
+      : isInt && x0 > 0 ? Math.min(half, Math.max(0, Math.floor((x0 - 1) / step))) : half;
+    const from = cleanNum(x0 - step * below);
+    const to = cleanNum(from + step * (oddN - 1));
     const values = [];
     for (let i = 0; i < oddN; i++) {
-      values.push(i === half ? x0 : cleanNum(x0 + (i - half) * step));
+      values.push(i === below ? x0 : cleanNum(x0 + (i - below) * step));
     }
     return { from, to, step, count: oddN, values, isPct, isInt };
   }

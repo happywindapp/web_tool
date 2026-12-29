@@ -24,4 +24,6 @@ I18n.add({
   "Ô nhập đang chọn không còn hiển thị — đã chuyển sang “{name}”.": "Selected input is no longer visible — switched to “{name}”.",
   "Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.": "Every solution is re-evaluated through the real calculation before being shown.",
   "✔ Đã áp dụng {k} = {v}.": "✔ Applied {k} = {v}.",
+  "Mọi giá trị đã thử từ {a} đến {b} đều cho cùng kết quả này.": "Every value tried from {a} to {b} gives this same result.",
+  "Đang tính… đã thử {n} giá trị.": "Calculating… {n} values tried.",
 });

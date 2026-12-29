@@ -2,6 +2,42 @@
 const BondCalcsPricing = (() => {
   const { FREQ_OPTS, BASIS_OPTS, SETTLE_MODE_OPTS, TPLUS_OPTS, BOND_TYPE_OPTS, settlementFields, coreBondFields, parseBondCore, failResult, prependTradeStep } = BondPricingFields;
 
+  const ODD_NOTE = "Kỳ trả lãi đầu là kỳ lẻ nhưng Excel không nhận bộ ngày này, hàm bên trên coi mọi kỳ là kỳ chuẩn nên số có thể khác.";
+
+  function onCouponCycle(p, first) {
+    const eom = DayCount.isEndOfMonth(p.maturity);
+    let d = p.maturity;
+    for (let k = 1; d > first; k++) d = DayCount.addMonths(p.maturity, -k * 12 / p.frequency, eom);
+    return d === first;
+  }
+
+  // First coupon date for Excel ODDF*, which needs issue < settlement < first coupon < maturity on the maturity's cycle.
+  function oddFirstDate(p, info) {
+    const first = info && info.oddFirst ? info.ncd : NaN;
+    return Number.isInteger(p.issue) && p.issue < p.settlement && p.settlement < first && first < p.maturity && onCouponCycle(p, first) ? first : null;
+  }
+
+  function accrintItem(p, info, s) {
+    const label = "Lãi dồn tích (ACCRINT)";
+    const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
+    const accStart = inFirst ? p.issue : info.pcd;
+    const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
+    if (accStart >= p.settlement || p.rate <= 0) {
+      return { label, formula: "=0", note: "Lãi dồn tích bằng 0 vì thanh toán đúng ngày đầu kỳ hoặc coupon 0%. Hàm ACCRINT báo #NUM! ở trường hợp này." };
+    }
+    return {
+      label,
+      formula: SecExport.fnCall("ACCRINT", [
+        SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
+        SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
+        SecExport.fmtNum(p.par, 4, s), String(p.frequency), String(p.basis),
+      ], s),
+      note: inFirst
+        ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
+        : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
+    };
+  }
+
   const priceSpec = {
     id: "bond-price-from-yield",
     title: "Giá từ lợi suất",
@@ -55,12 +91,14 @@ const BondCalcsPricing = (() => {
       const red100 = (p.redemption / p.par) * 100;
       const baseNote = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
       const out = [];
-      if (Number.isInteger(p.issue) && Number.isInteger(p.firstCoupon) && p.settlement < p.firstCoupon) {
+      const pr = BondPricing.priceFromYield({ ...p, yieldRate: vals.yieldRate });
+      const curInfo = pr.value && pr.value.info, oddFirst = oddFirstDate(p, curInfo);
+      if (oddFirst != null) {
         out.push({
           label: "Giá sạch kỳ đầu lẻ (ODDFPRICE)",
           formula: SecExport.fnCall("ODDFPRICE", [
             SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
-            SecExport.fmtDate(p.issue, s), SecExport.fmtDate(p.firstCoupon, s),
+            SecExport.fmtDate(p.issue, s), SecExport.fmtDate(oddFirst, s),
             SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
             SecExport.fmtNum(red100, 6, s), String(f), String(b),
           ], s),
@@ -74,27 +112,10 @@ const BondCalcsPricing = (() => {
             SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
             SecExport.fmtNum(red100, 6, s), String(f), String(b),
           ], s),
-          note: baseNote,
+          note: curInfo && curInfo.oddFirst ? ODD_NOTE : baseNote,
         });
       }
-      const pr = BondPricing.priceFromYield({ ...p, yieldRate: vals.yieldRate });
-      if (!pr.error && pr.value && pr.value.info) {
-        const info = pr.value.info;
-        const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
-        const accStart = inFirst ? p.issue : info.pcd;
-        const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
-        out.push({
-          label: "Lãi dồn tích (ACCRINT)",
-          formula: SecExport.fnCall("ACCRINT", [
-            SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
-            SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
-            SecExport.fmtNum(p.par, 4, s), String(f), String(b),
-          ], s),
-          note: inFirst
-            ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
-            : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
-        });
-      }
+      if (!pr.error && curInfo) out.push(accrintItem(p, curInfo, s));
       return out;
     },
   };
@@ -198,14 +219,16 @@ const BondCalcsPricing = (() => {
       if (yr.error) return [];
       const pr100 = (yr.clean / p.par) * 100;
       const red100 = (p.redemption / p.par) * 100;
+      const oddFirst = oddFirstDate(p, yr.info);
       return [{
-        label: "Lợi suất đáo hạn (YIELD)",
-        formula: SecExport.fnCall("YIELD", [
+        label: oddFirst != null ? "Lợi suất đáo hạn kỳ đầu lẻ (ODDFYIELD)" : "Lợi suất đáo hạn (YIELD)",
+        formula: SecExport.fnCall(oddFirst != null ? "ODDFYIELD" : "YIELD", [
           SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+          ...(oddFirst != null ? [SecExport.fmtDate(p.issue, s), SecExport.fmtDate(oddFirst, s)] : []),
           SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(pr100, 6, s),
           SecExport.fmtNum(red100, 6, s), String(p.frequency), String(p.basis),
         ], s),
-        note: "Excel tính trên 100 mệnh giá (dùng giá sạch Clean Price), không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.",
+        note: oddFirst == null && yr.info.oddFirst ? ODD_NOTE : "Excel tính trên 100 mệnh giá (dùng giá sạch Clean Price), không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.",
       }];
     },
   };
@@ -339,22 +362,7 @@ const BondCalcsPricing = (() => {
       if (!c.ok) return [];
       const p = c.params, s = sep || SecExport.defaultSep();
       const aiRes = BondPricing.accruedInterest(p);
-      if (aiRes.error || !aiRes.info) return [];
-      const info = aiRes.info;
-      const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
-      const accStart = inFirst ? p.issue : info.pcd;
-      const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
-      return [{
-        label: "Lãi dồn tích (ACCRINT)",
-        formula: SecExport.fnCall("ACCRINT", [
-          SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
-          SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
-          SecExport.fmtNum(p.par, 4, s), String(p.frequency), String(p.basis),
-        ], s),
-        note: inFirst
-          ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
-          : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
-      }];
+      return aiRes.error || !aiRes.info ? [] : [accrintItem(p, aiRes.info, s)];
     },
   };
 

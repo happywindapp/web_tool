@@ -104,6 +104,8 @@ I18n.add({
   "Lợi suất thật (%)": "Actual yield (%)",
   "Lợi suất mong muốn (%)": "Target yield (%)",
   "Lợi suất thật": "Actual yield",
+  "Ngày mua {b} trước ngày phát hành {i}.": "Buy date {b} is before the issue date {i}.",
+  "Ngày bán {s} sau ngày đáo hạn {m}. Hãy chọn kỳ hạn ngắn hơn.": "Sell date {s} is after maturity {m}. Choose a shorter holding term.",
   "Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy.": "Maturity date must be formatted as dd/mm/yyyy.",
   "Ngày bán": "Sell date",
 });

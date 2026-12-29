@@ -123,7 +123,9 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
         const baseTax = roundHalfUp(gross * sellTaxRate);
         let tax, addedDivTax = 0;
         if (hasTax) {
-          const missingDivTax = divTax > 0 && (t.tax < divTax || (baseTax > 0 && Math.abs(t.tax - baseTax) <= Math.max(5, Math.round(baseTax * 0.05))));
+          const gap = Math.abs(t.tax - baseTax);
+          const missingDivTax = divTax > 0 && (t.tax < divTax
+            || (baseTax > 0 && gap <= Math.max(5, Math.round(baseTax * 0.05)) && gap < Math.abs(t.tax - baseTax - divTax)));
           if (missingDivTax) {
             tax = t.tax + divTax;
             addedDivTax = divTax;
@@ -132,6 +134,7 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
             }));
           } else {
             tax = t.tax;
+            if (Math.abs(t.tax - baseTax - divTax) <= gap) addedDivTax = divTax;
           }
         } else {
           tax = baseTax + divTax;

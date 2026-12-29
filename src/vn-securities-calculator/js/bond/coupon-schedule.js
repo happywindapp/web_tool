@@ -3,14 +3,9 @@ const CouponSchedule = (() => {
   const FREQS = new Set([1, 2, 4, 12]);
 
   // Quasi-coupon periods before firstCoupon (ICMA Act/Act) for short or long odd first coupon.
-  function oddFirstStub(issueJd, firstJd, frequency, basis, eom) {
-    const stepM = 12 / frequency;
+  function oddFirstStub(issueJd, firstJd, frequency, basis, backFrom) {
     const qDates = [firstJd];
-    let cur = firstJd;
-    for (let i = 0; i < 40 && cur > issueJd; i++) {
-      cur = DayCount.addMonths(cur, -stepM, eom);
-      qDates.unshift(cur);
-    }
+    for (let i = 1; i <= 40 && qDates[0] > issueJd; i++) qDates.unshift(backFrom(i));
     const periods = [];
     for (let i = 0; i < qDates.length - 1; i++) {
       const qs = qDates[i], qe = qDates[i + 1];
@@ -67,8 +62,10 @@ const CouponSchedule = (() => {
       const firstPay = Number.isInteger(fcJd) ? fcJd : regular.find(d => d > issJd);
       const tail = regular.filter(d => d >= firstPay);
       if (!tail.length || tail[0] !== firstPay) tail.unshift(firstPay);
-      const expectedPrev = DayCount.addMonths(firstPay, -stepM, DayCount.isEndOfMonth(firstPay));
-      if (issJd !== expectedPrev) oddFirst = oddFirstStub(issJd, firstPay, frequency, basis, DayCount.isEndOfMonth(firstPay));
+      // Month-end rolling follows the maturity (like Excel): 30/06 on a 30/12 bond steps back to 30/12, not 31/12.
+      const at = regular.indexOf(firstPay), anchor = at >= 0 ? matJd : firstPay, skip = at >= 0 ? regular.length - 1 - at : 0;
+      const backFrom = i => DayCount.addMonths(anchor, -(skip + i) * stepM, eom && DayCount.isEndOfMonth(anchor));
+      if (issJd !== backFrom(1)) oddFirst = oddFirstStub(issJd, firstPay, frequency, basis, backFrom);
       dates.push(issJd, ...tail);
     } else {
       dates.push(...regular);
@@ -131,10 +128,10 @@ const CouponSchedule = (() => {
       accruedFrac = 0; dscFrac = 0;
       for (const q of qs) {
         if (setJd >= q.end) accruedFrac += q.frac;
-        else if (setJd > q.effStart) {
+        else if (setJd >= q.effStart) {
           accruedFrac += DayCount.dayDiff(q.effStart, setJd, basis) / q.denom;
           dscFrac += DayCount.dayDiff(setJd, q.end, basis) / q.denom;
-        } else dscFrac += q.frac;
+        } else dscFrac += 1;
       }
       e = qs[qs.length - 1].denom;
       a = DayCount.dayDiff(pcd, setJd, basis);

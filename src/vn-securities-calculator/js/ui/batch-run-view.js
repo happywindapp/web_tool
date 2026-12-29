@@ -6,7 +6,7 @@ const BatchRunView = (() => {
   const getState = calcId => {
     let st = states.get(calcId);
     if (!st) {
-      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "", ui: null };
+      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "", ui: null, ranText: "", ranSig: "" };
       states.set(calcId, st);
     }
     return st;
@@ -15,7 +15,7 @@ const BatchRunView = (() => {
   function renderResultTable(box, parsed, result) {
     box.innerHTML = "";
     if (!parsed || !result || !result.rows.length) return;
-    const hasName = Boolean(parsed.nameCol);
+    const hasName = Boolean(parsed.nameCol), hasWarn = BatchRun.hasWarnings(result);
     const wrap = document.createElement("div"); wrap.className = "br-tbl-wrap";
     const tbl = document.createElement("table"); tbl.className = "grid br-grid";
     const thead = document.createElement("thead"), hr = document.createElement("tr");
@@ -29,6 +29,7 @@ const BatchRunView = (() => {
     if (hasName) addTh(T("Dòng"));
     for (const m of parsed.mapped) addTh(m.header);
     for (const lbl of result.outputLabels) addTh(T(lbl));
+    if (hasWarn) addTh(T("Cảnh báo"));
     addTh(T("Lỗi"));
     thead.append(hr);
 
@@ -58,6 +59,12 @@ const BatchRunView = (() => {
         else if (r.text != null) { td.className = "l"; td.textContent = String(r.text); }
         else td.textContent = CalcRunner.fmtOutput(r);
         tr.append(td);
+      }
+      if (hasWarn) {
+        const tdWarn = document.createElement("td");
+        tdWarn.className = "l br-warn-cell";
+        tdWarn.textContent = BatchRun.warningsOf(row);
+        tr.append(tdWarn);
       }
       const tdErr = document.createElement("td");
       tdErr.className = row.error ? "l br-err-cell" : "l muted";
@@ -92,7 +99,7 @@ const BatchRunView = (() => {
     ta.spellcheck = false;
     ta.placeholder = T("Dán bảng từ Excel hoặc bấm “Chép hàng tiêu đề mẫu” rồi dán vào đây…");
     ta.value = st.text;
-    ta.oninput = () => { st.text = ta.value; };
+    ta.oninput = () => { st.text = ta.value; syncNotes(); };
     ctrl.append(acts, hint, ta);
 
     const progBox = document.createElement("div"); progBox.className = "br-prog-box";
@@ -128,6 +135,12 @@ const BatchRunView = (() => {
         er.className = "errs";
         er.textContent = st.msg;
         notesBox.append(er);
+      }
+      if (st.result && st.parsed && st.parsed.ok && (st.text !== st.ranText || BatchRun.formSig(ctx.vals, ctx.profile, st.parsed) !== st.ranSig)) {
+        const stale = document.createElement("div");
+        stale.className = "br-stale";
+        stale.textContent = T("Form hoặc bảng dán đã đổi sau lần chạy này. Bấm “Chạy hàng loạt” để tính lại.");
+        notesBox.append(stale);
       }
       const list = st.parsed && st.parsed.notes ? st.parsed.notes : [];
       if (list.length) {
@@ -224,6 +237,8 @@ const BatchRunView = (() => {
         return;
       }
       st.msg = "";
+      st.ranText = raw;
+      st.ranSig = BatchRun.formSig(ctx.vals, ctx.profile, parsed);
       const myToken = ++runSeq;
       st.token = myToken;
       st.cancelReq = false;
@@ -249,6 +264,7 @@ const BatchRunView = (() => {
           if (st.ui && st.ui.box.isConnected) {
             st.ui.syncProgress();
             st.ui.syncButtons();
+            st.ui.syncNotes();
             st.ui.renderResult();
           }
           if (ctx.say) {
@@ -263,6 +279,7 @@ const BatchRunView = (() => {
       box,
       syncProgress,
       syncButtons,
+      syncNotes,
       renderResult: () => { if (st.parsed && st.result) renderResultTable(resBox, st.parsed, st.result); },
     };
     syncNotes();

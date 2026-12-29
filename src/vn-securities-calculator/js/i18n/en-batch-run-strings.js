@@ -31,5 +31,9 @@ I18n.add({
   "✔ Đã chép bảng hàng loạt dạng Excel (TSV).": "✔ Copied batch results for Excel (TSV).",
   "✔ Đã tải bảng hàng loạt CSV.": "✔ Downloaded batch results CSV.",
   "Chưa có dữ liệu bảng để chạy.": "No table data to run.",
+  "Cảnh báo": "Warnings",
+  "Dòng {n}: không nhận ra cột “{c}”, có phải ô “{l}”? Hãy sửa tiêu đề hoặc dùng khoá “{k}”.": "Line {n}: column “{c}” is not recognized. Did you mean “{l}”? Fix the header or use the key “{k}”.",
+  "Cột “{c}” không khớp ô nào, đang dùng làm tên dòng.": "Column “{c}” matches no input and is used as the row name.",
+  "Form hoặc bảng dán đã đổi sau lần chạy này. Bấm “Chạy hàng loạt” để tính lại.": "The form or the pasted table changed after this run. Press “Run batch” to recalculate.",
   "Không có dòng dữ liệu nào dưới dòng tiêu đề.": "No data rows found below the header row.",
 });

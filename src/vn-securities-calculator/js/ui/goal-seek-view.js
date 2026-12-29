@@ -2,6 +2,7 @@
 const GoalSeekView = (() => {
   const states = new Map();
   let lastMeta = null;
+  let solveToken = 0;
 
   const getState = calcId => {
     let st = states.get(calcId);
@@ -46,19 +47,28 @@ const GoalSeekView = (() => {
     if (resetNotice || notices.length) st.notice = notices.join(" ");
   }
 
-  function runSolve(ctx, st, ins, outs) {
+  function solveInto(resBox, ctx, st, ins, outs) {
+    const token = ++solveToken;
     const inField = ins.find(f => f.k === st.inKey);
     const outObj = outs.find(o => o.label === st.outLabel);
     if (!inField || !outObj || !Number.isFinite(st.targetVal)) {
-      return { ready: false, inField, outObj, res: null };
+      renderResultBox(resBox, { ready: false }, ctx);
+      return;
     }
     const x0 = ctx.vals[inField.k];
     const integer = CalcRunner.isIntegerField(inField);
     const f = x => CalcRunner.outputValue(CalcRunner.run(ctx.spec, { ...ctx.vals, [inField.k]: x }, ctx), outObj.label);
-    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const res = GoalSeek.solve({ f, x0, target: st.targetVal, integer });
-    const ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
-    return { ready: true, inField, outObj, x0, integer, res, ms };
+    GoalSeek.solveChunked({
+      f, x0, target: st.targetVal, integer,
+      isCancelled: () => token !== solveToken || !resBox.isConnected,
+      onProgress: n => {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = T("Đang tính… đã thử {n} giá trị.", { n });
+        resBox.replaceChildren(p);
+      },
+      onDone: res => renderResultBox(resBox, { ready: true, inField, outObj, x0, res }, ctx),
+    });
   }
 
   function fmtOutVal(outObj, val) {
@@ -153,6 +163,11 @@ const GoalSeekView = (() => {
       const r3 = document.createElement("div");
       r3.textContent = T("Chênh so với đang nhập ({x0}): {dx}", { x0: CalcRunner.fmtInput(inField, x0), dx: fmtInputDelta(inField, rt.dx) });
       meta.append(r1, r2, r3);
+      if (rt.flat) {
+        const r4 = document.createElement("div");
+        r4.textContent = T("Mọi giá trị đã thử từ {a} đến {b} đều cho cùng kết quả này.", { a: CalcRunner.fmtInput(inField, rt.flat.from), b: CalcRunner.fmtInput(inField, rt.flat.to) });
+        meta.append(r4);
+      }
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -214,7 +229,7 @@ const GoalSeekView = (() => {
         }
         inSel.value = st.inKey;
         if (document.activeElement !== targetIn && !st.userEdited) targetIn.value = st.targetText;
-        renderResultBox(resBox, runSolve(ctx, st, ins, outs), ctx);
+        solveInto(resBox, ctx, st, ins, outs);
         return;
       }
     }
@@ -274,7 +289,10 @@ const GoalSeekView = (() => {
     hint.className = "muted gs-footnote";
     hint.textContent = T("Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.");
 
-    const update = () => renderResultBox(resBox, runSolve(lastMeta || ctx, st, CalcRunner.inputs((lastMeta || ctx).spec, (lastMeta || ctx).vals), CalcRunner.outputs((lastMeta || ctx).res)), lastMeta || ctx);
+    const update = () => {
+      const c = lastMeta || ctx;
+      solveInto(resBox, c, st, CalcRunner.inputs(c.spec, c.vals), CalcRunner.outputs(c.res));
+    };
 
     outSel.onchange = () => {
       st.outLabel = outSel.value;

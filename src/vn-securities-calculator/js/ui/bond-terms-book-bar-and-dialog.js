@@ -58,15 +58,17 @@ const BondBookUi = (() => {
     if (!box) return;
     const rec = activeSym ? BondBook.get(activeSym) : null;
     const diffs = rec ? BondBook.diffTerms(spec, vals, rec.terms) : [];
-    if (!diffs.length) { box.hidden = true; box.textContent = ""; return; }
+    const missing = rec ? BondBook.missingTerms(spec, rec.terms) : [];
+    if (!diffs.length && !missing.length) { box.hidden = true; box.textContent = ""; return; }
     box.hidden = false;
     box.textContent = "";
     const txt = document.createElement("span");
     txt.className = "bond-book-diff-text";
-    txt.textContent = T("Khác hồ sơ ({s}): {fields}", {
-      s: rec.sym,
-      fields: diffs.map(d => T(d.label)).join(", "),
-    });
+    const names = list => list.map(d => T(d.label)).join(", ");
+    txt.textContent = [
+      diffs.length ? T("Khác hồ sơ ({s}): {fields}", { s: rec.sym, fields: names(diffs) }) : "",
+      missing.length ? T("Hồ sơ {s} chưa có: {fields}. Form đang giữ giá trị cũ, hãy kiểm tra lại.", { s: rec.sym, fields: names(missing) }) : "",
+    ].filter(Boolean).join(" · ");
     const acts = document.createElement("span");
     acts.className = "bond-book-diff-acts";
     const reloadBtn = document.createElement("button");
@@ -75,7 +77,8 @@ const BondBookUi = (() => {
     const updateBtn = document.createElement("button");
     updateBtn.type = "button"; updateBtn.textContent = T("Cập nhật hồ sơ");
     updateBtn.onclick = onUpdate;
-    acts.append(reloadBtn, updateBtn);
+    if (diffs.length) acts.append(reloadBtn);
+    acts.append(updateBtn);
     box.append(txt, acts);
   }
 

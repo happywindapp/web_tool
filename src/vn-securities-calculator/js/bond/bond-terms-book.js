@@ -236,17 +236,36 @@ const BondBook = (() => {
     if (isBlank(a) && isBlank(b)) return true;
     if (isBlank(a) || isBlank(b)) return false;
     if (NUM_KEYS.has(k) && typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-10;
+    if (DATE_KEYS.has(k) && Number.isInteger(DayCount.toJd(a))) return DayCount.toJd(a) === DayCount.toJd(b);
     return String(a).trim() === String(b).trim();
+  }
+
+  const OPTIONAL_TERMS = new Set(["redemption", "issue", "firstCoupon", "callDate", "callPrice", "amortPcts"]);
+  const RULE_TERMS = new Set(["adjustRule", "adjusted", "recordDaysBefore"]);
+
+  // An optional term absent from the profile means "none", so another bond's value must not survive in the form.
+  function bookTerms(spec, terms) {
+    const out = {};
+    for (const k of specTermKeys(spec)) {
+      if (k in terms) out[k] = terms[k];
+      else if (OPTIONAL_TERMS.has(k)) out[k] = "";
+      else if (RULE_TERMS.has(k)) out[k] = spec.fields.find(f => f.k === k).def;
+    }
+    return out;
+  }
+
+  function missingTerms(spec, terms) {
+    if (!terms) return [];
+    const known = bookTerms(spec, terms);
+    return specTermKeys(spec).filter(k => !(k in known)).map(k => ({ k, label: LABELS[k] || k }));
   }
 
   function diffTerms(spec, vals, terms) {
     if (!terms) return [];
     const diffs = [];
-    for (const k of specTermKeys(spec)) {
-      if (!(k in terms)) continue;
-      if (!sameVal(k, vals ? vals[k] : undefined, terms[k])) {
-        diffs.push({ k, label: LABELS[k] || k, formVal: vals ? vals[k] : undefined, bookVal: terms[k] });
-      }
+    for (const [k, bookVal] of Object.entries(bookTerms(spec, terms))) {
+      const formVal = vals ? vals[k] : undefined;
+      if (!sameVal(k, formVal, bookVal)) diffs.push({ k, label: LABELS[k] || k, formVal, bookVal });
     }
     return diffs;
   }
@@ -254,9 +273,8 @@ const BondBook = (() => {
   function applyTerms(spec, vals, terms) {
     const next = { ...(vals || {}) }, changed = [];
     if (!terms) return { vals: next, changed };
-    for (const k of specTermKeys(spec)) {
-      if (!(k in terms)) continue;
-      if (!sameVal(k, next[k], terms[k])) { next[k] = terms[k]; changed.push(k); }
+    for (const [k, v] of Object.entries(bookTerms(spec, terms))) {
+      if (!sameVal(k, next[k], v)) { next[k] = v; changed.push(k); }
     }
     return { vals: next, changed };
   }
@@ -448,7 +466,7 @@ const BondBook = (() => {
     KEY, MAX_ITEMS, TERM_KEYS, LABELS,
     normalizeSym, sanitizeTerms, readAll, list, get, write,
     upsert, remove, canUndoDelete, undoDelete,
-    specTermKeys, hasTermsForSpec, extractFromForm, diffTerms, applyTerms, formatTerm,
+    specTermKeys, hasTermsForSpec, extractFromForm, diffTerms, missingTerms, applyTerms, formatTerm,
     exportJson, previewJsonImport, previewPasteImport, applyPreview,
   };
 })();

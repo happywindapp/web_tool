@@ -244,7 +244,9 @@ const SecApp = (() => {
       SecLink.copyShare(snapshot(), say);
     };
     $("cfgBtn").onclick = () => SecProfile.openDialog(act => {
-      render(); say("good", act === "reset" ? "✔ Đã đặt lại tham số mặc định ví dụ." : "✔ Đã lưu tham số Công ty chứng khoán.");
+      render();
+      if (act === "session") say("bad", "Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Tham số chỉ áp dụng trong phiên này.");
+      else say("good", act === "reset" ? "✔ Đã đặt lại tham số mặc định ví dụ." : "✔ Đã lưu tham số Công ty chứng khoán.");
     });
     $("undo").onclick = () => restoreBackup();
     $("calcBtn").onclick = () => solveNow();

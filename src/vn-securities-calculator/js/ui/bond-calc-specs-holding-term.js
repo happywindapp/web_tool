@@ -35,8 +35,8 @@ const BondCalcsHoldingTerm = (() => {
       { k: "buyPrice", label: "Giá mua (gộp lãi, đ/TP)", type: "num", unit: "đ", def: 102249, showWhen: v => v.direction !== "buy" },
       { k: "sellPrice", label: "Giá bán lại (gộp lãi, đ/TP)", type: "num", unit: "đ", def: 101373, showWhen: v => v.direction === "buy" },
       { k: "termMode", label: "Cách nhập kỳ hạn", type: "sel", options: TERM_MODE_OPTS, def: "days" },
-      { k: "termDays", label: "Số ngày nắm giữ", type: "num", unit: "ngày", def: 365, showWhen: v => v.termMode === "days" },
-      { k: "termMonths", label: "Số tháng nắm giữ", type: "num", unit: "tháng", def: 12, showWhen: v => v.termMode === "months" },
+      { k: "termDays", label: "Số ngày nắm giữ", type: "num", integer: true, unit: "ngày", def: 365, showWhen: v => v.termMode === "days" },
+      { k: "termMonths", label: "Số tháng nắm giữ", type: "num", integer: true, unit: "tháng", def: 12, showWhen: v => v.termMode === "months" },
       { k: "sellDate", label: "Ngày bán (thanh toán)", type: "date", def: "08/06/2023", showWhen: v => v.termMode === "date" },
       { k: "targetYield", label: "Lợi suất mong muốn sau thuế phí (/năm)", type: "pct", def: 8.8 },
       { k: "buyFeeRate", label: "Phí mua", type: "pct", def: 0 },
@@ -130,7 +130,10 @@ const BondCalcsHoldingTerm = (() => {
       };
 
       const res = BondHoldingTerm.compute(baseParams);
-      if (res.error) return BondPricingFields.failResult(["buyDate"], { buyDate: "✖ " + res.error }, ["✖ " + res.error], warnings);
+      if (res.error) {
+        const bad = res.badField || "buyDate";
+        return BondPricingFields.failResult([bad], { [bad]: "✖ " + res.error }, ["✖ " + res.error], warnings);
+      }
       warnings.push(...res.warnings);
 
       const gridParsed = BondHoldingTerm.parseTermGrid(vals.termGrid);

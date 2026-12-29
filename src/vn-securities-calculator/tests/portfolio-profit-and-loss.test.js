@@ -195,7 +195,7 @@ test("Stock-dividend sale with 5% already included in Tax does not double-count"
   assert.equal(res.error, null);
   const aaa = res.value.symbols[0];
   assert.equal(aaa.taxes, 88000);
-  assert.equal(aaa.divStockTax, 0);
+  assert.equal(aaa.divStockTax, 50000);
   assert.ok(!res.warnings.some(w => w.includes("chưa gồm thuế")));
 });
 

@@ -56,6 +56,31 @@ const BatchRun = (() => {
     return { fields, byKey, byExact, byShort };
   }
 
+  const NAME_HEAD = /^(ma|ten|name|code|symbol|ticker|sym|trai phieu|co phieu|chung khoan|quy|bond|stock|fund|warrant|cw|khach hang|tai khoan|issuer|trader)(?![a-z0-9])/;
+  const LABEL_HEAD = /^(stt|no|id|#|ghi chu|note)(?![a-z0-9])/;
+  const words = s => stripParen(s).split(/[^a-z0-9]+/).filter(Boolean);
+
+  function oneTypo(a, b) {
+    const short = Math.min(a.length, b.length), long = Math.max(a.length, b.length);
+    let i = 0, j = 0;
+    while (i < short && a[i] === b[i]) i++;
+    while (j < short - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return long - i - j <= 1;
+  }
+
+  // Same prefix rule as wordPrefix, but tolerating one wrong letter in a word of 5+ letters ("date" is a real word, not "dated").
+  function nearField(raw, fields) {
+    const q = words(raw);
+    if (!q.length) return null;
+    const accented = /[^\x00-\x7f]/.test(raw);
+    const key = fold(raw), isName = NAME_HEAD.test(key);
+    if (isName && q.length < 2) return null;
+    return fields.find(f => (key.length >= 6 && oneTypo(key, fold(f.k))) || (accented ? [f.label] : [f.label, enOf(f.label)]).some(label => {
+      const w = words(label);
+      return q.length <= w.length && q.every((x, i) => x === w[i] || (x !== "date" && Math.min(x.length, w[i].length) >= 4 && Math.max(x.length, w[i].length) >= 5 && oneTypo(x, w[i])));
+    })) || null;
+  }
+
   function matchHeaderCell(raw, idx) {
     const q = fold(raw);
     if (!q) return { field: null, dup: null };
@@ -71,6 +96,7 @@ const BatchRun = (() => {
     });
     if (pref.length === 1) return { field: pref[0], dup: null };
     if (pref.length > 1) return { field: null, dup: pref };
+    if (raw.includes("%")) return matchHeaderCell(raw.replace(/%/g, " "), idx);
     return { field: null, dup: null };
   }
 
@@ -163,7 +189,7 @@ const BatchRun = (() => {
     const ignored = [];
     const mapped = [];
     const seenFields = new Set();
-    let nameCol = null;
+    const unmatched = [];
     const rawCells = hdrInfo.trimmedLeft ? hdrInfo.cells.slice(1) : hdrInfo.cells;
     const rawMatches = hdrInfo.trimmedLeft ? hdrInfo.matches.slice(1) : hdrInfo.matches;
 
@@ -181,8 +207,7 @@ const BatchRun = (() => {
         continue;
       }
       if (!m.field) {
-        if (!nameCol) nameCol = { col: i, header: h };
-        else ignored.push(h);
+        unmatched.push({ col: i, header: h });
         continue;
       }
       if (isTableField(m.field)) {
@@ -197,6 +222,20 @@ const BatchRun = (() => {
       }
       seenFields.add(m.field.k);
       mapped.push({ col: i, header: h, field: m.field });
+    }
+
+    const is = re => u => re.test(fold(u.header));
+    const nameCol = unmatched.find(is(NAME_HEAD)) || unmatched.find(is(LABEL_HEAD)) || unmatched[0] || null;
+    const freeFields = (spec.fields || []).filter(f => !seenFields.has(f.k));
+    for (const u of unmatched) {
+      if (u !== nameCol) ignored.push(u.header);
+      if (is(LABEL_HEAD)(u)) continue;
+      const near = nearField(u.header, freeFields);
+      if (near) {
+        headerErrors.push(T("Dòng {n}: không nhận ra cột “{c}”, có phải ô “{l}”? Hãy sửa tiêu đề hoặc dùng khoá “{k}”.", {
+          n: hdrInfo.lineNum, c: u.header, l: T(near.label), k: near.k,
+        }));
+      } else if (u === nameCol && !is(NAME_HEAD)(u)) notes.push(T("Cột “{c}” không khớp ô nào, đang dùng làm tên dòng.", { c: u.header }));
     }
 
     if (headerErrors.length) {
@@ -327,6 +366,12 @@ const BatchRun = (() => {
     };
   }
 
+  // Inputs a run takes from the form: pasted columns override the rest, the share-link choice changes no result.
+  function formSig(vals, profile, parsed) {
+    const fromTable = new Set(parsed.mapped.map(m => m.field.k));
+    return JSON.stringify([Object.entries(vals || {}).filter(([k]) => !fromTable.has(k)), { ...profile, shareIncludeCfg: undefined }]);
+  }
+
   function runChunked({ parsed, spec, ctx, chunkMs = CHUNK_MS, onProgress, onDone, isCancelled }) {
     const items = parsed && parsed.ok ? parsed.rows : [];
     const total = items.length;
@@ -387,13 +432,18 @@ const BatchRun = (() => {
     return r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d);
   }
 
+  const warningsOf = row => (row.res && Array.isArray(row.res.warnings) ? row.res.warnings.join(" ") : "");
+  const hasWarnings = result => Boolean(result && result.rows && result.rows.some(warningsOf));
+
   function buildExport(parsed, result) {
     const hasName = Boolean(parsed && parsed.nameCol);
+    const hasWarn = hasWarnings(result);
     const headers = [
       "Dòng",
       ...(hasName ? [parsed.nameCol.header] : []),
       ...(parsed && parsed.mapped ? parsed.mapped.map(m => m.header) : []),
       ...(result && result.outputLabels ? result.outputLabels : []),
+      ...(hasWarn ? ["Cảnh báo"] : []),
       "Lỗi",
     ];
     const rows = (result && result.rows ? result.rows : []).map(row => [
@@ -401,6 +451,7 @@ const BatchRun = (() => {
       ...(hasName ? [row.name] : []),
       ...row.inputCells,
       ...(result.outputLabels || []).map(lbl => formatExportValue(row.valuesByLabel[lbl])),
+      ...(hasWarn ? [warningsOf(row)] : []),
       row.error || "",
     ]);
     return { headers, rows };
@@ -408,6 +459,6 @@ const BatchRun = (() => {
 
   return {
     MAX_ROWS, CHUNK_MS, isTableField, isRateField,
-    sampleRow, detectHeader, parse, runChunked, buildExport,
+    sampleRow, detectHeader, parse, formSig, runChunked, buildExport, warningsOf, hasWarnings,
   };
 })();

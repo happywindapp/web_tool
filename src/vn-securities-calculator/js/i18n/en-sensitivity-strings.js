@@ -12,7 +12,6 @@ I18n.add({
   "Từ": "From",
   "Đến": "To",
   "Bước": "Step",
-  "±1 điểm %": "±1 pp",
   "Đặt lại dải mặc định quanh giá trị hiện tại": "Reset default range around current value",
   "📊 Chép Excel": "📊 Copy Excel",
   "⬇ Tải CSV": "⬇ Download CSV",

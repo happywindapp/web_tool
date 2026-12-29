@@ -71,6 +71,7 @@ I18n.add({
   "Giá thị trường đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000).": "All market prices are under 1,000, so they are read as thousand VND (×1,000).",
   "Mọi giá trong bảng đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000). Nếu là đồng, hãy đổi ô Đơn vị giá.": "All prices in the table are under 1,000, so they are read as thousand VND (×1,000). Switch Price unit if they are in VND.",
   "Đang đọc giá theo nghìn đồng (×1.000) theo tiêu đề cột.": "Reading prices in thousand VND (×1,000) per column header.",
+  "Dòng {n}: cổ tức {p} đ/CP cao hơn mọi giá của {s} trong bảng. Bảng đang đọc theo nghìn đồng, hãy ghi cổ tức cùng đơn vị (vd 1,5 = 1.500 đ).": "Row {n}: a dividend of {p} VND/share is above every {s} price in the table. Prices are read in thousand VND, so enter dividends in the same unit (e.g. 1.5 = 1,500 VND).",
   "Mã {s}: {e} (các mã khác vẫn tính).": "Ticker {s}: {e} (other tickers are still calculated).",
   "Thiếu giá thị trường cho {list} — chỉ tính lãi/lỗ đã chốt.": "Missing market prices for {list} — showing realized P&L only.",
   "Dòng {i}: thuế thực tế ({a} đ) chưa gồm thuế {r} khi bán {q} CP cổ tức / thưởng ({d} đ) — đã cộng thêm.": "Row {i}: actual tax ({a} VND) omits the {r} tax on selling {q} dividend/bonus shares ({d} VND) — added.",

@@ -89,7 +89,7 @@ const SecBatch = (() => {
       min: withSym ? 5 : cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9,
     });
     const letterB = PasteTable.letterB(tbl.rows.map(r => tbl.text(r, "side")));
-    const rows = [], errors = [];
+    const rows = [], errors = [], noBasis = new Set();
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
     tbl.rows.forEach(row => {
       const n = row.n;
@@ -115,8 +115,10 @@ const SecBatch = (() => {
       const parCell = tbl.text(row, "par");
       const par = parCell ? tbl.num(row, "par").value : (bookTerms && typeof bookTerms.par === "number" ? bookTerms.par : NaN);
       const rateCell = tbl.text(row, "rate");
-      const rate = rateCell ? tbl.rate(row, "rate").value / 100 : (bookTerms && typeof bookTerms.rate === "number" ? bookTerms.rate : 0);
+      if (sym && !rateCell && typeof bookTerms.rate !== "number") { errors.push(T("Dòng {n}: hồ sơ mã “{s}” chưa có coupon, hãy nhập cột Coupon%.", { n, s: sym })); return; }
+      const rate = rateCell ? tbl.rate(row, "rate").value / 100 : (bookTerms ? bookTerms.rate : NaN);
       const freqCell = tbl.text(row, "freq");
+      if (sym && rate > 0 && !freqCell && !bookTerms.frequency) { errors.push(T("Dòng {n}: hồ sơ mã “{s}” chưa có tần suất trả lãi, hãy nhập cột f.", { n, s: sym })); return; }
       const freq = rate > 0 ? (freqCell ? Number(freqCell) : (bookTerms && bookTerms.frequency ? Number(bookTerms.frequency) : 2)) : 2;
       const matCell = tbl.text(row, "maturity");
       const matJd = matCell ? tbl.date(row, "maturity") : (bookTerms && bookTerms.maturity ? DayCount.toJd(bookTerms.maturity) : NaN);
@@ -133,6 +135,10 @@ const SecBatch = (() => {
       const actual = BatchActual.read(tbl, row, true, withSym ? 15 : 14, withSym ? 11 : 10);
       if (!actual) { errors.push(T("Dòng {n}: số thực tế không hợp lệ.", { n })); return; }
       const terms = { par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd };
+      if (sym) {
+        if (basisCell === "" && bookTerms.basis == null) noBasis.add(sym);
+        for (const k of ["issue", "firstCoupon"]) if (bookTerms[k]) terms[k] = DayCount.toJd(bookTerms[k]);
+      }
       const key = Object.values(terms).join("|");
       if (key !== lastTerms) {
         lastTerms = key;
@@ -148,7 +154,9 @@ const SecBatch = (() => {
       const x = { idx: rows.length + 1, ...(sym ? { sym } : {}), terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
       rows.push(Object.assign(x, BatchActual.compare(x, actual, tol)));
     });
-    return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
+    const notes = [...tbl.notes()];
+    if (noBasis.size) notes.push(T("Chưa có basis trong bảng và hồ sơ cho {list}: đang dùng basis 1 với TPCP, basis 3 với loại khác.", { list: [...noBasis].join(", ") }));
+    return { rows, errors, notes, totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
   }
 
   const batchHeaders = {

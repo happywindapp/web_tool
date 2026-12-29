@@ -7,7 +7,7 @@ const SensView = (() => {
   const getState = calcId => {
     let st = states.get(calcId);
     if (!st) {
-      st = { kind: "1d", size: 7, xKey: "", yKey: "", outLabels: [], chartOut: "", rangeX: null, rangeY: null, textX: null, textY: null, notice: "" };
+      st = { kind: "1d", size: 7, xKey: "", yKey: "", outLabels: [], chartOut: "", rangeX: null, rangeY: null, textX: null, textY: null, auto: { x: true, y: true }, base: {}, notice: "" };
       states.set(calcId, st);
     }
     return st;
@@ -25,7 +25,7 @@ const SensView = (() => {
   };
   const fmtAxisVal = (field, x) => {
     if (!Number.isFinite(x)) return "—";
-    if (field && field.type === "pct") return Num.pct(x, 2);
+    if (field && field.type === "pct") return Num.pct(x, 4);
     return Num.fmt(x, CalcRunner.isIntegerField(field) ? 0 : (Math.abs(x) < 100 ? 2 : 0));
   };
   const fmtOutCell = (outObj, v) => (outObj && outObj.pct ? Num.pct(v, outObj.d) : Num.fmt(v, outObj ? outObj.d : 2));
@@ -34,6 +34,8 @@ const SensView = (() => {
 
   function resetAxis(st, axis, field, x0, count) {
     const r = Sensitivity.defaultRange(field, x0, count);
+    st.auto[axis] = true;
+    st.base[axis] = x0;
     if (axis === "x") { st.rangeX = { from: r.from, to: r.to, step: r.step }; st.textX = toTextRange(field, r); }
     else { st.rangeY = { from: r.from, to: r.to, step: r.step }; st.textY = toTextRange(field, r); }
   }
@@ -58,6 +60,10 @@ const SensView = (() => {
     if (st.yKey && !st.rangeY) {
       const fy = ins.find(f => f.k === st.yKey);
       if (fy) resetAxis(st, "y", fy, vals[fy.k], st.size);
+    }
+    for (const [axis, key] of [["x", st.xKey], ["y", st.yKey]]) {
+      const f = ins.find(x => x.k === key);
+      if (f && st.auto[axis] && st.base[axis] !== vals[key]) resetAxis(st, axis, f, vals[key], st.size);
     }
     const validOuts = st.outLabels.filter(l => outs.some(o => o.label === l)).slice(0, Sensitivity.MAX_OUTS);
     if (!validOuts.length && outs.length) {
@@ -89,7 +95,7 @@ const SensView = (() => {
     row.prepend(lbl);
     if (u) { const un = document.createElement("span"); un.className = "sens-unit"; un.textContent = u; row.append(un); }
     const rst = document.createElement("button"); rst.type = "button"; rst.className = "sens-rst";
-    rst.textContent = field.type === "pct" ? T("±1 điểm %") : T("±10%");
+    rst.textContent = field.type === "pct" ? T("↺ Mặc định") : T("±10%");
     rst.title = T("Đặt lại dải mặc định quanh giá trị hiện tại");
     rst.onclick = onReset;
     row.append(rst);
@@ -424,6 +430,7 @@ const SensView = (() => {
       const f = ins.find(x => x.k === (axis === "x" ? st.xKey : st.yKey));
       const tr = axis === "x" ? st.textX : st.textY;
       const rg = axis === "x" ? st.rangeX : st.rangeY;
+      st.auto[axis] = false;
       if (tr) tr[part] = text;
       if (rg && f) rg[part] = parseDisp(f, text);
       runAndRender(outArea, lastCtx || ctx, st, CalcRunner.inputs((lastCtx || ctx).spec, (lastCtx || ctx).vals), CalcRunner.outputs((lastCtx || ctx).res));
@@ -456,6 +463,12 @@ const SensView = (() => {
     return { mode: "sens", x: st.xKey, y: st.kind === "2d" ? st.yKey : null, out: st.outLabels[0], range };
   }
 
+  function markShared(st, axis, field, x0) {
+    const rg = axis === "x" ? st.rangeX : st.rangeY, d = Sensitivity.defaultRange(field, x0, st.size);
+    st.auto[axis] = ["from", "to", "step"].every(k => Math.abs(rg[k] - d[k]) <= 1e-12 * Math.max(1, Math.abs(d[k])));
+    st.base[axis] = x0;
+  }
+
   function applyShare(tool, ctx) {
     if (!tool || tool.mode !== "sens" || !ctx || !ctx.spec) return false;
     if (typeof tool.x !== "string" || typeof tool.out !== "string") return false;
@@ -480,10 +493,12 @@ const SensView = (() => {
     st.xKey = fx.k;
     st.rangeX = { from: tool.range.x[0], to: tool.range.x[1], step: tool.range.x[2] };
     st.textX = toTextRange(fx, st.rangeX);
+    markShared(st, "x", fx, ctx.vals[fx.k]);
     if (is2d && fy) {
       st.yKey = fy.k;
       st.rangeY = { from: tool.range.y[0], to: tool.range.y[1], step: tool.range.y[2] };
       st.textY = toTextRange(fy, st.rangeY);
+      markShared(st, "y", fy, ctx.vals[fy.k]);
     }
     st.outLabels = [tool.out];
     st.chartOut = tool.out;

@@ -27,9 +27,10 @@ const BatchResults = (() => {
     let net = 0;
     for (const x of rows) {
       count[x.status]++;
-      net += x.diffs.find(d => d.k === "net")?.delta ?? 0;
+      const delta = x.diffs.find(d => d.k === "net")?.delta ?? 0;
+      net += x.side === "BUY" ? -delta : delta;
     }
-    return T("Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch {v} đ", {
+    return T("Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch (âm = thiệt) {v} đ", {
       m: count.match, d: count.different, s: count.missing, v: Num.fmt(net, 8),
     });
   }

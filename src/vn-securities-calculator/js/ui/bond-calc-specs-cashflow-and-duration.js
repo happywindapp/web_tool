@@ -36,7 +36,7 @@ const BondCalcsRiskFlow = (() => {
     icsBtn.title = T("Tải lịch ngày ĐKCC, trả lãi và đáo hạn dạng .ics");
     icsBtn.onclick = () => {
       if (typeof SecIcs === "undefined") return;
-      SecIcs.download("bond-cashflow.ics", SecIcs.bondCashflowEvents(rows, { dec }));
+      SecIcs.download("bond-cashflow.ics", cashflowSpec.icsEvents(extra.vals, { extra }));
     };
     bar.append(h, icsBtn, btn);
 
@@ -87,6 +87,22 @@ const BondCalcsRiskFlow = (() => {
     }
     tbody.append(totTr);
     tbl.append(thead, tbody); wrap.append(tbl); box.append(bar, wrap);
+  }
+
+  // Active profile symbol, only while the form still describes that bond.
+  function profileName(vals) {
+    const rec = typeof BondBookUi !== "undefined" ? BondBook.get(BondBookUi.getActiveSym()) : null;
+    if (!rec || !["par", "rate", "frequency", "maturity"].every(k => k in rec.terms)) return "";
+    const same = !BondBook.diffTerms(cashflowSpec, vals, rec.terms).some(d => ["par", "rate", "frequency", "maturity"].includes(d.k));
+    return same ? rec.sym : "";
+  }
+
+  const icsTag = t => `c${Sensitivity.cleanNum(t.rate * 100)}-f${t.frequency}-p${t.par}`;
+
+  // The symbol joins the UID only when an older profile (later in the list) has the same terms, so saving a profile keeps its UIDs.
+  function icsTwinName(vals, name) {
+    const items = BondBook.list(), at = items.findIndex(x => x.sym === name);
+    return at >= 0 && items.slice(at + 1).some(x => DayCount.toJd(x.terms.maturity) === DayCount.toJd(vals.maturity) && icsTag(x.terms) === icsTag(vals)) ? name : "";
   }
 
   const cashflowSpec = {
@@ -179,7 +195,7 @@ const BondCalcsRiskFlow = (() => {
       return {
         results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {},
         meta: T("✔ {n} kỳ", { n: rows.length }),
-        extra: { rows, totals: { days: totDays, coupon: totC, principal: totP, cf: totCf, pv: totPv }, hasPv: hasYield, hasRec: recDays > 0, dec },
+        extra: { rows, totals: { days: totDays, coupon: totC, principal: totP, cf: totCf, pv: totPv }, hasPv: hasYield, hasRec: recDays > 0, dec, vals },
       };
     },
     renderExtra(box, res) {
@@ -189,7 +205,11 @@ const BondCalcsRiskFlow = (() => {
     },
     icsEvents(vals, res) {
       if (typeof SecIcs === "undefined" || !res || !res.extra || !res.extra.rows) return [];
-      return SecIcs.bondCashflowEvents(res.extra.rows, { dec: res.extra.dec, maturity: vals && vals.maturity });
+      const name = profileName(vals);
+      return SecIcs.bondCashflowEvents(res.extra.rows, {
+        dec: res.extra.dec, maturity: vals && vals.maturity, name, uidName: name && icsTwinName(vals, name),
+        tag: vals ? icsTag(vals) : "",
+      });
     },
     excel(vals, res, ctx, sep) {
       if (typeof SecExport === "undefined") return [];
@@ -314,7 +334,10 @@ const BondCalcsRiskFlow = (() => {
         SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
         String(p.frequency), String(p.basis),
       ];
-      const note = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
+      const ci = CouponSchedule.coupInfo(p);
+      const note = p.redemption !== p.par || (ci.value && ci.value.oddFirst)
+        ? "Excel coi giá trị hoàn trả là 100 và mọi kỳ là kỳ chuẩn. Trái phiếu này có giá hoàn trả khác mệnh giá hoặc kỳ đầu lẻ nên số có thể khác."
+        : "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
       return [
         { label: "Macaulay Duration (DURATION)", formula: SecExport.fnCall("DURATION", args, s), note },
         { label: "Modified Duration (MDURATION)", formula: SecExport.fnCall("MDURATION", args, s), note },

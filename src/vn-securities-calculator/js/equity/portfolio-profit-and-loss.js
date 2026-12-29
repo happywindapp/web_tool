@@ -99,7 +99,16 @@ const PortfolioPnl = (() => {
     return { prices, notes, errors, unit };
   }
 
+  let lastParse = { key: null, result: null };
+
+  // Goal seek and sensitivity rerun with the same statement: reuse the last parse (messages depend on the language).
   function parseStatement(text, unitMode = "auto") {
+    const key = [I18n.lang, unitMode, text].join("|");
+    if (lastParse.key !== key) lastParse = { key, result: readStatement(text, unitMode) };
+    return lastParse.result;
+  }
+
+  function readStatement(text, unitMode) {
     const cleanText = String(text ?? "").replace(/^\uFEFF/, "");
     if (!cleanText.trim()) return { error: T("Vui lòng nhập ít nhất 1 giao dịch trong bảng sao kê."), badField: "statementText" };
     const tbl = PasteTable.table(cleanText, {
@@ -169,6 +178,18 @@ const PortfolioPnl = (() => {
       notes.push(T("Mọi giá trong bảng đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000). Nếu là đồng, hãy đổi ô Đơn vị giá."));
     } else if (unitMode === "auto" && hdrU === "k") {
       notes.push(T("Đang đọc giá theo nghìn đồng (×1.000) theo tiêu đề cột."));
+    }
+
+    if (unit === "k") {
+      const top = new Map();
+      for (const d of draft) if (d.type !== "DIV_CASH" && d.rawPrice > (top.get(d.sym) || 0)) top.set(d.sym, d.rawPrice);
+      const odd = draft.find(d => d.type === "DIV_CASH" && top.has(d.sym) && d.rawPrice > top.get(d.sym));
+      if (odd) {
+        return {
+          error: T("Dòng {n}: cổ tức {p} đ/CP cao hơn mọi giá của {s} trong bảng. Bảng đang đọc theo nghìn đồng, hãy ghi cổ tức cùng đơn vị (vd 1,5 = 1.500 đ).", { n: odd.n, p: Num.fmt(odd.rawPrice * 1000, 0), s: odd.sym }),
+          badField: "statementText",
+        };
+      }
     }
 
     const trades = [];

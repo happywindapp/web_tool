@@ -27,7 +27,7 @@ I18n.add({
   "Tính": "Calculated",
   "Thực tế": "Actual",
   "Gợi ý": "Possible causes",
-  "Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch {v} đ": "Matched {m} · Different {d} · Missing {s} · Total cash difference {v} VND",
+  "Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch (âm = thiệt) {v} đ": "Matched {m} · Different {d} · Missing {s} · Total cash difference (negative = loss) {v} VND",
   "Dung sai (đ)": "Tolerance (VND)",
   "Chỉ dòng lệch": "Differences only",
   "Cột thêm sau Ngày GD: CP cổ tức, Phí TT, Thuế TT, Tiền TT.": "Optional after trade date: Dividend shares, Actual fee, Actual tax, Actual cash.",

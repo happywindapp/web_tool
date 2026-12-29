@@ -160,7 +160,7 @@ const CwAdjust = (() => {
     let adjCount = 0;
     const rows = closes.map((orig, i) => {
       const jd = windowJds[i];
-      const adjusted = jd < exJd;
+      const adjusted = exJd <= matJd && jd < exJd;
       const val = adjusted ? orig * factor : orig;
       if (adjusted) adjCount++;
       return { session: i + 1, date: windowDates[i], jd, orig, adjusted, val };
@@ -190,7 +190,9 @@ const CwAdjust = (() => {
       warnings.push(T("Cảnh báo [CẦN XÁC NHẬN]: QĐ 34/QĐ-SGDHCM Điều 12 khoản 1 chỉ ghi giá đóng cửa trước ngày GDKHQ “được điều chỉnh tương ứng”, không nêu công thức riêng cho từng phiên. Công cụ đang dùng cùng hệ số với K (Giá TC sau / Giá TC trước) — cần đối chiếu thông báo của Sở/TCPH."));
       warnings.push(T("Đảm bảo Giá thực hiện (K) và tỷ lệ chuyển đổi (k) đã là số sau điều chỉnh theo công bố của tổ chức phát hành."));
     } else {
-      steps.push(T("Không có phiên nào trong {n} phiên tính giá nằm trước ngày GDKHQ {d} — giữ nguyên chuỗi giá đóng cửa gốc.", { n: closes.length, d: toVn(exJd) }));
+      steps.push(exJd > matJd
+        ? T("Ngày GDKHQ ({d}) nằm sau ngày đáo hạn ({m}) nên không ảnh hưởng {n} phiên tính giá thanh toán.", { d: toVn(exJd), m: toVn(matJd), n: closes.length })
+        : T("Không có phiên nào trong {n} phiên tính giá nằm trước ngày GDKHQ {d} — giữ nguyên chuỗi giá đóng cửa gốc.", { n: closes.length, d: toVn(exJd) }));
       formula.push(false);
     }
 

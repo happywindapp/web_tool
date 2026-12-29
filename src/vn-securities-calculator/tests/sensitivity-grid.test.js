@@ -26,12 +26,13 @@ test("Sensitivity center cell matches Results output on all 32 calculators with 
 
       const fx = ins[0];
       const rx = M.Sensitivity.defaultRange(fx, base[fx.k], 7);
+      const mid = (r, x0) => (r.isInt && x0 < 4 ? x0 - 1 : 3);
       const s1 = M.Sensitivity.oneWay({
         spec: c, vals: base, ctx,
         input: fx.k, values: rx.values,
         outputs: outs.slice(0, 3).map(o => o.label),
       });
-      assert.equal(s1.midIdx, 3, `${c.id} 1D midpoint index`);
+      assert.equal(s1.midIdx, mid(rx, base[fx.k]), `${c.id} 1D midpoint index`);
       assert.equal(s1.values[s1.midIdx], base[fx.k], `${c.id} 1D center input must equal current value`);
       for (let j = 0; j < s1.outputs.length; j++) {
         const expected = M.CalcRunner.outputValue(r0, s1.outputs[j]);
@@ -50,8 +51,8 @@ test("Sensitivity center cell matches Results output on all 32 calculators with 
           inputY: fy.k, ys: ry.values,
           output: outs[0].label,
         });
-        assert.equal(s2.midRow, 3, `${c.id} 2D midRow`);
-        assert.equal(s2.midCol, 3, `${c.id} 2D midCol`);
+        assert.equal(s2.midRow, mid(ry, base[fy.k]), `${c.id} 2D midRow`);
+        assert.equal(s2.midCol, mid(rx, base[fx.k]), `${c.id} 2D midCol`);
         const expected = M.CalcRunner.outputValue(r0, outs[0].label);
         const center = s2.grid[s2.midRow][s2.midCol];
         assert.equal(center.ok, true, `${c.id} 2D center cell failed: ${center.err}`);

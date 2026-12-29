@@ -132,7 +132,7 @@
   .gs-hint, .gs-footnote { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
 
   .sens-wrap { display:grid; gap:10px; min-width:0; }
-  .sens-notice { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
+  .sens-notice, .br-stale { border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel));
                  border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
   .sens-ctrl { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); min-width:0; }
   .sens-top-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
@@ -196,6 +196,7 @@
   table.br-grid tbody tr.br-err-row td { background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }
   table.br-grid tbody tr.br-err-row td.br-sticky { background:color-mix(in srgb, var(--bad) 14%, var(--panel)); box-shadow:-3px 0 0 color-mix(in srgb, var(--bad) 14%, var(--panel)), 1px 0 0 var(--line); }
   table.br-grid td.br-err-cell { color:var(--bad); font-weight:600; white-space:normal; min-width:14em; max-width:28em; }
+  table.br-grid td.br-warn-cell { white-space:normal; min-width:14em; max-width:28em; }
 
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:17em; }
   .tab-tools-slot { display:contents; }
@@ -747,6 +748,7 @@ I18n.add({
   "Tối đa 40 kịch bản. Tiếp tục sẽ loại: {names}. Bạn có đồng ý?": "Limit of 40 scenarios. Continuing removes {names}. Proceed?",
   "Đã huỷ. Danh sách kịch bản không đổi.": "Cancelled. Saved scenarios are unchanged.",
   "Không lưu được kịch bản. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save scenarios. Browser storage is full or blocked.",
+  "Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Tham số chỉ áp dụng trong phiên này.": "Could not save to the browser (storage full or blocked). Parameters apply to this session only.",
   "Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not save parameters. Browser storage is full or blocked.",
   "Không xoá được gói tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn.": "Could not delete fee preset. Browser storage is full or blocked.",
   "Hãy nhập tên kịch bản hợp lệ.": "Enter a valid scenario name.",
@@ -1237,7 +1239,7 @@ I18n.add({
   "Tính": "Calculated",
   "Thực tế": "Actual",
   "Gợi ý": "Possible causes",
-  "Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch {v} đ": "Matched {m} · Different {d} · Missing {s} · Total cash difference {v} VND",
+  "Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch (âm = thiệt) {v} đ": "Matched {m} · Different {d} · Missing {s} · Total cash difference (negative = loss) {v} VND",
   "Dung sai (đ)": "Tolerance (VND)",
   "Chỉ dòng lệch": "Differences only",
   "Cột thêm sau Ngày GD: CP cổ tức, Phí TT, Thuế TT, Tiền TT.": "Optional after trade date: Dividend shares, Actual fee, Actual tax, Actual cash.",
@@ -1271,6 +1273,8 @@ I18n.add({
   "Ô nhập đang chọn không còn hiển thị — đã chuyển sang “{name}”.": "Selected input is no longer visible — switched to “{name}”.",
   "Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.": "Every solution is re-evaluated through the real calculation before being shown.",
   "✔ Đã áp dụng {k} = {v}.": "✔ Applied {k} = {v}.",
+  "Mọi giá trị đã thử từ {a} đến {b} đều cho cùng kết quả này.": "Every value tried from {a} to {b} gives this same result.",
+  "Đang tính… đã thử {n} giá trị.": "Calculating… {n} values tried.",
 });
 // English UI dictionary for Sensitivity Table and shared LineChartSvg (Phase 05).
 I18n.add({
@@ -1286,7 +1290,6 @@ I18n.add({
   "Từ": "From",
   "Đến": "To",
   "Bước": "Step",
-  "±1 điểm %": "±1 pp",
   "Đặt lại dải mặc định quanh giá trị hiện tại": "Reset default range around current value",
   "📊 Chép Excel": "📊 Copy Excel",
   "⬇ Tải CSV": "⬇ Download CSV",
@@ -1339,6 +1342,10 @@ I18n.add({
   "✔ Đã chép bảng hàng loạt dạng Excel (TSV).": "✔ Copied batch results for Excel (TSV).",
   "✔ Đã tải bảng hàng loạt CSV.": "✔ Downloaded batch results CSV.",
   "Chưa có dữ liệu bảng để chạy.": "No table data to run.",
+  "Cảnh báo": "Warnings",
+  "Dòng {n}: không nhận ra cột “{c}”, có phải ô “{l}”? Hãy sửa tiêu đề hoặc dùng khoá “{k}”.": "Line {n}: column “{c}” is not recognized. Did you mean “{l}”? Fix the header or use the key “{k}”.",
+  "Cột “{c}” không khớp ô nào, đang dùng làm tên dòng.": "Column “{c}” matches no input and is used as the row name.",
+  "Form hoặc bảng dán đã đổi sau lần chạy này. Bấm “Chạy hàng loạt” để tính lại.": "The form or the pasted table changed after this run. Press “Run batch” to recalculate.",
   "Không có dòng dữ liệu nào dưới dòng tiêu đề.": "No data rows found below the header row.",
 });
 // English translations for Phase 07: Covered warrant (CW) adjustment under corporate actions.
@@ -1501,6 +1508,8 @@ I18n.add({
   "Lợi suất thật (%)": "Actual yield (%)",
   "Lợi suất mong muốn (%)": "Target yield (%)",
   "Lợi suất thật": "Actual yield",
+  "Ngày mua {b} trước ngày phát hành {i}.": "Buy date {b} is before the issue date {i}.",
+  "Ngày bán {s} sau ngày đáo hạn {m}. Hãy chọn kỳ hạn ngắn hơn.": "Sell date {s} is after maturity {m}. Choose a shorter holding term.",
   "Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy.": "Maturity date must be formatted as dd/mm/yyyy.",
   "Ngày bán": "Sell date",
 });
@@ -1577,6 +1586,7 @@ I18n.add({
   "Giá thị trường đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000).": "All market prices are under 1,000, so they are read as thousand VND (×1,000).",
   "Mọi giá trong bảng đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000). Nếu là đồng, hãy đổi ô Đơn vị giá.": "All prices in the table are under 1,000, so they are read as thousand VND (×1,000). Switch Price unit if they are in VND.",
   "Đang đọc giá theo nghìn đồng (×1.000) theo tiêu đề cột.": "Reading prices in thousand VND (×1,000) per column header.",
+  "Dòng {n}: cổ tức {p} đ/CP cao hơn mọi giá của {s} trong bảng. Bảng đang đọc theo nghìn đồng, hãy ghi cổ tức cùng đơn vị (vd 1,5 = 1.500 đ).": "Row {n}: a dividend of {p} VND/share is above every {s} price in the table. Prices are read in thousand VND, so enter dividends in the same unit (e.g. 1.5 = 1,500 VND).",
   "Mã {s}: {e} (các mã khác vẫn tính).": "Ticker {s}: {e} (other tickers are still calculated).",
   "Thiếu giá thị trường cho {list} — chỉ tính lãi/lỗ đã chốt.": "Missing market prices for {list} — showing realized P&L only.",
   "Dòng {i}: thuế thực tế ({a} đ) chưa gồm thuế {r} khi bán {q} CP cổ tức / thưởng ({d} đ) — đã cộng thêm.": "Row {i}: actual tax ({a} VND) omits the {r} tax on selling {q} dividend/bonus shares ({d} VND) — added.",
@@ -1628,10 +1638,15 @@ I18n.add({
   "📅 Xuất lịch .ics": "📅 Export .ics",
   "Tải lịch ngày ĐKCC, trả lãi và đáo hạn dạng .ics": "Download record, coupon payment, and maturity dates as .ics",
   "✔ Đã tải tệp lịch .ics: {name}": "✔ Downloaded .ics calendar: {name}",
-  "Ngày ĐKCC trái phiếu — kỳ {k}": "Bond record date — period {k}",
+  "Ngày ĐKCC trái phiếu{s} — kỳ {k}": "Bond{s} record date — period {k}",
+  "Excel chỉ nhận 1, 2 hoặc 4 kỳ trả lãi mỗi năm nên công thức này sẽ báo #NUM! với trái phiếu trả lãi hằng tháng.": "Excel only accepts 1, 2 or 4 coupon periods per year, so this formula returns #NUM! for a monthly-pay bond.",
+  "Lãi dồn tích bằng 0 vì thanh toán đúng ngày đầu kỳ hoặc coupon 0%. Hàm ACCRINT báo #NUM! ở trường hợp này.": "Accrued interest is 0 because settlement falls on the first day of the period or the coupon is 0%. ACCRINT returns #NUM! in this case.",
+  "Lợi suất đáo hạn kỳ đầu lẻ (ODDFYIELD)": "Odd-first Yield to Maturity (ODDFYIELD)",
+  "Kỳ trả lãi đầu là kỳ lẻ nhưng Excel không nhận bộ ngày này, hàm bên trên coi mọi kỳ là kỳ chuẩn nên số có thể khác.": "The first coupon period is odd but Excel does not accept these dates; the function above treats every period as regular, so results may differ.",
+  "Excel coi giá trị hoàn trả là 100 và mọi kỳ là kỳ chuẩn. Trái phiếu này có giá hoàn trả khác mệnh giá hoặc kỳ đầu lẻ nên số có thể khác.": "Excel assumes a redemption of 100 and regular periods. This bond redeems at a value other than par or has an odd first period, so results may differ.",
   "Ngày đăng ký cuối cùng hưởng lãi kỳ {k} (ngày trả: {d}).": "Record date for coupon period {k} (payment date: {d}).",
-  "Đáo hạn & trả lãi trái phiếu — kỳ {k}": "Bond maturity & coupon — period {k}",
-  "Trả lãi trái phiếu — kỳ {k}": "Bond coupon payment — period {k}",
+  "Đáo hạn & trả lãi trái phiếu{s} — kỳ {k}": "Bond{s} maturity & coupon — period {k}",
+  "Trả lãi trái phiếu{s} — kỳ {k}": "Bond{s} coupon payment — period {k}",
   "Coupon: {c} · Gốc: {p} · Tổng dòng tiền: {t}": "Coupon: {c} · Principal: {p} · Total cashflow: {t}",
   "Đáo hạn HĐTL VN30F / VN100F ({m})": "VN30F / VN100F futures expiry ({m})",
   "Ngày giao dịch cuối cùng HĐTL chỉ số VN30F / VN100F.": "Last trading day for VN30F / VN100F index futures.",
@@ -2922,7 +2937,7 @@ const CwAdjust = (() => {
     let adjCount = 0;
     const rows = closes.map((orig, i) => {
       const jd = windowJds[i];
-      const adjusted = jd < exJd;
+      const adjusted = exJd <= matJd && jd < exJd;
       const val = adjusted ? orig * factor : orig;
       if (adjusted) adjCount++;
       return { session: i + 1, date: windowDates[i], jd, orig, adjusted, val };
@@ -2952,7 +2967,9 @@ const CwAdjust = (() => {
       warnings.push(T("Cảnh báo [CẦN XÁC NHẬN]: QĐ 34/QĐ-SGDHCM Điều 12 khoản 1 chỉ ghi giá đóng cửa trước ngày GDKHQ “được điều chỉnh tương ứng”, không nêu công thức riêng cho từng phiên. Công cụ đang dùng cùng hệ số với K (Giá TC sau / Giá TC trước) — cần đối chiếu thông báo của Sở/TCPH."));
       warnings.push(T("Đảm bảo Giá thực hiện (K) và tỷ lệ chuyển đổi (k) đã là số sau điều chỉnh theo công bố của tổ chức phát hành."));
     } else {
-      steps.push(T("Không có phiên nào trong {n} phiên tính giá nằm trước ngày GDKHQ {d} — giữ nguyên chuỗi giá đóng cửa gốc.", { n: closes.length, d: toVn(exJd) }));
+      steps.push(exJd > matJd
+        ? T("Ngày GDKHQ ({d}) nằm sau ngày đáo hạn ({m}) nên không ảnh hưởng {n} phiên tính giá thanh toán.", { d: toVn(exJd), m: toVn(matJd), n: closes.length })
+        : T("Không có phiên nào trong {n} phiên tính giá nằm trước ngày GDKHQ {d} — giữ nguyên chuỗi giá đóng cửa gốc.", { n: closes.length, d: toVn(exJd) }));
       formula.push(false);
     }
 
@@ -3113,14 +3130,9 @@ const CouponSchedule = (() => {
   const FREQS = new Set([1, 2, 4, 12]);
 
   // Quasi-coupon periods before firstCoupon (ICMA Act/Act) for short or long odd first coupon.
-  function oddFirstStub(issueJd, firstJd, frequency, basis, eom) {
-    const stepM = 12 / frequency;
+  function oddFirstStub(issueJd, firstJd, frequency, basis, backFrom) {
     const qDates = [firstJd];
-    let cur = firstJd;
-    for (let i = 0; i < 40 && cur > issueJd; i++) {
-      cur = DayCount.addMonths(cur, -stepM, eom);
-      qDates.unshift(cur);
-    }
+    for (let i = 1; i <= 40 && qDates[0] > issueJd; i++) qDates.unshift(backFrom(i));
     const periods = [];
     for (let i = 0; i < qDates.length - 1; i++) {
       const qs = qDates[i], qe = qDates[i + 1];
@@ -3177,8 +3189,10 @@ const CouponSchedule = (() => {
       const firstPay = Number.isInteger(fcJd) ? fcJd : regular.find(d => d > issJd);
       const tail = regular.filter(d => d >= firstPay);
       if (!tail.length || tail[0] !== firstPay) tail.unshift(firstPay);
-      const expectedPrev = DayCount.addMonths(firstPay, -stepM, DayCount.isEndOfMonth(firstPay));
-      if (issJd !== expectedPrev) oddFirst = oddFirstStub(issJd, firstPay, frequency, basis, DayCount.isEndOfMonth(firstPay));
+      // Month-end rolling follows the maturity (like Excel): 30/06 on a 30/12 bond steps back to 30/12, not 31/12.
+      const at = regular.indexOf(firstPay), anchor = at >= 0 ? matJd : firstPay, skip = at >= 0 ? regular.length - 1 - at : 0;
+      const backFrom = i => DayCount.addMonths(anchor, -(skip + i) * stepM, eom && DayCount.isEndOfMonth(anchor));
+      if (issJd !== backFrom(1)) oddFirst = oddFirstStub(issJd, firstPay, frequency, basis, backFrom);
       dates.push(issJd, ...tail);
     } else {
       dates.push(...regular);
@@ -3241,10 +3255,10 @@ const CouponSchedule = (() => {
       accruedFrac = 0; dscFrac = 0;
       for (const q of qs) {
         if (setJd >= q.end) accruedFrac += q.frac;
-        else if (setJd > q.effStart) {
+        else if (setJd >= q.effStart) {
           accruedFrac += DayCount.dayDiff(q.effStart, setJd, basis) / q.denom;
           dscFrac += DayCount.dayDiff(setJd, q.end, basis) / q.denom;
-        } else dscFrac += q.frac;
+        } else dscFrac += 1;
       }
       e = qs[qs.length - 1].denom;
       a = DayCount.dayDiff(pcd, setJd, basis);
@@ -3837,12 +3851,21 @@ const BondHoldingTerm = (() => {
     const buyJd = DayCount.toJd(buyDate);
     if (!Number.isInteger(buyJd)) return { value: null, error: T("Ngày mua chưa đúng định dạng dd/mm/yyyy."), steps: s.steps, formula: s.formula };
     const matJd = DayCount.toJd(maturity);
-    if (!Number.isInteger(matJd)) return { value: null, error: T("Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy."), steps: s.steps, formula: s.formula };
+    if (!Number.isInteger(matJd)) return { value: null, error: T("Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy."), badField: "maturity", steps: s.steps, formula: s.formula };
     if (buyJd >= matJd) return { value: null, error: T("Ngày mua phải trước ngày đáo hạn."), steps: s.steps, formula: s.formula };
 
+    const issJd = issue != null && issue !== "" ? DayCount.toJd(issue) : undefined;
+    if (buyJd < issJd) {
+      return { value: null, error: T("Ngày mua {b} trước ngày phát hành {i}.", { b: DayCount.toVn(buyJd), i: DayCount.toVn(issJd) }), badField: "buyDate", steps: s.steps, formula: s.formula };
+    }
+
+    const termField = termMode === "months" ? "termMonths" : termMode === "date" ? "sellDate" : "termDays";
     const sd = resolveSellDate({ buyJd, termMode, termDays, termMonths, sellDate, adjustSell });
-    if (sd.error) return { value: null, error: sd.error, steps: s.steps, formula: s.formula };
+    if (sd.error) return { value: null, error: sd.error, badField: termField, steps: s.steps, formula: s.formula };
     const { rawSellJd, sellJd, rolled, days } = sd;
+    if (rawSellJd > matJd) {
+      return { value: null, error: T("Ngày bán {s} sau ngày đáo hạn {m}. Hãy chọn kỳ hạn ngắn hơn.", { s: DayCount.toVn(rawSellJd), m: DayCount.toVn(matJd) }), badField: termField, steps: s.steps, formula: s.formula };
+    }
 
     const warnings = [];
     if (rolled) {
@@ -3856,7 +3879,6 @@ const BondHoldingTerm = (() => {
       }));
     }
 
-    const issJd = issue != null && issue !== "" ? DayCount.toJd(issue) : undefined;
     const fcJd = firstCoupon != null && firstCoupon !== "" ? DayCount.toJd(firstCoupon) : undefined;
     const col = collectCoupons({
       par, rate, frequency, basis,
@@ -4067,8 +4089,8 @@ const SecProfile = (() => {
     const next = { ...saved, ...(clean || {}) };
     if (partial && typeof partial.shareIncludeCfg === "boolean") next.shareIncludeCfg = partial.shareIncludeCfg;
     override = null;
-    if (persist(next)) { saved = next; lastSaveOk = true; }
-    else { lastSaveOk = false; }
+    saved = next;
+    lastSaveOk = persist(next);
     return get();
   };
   const reset = () => {
@@ -4200,10 +4222,9 @@ const SecProfile = (() => {
       const next = readForm();
       if (!next) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
       set({ ...next, shareIncludeCfg: chk.checked });
-      if (!lastSaveOk) { err.textContent = T("Không lưu được tham số. Bộ nhớ trình duyệt đầy hoặc bị chặn."); err.hidden = false; return; }
       err.hidden = true;
       dlg.close();
-      if (onChange) onChange("save");
+      if (onChange) onChange(lastSaveOk ? "save" : "session");
     };
     acts.append(resetBtn, closeBtn, saveBtn);
     dlg.append(h3, sub, profRow, grid, chkLab, err, acts);
@@ -4588,22 +4609,25 @@ const SecIcs = (() => {
   function bondCashflowEvents(rows, opts = {}) {
     const out = [];
     if (!Array.isArray(rows) || !rows.length) return out;
-    const matTag = opts.maturity ? String(opts.maturity).replace(/[^0-9]/g, "") : fmtDate(rows[rows.length - 1].payDate);
+    const matTag = fmtDate(opts.maturity ? DayCount.toJd(opts.maturity) : rows[rows.length - 1].payDate);
+    const tag = [opts.uidName, matTag, opts.tag].filter(Boolean).join("-"), s = opts.name ? " " + opts.name : "";
     for (const r of rows) {
+      // Unadjusted date: two coupons can roll to the same payment day after a long holiday.
+      const id = `${tag}-${fmtDate(r.unadjustedEnd ?? r.payDate)}`;
       if (Number.isInteger(r.recordDate)) {
         out.push({
-          uid: `bond-rec-${matTag}-k${r.k}-${fmtDate(r.recordDate)}`,
+          uid: `bond-rec-${id}`,
           jd: r.recordDate,
-          summary: T("Ngày ĐKCC trái phiếu — kỳ {k}", { k: r.k }),
+          summary: T("Ngày ĐKCC trái phiếu{s} — kỳ {k}", { k: r.k, s }),
           description: T("Ngày đăng ký cuối cùng hưởng lãi kỳ {k} (ngày trả: {d}).", { k: r.k, d: DayCount.toVn(r.payDate) }),
         });
       }
       if (Number.isInteger(r.payDate)) {
         const isMat = r.principal > 0;
         out.push({
-          uid: `bond-pay-${matTag}-k${r.k}-${fmtDate(r.payDate)}`,
+          uid: `bond-pay-${id}`,
           jd: r.payDate,
-          summary: isMat ? T("Đáo hạn & trả lãi trái phiếu — kỳ {k}", { k: r.k }) : T("Trả lãi trái phiếu — kỳ {k}", { k: r.k }),
+          summary: isMat ? T("Đáo hạn & trả lãi trái phiếu{s} — kỳ {k}", { k: r.k, s }) : T("Trả lãi trái phiếu{s} — kỳ {k}", { k: r.k, s }),
           description: T("Coupon: {c} · Gốc: {p} · Tổng dòng tiền: {t}", {
             c: Num.fmt(r.coupon, opts.dec ?? 2),
             p: Num.fmt(r.principal, opts.dec ?? 2),
@@ -4706,10 +4730,15 @@ const SecExport = (() => {
     };
   }
 
+  const COUPON_FN = /^=(PRICE|YIELD|ODDF[A-Z]+|ACCRINT|M?DURATION|COUP[A-Z]+)\(/;
+  const FREQ12_NOTE = "Excel chỉ nhận 1, 2 hoặc 4 kỳ trả lãi mỗi năm nên công thức này sẽ báo #NUM! với trái phiếu trả lãi hằng tháng.";
+
   function excelItems(spec, vals, res, ctx, sep = defaultSep()) {
     if (!spec || typeof spec.excel !== "function" || !res || (res.errors && res.errors.length)) return [];
     const items = spec.excel(vals, res, ctx, sep);
-    return Array.isArray(items) ? items.filter(it => it && it.formula) : [];
+    if (!Array.isArray(items)) return [];
+    const monthly = Number(vals.frequency) === 12;
+    return items.filter(it => it && it.formula).map(it => (monthly && COUPON_FN.test(it.formula) ? { ...it, note: FREQ12_NOTE } : it));
   }
 
   function formatExcelCopy(items) {
@@ -4993,9 +5022,10 @@ const BatchResults = (() => {
     let net = 0;
     for (const x of rows) {
       count[x.status]++;
-      net += x.diffs.find(d => d.k === "net")?.delta ?? 0;
+      const delta = x.diffs.find(d => d.k === "net")?.delta ?? 0;
+      net += x.side === "BUY" ? -delta : delta;
     }
-    return T("Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch {v} đ", {
+    return T("Khớp {m} · Lệch {d} · Thiếu số {s} · Tổng tiền lệch (âm = thiệt) {v} đ", {
       m: count.match, d: count.different, s: count.missing, v: Num.fmt(net, 8),
     });
   }
@@ -5147,7 +5177,7 @@ const SecBatch = (() => {
       min: withSym ? 5 : cells => /^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9,
     });
     const letterB = PasteTable.letterB(tbl.rows.map(r => tbl.text(r, "side")));
-    const rows = [], errors = [];
+    const rows = [], errors = [], noBasis = new Set();
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
     tbl.rows.forEach(row => {
       const n = row.n;
@@ -5173,8 +5203,10 @@ const SecBatch = (() => {
       const parCell = tbl.text(row, "par");
       const par = parCell ? tbl.num(row, "par").value : (bookTerms && typeof bookTerms.par === "number" ? bookTerms.par : NaN);
       const rateCell = tbl.text(row, "rate");
-      const rate = rateCell ? tbl.rate(row, "rate").value / 100 : (bookTerms && typeof bookTerms.rate === "number" ? bookTerms.rate : 0);
+      if (sym && !rateCell && typeof bookTerms.rate !== "number") { errors.push(T("Dòng {n}: hồ sơ mã “{s}” chưa có coupon, hãy nhập cột Coupon%.", { n, s: sym })); return; }
+      const rate = rateCell ? tbl.rate(row, "rate").value / 100 : (bookTerms ? bookTerms.rate : NaN);
       const freqCell = tbl.text(row, "freq");
+      if (sym && rate > 0 && !freqCell && !bookTerms.frequency) { errors.push(T("Dòng {n}: hồ sơ mã “{s}” chưa có tần suất trả lãi, hãy nhập cột f.", { n, s: sym })); return; }
       const freq = rate > 0 ? (freqCell ? Number(freqCell) : (bookTerms && bookTerms.frequency ? Number(bookTerms.frequency) : 2)) : 2;
       const matCell = tbl.text(row, "maturity");
       const matJd = matCell ? tbl.date(row, "maturity") : (bookTerms && bookTerms.maturity ? DayCount.toJd(bookTerms.maturity) : NaN);
@@ -5191,6 +5223,10 @@ const SecBatch = (() => {
       const actual = BatchActual.read(tbl, row, true, withSym ? 15 : 14, withSym ? 11 : 10);
       if (!actual) { errors.push(T("Dòng {n}: số thực tế không hợp lệ.", { n })); return; }
       const terms = { par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd };
+      if (sym) {
+        if (basisCell === "" && bookTerms.basis == null) noBasis.add(sym);
+        for (const k of ["issue", "firstCoupon"]) if (bookTerms[k]) terms[k] = DayCount.toJd(bookTerms[k]);
+      }
       const key = Object.values(terms).join("|");
       if (key !== lastTerms) {
         lastTerms = key;
@@ -5206,7 +5242,9 @@ const SecBatch = (() => {
       const x = { idx: rows.length + 1, ...(sym ? { sym } : {}), terms, brokerRate, rawAi: aiRes.value, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net };
       rows.push(Object.assign(x, BatchActual.compare(x, actual, tol)));
     });
-    return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
+    const notes = [...tbl.notes()];
+    if (noBasis.size) notes.push(T("Chưa có basis trong bảng và hồ sơ cho {list}: đang dùng basis 1 với TPCP, basis 3 với loại khác.", { list: [...noBasis].join(", ") }));
+    return { rows, errors, notes, totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
   }
 
   const batchHeaders = {
@@ -5757,7 +5795,29 @@ const GoalSeek = (() => {
     return [...ints].sort((a, b) => a - b);
   }
 
-  function solve({ f, x0, target, integer = false, tol }) {
+  // Three or more exact roots with no miss sampled between them are one flat stretch: keep the root nearest x0.
+  function mergeFlat(roots, cache, x0, hit) {
+    const tried = [...cache].filter(([, y]) => Number.isFinite(y)).sort((a, b) => a[0] - b[0]);
+    const byX = new Map(roots.map(r => [r.x, r])), out = [];
+    let run = [], from = NaN, to = NaN;
+    const close = () => {
+      if (run.length < 3) out.push(...run);
+      else out.push({ ...run.reduce((a, b) => (Math.abs(b.x - x0) < Math.abs(a.x - x0) ? b : a)), flat: { from, to } });
+      run = []; from = NaN;
+    };
+    for (const [x, y] of tried) {
+      const root = byX.get(x);
+      if (!hit(y)) { close(); if (root) out.push(root); continue; }
+      if (Number.isNaN(from)) from = x;
+      to = x;
+      if (root) run.push(root);
+    }
+    close();
+    return out;
+  }
+
+  // Yields the evaluation count after every real f(x) so callers can slice a slow search.
+  function* search({ f, x0, target, integer = false, tol }) {
     if (typeof f !== "function" || !Number.isFinite(x0) || !Number.isFinite(target)) {
       return { ok: false, roots: [], reason: "invalid_input", range: null, nearest: null, evals: 0 };
     }
@@ -5768,7 +5828,7 @@ const GoalSeek = (() => {
     let nearest = null;
     const cache = new Map();
 
-    function evalAt(x) {
+    function* evalAt(x) {
       if (!Number.isFinite(x)) return NaN;
       if (cache.has(x)) return cache.get(x);
       evals++;
@@ -5785,13 +5845,14 @@ const GoalSeek = (() => {
           nearest = { x, y, diff: y - target };
         }
       }
+      yield evals;
       return y;
     }
 
     const candidates = buildCandidates(x0, integer);
     const samples = [];
     for (const x of candidates) {
-      const y = evalAt(x);
+      const y = yield* evalAt(x);
       if (Number.isFinite(y)) samples.push({ x, y, g: y - target });
     }
 
@@ -5801,9 +5862,9 @@ const GoalSeek = (() => {
     }
 
     const rawRoots = [];
-    const pushRoot = (x, allowApprox) => {
+    const pushRoot = function* (x, allowApprox) {
       const rx = integer ? Math.round(x) : x;
-      const ry = evalAt(rx);
+      const ry = yield* evalAt(rx);
       if (!Number.isFinite(ry)) return;
       const diff = ry - target;
       const approx = Math.abs(diff) > exactTol;
@@ -5812,19 +5873,18 @@ const GoalSeek = (() => {
       rawRoots.push({ x: rx, y: ry, diff, dx: rx - x0, approx });
     };
 
-    const y0 = evalAt(integer ? Math.round(x0) : x0);
-    if (Number.isFinite(y0) && Math.abs(y0 - target) <= acceptTol) {
-      pushRoot(integer ? Math.round(x0) : x0, false);
-    }
+    const start = integer ? Math.round(x0) : x0;
+    const y0 = yield* evalAt(start);
+    if (Number.isFinite(y0) && Math.abs(y0 - target) <= exactTol) yield* pushRoot(start, false);
 
-    const tryIntegerNeighbors = center => {
+    const tryIntegerNeighbors = function* (center) {
       const picks = [Math.floor(center), Math.ceil(center), Math.round(center)];
       const seen = new Set();
       let best = null;
       for (const ix of picks) {
         if (seen.has(ix)) continue;
         seen.add(ix);
-        const iy = evalAt(ix);
+        const iy = yield* evalAt(ix);
         if (!Number.isFinite(iy)) continue;
         const absDiff = Math.abs(iy - target);
         if (!best || absDiff < best.absDiff) best = { x: ix, y: iy, diff: iy - target, absDiff };
@@ -5832,7 +5892,7 @@ const GoalSeek = (() => {
       if (best) rawRoots.push({ x: best.x, y: best.y, diff: best.diff, dx: best.x - x0, approx: Math.abs(best.diff) > exactTol });
     };
 
-    const bisectBracket = (a, ga, b, gb) => {
+    const bisectBracket = function* (a, ga, b, gb) {
       let lo = a, hi = b, glo = ga, ghi = gb;
       let bestX = Math.abs(glo) <= Math.abs(ghi) ? lo : hi;
       let bestAbs = Math.min(Math.abs(glo), Math.abs(ghi));
@@ -5840,8 +5900,8 @@ const GoalSeek = (() => {
         if (integer && hi - lo <= 1) break;
         const m = integer ? Math.floor((lo + hi) / 2) : (lo + hi) / 2;
         if (m === lo || m === hi) break;
-        const ym = evalAt(m);
-        if (!Number.isFinite(ym)) return null;
+        const ym = yield* evalAt(m);
+        if (!Number.isFinite(ym)) return;
         const gm = ym - target;
         const absM = Math.abs(gm);
         if (absM < bestAbs) { bestAbs = absM; bestX = m; }
@@ -5850,29 +5910,30 @@ const GoalSeek = (() => {
         else { lo = m; glo = gm; }
       }
       if (integer) {
-        tryIntegerNeighbors(bestX);
+        yield* tryIntegerNeighbors(bestX);
         return;
       }
       const candidatesX = [bestX, (lo + hi) / 2, lo, hi];
       let winX = bestX, winAbs = Infinity;
       for (const cx of candidatesX) {
-        const cy = evalAt(cx);
+        const cy = yield* evalAt(cx);
         if (!Number.isFinite(cy)) continue;
         const d = Math.abs(cy - target);
         if (d < winAbs) { winAbs = d; winX = cx; }
       }
-      pushRoot(winX, false);
+      yield* pushRoot(winX, false);
     };
 
     for (let i = 0; i < samples.length; i++) {
       const s = samples[i];
-      if (Math.abs(s.g) <= exactTol) pushRoot(s.x, false);
+      if (Math.abs(s.g) <= exactTol) yield* pushRoot(s.x, false);
       if (i + 1 >= samples.length) continue;
       const n = samples[i + 1];
       if (s.g * n.g < 0 || (s.g === 0 && n.g !== 0) || (n.g === 0 && s.g !== 0)) {
-        bisectBracket(s.x, s.g, n.x, n.g);
+        yield* bisectBracket(s.x, s.g, n.x, n.g);
       }
     }
+    if (!rawRoots.length) yield* pushRoot(start, false);
 
     // Deduplicate roots and keep the most accurate entry per cluster.
     const unique = [];
@@ -5884,18 +5945,43 @@ const GoalSeek = (() => {
       else if (Math.abs(r.diff) < Math.abs(match.diff)) Object.assign(match, r);
     }
 
-    // If integer snapping found both exact and slightly-off points, keep exact first and only close ones.
-    unique.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
+    // Integer snapping also lands on jumps (e.g. a coupon date): drop points far worse than the best one.
+    const best = Math.min(...unique.map(r => Math.abs(r.diff)));
+    const roots = mergeFlat(unique.filter(r => Math.abs(r.diff) <= Math.max(acceptTol, best * 10)), cache, x0, y => Math.abs(y - target) <= exactTol);
+    roots.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
 
-    if (unique.length) {
-      return { ok: true, roots: unique, reason: null, range, nearest, evals };
+    if (roots.length) {
+      return { ok: true, roots, reason: null, range, nearest, evals };
     }
 
     const reason = range && (target < range.minY || target > range.maxY) ? "unreachable" : "no_match";
     return { ok: false, roots: [], reason, range, nearest, evals };
   }
 
-  return { solve, FRACS };
+  function solve(params) {
+    const it = search(params);
+    let r = it.next();
+    while (!r.done) r = it.next();
+    return r.value;
+  }
+
+  // The first slice runs synchronously, so light calculators answer at once.
+  function solveChunked({ isCancelled, onProgress, onDone, budgetMs = 30, ...params }) {
+    const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const it = search(params);
+    const tick = () => {
+      if (isCancelled && isCancelled()) return;
+      const t0 = now();
+      let r;
+      do { r = it.next(); } while (!r.done && now() - t0 < budgetMs);
+      if (r.done) { onDone(r.value); return; }
+      if (onProgress) onProgress(r.value);
+      setTimeout(tick, 0);
+    };
+    tick();
+  }
+
+  return { solve, solveChunked, FRACS };
 })();
 // Shared inline SVG line/payoff chart builder used by Derivatives payoff charts and Sensitivity 1-var curves.
 const LineChartSvg = (() => {
@@ -5967,6 +6053,12 @@ const Sensitivity = (() => {
 
   const cleanNum = x => (Object.is(x, -0) ? 0 : Number(x.toPrecision(12)));
 
+  // Largest 1 / 2 / 2.5 / 5 × 10^k step not above max.
+  function niceStep(max) {
+    const p = 10 ** Math.floor(Math.log10(max) + 1e-9);
+    return cleanNum(p * [5, 2.5, 2, 1].find(m => m * p <= max * (1 + 1e-9)));
+  }
+
   function defaultRange(field, x0, count = 7) {
     const n = Math.min(MAX_POINTS, Math.max(3, count | 0));
     const oddN = n % 2 === 0 ? n + 1 : n;
@@ -5975,18 +6067,20 @@ const Sensitivity = (() => {
     const isInt = CalcRunner.isIntegerField(field);
     let step;
     if (isPct) {
-      step = 0.002;
+      step = x0 > 0 && x0 < 0.002 * half ? niceStep(x0 / half) : 0.002;
     } else if (isInt) {
       step = x0 === 0 ? 1 : Math.max(1, Math.round((Math.abs(x0) * 0.1) / half));
     } else {
       const rawStep = x0 === 0 ? 1 : (Math.abs(x0) * 0.1) / half;
       step = rawStep >= 100 ? Math.round(rawStep) : cleanNum(Number(rawStep.toPrecision(4)));
     }
-    const from = cleanNum(x0 - step * half);
-    const to = cleanNum(x0 + step * half);
+    const below = x0 === 0 ? 0
+      : isInt && x0 > 0 ? Math.min(half, Math.max(0, Math.floor((x0 - 1) / step))) : half;
+    const from = cleanNum(x0 - step * below);
+    const to = cleanNum(from + step * (oddN - 1));
     const values = [];
     for (let i = 0; i < oddN; i++) {
-      values.push(i === half ? x0 : cleanNum(x0 + (i - half) * step));
+      values.push(i === below ? x0 : cleanNum(x0 + (i - below) * step));
     }
     return { from, to, step, count: oddN, values, isPct, isInt };
   }
@@ -6173,6 +6267,31 @@ const BatchRun = (() => {
     return { fields, byKey, byExact, byShort };
   }
 
+  const NAME_HEAD = /^(ma|ten|name|code|symbol|ticker|sym|trai phieu|co phieu|chung khoan|quy|bond|stock|fund|warrant|cw|khach hang|tai khoan|issuer|trader)(?![a-z0-9])/;
+  const LABEL_HEAD = /^(stt|no|id|#|ghi chu|note)(?![a-z0-9])/;
+  const words = s => stripParen(s).split(/[^a-z0-9]+/).filter(Boolean);
+
+  function oneTypo(a, b) {
+    const short = Math.min(a.length, b.length), long = Math.max(a.length, b.length);
+    let i = 0, j = 0;
+    while (i < short && a[i] === b[i]) i++;
+    while (j < short - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return long - i - j <= 1;
+  }
+
+  // Same prefix rule as wordPrefix, but tolerating one wrong letter in a word of 5+ letters ("date" is a real word, not "dated").
+  function nearField(raw, fields) {
+    const q = words(raw);
+    if (!q.length) return null;
+    const accented = /[^\x00-\x7f]/.test(raw);
+    const key = fold(raw), isName = NAME_HEAD.test(key);
+    if (isName && q.length < 2) return null;
+    return fields.find(f => (key.length >= 6 && oneTypo(key, fold(f.k))) || (accented ? [f.label] : [f.label, enOf(f.label)]).some(label => {
+      const w = words(label);
+      return q.length <= w.length && q.every((x, i) => x === w[i] || (x !== "date" && Math.min(x.length, w[i].length) >= 4 && Math.max(x.length, w[i].length) >= 5 && oneTypo(x, w[i])));
+    })) || null;
+  }
+
   function matchHeaderCell(raw, idx) {
     const q = fold(raw);
     if (!q) return { field: null, dup: null };
@@ -6188,6 +6307,7 @@ const BatchRun = (() => {
     });
     if (pref.length === 1) return { field: pref[0], dup: null };
     if (pref.length > 1) return { field: null, dup: pref };
+    if (raw.includes("%")) return matchHeaderCell(raw.replace(/%/g, " "), idx);
     return { field: null, dup: null };
   }
 
@@ -6280,7 +6400,7 @@ const BatchRun = (() => {
     const ignored = [];
     const mapped = [];
     const seenFields = new Set();
-    let nameCol = null;
+    const unmatched = [];
     const rawCells = hdrInfo.trimmedLeft ? hdrInfo.cells.slice(1) : hdrInfo.cells;
     const rawMatches = hdrInfo.trimmedLeft ? hdrInfo.matches.slice(1) : hdrInfo.matches;
 
@@ -6298,8 +6418,7 @@ const BatchRun = (() => {
         continue;
       }
       if (!m.field) {
-        if (!nameCol) nameCol = { col: i, header: h };
-        else ignored.push(h);
+        unmatched.push({ col: i, header: h });
         continue;
       }
       if (isTableField(m.field)) {
@@ -6314,6 +6433,20 @@ const BatchRun = (() => {
       }
       seenFields.add(m.field.k);
       mapped.push({ col: i, header: h, field: m.field });
+    }
+
+    const is = re => u => re.test(fold(u.header));
+    const nameCol = unmatched.find(is(NAME_HEAD)) || unmatched.find(is(LABEL_HEAD)) || unmatched[0] || null;
+    const freeFields = (spec.fields || []).filter(f => !seenFields.has(f.k));
+    for (const u of unmatched) {
+      if (u !== nameCol) ignored.push(u.header);
+      if (is(LABEL_HEAD)(u)) continue;
+      const near = nearField(u.header, freeFields);
+      if (near) {
+        headerErrors.push(T("Dòng {n}: không nhận ra cột “{c}”, có phải ô “{l}”? Hãy sửa tiêu đề hoặc dùng khoá “{k}”.", {
+          n: hdrInfo.lineNum, c: u.header, l: T(near.label), k: near.k,
+        }));
+      } else if (u === nameCol && !is(NAME_HEAD)(u)) notes.push(T("Cột “{c}” không khớp ô nào, đang dùng làm tên dòng.", { c: u.header }));
     }
 
     if (headerErrors.length) {
@@ -6444,6 +6577,12 @@ const BatchRun = (() => {
     };
   }
 
+  // Inputs a run takes from the form: pasted columns override the rest, the share-link choice changes no result.
+  function formSig(vals, profile, parsed) {
+    const fromTable = new Set(parsed.mapped.map(m => m.field.k));
+    return JSON.stringify([Object.entries(vals || {}).filter(([k]) => !fromTable.has(k)), { ...profile, shareIncludeCfg: undefined }]);
+  }
+
   function runChunked({ parsed, spec, ctx, chunkMs = CHUNK_MS, onProgress, onDone, isCancelled }) {
     const items = parsed && parsed.ok ? parsed.rows : [];
     const total = items.length;
@@ -6504,13 +6643,18 @@ const BatchRun = (() => {
     return r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d);
   }
 
+  const warningsOf = row => (row.res && Array.isArray(row.res.warnings) ? row.res.warnings.join(" ") : "");
+  const hasWarnings = result => Boolean(result && result.rows && result.rows.some(warningsOf));
+
   function buildExport(parsed, result) {
     const hasName = Boolean(parsed && parsed.nameCol);
+    const hasWarn = hasWarnings(result);
     const headers = [
       "Dòng",
       ...(hasName ? [parsed.nameCol.header] : []),
       ...(parsed && parsed.mapped ? parsed.mapped.map(m => m.header) : []),
       ...(result && result.outputLabels ? result.outputLabels : []),
+      ...(hasWarn ? ["Cảnh báo"] : []),
       "Lỗi",
     ];
     const rows = (result && result.rows ? result.rows : []).map(row => [
@@ -6518,6 +6662,7 @@ const BatchRun = (() => {
       ...(hasName ? [row.name] : []),
       ...row.inputCells,
       ...(result.outputLabels || []).map(lbl => formatExportValue(row.valuesByLabel[lbl])),
+      ...(hasWarn ? [warningsOf(row)] : []),
       row.error || "",
     ]);
     return { headers, rows };
@@ -6525,7 +6670,7 @@ const BatchRun = (() => {
 
   return {
     MAX_ROWS, CHUNK_MS, isTableField, isRateField,
-    sampleRow, detectHeader, parse, runChunked, buildExport,
+    sampleRow, detectHeader, parse, formSig, runChunked, buildExport, warningsOf, hasWarnings,
   };
 })();
 // Result-pane mode bar registry & router shared by Results, Goal Seek (Phase 04), Sensitivity (Phase 05), and Batch (Phase 06).
@@ -6696,6 +6841,7 @@ const ResultModes = (() => {
 const GoalSeekView = (() => {
   const states = new Map();
   let lastMeta = null;
+  let solveToken = 0;
 
   const getState = calcId => {
     let st = states.get(calcId);
@@ -6740,19 +6886,28 @@ const GoalSeekView = (() => {
     if (resetNotice || notices.length) st.notice = notices.join(" ");
   }
 
-  function runSolve(ctx, st, ins, outs) {
+  function solveInto(resBox, ctx, st, ins, outs) {
+    const token = ++solveToken;
     const inField = ins.find(f => f.k === st.inKey);
     const outObj = outs.find(o => o.label === st.outLabel);
     if (!inField || !outObj || !Number.isFinite(st.targetVal)) {
-      return { ready: false, inField, outObj, res: null };
+      renderResultBox(resBox, { ready: false }, ctx);
+      return;
     }
     const x0 = ctx.vals[inField.k];
     const integer = CalcRunner.isIntegerField(inField);
     const f = x => CalcRunner.outputValue(CalcRunner.run(ctx.spec, { ...ctx.vals, [inField.k]: x }, ctx), outObj.label);
-    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const res = GoalSeek.solve({ f, x0, target: st.targetVal, integer });
-    const ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
-    return { ready: true, inField, outObj, x0, integer, res, ms };
+    GoalSeek.solveChunked({
+      f, x0, target: st.targetVal, integer,
+      isCancelled: () => token !== solveToken || !resBox.isConnected,
+      onProgress: n => {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = T("Đang tính… đã thử {n} giá trị.", { n });
+        resBox.replaceChildren(p);
+      },
+      onDone: res => renderResultBox(resBox, { ready: true, inField, outObj, x0, res }, ctx),
+    });
   }
 
   function fmtOutVal(outObj, val) {
@@ -6847,6 +7002,11 @@ const GoalSeekView = (() => {
       const r3 = document.createElement("div");
       r3.textContent = T("Chênh so với đang nhập ({x0}): {dx}", { x0: CalcRunner.fmtInput(inField, x0), dx: fmtInputDelta(inField, rt.dx) });
       meta.append(r1, r2, r3);
+      if (rt.flat) {
+        const r4 = document.createElement("div");
+        r4.textContent = T("Mọi giá trị đã thử từ {a} đến {b} đều cho cùng kết quả này.", { a: CalcRunner.fmtInput(inField, rt.flat.from), b: CalcRunner.fmtInput(inField, rt.flat.to) });
+        meta.append(r4);
+      }
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -6908,7 +7068,7 @@ const GoalSeekView = (() => {
         }
         inSel.value = st.inKey;
         if (document.activeElement !== targetIn && !st.userEdited) targetIn.value = st.targetText;
-        renderResultBox(resBox, runSolve(ctx, st, ins, outs), ctx);
+        solveInto(resBox, ctx, st, ins, outs);
         return;
       }
     }
@@ -6968,7 +7128,10 @@ const GoalSeekView = (() => {
     hint.className = "muted gs-footnote";
     hint.textContent = T("Mọi nghiệm đều được chạy lại qua phép tính thật trước khi hiển thị.");
 
-    const update = () => renderResultBox(resBox, runSolve(lastMeta || ctx, st, CalcRunner.inputs((lastMeta || ctx).spec, (lastMeta || ctx).vals), CalcRunner.outputs((lastMeta || ctx).res)), lastMeta || ctx);
+    const update = () => {
+      const c = lastMeta || ctx;
+      solveInto(resBox, c, st, CalcRunner.inputs(c.spec, c.vals), CalcRunner.outputs(c.res));
+    };
 
     outSel.onchange = () => {
       st.outLabel = outSel.value;
@@ -7057,7 +7220,7 @@ const SensView = (() => {
   const getState = calcId => {
     let st = states.get(calcId);
     if (!st) {
-      st = { kind: "1d", size: 7, xKey: "", yKey: "", outLabels: [], chartOut: "", rangeX: null, rangeY: null, textX: null, textY: null, notice: "" };
+      st = { kind: "1d", size: 7, xKey: "", yKey: "", outLabels: [], chartOut: "", rangeX: null, rangeY: null, textX: null, textY: null, auto: { x: true, y: true }, base: {}, notice: "" };
       states.set(calcId, st);
     }
     return st;
@@ -7075,7 +7238,7 @@ const SensView = (() => {
   };
   const fmtAxisVal = (field, x) => {
     if (!Number.isFinite(x)) return "—";
-    if (field && field.type === "pct") return Num.pct(x, 2);
+    if (field && field.type === "pct") return Num.pct(x, 4);
     return Num.fmt(x, CalcRunner.isIntegerField(field) ? 0 : (Math.abs(x) < 100 ? 2 : 0));
   };
   const fmtOutCell = (outObj, v) => (outObj && outObj.pct ? Num.pct(v, outObj.d) : Num.fmt(v, outObj ? outObj.d : 2));
@@ -7084,6 +7247,8 @@ const SensView = (() => {
 
   function resetAxis(st, axis, field, x0, count) {
     const r = Sensitivity.defaultRange(field, x0, count);
+    st.auto[axis] = true;
+    st.base[axis] = x0;
     if (axis === "x") { st.rangeX = { from: r.from, to: r.to, step: r.step }; st.textX = toTextRange(field, r); }
     else { st.rangeY = { from: r.from, to: r.to, step: r.step }; st.textY = toTextRange(field, r); }
   }
@@ -7108,6 +7273,10 @@ const SensView = (() => {
     if (st.yKey && !st.rangeY) {
       const fy = ins.find(f => f.k === st.yKey);
       if (fy) resetAxis(st, "y", fy, vals[fy.k], st.size);
+    }
+    for (const [axis, key] of [["x", st.xKey], ["y", st.yKey]]) {
+      const f = ins.find(x => x.k === key);
+      if (f && st.auto[axis] && st.base[axis] !== vals[key]) resetAxis(st, axis, f, vals[key], st.size);
     }
     const validOuts = st.outLabels.filter(l => outs.some(o => o.label === l)).slice(0, Sensitivity.MAX_OUTS);
     if (!validOuts.length && outs.length) {
@@ -7139,7 +7308,7 @@ const SensView = (() => {
     row.prepend(lbl);
     if (u) { const un = document.createElement("span"); un.className = "sens-unit"; un.textContent = u; row.append(un); }
     const rst = document.createElement("button"); rst.type = "button"; rst.className = "sens-rst";
-    rst.textContent = field.type === "pct" ? T("±1 điểm %") : T("±10%");
+    rst.textContent = field.type === "pct" ? T("↺ Mặc định") : T("±10%");
     rst.title = T("Đặt lại dải mặc định quanh giá trị hiện tại");
     rst.onclick = onReset;
     row.append(rst);
@@ -7474,6 +7643,7 @@ const SensView = (() => {
       const f = ins.find(x => x.k === (axis === "x" ? st.xKey : st.yKey));
       const tr = axis === "x" ? st.textX : st.textY;
       const rg = axis === "x" ? st.rangeX : st.rangeY;
+      st.auto[axis] = false;
       if (tr) tr[part] = text;
       if (rg && f) rg[part] = parseDisp(f, text);
       runAndRender(outArea, lastCtx || ctx, st, CalcRunner.inputs((lastCtx || ctx).spec, (lastCtx || ctx).vals), CalcRunner.outputs((lastCtx || ctx).res));
@@ -7506,6 +7676,12 @@ const SensView = (() => {
     return { mode: "sens", x: st.xKey, y: st.kind === "2d" ? st.yKey : null, out: st.outLabels[0], range };
   }
 
+  function markShared(st, axis, field, x0) {
+    const rg = axis === "x" ? st.rangeX : st.rangeY, d = Sensitivity.defaultRange(field, x0, st.size);
+    st.auto[axis] = ["from", "to", "step"].every(k => Math.abs(rg[k] - d[k]) <= 1e-12 * Math.max(1, Math.abs(d[k])));
+    st.base[axis] = x0;
+  }
+
   function applyShare(tool, ctx) {
     if (!tool || tool.mode !== "sens" || !ctx || !ctx.spec) return false;
     if (typeof tool.x !== "string" || typeof tool.out !== "string") return false;
@@ -7530,10 +7706,12 @@ const SensView = (() => {
     st.xKey = fx.k;
     st.rangeX = { from: tool.range.x[0], to: tool.range.x[1], step: tool.range.x[2] };
     st.textX = toTextRange(fx, st.rangeX);
+    markShared(st, "x", fx, ctx.vals[fx.k]);
     if (is2d && fy) {
       st.yKey = fy.k;
       st.rangeY = { from: tool.range.y[0], to: tool.range.y[1], step: tool.range.y[2] };
       st.textY = toTextRange(fy, st.rangeY);
+      markShared(st, "y", fy, ctx.vals[fy.k]);
     }
     st.outLabels = [tool.out];
     st.chartOut = tool.out;
@@ -7567,7 +7745,7 @@ const BatchRunView = (() => {
   const getState = calcId => {
     let st = states.get(calcId);
     if (!st) {
-      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "", ui: null };
+      st = { text: "", parsed: null, result: null, running: false, token: 0, cancelReq: false, prog: { done: 0, total: 0, okCount: 0, errCount: 0 }, msg: "", ui: null, ranText: "", ranSig: "" };
       states.set(calcId, st);
     }
     return st;
@@ -7576,7 +7754,7 @@ const BatchRunView = (() => {
   function renderResultTable(box, parsed, result) {
     box.innerHTML = "";
     if (!parsed || !result || !result.rows.length) return;
-    const hasName = Boolean(parsed.nameCol);
+    const hasName = Boolean(parsed.nameCol), hasWarn = BatchRun.hasWarnings(result);
     const wrap = document.createElement("div"); wrap.className = "br-tbl-wrap";
     const tbl = document.createElement("table"); tbl.className = "grid br-grid";
     const thead = document.createElement("thead"), hr = document.createElement("tr");
@@ -7590,6 +7768,7 @@ const BatchRunView = (() => {
     if (hasName) addTh(T("Dòng"));
     for (const m of parsed.mapped) addTh(m.header);
     for (const lbl of result.outputLabels) addTh(T(lbl));
+    if (hasWarn) addTh(T("Cảnh báo"));
     addTh(T("Lỗi"));
     thead.append(hr);
 
@@ -7619,6 +7798,12 @@ const BatchRunView = (() => {
         else if (r.text != null) { td.className = "l"; td.textContent = String(r.text); }
         else td.textContent = CalcRunner.fmtOutput(r);
         tr.append(td);
+      }
+      if (hasWarn) {
+        const tdWarn = document.createElement("td");
+        tdWarn.className = "l br-warn-cell";
+        tdWarn.textContent = BatchRun.warningsOf(row);
+        tr.append(tdWarn);
       }
       const tdErr = document.createElement("td");
       tdErr.className = row.error ? "l br-err-cell" : "l muted";
@@ -7653,7 +7838,7 @@ const BatchRunView = (() => {
     ta.spellcheck = false;
     ta.placeholder = T("Dán bảng từ Excel hoặc bấm “Chép hàng tiêu đề mẫu” rồi dán vào đây…");
     ta.value = st.text;
-    ta.oninput = () => { st.text = ta.value; };
+    ta.oninput = () => { st.text = ta.value; syncNotes(); };
     ctrl.append(acts, hint, ta);
 
     const progBox = document.createElement("div"); progBox.className = "br-prog-box";
@@ -7689,6 +7874,12 @@ const BatchRunView = (() => {
         er.className = "errs";
         er.textContent = st.msg;
         notesBox.append(er);
+      }
+      if (st.result && st.parsed && st.parsed.ok && (st.text !== st.ranText || BatchRun.formSig(ctx.vals, ctx.profile, st.parsed) !== st.ranSig)) {
+        const stale = document.createElement("div");
+        stale.className = "br-stale";
+        stale.textContent = T("Form hoặc bảng dán đã đổi sau lần chạy này. Bấm “Chạy hàng loạt” để tính lại.");
+        notesBox.append(stale);
       }
       const list = st.parsed && st.parsed.notes ? st.parsed.notes : [];
       if (list.length) {
@@ -7785,6 +7976,8 @@ const BatchRunView = (() => {
         return;
       }
       st.msg = "";
+      st.ranText = raw;
+      st.ranSig = BatchRun.formSig(ctx.vals, ctx.profile, parsed);
       const myToken = ++runSeq;
       st.token = myToken;
       st.cancelReq = false;
@@ -7810,6 +8003,7 @@ const BatchRunView = (() => {
           if (st.ui && st.ui.box.isConnected) {
             st.ui.syncProgress();
             st.ui.syncButtons();
+            st.ui.syncNotes();
             st.ui.renderResult();
           }
           if (ctx.say) {
@@ -7824,6 +8018,7 @@ const BatchRunView = (() => {
       box,
       syncProgress,
       syncButtons,
+      syncNotes,
       renderResult: () => { if (st.parsed && st.result) renderResultTable(resBox, st.parsed, st.result); },
     };
     syncNotes();
@@ -8197,7 +8392,9 @@ const SecApp = (() => {
       SecLink.copyShare(snapshot(), say);
     };
     $("cfgBtn").onclick = () => SecProfile.openDialog(act => {
-      render(); say("good", act === "reset" ? "✔ Đã đặt lại tham số mặc định ví dụ." : "✔ Đã lưu tham số Công ty chứng khoán.");
+      render();
+      if (act === "session") say("bad", "Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Tham số chỉ áp dụng trong phiên này.");
+      else say("good", act === "reset" ? "✔ Đã đặt lại tham số mặc định ví dụ." : "✔ Đã lưu tham số Công ty chứng khoán.");
     });
     $("undo").onclick = () => restoreBackup();
     $("calcBtn").onclick = () => solveNow();
@@ -8793,6 +8990,10 @@ I18n.add({
   "Phép tính này không có điều khoản trái phiếu để lưu.": "This calculator has no bond terms to save.",
   "📇 Quản lý": "📇 Manage",
   "Khác hồ sơ ({s}): {fields}": "Differs from {s}: {fields}",
+  "Hồ sơ {s} chưa có: {fields}. Form đang giữ giá trị cũ, hãy kiểm tra lại.": "Profile {s} has no: {fields}. The form keeps its previous values, please check them.",
+  "Dòng {n}: hồ sơ mã “{s}” chưa có coupon, hãy nhập cột Coupon%.": "Line {n}: profile “{s}” has no coupon rate, fill in the Coupon% column.",
+  "Dòng {n}: hồ sơ mã “{s}” chưa có tần suất trả lãi, hãy nhập cột f.": "Line {n}: profile “{s}” has no coupon frequency, fill in the f column.",
+  "Chưa có basis trong bảng và hồ sơ cho {list}: đang dùng basis 1 với TPCP, basis 3 với loại khác.": "No basis in the table or profile for {list}: using basis 1 for government bonds and basis 3 for other types.",
   "Lấy lại": "Reload",
   "Cập nhật hồ sơ": "Update profile",
   "Nhập mã TP trước khi lấy điều khoản.": "Enter a bond symbol before loading terms.",
@@ -9473,17 +9674,36 @@ const BondBook = (() => {
     if (isBlank(a) && isBlank(b)) return true;
     if (isBlank(a) || isBlank(b)) return false;
     if (NUM_KEYS.has(k) && typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-10;
+    if (DATE_KEYS.has(k) && Number.isInteger(DayCount.toJd(a))) return DayCount.toJd(a) === DayCount.toJd(b);
     return String(a).trim() === String(b).trim();
+  }
+
+  const OPTIONAL_TERMS = new Set(["redemption", "issue", "firstCoupon", "callDate", "callPrice", "amortPcts"]);
+  const RULE_TERMS = new Set(["adjustRule", "adjusted", "recordDaysBefore"]);
+
+  // An optional term absent from the profile means "none", so another bond's value must not survive in the form.
+  function bookTerms(spec, terms) {
+    const out = {};
+    for (const k of specTermKeys(spec)) {
+      if (k in terms) out[k] = terms[k];
+      else if (OPTIONAL_TERMS.has(k)) out[k] = "";
+      else if (RULE_TERMS.has(k)) out[k] = spec.fields.find(f => f.k === k).def;
+    }
+    return out;
+  }
+
+  function missingTerms(spec, terms) {
+    if (!terms) return [];
+    const known = bookTerms(spec, terms);
+    return specTermKeys(spec).filter(k => !(k in known)).map(k => ({ k, label: LABELS[k] || k }));
   }
 
   function diffTerms(spec, vals, terms) {
     if (!terms) return [];
     const diffs = [];
-    for (const k of specTermKeys(spec)) {
-      if (!(k in terms)) continue;
-      if (!sameVal(k, vals ? vals[k] : undefined, terms[k])) {
-        diffs.push({ k, label: LABELS[k] || k, formVal: vals ? vals[k] : undefined, bookVal: terms[k] });
-      }
+    for (const [k, bookVal] of Object.entries(bookTerms(spec, terms))) {
+      const formVal = vals ? vals[k] : undefined;
+      if (!sameVal(k, formVal, bookVal)) diffs.push({ k, label: LABELS[k] || k, formVal, bookVal });
     }
     return diffs;
   }
@@ -9491,9 +9711,8 @@ const BondBook = (() => {
   function applyTerms(spec, vals, terms) {
     const next = { ...(vals || {}) }, changed = [];
     if (!terms) return { vals: next, changed };
-    for (const k of specTermKeys(spec)) {
-      if (!(k in terms)) continue;
-      if (!sameVal(k, next[k], terms[k])) { next[k] = terms[k]; changed.push(k); }
+    for (const [k, v] of Object.entries(bookTerms(spec, terms))) {
+      if (!sameVal(k, next[k], v)) { next[k] = v; changed.push(k); }
     }
     return { vals: next, changed };
   }
@@ -9685,7 +9904,7 @@ const BondBook = (() => {
     KEY, MAX_ITEMS, TERM_KEYS, LABELS,
     normalizeSym, sanitizeTerms, readAll, list, get, write,
     upsert, remove, canUndoDelete, undoDelete,
-    specTermKeys, hasTermsForSpec, extractFromForm, diffTerms, applyTerms, formatTerm,
+    specTermKeys, hasTermsForSpec, extractFromForm, diffTerms, missingTerms, applyTerms, formatTerm,
     exportJson, previewJsonImport, previewPasteImport, applyPreview,
   };
 })();
@@ -9749,15 +9968,17 @@ const BondBookUi = (() => {
     if (!box) return;
     const rec = activeSym ? BondBook.get(activeSym) : null;
     const diffs = rec ? BondBook.diffTerms(spec, vals, rec.terms) : [];
-    if (!diffs.length) { box.hidden = true; box.textContent = ""; return; }
+    const missing = rec ? BondBook.missingTerms(spec, rec.terms) : [];
+    if (!diffs.length && !missing.length) { box.hidden = true; box.textContent = ""; return; }
     box.hidden = false;
     box.textContent = "";
     const txt = document.createElement("span");
     txt.className = "bond-book-diff-text";
-    txt.textContent = T("Khác hồ sơ ({s}): {fields}", {
-      s: rec.sym,
-      fields: diffs.map(d => T(d.label)).join(", "),
-    });
+    const names = list => list.map(d => T(d.label)).join(", ");
+    txt.textContent = [
+      diffs.length ? T("Khác hồ sơ ({s}): {fields}", { s: rec.sym, fields: names(diffs) }) : "",
+      missing.length ? T("Hồ sơ {s} chưa có: {fields}. Form đang giữ giá trị cũ, hãy kiểm tra lại.", { s: rec.sym, fields: names(missing) }) : "",
+    ].filter(Boolean).join(" · ");
     const acts = document.createElement("span");
     acts.className = "bond-book-diff-acts";
     const reloadBtn = document.createElement("button");
@@ -9766,7 +9987,8 @@ const BondBookUi = (() => {
     const updateBtn = document.createElement("button");
     updateBtn.type = "button"; updateBtn.textContent = T("Cập nhật hồ sơ");
     updateBtn.onclick = onUpdate;
-    acts.append(reloadBtn, updateBtn);
+    if (diffs.length) acts.append(reloadBtn);
+    acts.append(updateBtn);
     box.append(txt, acts);
   }
 
@@ -10083,6 +10305,42 @@ const BondBookUi = (() => {
 const BondCalcsPricing = (() => {
   const { FREQ_OPTS, BASIS_OPTS, SETTLE_MODE_OPTS, TPLUS_OPTS, BOND_TYPE_OPTS, settlementFields, coreBondFields, parseBondCore, failResult, prependTradeStep } = BondPricingFields;
 
+  const ODD_NOTE = "Kỳ trả lãi đầu là kỳ lẻ nhưng Excel không nhận bộ ngày này, hàm bên trên coi mọi kỳ là kỳ chuẩn nên số có thể khác.";
+
+  function onCouponCycle(p, first) {
+    const eom = DayCount.isEndOfMonth(p.maturity);
+    let d = p.maturity;
+    for (let k = 1; d > first; k++) d = DayCount.addMonths(p.maturity, -k * 12 / p.frequency, eom);
+    return d === first;
+  }
+
+  // First coupon date for Excel ODDF*, which needs issue < settlement < first coupon < maturity on the maturity's cycle.
+  function oddFirstDate(p, info) {
+    const first = info && info.oddFirst ? info.ncd : NaN;
+    return Number.isInteger(p.issue) && p.issue < p.settlement && p.settlement < first && first < p.maturity && onCouponCycle(p, first) ? first : null;
+  }
+
+  function accrintItem(p, info, s) {
+    const label = "Lãi dồn tích (ACCRINT)";
+    const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
+    const accStart = inFirst ? p.issue : info.pcd;
+    const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
+    if (accStart >= p.settlement || p.rate <= 0) {
+      return { label, formula: "=0", note: "Lãi dồn tích bằng 0 vì thanh toán đúng ngày đầu kỳ hoặc coupon 0%. Hàm ACCRINT báo #NUM! ở trường hợp này." };
+    }
+    return {
+      label,
+      formula: SecExport.fnCall("ACCRINT", [
+        SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
+        SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
+        SecExport.fmtNum(p.par, 4, s), String(p.frequency), String(p.basis),
+      ], s),
+      note: inFirst
+        ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
+        : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
+    };
+  }
+
   const priceSpec = {
     id: "bond-price-from-yield",
     title: "Giá từ lợi suất",
@@ -10136,12 +10394,14 @@ const BondCalcsPricing = (() => {
       const red100 = (p.redemption / p.par) * 100;
       const baseNote = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
       const out = [];
-      if (Number.isInteger(p.issue) && Number.isInteger(p.firstCoupon) && p.settlement < p.firstCoupon) {
+      const pr = BondPricing.priceFromYield({ ...p, yieldRate: vals.yieldRate });
+      const curInfo = pr.value && pr.value.info, oddFirst = oddFirstDate(p, curInfo);
+      if (oddFirst != null) {
         out.push({
           label: "Giá sạch kỳ đầu lẻ (ODDFPRICE)",
           formula: SecExport.fnCall("ODDFPRICE", [
             SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
-            SecExport.fmtDate(p.issue, s), SecExport.fmtDate(p.firstCoupon, s),
+            SecExport.fmtDate(p.issue, s), SecExport.fmtDate(oddFirst, s),
             SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
             SecExport.fmtNum(red100, 6, s), String(f), String(b),
           ], s),
@@ -10155,27 +10415,10 @@ const BondCalcsPricing = (() => {
             SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
             SecExport.fmtNum(red100, 6, s), String(f), String(b),
           ], s),
-          note: baseNote,
+          note: curInfo && curInfo.oddFirst ? ODD_NOTE : baseNote,
         });
       }
-      const pr = BondPricing.priceFromYield({ ...p, yieldRate: vals.yieldRate });
-      if (!pr.error && pr.value && pr.value.info) {
-        const info = pr.value.info;
-        const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
-        const accStart = inFirst ? p.issue : info.pcd;
-        const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
-        out.push({
-          label: "Lãi dồn tích (ACCRINT)",
-          formula: SecExport.fnCall("ACCRINT", [
-            SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
-            SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
-            SecExport.fmtNum(p.par, 4, s), String(f), String(b),
-          ], s),
-          note: inFirst
-            ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
-            : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
-        });
-      }
+      if (!pr.error && curInfo) out.push(accrintItem(p, curInfo, s));
       return out;
     },
   };
@@ -10279,14 +10522,16 @@ const BondCalcsPricing = (() => {
       if (yr.error) return [];
       const pr100 = (yr.clean / p.par) * 100;
       const red100 = (p.redemption / p.par) * 100;
+      const oddFirst = oddFirstDate(p, yr.info);
       return [{
-        label: "Lợi suất đáo hạn (YIELD)",
-        formula: SecExport.fnCall("YIELD", [
+        label: oddFirst != null ? "Lợi suất đáo hạn kỳ đầu lẻ (ODDFYIELD)" : "Lợi suất đáo hạn (YIELD)",
+        formula: SecExport.fnCall(oddFirst != null ? "ODDFYIELD" : "YIELD", [
           SecExport.fmtDate(p.settlement, s), SecExport.fmtDate(p.maturity, s),
+          ...(oddFirst != null ? [SecExport.fmtDate(p.issue, s), SecExport.fmtDate(oddFirst, s)] : []),
           SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(pr100, 6, s),
           SecExport.fmtNum(red100, 6, s), String(p.frequency), String(p.basis),
         ], s),
-        note: "Excel tính trên 100 mệnh giá (dùng giá sạch Clean Price), không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.",
+        note: oddFirst == null && yr.info.oddFirst ? ODD_NOTE : "Excel tính trên 100 mệnh giá (dùng giá sạch Clean Price), không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.",
       }];
     },
   };
@@ -10420,22 +10665,7 @@ const BondCalcsPricing = (() => {
       if (!c.ok) return [];
       const p = c.params, s = sep || SecExport.defaultSep();
       const aiRes = BondPricing.accruedInterest(p);
-      if (aiRes.error || !aiRes.info) return [];
-      const info = aiRes.info;
-      const inFirst = Number.isInteger(p.issue) && (p.issue === info.pcd || (Number.isInteger(p.firstCoupon) && p.settlement <= p.firstCoupon));
-      const accStart = inFirst ? p.issue : info.pcd;
-      const accFirst = inFirst && Number.isInteger(p.firstCoupon) ? p.firstCoupon : info.ncd;
-      return [{
-        label: "Lãi dồn tích (ACCRINT)",
-        formula: SecExport.fnCall("ACCRINT", [
-          SecExport.fmtDate(accStart, s), SecExport.fmtDate(accFirst, s),
-          SecExport.fmtDate(p.settlement, s), SecExport.fmtNum(p.rate, 8, s),
-          SecExport.fmtNum(p.par, 4, s), String(p.frequency), String(p.basis),
-        ], s),
-        note: inFirst
-          ? "Excel không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ."
-          : "Dùng PCD và NCD của kỳ coupon hiện tại để ra lãi dồn tích 1 kỳ. Excel không làm tròn đến đồng, không dời ngày nghỉ.",
-      }];
+      return aiRes.error || !aiRes.info ? [] : [accrintItem(p, aiRes.info, s)];
     },
   };
 
@@ -10479,7 +10709,7 @@ const BondCalcsRiskFlow = (() => {
     icsBtn.title = T("Tải lịch ngày ĐKCC, trả lãi và đáo hạn dạng .ics");
     icsBtn.onclick = () => {
       if (typeof SecIcs === "undefined") return;
-      SecIcs.download("bond-cashflow.ics", SecIcs.bondCashflowEvents(rows, { dec }));
+      SecIcs.download("bond-cashflow.ics", cashflowSpec.icsEvents(extra.vals, { extra }));
     };
     bar.append(h, icsBtn, btn);
 
@@ -10530,6 +10760,22 @@ const BondCalcsRiskFlow = (() => {
     }
     tbody.append(totTr);
     tbl.append(thead, tbody); wrap.append(tbl); box.append(bar, wrap);
+  }
+
+  // Active profile symbol, only while the form still describes that bond.
+  function profileName(vals) {
+    const rec = typeof BondBookUi !== "undefined" ? BondBook.get(BondBookUi.getActiveSym()) : null;
+    if (!rec || !["par", "rate", "frequency", "maturity"].every(k => k in rec.terms)) return "";
+    const same = !BondBook.diffTerms(cashflowSpec, vals, rec.terms).some(d => ["par", "rate", "frequency", "maturity"].includes(d.k));
+    return same ? rec.sym : "";
+  }
+
+  const icsTag = t => `c${Sensitivity.cleanNum(t.rate * 100)}-f${t.frequency}-p${t.par}`;
+
+  // The symbol joins the UID only when an older profile (later in the list) has the same terms, so saving a profile keeps its UIDs.
+  function icsTwinName(vals, name) {
+    const items = BondBook.list(), at = items.findIndex(x => x.sym === name);
+    return at >= 0 && items.slice(at + 1).some(x => DayCount.toJd(x.terms.maturity) === DayCount.toJd(vals.maturity) && icsTag(x.terms) === icsTag(vals)) ? name : "";
   }
 
   const cashflowSpec = {
@@ -10622,7 +10868,7 @@ const BondCalcsRiskFlow = (() => {
       return {
         results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {},
         meta: T("✔ {n} kỳ", { n: rows.length }),
-        extra: { rows, totals: { days: totDays, coupon: totC, principal: totP, cf: totCf, pv: totPv }, hasPv: hasYield, hasRec: recDays > 0, dec },
+        extra: { rows, totals: { days: totDays, coupon: totC, principal: totP, cf: totCf, pv: totPv }, hasPv: hasYield, hasRec: recDays > 0, dec, vals },
       };
     },
     renderExtra(box, res) {
@@ -10632,7 +10878,11 @@ const BondCalcsRiskFlow = (() => {
     },
     icsEvents(vals, res) {
       if (typeof SecIcs === "undefined" || !res || !res.extra || !res.extra.rows) return [];
-      return SecIcs.bondCashflowEvents(res.extra.rows, { dec: res.extra.dec, maturity: vals && vals.maturity });
+      const name = profileName(vals);
+      return SecIcs.bondCashflowEvents(res.extra.rows, {
+        dec: res.extra.dec, maturity: vals && vals.maturity, name, uidName: name && icsTwinName(vals, name),
+        tag: vals ? icsTag(vals) : "",
+      });
     },
     excel(vals, res, ctx, sep) {
       if (typeof SecExport === "undefined") return [];
@@ -10757,7 +11007,10 @@ const BondCalcsRiskFlow = (() => {
         SecExport.fmtNum(p.rate, 8, s), SecExport.fmtNum(vals.yieldRate, 8, s),
         String(p.frequency), String(p.basis),
       ];
-      const note = "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
+      const ci = CouponSchedule.coupInfo(p);
+      const note = p.redemption !== p.par || (ci.value && ci.value.oddFirst)
+        ? "Excel coi giá trị hoàn trả là 100 và mọi kỳ là kỳ chuẩn. Trái phiếu này có giá hoàn trả khác mệnh giá hoặc kỳ đầu lẻ nên số có thể khác."
+        : "Excel tính trên 100 mệnh giá, không làm tròn lãi dồn tích đến đồng, không dời ngày nghỉ.";
       return [
         { label: "Macaulay Duration (DURATION)", formula: SecExport.fnCall("DURATION", args, s), note },
         { label: "Modified Duration (MDURATION)", formula: SecExport.fnCall("MDURATION", args, s), note },
@@ -11091,8 +11344,8 @@ const BondCalcsHoldingTerm = (() => {
       { k: "buyPrice", label: "Giá mua (gộp lãi, đ/TP)", type: "num", unit: "đ", def: 102249, showWhen: v => v.direction !== "buy" },
       { k: "sellPrice", label: "Giá bán lại (gộp lãi, đ/TP)", type: "num", unit: "đ", def: 101373, showWhen: v => v.direction === "buy" },
       { k: "termMode", label: "Cách nhập kỳ hạn", type: "sel", options: TERM_MODE_OPTS, def: "days" },
-      { k: "termDays", label: "Số ngày nắm giữ", type: "num", unit: "ngày", def: 365, showWhen: v => v.termMode === "days" },
-      { k: "termMonths", label: "Số tháng nắm giữ", type: "num", unit: "tháng", def: 12, showWhen: v => v.termMode === "months" },
+      { k: "termDays", label: "Số ngày nắm giữ", type: "num", integer: true, unit: "ngày", def: 365, showWhen: v => v.termMode === "days" },
+      { k: "termMonths", label: "Số tháng nắm giữ", type: "num", integer: true, unit: "tháng", def: 12, showWhen: v => v.termMode === "months" },
       { k: "sellDate", label: "Ngày bán (thanh toán)", type: "date", def: "08/06/2023", showWhen: v => v.termMode === "date" },
       { k: "targetYield", label: "Lợi suất mong muốn sau thuế phí (/năm)", type: "pct", def: 8.8 },
       { k: "buyFeeRate", label: "Phí mua", type: "pct", def: 0 },
@@ -11186,7 +11439,10 @@ const BondCalcsHoldingTerm = (() => {
       };
 
       const res = BondHoldingTerm.compute(baseParams);
-      if (res.error) return BondPricingFields.failResult(["buyDate"], { buyDate: "✖ " + res.error }, ["✖ " + res.error], warnings);
+      if (res.error) {
+        const bad = res.badField || "buyDate";
+        return BondPricingFields.failResult([bad], { [bad]: "✖ " + res.error }, ["✖ " + res.error], warnings);
+      }
       warnings.push(...res.warnings);
 
       const gridParsed = BondHoldingTerm.parseTermGrid(vals.termGrid);
@@ -12078,7 +12334,9 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
         const baseTax = roundHalfUp(gross * sellTaxRate);
         let tax, addedDivTax = 0;
         if (hasTax) {
-          const missingDivTax = divTax > 0 && (t.tax < divTax || (baseTax > 0 && Math.abs(t.tax - baseTax) <= Math.max(5, Math.round(baseTax * 0.05))));
+          const gap = Math.abs(t.tax - baseTax);
+          const missingDivTax = divTax > 0 && (t.tax < divTax
+            || (baseTax > 0 && gap <= Math.max(5, Math.round(baseTax * 0.05)) && gap < Math.abs(t.tax - baseTax - divTax)));
           if (missingDivTax) {
             tax = t.tax + divTax;
             addedDivTax = divTax;
@@ -12087,6 +12345,7 @@ const createEquityWac = ({ roundHalfUp, dividendTax, makeStepBuf, lowFeeWarnings
             }));
           } else {
             tax = t.tax;
+            if (Math.abs(t.tax - baseTax - divTax) <= gap) addedDivTax = divTax;
           }
         } else {
           tax = baseTax + divTax;
@@ -12464,7 +12723,16 @@ const PortfolioPnl = (() => {
     return { prices, notes, errors, unit };
   }
 
+  let lastParse = { key: null, result: null };
+
+  // Goal seek and sensitivity rerun with the same statement: reuse the last parse (messages depend on the language).
   function parseStatement(text, unitMode = "auto") {
+    const key = [I18n.lang, unitMode, text].join("|");
+    if (lastParse.key !== key) lastParse = { key, result: readStatement(text, unitMode) };
+    return lastParse.result;
+  }
+
+  function readStatement(text, unitMode) {
     const cleanText = String(text ?? "").replace(/^\uFEFF/, "");
     if (!cleanText.trim()) return { error: T("Vui lòng nhập ít nhất 1 giao dịch trong bảng sao kê."), badField: "statementText" };
     const tbl = PasteTable.table(cleanText, {
@@ -12534,6 +12802,18 @@ const PortfolioPnl = (() => {
       notes.push(T("Mọi giá trong bảng đều dưới 1.000 nên đang đọc theo nghìn đồng (×1.000). Nếu là đồng, hãy đổi ô Đơn vị giá."));
     } else if (unitMode === "auto" && hdrU === "k") {
       notes.push(T("Đang đọc giá theo nghìn đồng (×1.000) theo tiêu đề cột."));
+    }
+
+    if (unit === "k") {
+      const top = new Map();
+      for (const d of draft) if (d.type !== "DIV_CASH" && d.rawPrice > (top.get(d.sym) || 0)) top.set(d.sym, d.rawPrice);
+      const odd = draft.find(d => d.type === "DIV_CASH" && top.has(d.sym) && d.rawPrice > top.get(d.sym));
+      if (odd) {
+        return {
+          error: T("Dòng {n}: cổ tức {p} đ/CP cao hơn mọi giá của {s} trong bảng. Bảng đang đọc theo nghìn đồng, hãy ghi cổ tức cùng đơn vị (vd 1,5 = 1.500 đ).", { n: odd.n, p: Num.fmt(odd.rawPrice * 1000, 0), s: odd.sym }),
+          badField: "statementText",
+        };
+      }
     }
 
     const trades = [];
@@ -16316,7 +16596,7 @@ const DerivCalcsFutures = (() => {
           const chart = document.createElement("div"); chart.className = "chart-box";
           const ch = document.createElement("h3"); ch.textContent = T("Biểu đồ lãi / lỗ vị thế HĐTL theo giá thanh toán (đ)");
           const cw = document.createElement("div");
-          cw.innerHTML = DerivAdvanced.buildPayoffSvg({ points: pts, breakevenX: v.entryPrice, xLabel: v.spec ? v.spec.priceUnit : "", yLabel: "VM" });
+          cw.innerHTML = DerivAdvanced.buildPayoffSvg({ points: pts, breakevenX: v.entryPrice, xLabel: v.spec ? T(v.spec.priceUnit) : "", yLabel: "VM" });
           chart.append(ch, cw); box.append(chart);
         }
       }
@@ -19116,7 +19396,7 @@ const FundCalcsAdvanced = (() => {
     docRef: "docs/tools/vn-securities-calculator.md#3.4",
     fields: [
       { k: "monthlyAmount", label: "Số tiền góp mỗi tháng", type: "num", unit: "đ", def: 5000000 },
-      { k: "years", label: "Thời gian tích sản (năm)", type: "num", unit: "năm", def: 10 },
+      { k: "years", label: "Thời gian tích sản (năm)", type: "num", integer: true, unit: "năm", def: 10 },
       { k: "expectedReturn", label: "Lợi suất danh mục gộp kỳ vọng (/năm)", type: "pct", def: 11 },
       { k: "mgmtFeeRate", label: "Phí quản lý quỹ (/năm)", type: "pct", def: 1.5 },
       { k: "subFeeRate", label: "Phí mua / phát hành (%)", type: "pct", def: 0.5 },

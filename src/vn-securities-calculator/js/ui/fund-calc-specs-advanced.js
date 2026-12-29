@@ -102,7 +102,7 @@ const FundCalcsAdvanced = (() => {
     docRef: "docs/tools/vn-securities-calculator.md#3.4",
     fields: [
       { k: "monthlyAmount", label: "Số tiền góp mỗi tháng", type: "num", unit: "đ", def: 5000000 },
-      { k: "years", label: "Thời gian tích sản (năm)", type: "num", unit: "năm", def: 10 },
+      { k: "years", label: "Thời gian tích sản (năm)", type: "num", integer: true, unit: "năm", def: 10 },
       { k: "expectedReturn", label: "Lợi suất danh mục gộp kỳ vọng (/năm)", type: "pct", def: 11 },
       { k: "mgmtFeeRate", label: "Phí quản lý quỹ (/năm)", type: "pct", def: 1.5 },
       { k: "subFeeRate", label: "Phí mua / phát hành (%)", type: "pct", def: 0.5 },

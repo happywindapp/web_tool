@@ -19,5 +19,5 @@ tags: [vn-securities-calculator, batch, localStorage, refactor]
 - **Cách xử lý đúng:**
   - Giữ handle UI hiện hành trên state (`st.ui = { box, syncProgress, syncButtons, renderResult }`) để callback mẻ trỏ đúng DOM mới nếu `st.ui.box.isConnected`.
   - Trong `isCancelled()` của mọi tác vụ chạy theo mẻ gắn với DOM, kiểm cả `!outArea.isConnected`.
-  - Ghi `localStorage` thành công rồi mới đổi state trong RAM; trả `null`/`false` hoặc giữ dialog mở và hiện lỗi khi thất bại.
+  - Ghi `localStorage` thành công rồi mới đổi state trong RAM; trả `null`/`false` hoặc giữ dialog mở và hiện lỗi khi thất bại. Ngoại lệ: tham số hiện hành (`SecProfile.set`) vẫn áp dụng trong phiên và báo "chỉ áp dụng trong phiên này", nếu không người dùng bị chặn bộ nhớ sẽ không đổi được phí.
   - Khi tách 1 file JS sang nhiều file phụ, luôn `git grep -n "<tên-file>" -- src/` để cập nhật mọi test/include chéo và chạy test của các tool liên quan.

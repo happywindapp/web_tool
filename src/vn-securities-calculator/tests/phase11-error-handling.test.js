@@ -232,7 +232,7 @@ function loadDomEnv({ fullStorage = false, initialStorage = {} } = {}) {
   return { ...ctx.__M, store, cfgDlg, localStorage, setFull: v => { fullStorage = v; } };
 }
 
-test("SecProfile does not swallow QuotaExceededError on save/delete preset or dialog save", () => {
+test("SecProfile does not swallow QuotaExceededError: presets are refused, dialog save applies to the session and says so", () => {
   const existing = JSON.stringify([{ id: "u_old", name: "Old", cfg: { brokerFeeRate: 0.001 } }]);
   const env = loadDomEnv({
     fullStorage: true,
@@ -249,10 +249,9 @@ test("SecProfile does not swallow QuotaExceededError on save/delete preset or di
   const saveBtn = findAll(env.cfgDlg, "button").find(b => b.textContent.includes("Lưu tham số"));
   assert.ok(saveBtn);
   saveBtn.onclick();
-  assert.equal(changed, null, "must not report saved when localStorage is full");
-  assert.equal(env.cfgDlg.open, true, "dialog stays open so user sees storage error");
-  const errEl = findAll(env.cfgDlg, ".errs")[0];
-  assert.ok(errEl && !errEl.hidden && errEl.textContent.length > 0);
+  assert.equal(changed, "session", "must not report saved when localStorage is full");
+  assert.equal(env.SecProfile.lastSaveOk(), false);
+  assert.equal(env.store.has("vn-securities-calculator.profile"), false);
 });
 
 test("BatchRunView updates the newly rendered DOM when rerendered mid-run", async () => {

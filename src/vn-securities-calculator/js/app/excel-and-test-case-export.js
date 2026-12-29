@@ -56,10 +56,15 @@ const SecExport = (() => {
     };
   }
 
+  const COUPON_FN = /^=(PRICE|YIELD|ODDF[A-Z]+|ACCRINT|M?DURATION|COUP[A-Z]+)\(/;
+  const FREQ12_NOTE = "Excel chỉ nhận 1, 2 hoặc 4 kỳ trả lãi mỗi năm nên công thức này sẽ báo #NUM! với trái phiếu trả lãi hằng tháng.";
+
   function excelItems(spec, vals, res, ctx, sep = defaultSep()) {
     if (!spec || typeof spec.excel !== "function" || !res || (res.errors && res.errors.length)) return [];
     const items = spec.excel(vals, res, ctx, sep);
-    return Array.isArray(items) ? items.filter(it => it && it.formula) : [];
+    if (!Array.isArray(items)) return [];
+    const monthly = Number(vals.frequency) === 12;
+    return items.filter(it => it && it.formula).map(it => (monthly && COUPON_FN.test(it.formula) ? { ...it, note: FREQ12_NOTE } : it));
   }
 
   function formatExcelCopy(items) {

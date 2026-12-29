@@ -23,7 +23,29 @@ const GoalSeek = (() => {
     return [...ints].sort((a, b) => a - b);
   }
 
-  function solve({ f, x0, target, integer = false, tol }) {
+  // Three or more exact roots with no miss sampled between them are one flat stretch: keep the root nearest x0.
+  function mergeFlat(roots, cache, x0, hit) {
+    const tried = [...cache].filter(([, y]) => Number.isFinite(y)).sort((a, b) => a[0] - b[0]);
+    const byX = new Map(roots.map(r => [r.x, r])), out = [];
+    let run = [], from = NaN, to = NaN;
+    const close = () => {
+      if (run.length < 3) out.push(...run);
+      else out.push({ ...run.reduce((a, b) => (Math.abs(b.x - x0) < Math.abs(a.x - x0) ? b : a)), flat: { from, to } });
+      run = []; from = NaN;
+    };
+    for (const [x, y] of tried) {
+      const root = byX.get(x);
+      if (!hit(y)) { close(); if (root) out.push(root); continue; }
+      if (Number.isNaN(from)) from = x;
+      to = x;
+      if (root) run.push(root);
+    }
+    close();
+    return out;
+  }
+
+  // Yields the evaluation count after every real f(x) so callers can slice a slow search.
+  function* search({ f, x0, target, integer = false, tol }) {
     if (typeof f !== "function" || !Number.isFinite(x0) || !Number.isFinite(target)) {
       return { ok: false, roots: [], reason: "invalid_input", range: null, nearest: null, evals: 0 };
     }
@@ -34,7 +56,7 @@ const GoalSeek = (() => {
     let nearest = null;
     const cache = new Map();
 
-    function evalAt(x) {
+    function* evalAt(x) {
       if (!Number.isFinite(x)) return NaN;
       if (cache.has(x)) return cache.get(x);
       evals++;
@@ -51,13 +73,14 @@ const GoalSeek = (() => {
           nearest = { x, y, diff: y - target };
         }
       }
+      yield evals;
       return y;
     }
 
     const candidates = buildCandidates(x0, integer);
     const samples = [];
     for (const x of candidates) {
-      const y = evalAt(x);
+      const y = yield* evalAt(x);
       if (Number.isFinite(y)) samples.push({ x, y, g: y - target });
     }
 
@@ -67,9 +90,9 @@ const GoalSeek = (() => {
     }
 
     const rawRoots = [];
-    const pushRoot = (x, allowApprox) => {
+    const pushRoot = function* (x, allowApprox) {
       const rx = integer ? Math.round(x) : x;
-      const ry = evalAt(rx);
+      const ry = yield* evalAt(rx);
       if (!Number.isFinite(ry)) return;
       const diff = ry - target;
       const approx = Math.abs(diff) > exactTol;
@@ -78,19 +101,18 @@ const GoalSeek = (() => {
       rawRoots.push({ x: rx, y: ry, diff, dx: rx - x0, approx });
     };
 
-    const y0 = evalAt(integer ? Math.round(x0) : x0);
-    if (Number.isFinite(y0) && Math.abs(y0 - target) <= acceptTol) {
-      pushRoot(integer ? Math.round(x0) : x0, false);
-    }
+    const start = integer ? Math.round(x0) : x0;
+    const y0 = yield* evalAt(start);
+    if (Number.isFinite(y0) && Math.abs(y0 - target) <= exactTol) yield* pushRoot(start, false);
 
-    const tryIntegerNeighbors = center => {
+    const tryIntegerNeighbors = function* (center) {
       const picks = [Math.floor(center), Math.ceil(center), Math.round(center)];
       const seen = new Set();
       let best = null;
       for (const ix of picks) {
         if (seen.has(ix)) continue;
         seen.add(ix);
-        const iy = evalAt(ix);
+        const iy = yield* evalAt(ix);
         if (!Number.isFinite(iy)) continue;
         const absDiff = Math.abs(iy - target);
         if (!best || absDiff < best.absDiff) best = { x: ix, y: iy, diff: iy - target, absDiff };
@@ -98,7 +120,7 @@ const GoalSeek = (() => {
       if (best) rawRoots.push({ x: best.x, y: best.y, diff: best.diff, dx: best.x - x0, approx: Math.abs(best.diff) > exactTol });
     };
 
-    const bisectBracket = (a, ga, b, gb) => {
+    const bisectBracket = function* (a, ga, b, gb) {
       let lo = a, hi = b, glo = ga, ghi = gb;
       let bestX = Math.abs(glo) <= Math.abs(ghi) ? lo : hi;
       let bestAbs = Math.min(Math.abs(glo), Math.abs(ghi));
@@ -106,8 +128,8 @@ const GoalSeek = (() => {
         if (integer && hi - lo <= 1) break;
         const m = integer ? Math.floor((lo + hi) / 2) : (lo + hi) / 2;
         if (m === lo || m === hi) break;
-        const ym = evalAt(m);
-        if (!Number.isFinite(ym)) return null;
+        const ym = yield* evalAt(m);
+        if (!Number.isFinite(ym)) return;
         const gm = ym - target;
         const absM = Math.abs(gm);
         if (absM < bestAbs) { bestAbs = absM; bestX = m; }
@@ -116,29 +138,30 @@ const GoalSeek = (() => {
         else { lo = m; glo = gm; }
       }
       if (integer) {
-        tryIntegerNeighbors(bestX);
+        yield* tryIntegerNeighbors(bestX);
         return;
       }
       const candidatesX = [bestX, (lo + hi) / 2, lo, hi];
       let winX = bestX, winAbs = Infinity;
       for (const cx of candidatesX) {
-        const cy = evalAt(cx);
+        const cy = yield* evalAt(cx);
         if (!Number.isFinite(cy)) continue;
         const d = Math.abs(cy - target);
         if (d < winAbs) { winAbs = d; winX = cx; }
       }
-      pushRoot(winX, false);
+      yield* pushRoot(winX, false);
     };
 
     for (let i = 0; i < samples.length; i++) {
       const s = samples[i];
-      if (Math.abs(s.g) <= exactTol) pushRoot(s.x, false);
+      if (Math.abs(s.g) <= exactTol) yield* pushRoot(s.x, false);
       if (i + 1 >= samples.length) continue;
       const n = samples[i + 1];
       if (s.g * n.g < 0 || (s.g === 0 && n.g !== 0) || (n.g === 0 && s.g !== 0)) {
-        bisectBracket(s.x, s.g, n.x, n.g);
+        yield* bisectBracket(s.x, s.g, n.x, n.g);
       }
     }
+    if (!rawRoots.length) yield* pushRoot(start, false);
 
     // Deduplicate roots and keep the most accurate entry per cluster.
     const unique = [];
@@ -150,16 +173,41 @@ const GoalSeek = (() => {
       else if (Math.abs(r.diff) < Math.abs(match.diff)) Object.assign(match, r);
     }
 
-    // If integer snapping found both exact and slightly-off points, keep exact first and only close ones.
-    unique.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
+    // Integer snapping also lands on jumps (e.g. a coupon date): drop points far worse than the best one.
+    const best = Math.min(...unique.map(r => Math.abs(r.diff)));
+    const roots = mergeFlat(unique.filter(r => Math.abs(r.diff) <= Math.max(acceptTol, best * 10)), cache, x0, y => Math.abs(y - target) <= exactTol);
+    roots.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
 
-    if (unique.length) {
-      return { ok: true, roots: unique, reason: null, range, nearest, evals };
+    if (roots.length) {
+      return { ok: true, roots, reason: null, range, nearest, evals };
     }
 
     const reason = range && (target < range.minY || target > range.maxY) ? "unreachable" : "no_match";
     return { ok: false, roots: [], reason, range, nearest, evals };
   }
 
-  return { solve, FRACS };
+  function solve(params) {
+    const it = search(params);
+    let r = it.next();
+    while (!r.done) r = it.next();
+    return r.value;
+  }
+
+  // The first slice runs synchronously, so light calculators answer at once.
+  function solveChunked({ isCancelled, onProgress, onDone, budgetMs = 30, ...params }) {
+    const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const it = search(params);
+    const tick = () => {
+      if (isCancelled && isCancelled()) return;
+      const t0 = now();
+      let r;
+      do { r = it.next(); } while (!r.done && now() - t0 < budgetMs);
+      if (r.done) { onDone(r.value); return; }
+      if (onProgress) onProgress(r.value);
+      setTimeout(tick, 0);
+    };
+    tick();
+  }
+
+  return { solve, solveChunked, FRACS };
 })();
