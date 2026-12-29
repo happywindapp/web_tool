@@ -1,0 +1,23 @@
+// English translations for Phase 06: personal chart overlay (cost basis, active price alerts, trade markers, click-to-alert tool).
+I18n.add({
+  "Của tôi": "Mine",
+  "Hiện / ẩn giá vốn, cảnh báo giá và điểm mua/bán của bạn (không có trong ảnh PNG và link chia sẻ)": "Show / hide your cost basis, price alerts, and buy/sell markers (excluded from PNG and share links)",
+  "Đặt cảnh báo giá: bấm vào mức giá trên biểu đồ": "Set price alert: click a price level on the chart",
+  "Chỉ đặt cảnh báo giá khi xem /USDT ở thang giá thật.": "Price alerts are only available on /USDT with a real price scale.",
+  "Bấm vào mức giá trên biểu đồ để đặt cảnh báo.": "Click a price level on the chart to set an alert.",
+  "Vốn {p}": "Avg {p}",
+  "M {q}": "B {q}",
+  "B {q}": "S {q}",
+  "Ẩn {n} lệnh ngoài khoảng nến.": "{n} trade(s) outside candle range hidden.",
+  "Đặt cảnh báo giá nhanh": "Quick price alert",
+  "Nhập mức giá hợp lệ để tạo cảnh báo.": "Enter a valid price to create an alert.",
+  "{sym} vượt lên {p}?": "{sym} crosses above {p}?",
+  "{sym} xuống dưới {p}?": "{sym} drops below {p}?",
+  "Giá hiện tại: {p}": "Current price: {p}",
+  "Giá cảnh báo (USD)": "Alert price (USD)",
+  "Tạo cảnh báo": "Create alert",
+  "Huỷ": "Cancel",
+  "Giá cảnh báo phải lớn hơn 0.": "Alert price must be greater than 0.",
+  "Đã đạt giới hạn 100 cảnh báo.": "Reached the 100-alert limit.",
+  "Đã tạo cảnh báo {sym} {op} {p}.": "Created alert: {sym} {op} {p}.",
+});

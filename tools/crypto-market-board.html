@@ -456,6 +456,15 @@
   .bt-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:4px 12px; } .bt-status { font-size:calc(12px * var(--ui-k, 1)); }
   .bt-scroll { overflow-x:auto; margin:4px 8px; } .bt-trades { margin:4px 10px; font-size:calc(12px * var(--ui-k, 1)); } .bt-trades summary { cursor:pointer; color:var(--muted); }
   .bt-scroll .dtable { font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; } .bt-scroll td.r, .bt-scroll th.r { text-align:right; }
+  .mine-pop { position:absolute; z-index:25; top:96px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; width:min(320px, calc(100vw - 24px));
+              padding:12px 14px; border:1px solid var(--acc); border-radius:10px; background:var(--panel); color:var(--ink); box-shadow:0 8px 24px rgb(0 0 0 / .4); font-size:calc(13px * var(--ui-k, 1)); }
+  .mine-pop[hidden] { display:none; }
+  .mine-pop label { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+  .mine-pop input { width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:inherit; }
+  .mine-cur { font-size:calc(11.5px * var(--ui-k, 1)); }
+  .mine-err { margin:0; color:var(--down); font-size:calc(12px * var(--ui-k, 1)); }
+  .mine-acts { display:flex; justify-content:flex-end; gap:6px; margin-top:2px; }
+  @media (max-width: 640px) { .mine-pop { top:auto; bottom:16px; } .mine-pop input { font-size:calc(16px * var(--ui-k, 1)); } .mine-acts button { min-height:38px; padding:4px 14px; } }
   .cs-sigs { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:2px 12px 8px; font-size:calc(12px * var(--ui-k, 1)); }
   .cs-within { width:56px; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; }
   .cs-wrap { overflow-x:auto; }
@@ -2250,6 +2259,29 @@ I18n.add({
   "Đường cong TWR & Sụt giảm tối đa: tính dòng tiền nạp ở đầu ngày và tiền bán ở cuối ngày để loại tác động nạp/rút vốn và tránh chia cho 0 khi bán hết.": "TWR curve & Max drawdown: treats buy inflows at start of day and sell outflows at end of day to strip out cash-flow timing and avoid dividing by zero on full exits.",
   "Tỷ lệ thắng & Profit factor: chỉ tính các lần bán có giá vốn (WAC). Profit factor = tổng lãi / |tổng lỗ|; không có lệnh lỗ hiện \"—\". Dưới 10 lần bán sẽ ghi \"ít mẫu\".": "Win rate & Profit factor: include covered sells with WAC cost basis only. Profit factor = gross profit / |gross loss|; no losing sells shows \"—\". Fewer than 10 sells are marked \"low sample\".",
 });
+// English translations for Phase 06: personal chart overlay (cost basis, active price alerts, trade markers, click-to-alert tool).
+I18n.add({
+  "Của tôi": "Mine",
+  "Hiện / ẩn giá vốn, cảnh báo giá và điểm mua/bán của bạn (không có trong ảnh PNG và link chia sẻ)": "Show / hide your cost basis, price alerts, and buy/sell markers (excluded from PNG and share links)",
+  "Đặt cảnh báo giá: bấm vào mức giá trên biểu đồ": "Set price alert: click a price level on the chart",
+  "Chỉ đặt cảnh báo giá khi xem /USDT ở thang giá thật.": "Price alerts are only available on /USDT with a real price scale.",
+  "Bấm vào mức giá trên biểu đồ để đặt cảnh báo.": "Click a price level on the chart to set an alert.",
+  "Vốn {p}": "Avg {p}",
+  "M {q}": "B {q}",
+  "B {q}": "S {q}",
+  "Ẩn {n} lệnh ngoài khoảng nến.": "{n} trade(s) outside candle range hidden.",
+  "Đặt cảnh báo giá nhanh": "Quick price alert",
+  "Nhập mức giá hợp lệ để tạo cảnh báo.": "Enter a valid price to create an alert.",
+  "{sym} vượt lên {p}?": "{sym} crosses above {p}?",
+  "{sym} xuống dưới {p}?": "{sym} drops below {p}?",
+  "Giá hiện tại: {p}": "Current price: {p}",
+  "Giá cảnh báo (USD)": "Alert price (USD)",
+  "Tạo cảnh báo": "Create alert",
+  "Huỷ": "Cancel",
+  "Giá cảnh báo phải lớn hơn 0.": "Alert price must be greater than 0.",
+  "Đã đạt giới hạn 100 cảnh báo.": "Reached the 100-alert limit.",
+  "Đã tạo cảnh báo {sym} {op} {p}.": "Created alert: {sym} {op} {p}.",
+});
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
   "Thêm thao tác": "More actions",
@@ -3637,6 +3669,103 @@ const JournalPerf = (() => {
   }
 
   return { DAY_SEC, DAY_MS, MAX_GAP, MIN_XIRR_DAYS, LOW_SAMPLE, utcDay, dayStr, dayToSec, barPriceMap, tradeStats, xirr, dailyValue, twr, benchmark, analyze };
+})();
+// Pure mapper from UTC TxLog entries onto Binance kline bars (whose bar.time already includes Spot.TZ).
+const TradeMarkers = (() => {
+  const DAY = 86400, DAY_MS = 86400e3;
+  const IV_SEC = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": DAY, "1w": 7 * DAY };
+  const isDateOnly = tx => typeof tx.dateOnly === "boolean" ? tx.dateOnly : (tx.time >= DAY_MS && tx.time % DAY_MS === 0);
+  const trim = s => s.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+
+  function shortQty(q) {
+    if (!Number.isFinite(q) || q <= 0) return "0";
+    if (q >= 1e9) return trim((q / 1e9).toFixed(1)) + "B";
+    if (q >= 1e6) return trim((q / 1e6).toFixed(1)) + "M";
+    if (q >= 1e3) return trim((q / 1e3).toFixed(1)) + "K";
+    if (q >= 1) return trim(q.toFixed(2));
+    if (q >= 0.01) return trim(q.toFixed(3));
+    const dec = Math.min(8, Math.max(4, 1 - Math.floor(Math.log10(q))));
+    return trim(q.toFixed(dec));
+  }
+
+  function barEndUtc(barTime, interval, tz) {
+    const startUtc = barTime - tz;
+    if (interval === "1M") {
+      const d = new Date(startUtc * 1000);
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000;
+    }
+    return startUtc + (IV_SEC[interval] || DAY);
+  }
+
+  // Last index where bars[i].time - tz <= targetUtc, or -1 if targetUtc is before bars[0].
+  function lastBarAtOrBefore(bars, targetUtc, tz) {
+    let lo = 0, hi = bars.length - 1, ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (bars[mid].time - tz <= targetUtc) { ans = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return ans;
+  }
+
+  // First index where bars[i].time - tz >= startUtc, or bars.length if none.
+  function firstBarAtOrAfter(bars, startUtc, tz) {
+    let lo = 0, hi = bars.length - 1, ans = bars.length;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (bars[mid].time - tz >= startUtc) { ans = mid; hi = mid - 1; }
+      else lo = mid + 1;
+    }
+    return ans;
+  }
+
+  function mapTrades(txs, bars, opt = {}) {
+    const sym = opt.sym || "", interval = opt.interval || "1d";
+    const tz = Number.isFinite(opt.tzOffsetSec) ? opt.tzOffsetSec : 0;
+    const list = (Array.isArray(txs) ? txs : []).filter(t => t && (!sym || t.sym === sym)
+      && (t.side === "buy" || t.side === "sell")
+      && Number.isFinite(t.qty) && t.qty > 0
+      && Number.isFinite(t.price) && t.price >= 0
+      && Number.isFinite(t.time) && t.time > 0);
+    if (!Array.isArray(bars) || !bars.length || !list.length) return { markers: [], mapped: 0, dropped: list.length };
+
+    const intraday = (IV_SEC[interval] || DAY) < DAY;
+    const firstUtc = bars[0].time - tz;
+    const lastEndUtc = barEndUtc(bars[bars.length - 1].time, interval, tz);
+    const groups = new Map();
+    let mapped = 0, dropped = 0;
+
+    for (const tx of list) {
+      const txUtc = tx.time / 1000;
+      let idx = -1;
+      if (intraday && isDateOnly(tx)) {
+        const dayStart = Math.floor(txUtc / DAY) * DAY;
+        const i = firstBarAtOrAfter(bars, dayStart, tz);
+        if (i < bars.length && bars[i].time - tz < dayStart + DAY) idx = i;
+      } else if (txUtc >= firstUtc && txUtc < lastEndUtc) {
+        idx = lastBarAtOrBefore(bars, txUtc, tz);
+      }
+      if (idx < 0) { dropped++; continue; }
+      const time = bars[idx].time, key = `${time}|${tx.side}`;
+      let g = groups.get(key);
+      if (!g) {
+        g = { time, side: tx.side, qty: 0, count: 0, notional: 0, fee: 0 };
+        groups.set(key, g);
+      }
+      g.qty += tx.qty;
+      g.count += 1;
+      g.notional += tx.qty * tx.price;
+      g.fee += Number.isFinite(tx.fee) && tx.fee > 0 ? tx.fee : 0;
+      mapped++;
+    }
+
+    const markers = [...groups.values()]
+      .sort((a, b) => a.time - b.time || (a.side === "buy" ? -1 : 1))
+      .map(g => ({ ...g, avgPrice: g.qty > 0 ? g.notional / g.qty : 0, position: g.side === "buy" ? "belowBar" : "aboveBar" }));
+    return { markers, mapped, dropped };
+  }
+
+  return { mapTrades, shortQty, isDateOnly };
 })();
 // Pure seasonality, pair-ratio OHLC, and Relative Rotation Graph (RRG vs BTC) calculations.
 const SeasonRrg = (() => {
@@ -9876,12 +10005,15 @@ const CoinBar = (() => {
       + `<div class="ipop"><p class="iph">${e(T("Tick để hiện trên biểu đồ · ★ = chỉ báo quan trọng · ? = giải thích chi tiết"))}</p>${peaks}${main}${own}</div></details>`;
   }
 
-  function full(s, tool, pickOpen) {
+  function full(s, tool, pickOpen, alertOn, canAlert = true) {
+    const alertTip = canAlert ? T("Đặt cảnh báo giá: bấm vào mức giá trên biểu đồ") : T("Chỉ đặt cảnh báo giá khi xem /USDT ở thang giá thật.");
     return picker(s, pickOpen) + timeSels(s) + quoteSel(s)
       + `<select data-c="type" title="${e(T("Kiểu biểu đồ"))}">${opts(TYPES, s.type)}</select>`
       + `<select data-c="scale" title="${e(T("Thang giá"))}">${opts(SCALES, s.scale)}</select>`
       + `<label class="chk"><input type="checkbox" data-c="volume"${s.volume ? " checked" : ""}>${e(T("Khối lượng"))}</label>`
+      + `<label class="chk" title="${e(T("Hiện / ẩn giá vốn, cảnh báo giá và điểm mua/bán của bạn (không có trong ảnh PNG và link chia sẻ)"))}"><input type="checkbox" data-c="mine"${s.mine !== false ? " checked" : ""}>${e(T("Của tôi"))}</label>`
       + `<label class="chk" title="${e(T("So sánh tối đa 3 coin, cách nhau bằng dấu phẩy (thang % thay đổi)"))}">${e(T("So sánh"))}<input type="text" class="cmpin" data-c="cmp" value="${e(s.cmp.join(", "))}" placeholder="BTC, ETH" spellcheck="false" autocomplete="off"></label>`      + `<span class="seg tools">${TOOLS.map(([k, icon, tip]) => `<button data-c="tool" data-v="${k}" title="${e(T(tip))}"${k === tool ? ' class="on"' : ""}>${icon}</button>`).join("")}`
+      + `<button data-c="alertTool" title="${e(alertTip)}"${alertOn ? ' class="on"' : ""}${canAlert ? "" : " disabled"}>🔔</button>`
       + `<button data-c="clearDraw" title="${e(T("Xoá mọi hình vẽ"))}">🗑</button></span>`
       + `<button data-c="fit" title="${e(T("Xem toàn bộ dữ liệu"))}">⤢</button><button data-c="png" title="${e(T("Tải ảnh PNG của biểu đồ"))}">📷 PNG</button>`;
   }
@@ -10045,24 +10177,203 @@ const IndGuide = (() => {
 
   return { init, open };
 })();
+// Personal overlay on coin charts: cost basis dashed line (Holdings), active price alerts (above/below), grouped buy/sell markers (full chart only), and click-to-alert popover.
+const ChartMine = (() => {
+  const e = s => Dom.esc(s ?? "");
+  const EMPTY = { lines: 0, markers: 0, dropped: 0 };
+  let pop = null, curSym = "", curLast = 0, onDone = null, errKey = "";
+
+  const usd = p => "$" + Fmt.price(p);
+  const canOverlay = ctx => !!(ctx && ctx.enabled && ctx.sym && ctx.quote === "USDT" && ctx.scale !== "pct" && !(ctx.compare && ctx.compare.length));
+  const dirOf = (val, last) => last > 0 && val < last ? "below" : "above";
+  const fmtInput = p => {
+    if (!Number.isFinite(p) || p <= 0) return "";
+    return p >= 1 ? String(+p.toFixed(p >= 100 ? 2 : 4)) : String(+p.toPrecision(5));
+  };
+
+  function apply(view, ctx) {
+    if (!view || !canOverlay(ctx)) return EMPTY;
+    const main = view.main(), LW = globalThis.LightweightCharts;
+    if (!main || !LW) return EMPTY;
+
+    const css = getComputedStyle(document.documentElement);
+    const light = document.documentElement.dataset.theme === "light";
+    const costCol = light ? "#a16207" : "#eab308";
+    const upCol = css.getPropertyValue("--up").trim() || "#16a34a";
+    const downCol = css.getPropertyValue("--down").trim() || "#dc2626";
+    let lines = 0;
+
+    const h = Holdings.get(ctx.sym);
+    if (h && Number.isFinite(h.qty) && h.qty > 0 && Number.isFinite(h.cost) && h.cost > 0) {
+      main.createPriceLine({
+        price: h.cost,
+        color: costCol,
+        lineWidth: 2,
+        lineStyle: LW.LineStyle.Dashed,
+        axisLabelVisible: true,
+        title: T("Vốn {p}", { p: usd(h.cost) }),
+      });
+      lines++;
+    }
+
+    for (const a of Alerts.all()) {
+      if (a.fired || a.sym !== ctx.sym || (a.type !== "above" && a.type !== "below")) continue;
+      if (!Number.isFinite(a.value) || a.value <= 0) continue;
+      main.createPriceLine({
+        price: a.value,
+        color: a.type === "above" ? upCol : downCol,
+        lineWidth: 1,
+        lineStyle: LW.LineStyle.Solid,
+        axisLabelVisible: true,
+        title: "🔔",
+      });
+      lines++;
+    }
+
+    if (ctx.compact || ctx.type === "ha" || !Array.isArray(ctx.bars) || !ctx.bars.length) {
+      return { lines, markers: 0, dropped: 0 };
+    }
+
+    const r = TradeMarkers.mapTrades(TxLog.all(), ctx.bars, {
+      sym: ctx.sym,
+      interval: ctx.interval,
+      tzOffsetSec: Spot.TZ,
+    });
+    if (r.markers.length) {
+      LW.createSeriesMarkers(main, r.markers.map(m => ({
+        time: m.time,
+        position: m.position,
+        color: m.side === "buy" ? upCol : downCol,
+        shape: m.side === "buy" ? "arrowUp" : "arrowDown",
+        text: T(m.side === "buy" ? "M {q}" : "B {q}", { q: TradeMarkers.shortQty(m.qty) }),
+      })));
+    }
+    return { lines, markers: r.markers.length, dropped: r.dropped };
+  }
+
+  function updatePrompt() {
+    if (!pop || pop.hidden) return;
+    const val = +(pop.querySelector("#mineAlertPrice").value);
+    const q = pop.querySelector("#mineAlertQ");
+    if (!Number.isFinite(val) || val <= 0) { q.textContent = T("Nhập mức giá hợp lệ để tạo cảnh báo."); return; }
+    const type = dirOf(val, curLast);
+    q.textContent = type === "above"
+      ? T("{sym} vượt lên {p}?", { sym: curSym, p: usd(val) })
+      : T("{sym} xuống dưới {p}?", { sym: curSym, p: usd(val) });
+  }
+
+  function closeAlertBox() {
+    if (!pop) return;
+    pop.hidden = true;
+    curSym = "";
+    onDone = null;
+    errKey = "";
+  }
+
+  function confirmAlert() {
+    if (!pop || !curSym) return;
+    const val = +(pop.querySelector("#mineAlertPrice").value);
+    const errEl = pop.querySelector("#mineAlertErr");
+    if (!Number.isFinite(val) || val <= 0) {
+      errKey = "Giá cảnh báo phải lớn hơn 0.";
+      errEl.textContent = T(errKey);
+      errEl.hidden = false;
+      return;
+    }
+    const type = dirOf(val, curLast);
+    if (!Alerts.add(curSym, type, val)) {
+      errKey = "Đã đạt giới hạn 100 cảnh báo.";
+      errEl.textContent = T(errKey);
+      errEl.hidden = false;
+      return;
+    }
+    const sym = curSym, cb = onDone;
+    closeAlertBox();
+    if (cb) cb({ key: "Đã tạo cảnh báo {sym} {op} {p}.", p: { sym, op: T(AlertRule.TYPES[type]), p: usd(val) } });
+  }
+
+  function ensurePop() {
+    if (pop) return pop;
+    pop = document.createElement("div");
+    pop.id = "mineAlertPop";
+    pop.className = "mine-pop";
+    pop.setAttribute("role", "dialog");
+    pop.hidden = true;
+    pop.addEventListener("input", ev => {
+      if (ev.target.id === "mineAlertPrice") {
+        errKey = "";
+        pop.querySelector("#mineAlertErr").hidden = true;
+        updatePrompt();
+      }
+    });
+    pop.addEventListener("click", ev => {
+      const b = ev.target.closest("[data-ma]");
+      if (!b) return;
+      if (b.dataset.ma === "ok") confirmAlert();
+      else closeAlertBox();
+    });
+    pop.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeAlertBox(); }
+      else if (ev.key === "Enter") { ev.preventDefault(); confirmAlert(); }
+    });
+    $("chartDlg").appendChild(pop);
+    return pop;
+  }
+
+  function openAlertBox(sym, price, cb) {
+    if (!CoinParse.isSymbol(sym) || !Number.isFinite(price) || price <= 0) return;
+    curSym = sym;
+    curLast = Coins.row(sym).last || 0;
+    onDone = cb || null;
+    errKey = "";
+    const el = ensurePop();
+    el.setAttribute("aria-label", T("Đặt cảnh báo giá nhanh"));
+    el.innerHTML = `<b id="mineAlertQ"></b>`
+      + (curLast > 0 ? `<span class="muted mine-cur">${e(T("Giá hiện tại: {p}", { p: usd(curLast) }))}</span>` : "")
+      + `<label>${e(T("Giá cảnh báo (USD)"))}<input type="number" id="mineAlertPrice" step="any" min="0" value="${e(fmtInput(price))}"></label>`
+      + `<p id="mineAlertErr" class="mine-err" hidden></p>`
+      + `<div class="mine-acts"><button type="button" data-ma="ok" class="main">${e(T("Tạo cảnh báo"))}</button><button type="button" data-ma="cancel">${e(T("Huỷ"))}</button></div>`;
+    el.hidden = false;
+    updatePrompt();
+    const inp = el.querySelector("#mineAlertPrice");
+    if (inp) { inp.focus(); inp.select(); }
+  }
+
+  function relabel() {
+    if (!pop || pop.hidden || !curSym) return;
+    const rawVal = pop.querySelector("#mineAlertPrice")?.value ?? "";
+    const curEl = pop.querySelector(".mine-cur"), lblEl = pop.querySelector("label"), errEl = pop.querySelector("#mineAlertErr"), btns = pop.querySelectorAll("[data-ma]");
+    pop.setAttribute("aria-label", T("Đặt cảnh báo giá nhanh"));
+    if (curEl && curLast > 0) curEl.textContent = T("Giá hiện tại: {p}", { p: usd(curLast) });
+    if (lblEl) { lblEl.firstChild.textContent = T("Giá cảnh báo (USD)"); lblEl.querySelector("input").value = rawVal; }
+    if (errEl && errKey) errEl.textContent = T(errKey);
+    if (btns[0]) btns[0].textContent = T("Tạo cảnh báo");
+    if (btns[1]) btns[1].textContent = T("Huỷ");
+    updatePrompt();
+  }
+
+  return { apply, canOverlay, openAlertBox, closeAlertBox, relabel, isAlertBoxOpen: () => !!(pop && !pop.hidden) };
+})();
 // Coin chart: Binance klines, range (1 day → all) × interval (1m → 1M), in the detail tab "Kỹ thuật" + full-screen dialog, live candle via
 // kline WebSocket, 6 chart types, log / % scale, 17 indicators (checkbox picker), compare coins, drawing tools, PNG. One shared state (Prefs "chart").
 const CoinChart = (() => {
   const TYPES = CoinBar.TYPES.map(t => t[0]), SCALES = CoinBar.SCALES.map(t => t[0]), IV = CoinBar.INTERVALS.map(t => t[0]), RK = CoinBar.RANGES.map(r => r[0]), QTS = CoinBar.QUOTES;
   const WARM = 250;
-  let st, sym = "", active = false, dlgOpen = false, data = { key: "", bars: [], cmp: [] }, seq = 0, mini, full, unsub = null, note = null, pickOpen = false;
+  let st, sym = "", active = false, dlgOpen = false, data = { key: "", bars: [], cmp: [] }, seq = 0, mini, full, unsub = null, note = null, pickOpen = false, alertMode = false, dropped = 0;
   const draw = ChartDraw.create();
+  const quoteOf = () => st && st.quote && st.quote !== "USDT" && st.quote !== sym && Coins.pair(st.quote) ? st.quote : "USDT";
+  const canMine = () => !!st && quoteOf() === "USDT" && !data.cmp.length && st.scale !== "pct";
 
   function clean(raw) {
     const r = raw && typeof raw === "object" ? raw : {};
     const range = RK.includes(r.range) ? r.range : "1Y", v2 = r.v === 2; // v2: saved after peaks default → off, crosses → on
     return { range, interval: CoinBar.fix(range, IV.includes(r.interval) ? r.interval : "1d"), quote: QTS.includes(r.quote) ? r.quote : "USDT", type: TYPES.includes(r.type) ? r.type : "candle", scale: SCALES.includes(r.scale) ? r.scale : "normal",
-      volume: r.volume !== false, peaks: v2 && r.peaks === true, crosses: !v2 || r.crosses !== false, v: 2, ind: Indicators.clean(r.ind), cmp: CoinParse.clean(Array.isArray(r.cmp) ? r.cmp : [], 3) };
+      volume: r.volume !== false, mine: r.mine !== false, peaks: v2 && r.peaks === true, crosses: !v2 || r.crosses !== false, v: 2, ind: Indicators.clean(r.ind), cmp: CoinParse.clean(Array.isArray(r.cmp) ? r.cmp : [], 3) };
   }
   const save = () => Prefs.set("chart", st);
   const say = (id, key, p) => { const el = $(id); el.hidden = !key; el.textContent = key ? T(key, p) : ""; };
   const msg = key => { say("miniMsg", key); say("fullMsg", key); };
-  function bars() { $("miniBar").innerHTML = CoinBar.compact(st); $("fullBar").innerHTML = CoinBar.full(st, draw.tool(), pickOpen); $("fullChips").innerHTML = CoinBar.chips(st.ind); alignPick(); }
+  function bars() { $("miniBar").innerHTML = CoinBar.compact(st); $("fullBar").innerHTML = CoinBar.full(st, draw.tool(), pickOpen, alertMode, canMine()); $("fullChips").innerHTML = CoinBar.chips(st.ind); alignPick(); }
   // Open the indicator list towards the side with room (the dialog clips anything past its edge).
   function alignPick() {
     const d = $("fullBar").querySelector("details.ipick[open]"), p = d && d.querySelector(".ipop");
@@ -10074,7 +10385,8 @@ const CoinChart = (() => {
     const r = Coins.row(sym), tone = Fmt.tone(r.pct), qt = st.quote && st.quote !== "USDT" && st.quote !== sym ? ` / ${st.quote}` : "";
     $("dlgTitle").innerHTML = `<b class="${tone}">${Dom.esc(sym + qt)}</b> <span class="muted">${Dom.esc(r.name || "")}</span>` + (!qt && r.last ? ` <b class="${tone}">${Dom.esc(Fmt.money(r.last))}</b> <span class="${tone}">${Dom.esc(Fmt.pct(r.pct))}</span>` : "");
     $("dlgClose").title = T("Đóng (Esc)");
-    $("fullStatus").textContent = note ? T(note.key, note.p) : draw.tool() ? T(draw.needsTwo() ? "Bấm 2 điểm trên biểu đồ." : "Bấm 1 điểm trên biểu đồ.") : T("Kéo để cuộn, lăn chuột / chụm 2 ngón để phóng to, bấm đúp trục giá để tự co giãn.");
+    const base = note ? T(note.key, note.p) : alertMode ? T("Bấm vào mức giá trên biểu đồ để đặt cảnh báo.") : draw.tool() ? T(draw.needsTwo() ? "Bấm 2 điểm trên biểu đồ." : "Bấm 1 điểm trên biểu đồ.") : T("Kéo để cuộn, lăn chuột / chụm 2 ngón để phóng to, bấm đúp trục giá để tự co giãn.");
+    $("fullStatus").textContent = !note && !alertMode && !draw.tool() && dropped > 0 ? `${base} · ${T("Ẩn {n} lệnh ngoài khoảng nến.", { n: dropped })}` : base;
   }
 
   async function load() {
@@ -10099,6 +10411,8 @@ const CoinChart = (() => {
         return;
       }
     }
+    if (!canMine()) { alertMode = false; ChartMine.closeAlertBox(); }
+    if (dlgOpen) bars();
     render(false);
     if (qt === "USDT") stream(pair); else if (unsub) { unsub(); unsub = null; }
   }
@@ -10113,18 +10427,20 @@ const CoinChart = (() => {
     });
   }
 
-  function render(keep) {
+  function render(keep, noMine = false) {
     if (!data.bars.length) { [mini, full].forEach(v => v.destroy()); msg("Không có dữ liệu nến."); return; }
     msg(null);
     const intraday = !["1d", "1w", "1M"].includes(st.interval), inds = Indicators.compute(st.ind, data.bars);
-    const s = { bars: data.bars, type: st.type, scale: data.cmp.length ? "pct" : st.scale, volume: st.volume, peaks: st.peaks, crosses: st.crosses, inds, intraday, from: Math.max(0, data.bars.length - CoinBar.need(st.range, st.interval)), keep, compare: data.cmp };
-    if (active) mini.render(s);
-    if (dlgOpen) { full.render(s); draw.apply(full); }
+    const scale = data.cmp.length ? "pct" : st.scale, qt = quoteOf();
+    const s = { bars: data.bars, type: st.type, scale, volume: st.volume, peaks: st.peaks, crosses: st.crosses, inds, intraday, from: Math.max(0, data.bars.length - CoinBar.need(st.range, st.interval)), keep, compare: data.cmp };
+    const mCtx = { sym, bars: data.bars, interval: st.interval, quote: qt, scale, type: st.type, compare: data.cmp, enabled: st.mine && !noMine };
+    if (active && !noMine) { mini.render(s); ChartMine.apply(mini, { ...mCtx, compact: true }); }
+    if (dlgOpen) { full.render(s); draw.apply(full); dropped = ChartMine.apply(full, { ...mCtx, compact: false }).dropped; if (!noMine) head(); }
   }
 
   function show(on, s) {
     active = on;
-    if (s && s !== sym) { sym = s; draw.clear(); note = null; data.key = ""; }
+    if (s && s !== sym) { sym = s; draw.clear(); alertMode = false; ChartMine.closeAlertBox(); note = null; dropped = 0; data.key = ""; }
     if (!on && !dlgOpen) { if (unsub) { unsub(); unsub = null; } mini.destroy(); return; }
     load();
   }
@@ -10136,21 +10452,29 @@ const CoinChart = (() => {
     if (c === "open") { openDialog(); return; }
     if (c === "guide") { IndGuide.open(v); return; }
     if (c === "fit") { (dlgOpen ? full : mini).fit(); return; }
-    if (c === "png") { const cv = full.screenshot(); if (cv) cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${sym}-${st.interval}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); return; }
-    if (c === "tool") { draw.setTool(v); note = null; bars(); head(); return; }
-    if (c === "clearDraw") { draw.clear(); note = null; head(); render(true); return; }
+    if (c === "png") {
+      if (!data.bars.length) return;
+      render(true, true); const cv = full.screenshot(); render(true);
+      if (cv) cv.toBlob(b => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${sym}-${st.interval}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+      return;
+    }
+    if (c === "alertTool") { alertMode = !alertMode && canMine(); if (alertMode && draw.tool()) draw.setTool(draw.tool()); if (!alertMode) ChartMine.closeAlertBox(); note = null; bars(); head(); return; }
+    if (c === "tool") { alertMode = false; ChartMine.closeAlertBox(); draw.setTool(v); note = null; bars(); head(); return; }
+    if (c === "clearDraw") { alertMode = false; ChartMine.closeAlertBox(); draw.clear(); note = null; head(); render(true); return; }
     if (c === "range" && RK.includes(v)) { st.range = v; st.interval = CoinBar.fix(v, st.interval); }
     else if (c === "interval" && IV.includes(v) && CoinBar.valid(st.range, v)) st.interval = v;
     else if (c === "quote" && QTS.includes(v)) st.quote = v;
     else if (c === "type" && TYPES.includes(v)) st.type = v;
     else if (c === "scale" && SCALES.includes(v)) st.scale = v;
     else if (c === "volume") st.volume = el.checked;
+    else if (c === "mine") st.mine = el.checked;
     else if (c === "peaks" || c === "crosses") { st[c] = el.checked; pickOpen = true; }
     else if (c === "cmp") st.cmp = CoinParse.parse(el.value).symbols.slice(0, 3);
     else if (c === "ind" && Object.hasOwn(Indicators.DEFS, v)) { st.ind = el.checked ? Indicators.add(st.ind, v) : st.ind.filter(x => x.id !== v); pickOpen = true; }
     else if (c === "rm") st.ind = st.ind.filter((_, i) => i !== +el.dataset.i);
     else if (c === "param") { const x = st.ind[+el.dataset.i]; if (!x) return; x.p = Indicators.params(x.id, { ...x.p, [el.dataset.k]: el.value }); }
     else return;
+    if (!canMine()) { alertMode = false; ChartMine.closeAlertBox(); }
     save(); bars(); if (dlgOpen) head();
     if (["range", "interval", "quote", "cmp"].includes(c)) load(); else render(true);
   }
@@ -10165,12 +10489,19 @@ const CoinChart = (() => {
   function init() {
     st = clean(Prefs.get("chart"));
     mini = TechChart.create($("miniHost"), { legend: $("miniLegend"), compact: true });
-    full = TechChart.create($("fullHost"), { legend: $("fullLegend"), tip: $("fullTip"), onClick: pt => { const r = draw.click(pt, data.bars); if (!r) return; note = r; head(); if (r.redraw) render(true); } });
+    full = TechChart.create($("fullHost"), { legend: $("fullLegend"), tip: $("fullTip"), onClick: pt => {
+      if (alertMode) { if (Number.isFinite(pt.price) && pt.price > 0) ChartMine.openAlertBox(sym, pt.price, res => { note = res; alertMode = false; bars(); head(); }); return; }
+      const r = draw.click(pt, data.bars); if (!r) return; note = r; head(); if (r.redraw) render(true);
+    } });
     for (const id of ["miniBar", "fullBar", "fullChips"]) { $(id).addEventListener("click", onBar); $(id).addEventListener("change", onBar); }
     $("fullBar").addEventListener("toggle", e => { if (e.target.matches("details.ipick")) { pickOpen = e.target.open; alignPick(); } }, true);
     document.addEventListener("click", e => { const d = $("fullBar").querySelector("details.ipick[open]"); if (d && !d.contains(e.target)) { d.open = false; pickOpen = false; } });
     $("dlgClose").onclick = () => $("chartDlg").close();
-    $("chartDlg").addEventListener("close", () => { dlgOpen = false; full.destroy(); draw.setTool(draw.tool()); if (!active && unsub) { unsub(); unsub = null; } });
+    $("chartDlg").addEventListener("cancel", e => { if (ChartMine.isAlertBoxOpen()) { e.preventDefault(); ChartMine.closeAlertBox(); } });
+    $("chartDlg").addEventListener("close", () => { dlgOpen = false; alertMode = false; ChartMine.closeAlertBox(); full.destroy(); draw.setTool(draw.tool()); if (!active && unsub) { unsub(); unsub = null; } });
+    const redraw = () => { if ((active || dlgOpen) && data.bars.length) render(true); };
+    Holdings.onChange(redraw); Alerts.onChange(redraw); TxLog.onChange(redraw);
+    new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     bars();
   }
 
@@ -10181,7 +10512,7 @@ const CoinChart = (() => {
     save(); bars(); render(true);
   }
 
-  return { init, show, openDialog, toggleInd, set: raw => { st = clean(raw); save(); bars(); data.key = ""; load(); }, get: () => st, relabel: () => { bars(); if (dlgOpen) head(); }, bars: () => data.bars, symbol: () => sym };
+  return { init, show, openDialog, toggleInd, set: raw => { st = clean({ ...(raw && typeof raw === "object" ? raw : {}), mine: st ? st.mine : true }); save(); bars(); data.key = ""; load(); }, get: () => st, relabel: () => { ChartMine.relabel(); bars(); if (dlgOpen) head(); }, bars: () => data.bars, symbol: () => sym };
 })();
 // Under the chart: rule-based technical read (TechOutlook score −100…+100) on 1h / 4h / 1D candles — trend label, RSI, ADX, ATR,
 // support / resistance, pivots, the daily signal list, and how often price rose after past bars with a similar score.
@@ -11126,7 +11457,7 @@ const ShareDemo = (() => {
     if (p.sort && SORT_KEYS.has(p.sort.key) && (p.sort.dir === 1 || p.sort.dir === -1)) out.sort = { key: p.sort.key, dir: p.sort.dir };
     if (CoinParse.isSymbol(p.sym)) out.sym = p.sym;
     if (typeof p.dtab === "string" && DetailTabs.IDS.has(p.dtab)) out.dtab = p.dtab;
-    if (p.chart && typeof p.chart === "object") out.chart = p.chart;
+    if (p.chart && typeof p.chart === "object") { const { mine: _mine, ...chart } = p.chart; out.chart = chart; }
     return out;
   }
 
@@ -11325,7 +11656,7 @@ const Board = (() => {
   }
 
   const setFilter = Dom.debounce(v => { filterText = v; draw(); }, 150);
-  const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, dtab: DetailTabs.get(), chart: CoinChart.get() });
+  const payload = () => { const { mine: _mine, ...chart } = CoinChart.get(); return { tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, dtab: DetailTabs.get(), chart }; };
 
   $("subBar").addEventListener("click", onSubBar); $("subBar").addEventListener("change", onSubBar);
   $("futExtra").addEventListener("click", onSubBar); $("futExtra").addEventListener("change", onSubBar);

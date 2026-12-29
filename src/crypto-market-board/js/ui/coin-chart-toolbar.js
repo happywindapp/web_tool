@@ -42,12 +42,15 @@ const CoinBar = (() => {
       + `<div class="ipop"><p class="iph">${e(T("Tick để hiện trên biểu đồ · ★ = chỉ báo quan trọng · ? = giải thích chi tiết"))}</p>${peaks}${main}${own}</div></details>`;
   }
 
-  function full(s, tool, pickOpen) {
+  function full(s, tool, pickOpen, alertOn, canAlert = true) {
+    const alertTip = canAlert ? T("Đặt cảnh báo giá: bấm vào mức giá trên biểu đồ") : T("Chỉ đặt cảnh báo giá khi xem /USDT ở thang giá thật.");
     return picker(s, pickOpen) + timeSels(s) + quoteSel(s)
       + `<select data-c="type" title="${e(T("Kiểu biểu đồ"))}">${opts(TYPES, s.type)}</select>`
       + `<select data-c="scale" title="${e(T("Thang giá"))}">${opts(SCALES, s.scale)}</select>`
       + `<label class="chk"><input type="checkbox" data-c="volume"${s.volume ? " checked" : ""}>${e(T("Khối lượng"))}</label>`
+      + `<label class="chk" title="${e(T("Hiện / ẩn giá vốn, cảnh báo giá và điểm mua/bán của bạn (không có trong ảnh PNG và link chia sẻ)"))}"><input type="checkbox" data-c="mine"${s.mine !== false ? " checked" : ""}>${e(T("Của tôi"))}</label>`
       + `<label class="chk" title="${e(T("So sánh tối đa 3 coin, cách nhau bằng dấu phẩy (thang % thay đổi)"))}">${e(T("So sánh"))}<input type="text" class="cmpin" data-c="cmp" value="${e(s.cmp.join(", "))}" placeholder="BTC, ETH" spellcheck="false" autocomplete="off"></label>`      + `<span class="seg tools">${TOOLS.map(([k, icon, tip]) => `<button data-c="tool" data-v="${k}" title="${e(T(tip))}"${k === tool ? ' class="on"' : ""}>${icon}</button>`).join("")}`
+      + `<button data-c="alertTool" title="${e(alertTip)}"${alertOn ? ' class="on"' : ""}${canAlert ? "" : " disabled"}>🔔</button>`
       + `<button data-c="clearDraw" title="${e(T("Xoá mọi hình vẽ"))}">🗑</button></span>`
       + `<button data-c="fit" title="${e(T("Xem toàn bộ dữ liệu"))}">⤢</button><button data-c="png" title="${e(T("Tải ảnh PNG của biểu đồ"))}">📷 PNG</button>`;
   }

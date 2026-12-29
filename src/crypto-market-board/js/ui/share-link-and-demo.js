@@ -21,7 +21,7 @@ const ShareDemo = (() => {
     if (p.sort && SORT_KEYS.has(p.sort.key) && (p.sort.dir === 1 || p.sort.dir === -1)) out.sort = { key: p.sort.key, dir: p.sort.dir };
     if (CoinParse.isSymbol(p.sym)) out.sym = p.sym;
     if (typeof p.dtab === "string" && DetailTabs.IDS.has(p.dtab)) out.dtab = p.dtab;
-    if (p.chart && typeof p.chart === "object") out.chart = p.chart;
+    if (p.chart && typeof p.chart === "object") { const { mine: _mine, ...chart } = p.chart; out.chart = chart; }
     return out;
   }
 

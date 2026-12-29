@@ -106,3 +106,12 @@
   .bt-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:4px 12px; } .bt-status { font-size:calc(12px * var(--ui-k, 1)); }
   .bt-scroll { overflow-x:auto; margin:4px 8px; } .bt-trades { margin:4px 10px; font-size:calc(12px * var(--ui-k, 1)); } .bt-trades summary { cursor:pointer; color:var(--muted); }
   .bt-scroll .dtable { font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; } .bt-scroll td.r, .bt-scroll th.r { text-align:right; }
+  .mine-pop { position:absolute; z-index:25; top:96px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; width:min(320px, calc(100vw - 24px));
+              padding:12px 14px; border:1px solid var(--acc); border-radius:10px; background:var(--panel); color:var(--ink); box-shadow:0 8px 24px rgb(0 0 0 / .4); font-size:calc(13px * var(--ui-k, 1)); }
+  .mine-pop[hidden] { display:none; }
+  .mine-pop label { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+  .mine-pop input { width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:inherit; }
+  .mine-cur { font-size:calc(11.5px * var(--ui-k, 1)); }
+  .mine-err { margin:0; color:var(--down); font-size:calc(12px * var(--ui-k, 1)); }
+  .mine-acts { display:flex; justify-content:flex-end; gap:6px; margin-top:2px; }
+  @media (max-width: 640px) { .mine-pop { top:auto; bottom:16px; } .mine-pop input { font-size:calc(16px * var(--ui-k, 1)); } .mine-acts button { min-height:38px; padding:4px 14px; } }

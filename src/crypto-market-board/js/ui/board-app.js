@@ -170,7 +170,7 @@ const Board = (() => {
   }
 
   const setFilter = Dom.debounce(v => { filterText = v; draw(); }, 150);
-  const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, dtab: DetailTabs.get(), chart: CoinChart.get() });
+  const payload = () => { const { mine: _mine, ...chart } = CoinChart.get(); return { tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, dtab: DetailTabs.get(), chart }; };
 
   $("subBar").addEventListener("click", onSubBar); $("subBar").addEventListener("change", onSubBar);
   $("futExtra").addEventListener("click", onSubBar); $("futExtra").addEventListener("change", onSubBar);
