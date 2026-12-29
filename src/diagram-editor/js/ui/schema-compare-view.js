@@ -1,0 +1,198 @@
+// Schema compare UI for the DBML tab: pick an old schema (saved, history, file, or paste),
+// diff against #src via shared SchemaDiff, and render color+symbol overlay without modifying #src/draft/share links.
+const SchemaCompareView = (() => {
+  const dlg = () => $("diffDlg"), bar = () => $("diffBar"), panel = () => $("diffPanel");
+  let srcTab = "paste", activeDiff = null, oldRawText = "", oldKind = "auto", lastSummary = null;
+
+  function showErr(msg) {
+    const el = $("diffErr");
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+
+  function showSrcTab(tab) {
+    srcTab = tab;
+    dlg().querySelectorAll("[data-diffsrc]").forEach(b => b.classList.toggle("on", b.dataset.diffsrc === tab));
+    $("diffPasteWrap").hidden = tab !== "paste";
+    $("diffFileWrap").hidden = tab !== "file";
+    $("diffListWrap").hidden = tab !== "saved" && tab !== "history";
+    showErr("");
+    if (tab === "saved") fillSavedList();
+    if (tab === "history") fillHistoryList();
+  }
+
+  function fillSavedList() {
+    const list = $("diffPickList"), items = store.get("saved", []);
+    if (!items.length) {
+      list.innerHTML = `<li class="muted">${Highlight.esc(T("Chưa có bản lưu nào ở tab DBML."))}</li>`;
+      return;
+    }
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-saved-idx="${i}"><b>${Highlight.esc(it.name || T("Bản lưu"))}</b> · ${Highlight.esc(it.at || "")}</button></li>`).join("");
+    list.onclick = e => {
+      const btn = e.target.closest("button[data-saved-idx]");
+      if (!btn) return;
+      const it = items[+btn.dataset.savedIdx];
+      if (it?.data?.text) { $("diffPaste").value = it.data.text; showSrcTab("paste"); }
+    };
+  }
+
+  function fillHistoryList() {
+    const list = $("diffPickList"), items = VersionHistory.list(store);
+    if (!items.length) {
+      list.innerHTML = `<li class="muted">${Highlight.esc(T("Chưa có lịch sử phiên bản nào."))}</li>`;
+      return;
+    }
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-hist-idx="${i}"><b>${Highlight.esc(it.at || "")}</b> <code>${Highlight.esc(String(it.code || "").slice(0, 60))}</code></button></li>`).join("");
+    list.onclick = e => {
+      const btn = e.target.closest("button[data-hist-idx]");
+      if (!btn) return;
+      const it = items[+btn.dataset.histIdx];
+      if (it?.code) { $("diffPaste").value = it.code; showSrcTab("paste"); }
+    };
+  }
+
+  function looksLikeSql(text) {
+    return /\b(?:CREATE\s+TABLE|ALTER\s+TABLE)\b/i.test(text);
+  }
+
+  async function parseSide(text, fmt, cross) {
+    const isSql = fmt === "sql-pg" || fmt === "sql-mssql" || fmt === "sql-mysql" || (fmt === "auto" && looksLikeSql(text));
+    if (isSql) {
+      const d = fmt === "sql-mssql" ? "tsql" : fmt === "sql-mysql" ? "pg" : fmt === "sql-pg" ? "pg" : "auto";
+      const model = DbmlAstToSchema.sqlToModel(text, d, cross);
+      return { model, dialect: model.dialect, isSql: true };
+    }
+    await DbmlEngine.ready();
+    const db = DbmlEngine.parse(text);
+    return { model: DbmlAstToSchema.toModel(db, "pg", cross), dialect: "pg", isSql: false };
+  }
+
+  function focusTableByName(name) {
+    const svg = currentSvg();
+    if (!svg) return;
+    const low = name.toLowerCase();
+    const node = [...svg.querySelectorAll("g.node")].find(g => {
+      const head = (g.querySelector("text")?.textContent || "").trim().toLowerCase();
+      return head === low || head === "+ " + low || head === "− " + low || head === "~ " + low || head.startsWith("+ " + low + " ") || head.startsWith("− " + low + " ") || head.startsWith("~ " + low + " ");
+    });
+    if (!node) return;
+    svg.querySelectorAll(".nav-hit").forEach(e => e.classList.remove("nav-hit"));
+    node.classList.add("nav-hit");
+    const sr = $("stage").getBoundingClientRect(), er = node.getBoundingClientRect(), sc = PanZoom.scale || 1;
+    PanZoom.focusBox((er.left - sr.left) / sc, (er.top - sr.top) / sc, er.width / sc, er.height / sc);
+  }
+
+  function renderPanel() {
+    const p = panel();
+    if (!activeDiff) { p.hidden = true; p.replaceChildren(); return; }
+    const esc = Highlight.esc;
+    const rows = (activeDiff.tables || []).map(t => {
+      const sym = t.state === "add" ? "+" : t.state === "drop" ? "−" : "~";
+      const cls = t.state === "add" ? "good" : t.state === "drop" ? "bad" : "warn";
+      const detail = t.state === "change"
+        ? ` (${t.cols.length ? T("{n} cột", { n: t.cols.length }) : ""}${t.cols.length && t.keys.length ? ", " : ""}${t.keys.length ? T("{n} khoá/idx", { n: t.keys.length }) : ""})`
+        : "";
+      return `<li><button type="button" data-tbl="${esc(t.name)}"><b class="${cls}">${sym} ${esc(t.name)}</b>${esc(detail)}</button></li>`;
+    });
+    if (activeDiff.renames?.length) {
+      for (const r of activeDiff.renames) {
+        const where = r.table ? `${r.table}.` : "";
+        rows.push(`<li class="muted">${esc(T("Gợi ý đổi tên ({kind}): {from} → {to}", { kind: r.kind, from: where + r.from, to: where + r.to }))}</li>`);
+      }
+    }
+    p.innerHTML = rows.length ? `<ol>${rows.join("")}</ol>` : `<div class="muted">${esc(T("Hai schema giống hệt nhau — không có khác biệt."))}</div>`;
+    p.onclick = e => {
+      const btn = e.target.closest("button[data-tbl]");
+      if (btn) focusTableByName(btn.dataset.tbl);
+    };
+  }
+
+  function renderBar() {
+    const b = bar();
+    if (!activeDiff) { b.hidden = true; return; }
+    const st = activeDiff.stats;
+    $("diffSummary").textContent = T("+{a} bảng · −{d} bảng · ~{c} bảng", { a: st.add, d: st.drop, c: st.change });
+    $("diffCountBtn").textContent = T("Danh sách ({n})", { n: activeDiff.tables.length });
+    b.hidden = false;
+  }
+
+  async function runCompare(oldText, fmt = "auto", crossOpt = false) {
+    if (!String(oldText || "").trim()) { showErr(T("Chưa có nội dung bản cũ để so sánh.")); return false; }
+    try {
+      const isCross = crossOpt || (fmt === "sql-mssql" || (fmt === "auto" && looksLikeSql(oldText) && DbmlAstToSchema.detectDialect(oldText) === "tsql"));
+      const oldRes = await parseSide(oldText, fmt, isCross);
+      const newRes = await parseSide($("src").value, "dbml", isCross);
+      activeDiff = SchemaDiff.compare(oldRes.model, newRes.model);
+      oldRawText = oldText; oldKind = fmt; lastSummary = activeDiff.stats;
+      const only = $("diffOnlyChk").checked;
+      DbmlEngine.setDiff(activeDiff, only);
+      panel().hidden = true;
+      $("diffCountBtn").setAttribute("aria-expanded", "false");
+      renderBar();
+      renderPanel();
+      fitNext = true;
+      await render();
+      return true;
+    } catch (e) {
+      const line = e.line ? T(" (dòng {line})", { line: e.line }) : "";
+      showErr(T("✖ Lỗi đọc bản cũ{line}: {msg}", { line, msg: String(e?.message || e) }));
+      return false;
+    }
+  }
+
+  function exit(rerender = true) {
+    activeDiff = null; oldRawText = ""; lastSummary = null;
+    DbmlEngine.setDiff(null, false);
+    if (bar()) bar().hidden = true;
+    if (panel()) { panel().hidden = true; panel().replaceChildren(); }
+    if (rerender && engine.id === "dbml") { fitNext = true; render(); }
+  }
+
+  function open() {
+    if (engine.id !== "dbml") return;
+    showErr("");
+    if (!dlg().open) dlg().showModal();
+    showSrcTab(srcTab);
+  }
+
+  function maybeOpenSample(key) {
+    if (key === "schema-diff" && typeof DBML_DIFF_SAMPLE_OLD === "string") {
+      setTimeout(() => runCompare(DBML_DIFF_SAMPLE_OLD, "dbml", false), 50);
+    } else if (activeDiff) {
+      exit(false);
+    }
+  }
+
+  function bind() {
+    $("btnCompare").onclick = open;
+    $("diffClose").onclick = () => dlg().close();
+    dlg().querySelectorAll("[data-diffsrc]").forEach(b => { b.onclick = () => showSrcTab(b.dataset.diffsrc); });
+    $("diffFile").onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { $("diffPaste").value = String(r.result); showSrcTab("paste"); };
+      r.readAsText(f, "utf-8");
+      e.target.value = "";
+    };
+    $("diffRun").onclick = async () => {
+      const ok = await runCompare($("diffPaste").value, $("diffFmt").value, $("diffCross").checked);
+      if (ok) dlg().close();
+    };
+    $("diffOnlyChk").onchange = () => {
+      if (!activeDiff) return;
+      DbmlEngine.setDiff(activeDiff, $("diffOnlyChk").checked);
+      fitNext = true;
+      render();
+    };
+    $("diffCountBtn").onclick = () => {
+      const p = panel(), open = p.hidden;
+      p.hidden = !open;
+      $("diffCountBtn").setAttribute("aria-expanded", String(open));
+    };
+    $("diffExitBtn").onclick = () => exit(true);
+    I18n.onChange(() => { if (activeDiff) { renderBar(); renderPanel(); } });
+  }
+
+  return { bind, open, exit, runCompare, maybeOpenSample, isActive: () => !!activeDiff, getSummary: () => lastSummary };
+})();

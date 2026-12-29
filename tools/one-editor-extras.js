@@ -33165,7 +33165,7 @@ const SchemaRead = (() => {
   }
 
   function model(s, dialect, cross = false) {
-    const raw = s.source === "csv" ? fromCsv(s, dialect) : SqlDdlScript.parse(s.text), pg = dialect === "pg";
+    const raw = s.source === "raw" ? s.raw : s.source === "csv" ? fromCsv(s, dialect) : SqlDdlScript.parse(s.text), pg = dialect === "pg";
     if (!raw.tables.length) throw fail("empty", 0);
     // PostgreSQL folds a name without quotes to lower case; SQL Server keeps it and ignores case.
     const own = (name, exact) => pg && !exact ? name.toLowerCase() : name, X = t => SchemaNorm.expr(t, dialect, cross);

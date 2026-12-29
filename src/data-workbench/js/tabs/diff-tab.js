@@ -76,11 +76,11 @@
         $("df-result").innerHTML = t.html; hidden = []; cursor = -1;
         lastState = { mode: "table", csv: t.csv };
         const s = t.stats, changed = s.diff + s.left + s.right;
-        const items = t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }));
+        const items = [...xlsxNotes.a, ...xlsxNotes.b, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
         return report.show(changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
           : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same }),
-          changed ? "warn" : "good", items);
+          changed || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }
     }
     const notes = [];
@@ -138,8 +138,24 @@
   }
 
   const autoRun = () => { if (edA.value && edB.value && edA.value.length + edB.value.length < AUTO_LIMIT) run(); else syncModeUi(mode(edA.value, edB.value)); };
-  const readInto = (ed, f) => Dom.readFile(f, (name, text) => { if (text === null) report.show(T("✖ Không đọc được file {name}", { name }), "bad"); else { ed.set(text); autoRun(); } });
-  const clear = () => { edA.set(""); edB.set(""); $("df-result").innerHTML = ""; lastState = null; report.show(T(EMPTY), "muted"); };
+  const xlsxNotes = { a: [], b: [] };
+  const readInto = (ed, f) => {
+    const side = ed === edA ? "a" : "b";
+    if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
+      return XlsxOpen.openFile(f, {
+        onSheet: res => {
+          xlsxNotes[side] = res.warnings.map(msg => ({ line: 0, msg: `${side === "a" ? T("Bên trái") : T("Bên phải")}: ${msg}` }));
+          $("df-mode").value = "table";
+          ed.set(res.csv);
+          autoRun();
+        },
+        onError: msg => report.show(`✖ ${msg}`, "bad"),
+      });
+    }
+    xlsxNotes[side] = [];
+    Dom.readFile(f, (name, text) => { if (text === null) report.show(T("✖ Không đọc được file {name}", { name }), "bad"); else { ed.set(text); autoRun(); } });
+  };
+  const clear = () => { edA.set(""); edB.set(""); xlsxNotes.a = []; xlsxNotes.b = []; $("df-result").innerHTML = ""; lastState = null; report.show(T(EMPTY), "muted"); };
   const isSample = () => Object.values(DEMOS.diff).some(d => edA.value === d.left && edB.value === d.right);
   const intoFreeSide = fill => { if (isSample()) clear(); fill(edA.value.trim() ? edB : edA); };
 

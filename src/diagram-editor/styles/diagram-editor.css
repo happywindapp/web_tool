@@ -105,6 +105,19 @@
   .hdiff-body .d-ins { background:var(--add); }
   .hdiff-body .d-del { background:var(--del); }
   .hdiff-body .d-eq { color:var(--muted); }
+  #pvPane { display:flex; flex-direction:column; }
+  #pvPane > #view { flex:1 1 0; min-height:0; }
+  .diff-bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line);
+              background:color-mix(in srgb, var(--warn) 10%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .diff-bar[hidden], .diff-panel[hidden] { display:none; }
+  .diff-bar .grow { flex:1; }
+  .diff-panel { max-height:150px; overflow:auto; padding:4px 10px; border-bottom:1px solid var(--line); background:var(--code); font-size:calc(12px * var(--ui-k, 1)); }
+  .diff-panel ol { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:4px 8px; }
+  .diff-panel button { padding:2px 8px; font-size:inherit; }
+  .diff-pick-list { margin:0; padding:6px 10px; max-height:220px; overflow:auto; list-style:none; border:1px solid var(--line); border-radius:6px; background:var(--code); display:flex; flex-direction:column; gap:4px; }
+  .diff-pick-list button { width:100%; text-align:left; }
+  .diff-pick-list code { display:block; color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #diffErr { margin:0; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
   .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
   #sqlDlg > .bar { flex-wrap:wrap; gap:6px; }
   #sqlDlg > .bar .seg { flex-wrap:wrap; max-width:100%; min-width:0; gap:4px; }

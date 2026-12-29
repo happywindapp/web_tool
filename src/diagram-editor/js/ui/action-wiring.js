@@ -106,7 +106,7 @@ function bindActions() {
   };
   $("btnCopyAi").onclick = copyAiPrompt;
   $("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
-  $("demo").onchange = e => { const d = engine.samples[e.target.value]; if (d) setState({ code: d[1], config: $("cfg").value }, ""); e.target.value = ""; };
+  $("demo").onchange = e => { const k = e.target.value, d = engine.samples[k]; if (d) { setState({ code: d[1], config: $("cfg").value }, ""); if (engine.id === "dbml" && typeof SchemaCompareView !== "undefined") SchemaCompareView.maybeOpenSample(k); } e.target.value = ""; };
   $("btnShare").onclick = ShareLink.share;
   $("btnShareEnc").onclick = ShareLink.shareEncrypted;
   $("btnOpenLink").onclick = ShareLink.askAndOpen;

@@ -22,13 +22,13 @@ giữa JSON/CSV/XML/YAML/SQL; xem-sửa CSV dạng bảng; so 2 phiên bản; fo
 | URL `?data=<text>` | Dữ liệu thô tự soạn (URL-encode), vào tab `?tab=` (mặc định Format) rồi chạy; giá trị bắt đầu `pako:`/`base64:` được giải như link chia sẻ. Đi qua query ⇒ **có gửi lên server** và dễ lỗi 414 khi dài — chỉ dùng cho dữ liệu ngắn, không nhạy cảm |
 | Khôi phục bản trước | Nạp link hoặc chọn mẫu khi tab đang có nội dung khác (không phải mẫu) ⇒ giữ bản cũ (nội dung + tuỳ chọn) trong bộ nhớ trang, hiện nút **↶ Khôi phục bản trước**; bấm là trả lại và ẩn nút. Mất khi đóng/F5 trang |
 | Dữ liệu mẫu khởi đầu | Tab mở lần đầu mà ô nhập trống (không có nháp) ⇒ tự nạp mẫu `DEMOS` rồi chạy luôn: Format = JSON lỗi · Chuyển đổi = JSON → CSV · Bảng CSV = CSV có lỗi · So sánh = JSON 2 phiên bản · CSS·JS = CSS 1 dòng. Bảng CSV không lưu nháp ⇒ lần nào mở cũng có mẫu. So sánh: dữ liệu gửi sang / thả file vào thay hẳn cặp mẫu chưa sửa (không so với nửa mẫu) |
-| Input | Dán text · `<input type=file>` · kéo-thả file vào trang (vào tab đang mở); UTF-8, bỏ BOM. Tab CSV chọn được bảng mã |
+| Input | Dán text · `<input type=file>` · kéo-thả file vào trang (vào tab đang mở); UTF-8, bỏ BOM. Tab CSV chọn được bảng mã. Ba tab **Bảng CSV**, **Chuyển đổi**, **So sánh** mở/kéo-thả được `.xlsx`/`.xlsm` (≤ 30 MB, `XlsxOpen`, ADR #47): nhiều sheet hiện hộp chọn, 1 sheet mở thẳng; đọc giá trị thô (không làm tròn theo định dạng hiển thị), ngày → `yyyy-mm-dd[ HH:mm:ss]` (tự quy đổi hệ 1904 Mac), công thức lấy giá trị đã lưu, ô lỗi giữ mã lỗi; cảnh báo số ≥ 16 chữ số; tab So sánh mỗi bên chọn sheet riêng và tự chuyển `Bảng theo khóa`; báo lỗi rõ cho `.xls` cũ, file có mật khẩu, > 30 MB, thiếu `tools/vendor/` |
 | Tên file tải về | Format/CSS·JS: `<base>.formatted.<ext>` · Chuyển đổi: `<base>.<ext đích>` · Bảng CSV: `<base>.edited.csv\|tsv`; dán tay ⇒ base `ket-qua` (EN: `result`) |
 | CSV tải về | Có BOM (Excel đọc đúng tiếng Việt) — tab CSV cho tắt; xuống dòng CRLF/LF tuỳ chọn |
 | Clipboard | `navigator.clipboard` khi secure context, ngược lại fallback `execCommand("copy")`; thất bại thì báo |
 | localStorage | Khoá `web_tool.data-workbench.*`: tab cuối + nháp từng ô nhập (≤ 1 MB/ô) · `theme` (auto/light/dark) · `sessions` (≤ 30 phiên đã lưu `{id, name, t, payload}`, payload = cùng dạng link chia sẻ `{tab, text, text2?, opts}`, chỉ khi bấm 💾). Bảng CSV **không** lưu nháp. `web_tool.lang` = ngôn ngữ UI (chung mọi tool) |
 | Ngôn ngữ UI | Nút `VI \| EN` góc trên-phải (ADR #8). Đổi là dịch ngay: markup tĩnh + mỗi tab đã mở chạy lại hành động cuối (`relang`) để status/danh sách sửa lỗi đổi ngôn ngữ; Bảng CSV chỉ dựng lại báo cáo, **giữ nguyên chỗ đã sửa**. Message `fixes` sinh theo ngôn ngữ lúc parse |
-| Mạng | **Không có request nào** — thư viện nhúng sẵn trong file (js-beautify, js-yaml) |
+| Mạng | **Không có request mạng nào** — `js-beautify`, `js-yaml` nhúng sẵn; riêng mở `.xlsx`/`.xlsm` nạp lười file cục bộ `tools/vendor/sheetjs-mini-0.20.3/xlsx-mini.js` trong Blob Worker khi người dùng thực sự mở file (lúc mở trang 0 request thư viện — ADR #47) |
 
 ## 3. Nhận diện định dạng (`Detect`)
 
@@ -219,7 +219,7 @@ src/data-workbench/
                   · TextSelSync (đồng bộ vùng chọn, CSS Custom Highlight) · TwoWayOut (ô kết quả sửa được + ⇄ ghi về nguồn) — module thuần `@include` từ One Editor: `JsonSpan`, `SelectionSyncPure`
                   · dùng chung với tool khác: ThemePicker (giao diện) · SavedSessions (💾 lưu phiên) · ColFilter (lọc cột + chip) — css `styles/theme-filter-popover-chips.css`, EN `js/i18n/en-shared-theme-sessions-filters.js`
   js/i18n/        từ điển English: en-markup-labels · en-tab-status-messages · en-parser-converter-messages (khoá = chuỗi VI)
-  js/parsers/     Detect · JsonTool · JsonAst · MarkupTool · CsvTool · CssMin · FormatExtras · AnonTool (`consistent-redact.js`, dùng `SmartAnonPure` từ One Editor)
+  js/parsers/     Detect · JsonTool · JsonAst · MarkupTool · CsvTool · XlsxOpen (nạp lười SheetJS mini, ADR #47) · CssMin · FormatExtras · AnonTool (`consistent-redact.js`, dùng `SmartAnonPure` từ One Editor)
   js/render/      ViewRender
   js/converters/  Val · RowExplode · TableShape · XmlMap · Writers · SqlInsertReader · MarkdownTableReader · Convert
   js/diff/        SeqDiff · JsonDiff

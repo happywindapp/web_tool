@@ -36,3 +36,9 @@
   .log-tag.log-json { color:#15803d; }
   .log-prev { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); }
   #fmt-log-all.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }
+  .xlsx-dlg { padding:12px; min-width:min(92vw, 320px); max-width:440px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
+  .xlsx-dlg::backdrop { background:rgba(0,0,0,.35); }
+  .xlsx-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .xlsx-list { display:flex; flex-direction:column; gap:6px; max-height:60vh; overflow:auto; }
+  .xlsx-sheet { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+  .xlsx-sheet:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--panel)); }

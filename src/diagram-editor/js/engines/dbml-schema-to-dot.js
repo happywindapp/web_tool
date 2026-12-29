@@ -6,23 +6,88 @@ const DbmlToDot = (() => {
   const titleOf = t => t.schemaName && t.schemaName !== "public" ? `${t.schemaName}.${t.name}` : t.name;
   const noteOf = x => { const v = x?.note?.value ?? (typeof x?.note === "string" ? x.note : ""); return String(v || "").replace(/\s+/g, " ").trim(); };
 
-  function fieldRow(f, i, flags) {
-    const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
-    const name = f.pk ? `<B>${esc(f.name)}</B>` : esc(f.name);
-    const type = esc(f.type?.type_name ?? "") + (f.not_null ? " NN" : "");
-    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
-    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
-      `<TD ALIGN="LEFT"${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${tip}><FONT COLOR="#64748b">${type}</FONT></TD></TR>`;
+  const tr = s => typeof T === "function" ? T(s) : s;
+  const plainSchema = s => /^(?:|dbo|public)$/i.test(s || "") ? "" : String(s).toLowerCase();
+  const diffKey = (schema, name) => `${plainSchema(schema)}.${String(name).toLowerCase()}`;
+  const diffEntryKey = name => {
+    const idx = name.indexOf(".");
+    return idx >= 0 ? diffKey(name.slice(0, idx), name.slice(idx + 1)) : diffKey("", name);
+  };
+
+  function diffColText(c, dCol) {
+    if (!dCol || dCol.state !== "change") return esc(c.type?.type_name ?? "") + (c.not_null ? " NN" : "");
+    const parts = [];
+    for (const ch of dCol.changes || []) {
+      if (ch.what === "type") parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "null") parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "default") parts.push(`def ${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "auto") parts.push(`auto ${esc(ch.from)} → ${esc(ch.to)}`);
+      else parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+    }
+    return parts.join("; ") || esc(c.type?.type_name ?? "");
   }
 
-  function tableNode(t, id, opts, fks, hidden) {
+  function fieldRow(f, i, flags, dCol, rowBg) {
+    const mark = dCol?.state === "add" ? "+ " : dCol?.state === "drop" ? "− " : dCol?.state === "change" ? "~ " : "";
+    const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
+    const name = f.pk ? `<B>${mark}${esc(f.name)}</B>` : `${mark}${esc(f.name)}`;
+    const type = diffColText(f, dCol);
+    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
+    const bg = rowBg ? ` BGCOLOR="${rowBg}"` : "";
+    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${bg}${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
+      `<TD ALIGN="LEFT"${bg}${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${bg}${tip}><FONT COLOR="#475569">${type}</FONT></TD></TR>`;
+  }
+
+  const DIFF_HEAD = { add: "#15803d", drop: "#b91c1c", change: "#b45309" };
+  const DIFF_ROW = { add: "#dcfce7", drop: "#fee2e2", change: "#fef3c7" };
+  const DIFF_PREFIX = { add: "+ ", drop: "− ", change: "~ " };
+
+  function tableNode(t, id, opts, fks, hidden, dTable) {
     const k = keyOf(t.schemaName, t.name), flags = fks.get(k) || new Set();
-    const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name));
-    const rows = shown.map(([f, i]) => fieldRow(f, i, flags)).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
+    const colDiff = new Map((dTable?.cols || []).map(c => [c.name.toLowerCase(), c]));
+    const tblBg = dTable?.state === "add" ? DIFF_ROW.add : dTable?.state === "drop" ? DIFF_ROW.drop : "";
+    const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name) || colDiff.has(f.name.toLowerCase()));
+    const rows = shown.map(([f, i]) => {
+      const dc = colDiff.get(f.name.toLowerCase());
+      return fieldRow(f, i, flags, dc, dc ? DIFF_ROW[dc.state] : tblBg);
+    });
+    if (dTable?.state === "change") {
+      (dTable.cols || []).filter(c => c.state === "drop").forEach((c, idx) => {
+        const fake = { name: c.name, pk: false, unique: false, not_null: !!c.a?.notNull, type: { type_name: c.a?.type || "" } };
+        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW.drop));
+      });
+    }
+    const body = rows.join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const badge = hidden > 0 ? ` <FONT COLOR="#fef08a">+${hidden}</FONT>` : "";
-    const head = `<TR><TD COLSPAN="3" BGCOLOR="${color(t.headerColor, "#0e7490")}"><FONT COLOR="#ffffff"><B>${esc(titleOf(t))}</B>${badge}</FONT></TD></TR>`;
+    const headBg = dTable ? DIFF_HEAD[dTable.state] : color(t.headerColor, "#0e7490");
+    const prefix = dTable ? DIFF_PREFIX[dTable.state] : "";
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${headBg}"><FONT COLOR="#ffffff"><B>${prefix}${esc(titleOf(t))}</B>${badge}</FONT></TD></TR>`;
     const note = noteOf(t), tip = note ? `, tooltip="${esc(note)}"` : "";
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${rows}</TABLE>>${tip}];`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${body}</TABLE>>${tip}];`;
+  }
+
+  function droppedTableNode(dt, id) {
+    const t = dt.a;
+    const rows = (t.cols || []).map((c, i) => {
+      const fake = { name: c.name, pk: false, unique: false, not_null: !!c.notNull, type: { type_name: c.type || "" } };
+      return fieldRow(fake, i, new Set(), { state: "drop" }, DIFF_ROW.drop);
+    }).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
+    const name = plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${DIFF_HEAD.drop}"><FONT COLOR="#ffffff"><B>− ${esc(name)}</B></FONT></TD></TR>`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c" BGCOLOR="#fff5f5">${head}${rows}</TABLE>>];`;
+  }
+
+  function diffLegend() {
+    const title = esc(tr("Chú thích so sánh")), add = esc(tr("Thêm")), del = esc(tr("Xoá")), chg = esc(tr("Đổi"));
+    return [
+      "  subgraph cluster_diff_legend {",
+      `    label=<<B>${title}</B>>; color="#94a3b8"; fontcolor="#475569"; style="rounded";`,
+      `    diff_leg [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="2" CELLPADDING="4" COLOR="#cbd5e1">` +
+      `<TR><TD BGCOLOR="#dcfce7"><FONT COLOR="#15803d"><B>+ ${add}</B></FONT></TD>` +
+      `<TD BGCOLOR="#fee2e2"><FONT COLOR="#b91c1c"><B>− ${del}</B></FONT></TD>` +
+      `<TD BGCOLOR="#fef3c7"><FONT COLOR="#b45309"><B>~ ${chg}</B></FONT></TD></TR></TABLE>>];`,
+      "  }",
+    ];
   }
 
   function enumNode(e, id) {
@@ -104,15 +169,19 @@ const DbmlToDot = (() => {
     return set;
   }
 
-  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all" } = {}) {
-    const allowed = visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all", diff = null, diffOnly = false } = {}) {
+    const allowed = diff ? null : visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+    const diffMap = diff ? new Map((diff.tables || []).map(dt => [diffEntryKey(dt.name), dt])) : null;
     const ids = new Map(), fks = foreignKeys(db), opts = { fields };
     db.tables.forEach((t, i) => {
       const k = keyOf(t.schemaName, t.name);
-      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t });
+      if (diff && diffOnly && !diffMap.has(diffKey(t.schemaName, t.name))) return;
+      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t, dt: diffMap?.get(diffKey(t.schemaName, t.name)) || null });
     });
     const nodes = new Set(), lines = [];
-    const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks, hidden.get(key) || 0); };
+    const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks, hidden.get(key) || 0, x.dt); };
+
+    if (diff) lines.push(...diffLegend());
 
     (db.tableGroups || []).forEach((g, i) => {
       const inside = g.tables.map(t => keyOf(t.schemaName, t.name)).filter(k => ids.has(k) && !nodes.has(k));
@@ -121,6 +190,14 @@ const DbmlToDot = (() => {
       lines.push(`  subgraph cluster_${i} {`, `    label=<<B>${esc(g.name)}</B>>; color="${c}"; fontcolor="${c}"; style="rounded,dashed";`, ...inside.map(k => "  " + tableLine(k)), "  }");
     });
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
+
+    if (diff) {
+      let di = 0;
+      for (const dt of diff.tables || []) {
+        if (dt.state !== "drop" || !dt.a) continue;
+        lines.push(droppedTableNode(dt, `tdrop${di++}`));
+      }
+    }
 
     const enumIds = new Map();
     if (enums !== "hide") {

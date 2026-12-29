@@ -201,6 +201,19 @@
   .hdiff-body .d-ins { background:var(--add); }
   .hdiff-body .d-del { background:var(--del); }
   .hdiff-body .d-eq { color:var(--muted); }
+  #pvPane { display:flex; flex-direction:column; }
+  #pvPane > #view { flex:1 1 0; min-height:0; }
+  .diff-bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line);
+              background:color-mix(in srgb, var(--warn) 10%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .diff-bar[hidden], .diff-panel[hidden] { display:none; }
+  .diff-bar .grow { flex:1; }
+  .diff-panel { max-height:150px; overflow:auto; padding:4px 10px; border-bottom:1px solid var(--line); background:var(--code); font-size:calc(12px * var(--ui-k, 1)); }
+  .diff-panel ol { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:4px 8px; }
+  .diff-panel button { padding:2px 8px; font-size:inherit; }
+  .diff-pick-list { margin:0; padding:6px 10px; max-height:220px; overflow:auto; list-style:none; border:1px solid var(--line); border-radius:6px; background:var(--code); display:flex; flex-direction:column; gap:4px; }
+  .diff-pick-list button { width:100%; text-align:left; }
+  .diff-pick-list code { display:block; color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #diffErr { margin:0; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
   .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
   #sqlDlg > .bar { flex-wrap:wrap; gap:6px; }
   #sqlDlg > .bar .seg { flex-wrap:wrap; max-width:100%; min-width:0; gap:4px; }
@@ -367,6 +380,7 @@
   <span id="engineOpts" class="opts"></span>
   <select id="pickSel" hidden></select>
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
+  <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
   <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
@@ -403,6 +417,14 @@
       <button id="btnSvg" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
       <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
       <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
+    <div id="diffBar" class="diff-bar" hidden>
+      <b id="diffSummary"></b>
+      <label class="chk"><input id="diffOnlyChk" type="checkbox"> Chỉ hiện chỗ khác</label>
+      <button id="diffCountBtn" type="button" aria-expanded="false"></button>
+      <span class="grow"></span>
+      <button id="diffExitBtn" type="button">Thoát</button>
+    </div>
+    <div id="diffPanel" class="diff-panel" hidden></div>
     <div id="view" tabindex="0"><div id="stage"></div></div>
   </section>
 </main>
@@ -514,6 +536,44 @@
 <dialog id="mdDlg">
   <div class="bar"><b id="mdTitle">Chọn sơ đồ</b><button id="mdClose" type="button">Đóng</button></div>
   <ol id="mdList"></ol>
+</dialog>
+<dialog id="diffDlg">
+  <div class="bar">
+    <b>So 2 phiên bản schema (bản mới = ô Mã đang mở)</b>
+    <button id="diffClose" type="button">Đóng</button>
+  </div>
+  <div class="sql-body">
+    <div class="seg">
+      <button type="button" data-diffsrc="paste" class="on">Dán mã</button>
+      <button type="button" data-diffsrc="file">Mở file</button>
+      <button type="button" data-diffsrc="history">Lịch sử</button>
+      <button type="button" data-diffsrc="saved">Bản lưu</button>
+    </div>
+    <pre id="diffErr" class="bad" hidden></pre>
+    <div id="diffPasteWrap">
+      <textarea id="diffPaste" class="code sql-ta" spellcheck="false" placeholder="Dán bản cũ (DBML hoặc SQL DDL) vào đây..."></textarea>
+    </div>
+    <div id="diffFileWrap" hidden>
+      <label class="btn">Chọn file bản cũ (.dbml / .sql)…<input id="diffFile" type="file" accept=".dbml,.sql,.txt"></label>
+    </div>
+    <div id="diffListWrap" hidden>
+      <ol id="diffPickList" class="diff-pick-list"></ol>
+    </div>
+    <div class="db-foot">
+      <label class="chk">Định dạng bản cũ
+        <select id="diffFmt">
+          <option value="auto">Tự nhận (DBML / SQL)</option>
+          <option value="dbml">DBML</option>
+          <option value="sql-pg">SQL (PostgreSQL)</option>
+          <option value="sql-mssql">SQL (SQL Server)</option>
+          <option value="sql-mysql">SQL (MySQL)</option>
+        </select>
+      </label>
+      <label class="chk" title="So gần đúng giữa SQL Server và PostgreSQL / DBML"><input id="diffCross" type="checkbox"> So khác hệ CSDL</label>
+      <span class="grow"></span>
+      <button id="diffRun" type="button" class="main">So sánh &amp; Tô màu</button>
+    </div>
+  </div>
 </dialog>
 <script>
 // UI language VI/EN: saved choice (shared by every tool) → browser language; English dictionary is keyed by the Vietnamese text.
@@ -1036,6 +1096,38 @@ I18n.add({
   "Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.": "Row {line} has an invalid kind (“{kind}”) — check if a different table was pasted.",
   "Kết quả bị thiếu dòng: mới có {got}/{total} dòng. Hãy tắt giới hạn số dòng (SSMS: không chọn TOP; DBeaver/DataGrip: xuất toàn bộ; pgAdmin/Workbench: bỏ LIMIT) rồi dán lại.": "Truncated result: got {got}/{total} rows. Remove the row limit (SSMS: no TOP; DBeaver/DataGrip: export all rows; pgAdmin/Workbench: remove LIMIT) and paste again.",
   "đoán theo tên cột": "guessed from column name",
+  "⚖ So schema": "⚖ Compare schema",
+  "So sánh 2 phiên bản schema và tô màu khác biệt trên ERD": "Compare two schema versions and color differences on the ERD",
+  "So 2 phiên bản schema (bản mới = ô Mã đang mở)": "Compare two schema versions (new = active Code box)",
+  "Dán mã": "Paste code",
+  "Mở file": "Open file",
+  "Bản lưu": "Saved",
+  "Dán bản cũ (DBML hoặc SQL DDL) vào đây...": "Paste the old schema (DBML or SQL DDL) here...",
+  "Chọn file bản cũ (.dbml / .sql)…": "Choose old schema file (.dbml / .sql)…",
+  "Định dạng bản cũ": "Old format",
+  "Tự nhận (DBML / SQL)": "Auto detect (DBML / SQL)",
+  "So khác hệ CSDL": "Cross-dialect compare",
+  "So gần đúng giữa SQL Server và PostgreSQL / DBML": "Approximate compare between SQL Server and PostgreSQL / DBML",
+  "So sánh & Tô màu": "Compare & Highlight",
+  "Chỉ hiện chỗ khác": "Changes only",
+  "Thoát": "Exit",
+  "Chưa có bản lưu nào ở tab DBML.": "No saved diagrams in the DBML tab yet.",
+  "Chưa có lịch sử phiên bản nào.": "No version history yet.",
+  "{n} cột": "{n} col(s)",
+  "{n} khoá/idx": "{n} key/idx",
+  "Gợi ý đổi tên ({kind}): {from} → {to}": "Possible rename ({kind}): {from} → {to}",
+  "Hai schema giống hệt nhau — không có khác biệt.": "Both schemas are identical — no differences.",
+  "+{a} bảng · −{d} bảng · ~{c} bảng": "+{a} tables · −{d} tables · ~{c} tables",
+  "Chưa có nội dung bản cũ để so sánh.": "No old schema provided to compare.",
+  "✖ Lỗi đọc bản cũ{line}: {msg}": "✖ Failed to parse old schema{line}: {msg}",
+  " (dòng {line})": " (line {line})",
+  "Chú thích so sánh": "Diff legend",
+  "Thêm": "Added",
+  "Xoá": "Removed",
+  "Đổi": "Changed",
+  "So sánh schema ({n} bảng)": "Schema diff ({n} tables)",
+  "So sánh schema v1 → v2": "Schema diff v1 → v2",
+  "Danh sách ({n})": "Changes ({n})",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -2780,6 +2872,301 @@ const SqlDdlToDbml = (() => {
   return { write };
 })();
 if (typeof module !== "undefined") module.exports = { SqlDdlToDbml };
+// One spelling per type, default and expression, so that int4 = integer, ((0)) = 0 and 'a'::text = 'a' do not count as differences (tsql, pg; cross = SQL Server against PostgreSQL, approximate).
+const SchemaNorm = (() => {
+  const map = o => new Map(Object.entries(o).flatMap(([to, from]) => from.split("|").map(f => [f, to])));
+  const PG = map({ integer: "int|int4|serial|serial4", bigint: "int8|bigserial|serial8", smallint: "int2|smallserial|serial2", boolean: "bool", "double precision": "float8", real: "float4", numeric: "decimal|dec", varchar: "character varying", char: "character|bpchar", varbit: "bit varying", timestamptz: "timestamp with time zone", timestamp: "timestamp without time zone", timetz: "time with time zone", time: "time without time zone" });
+  const MS = map({ int: "integer", numeric: "decimal|dec", varchar: "character varying|char varying", char: "character", nvarchar: "national character varying|national char varying", nchar: "national character|national char", varbinary: "binary varying", rowversion: "timestamp", float: "double precision" });
+  const BOTH = map({ integer: "int", boolean: "bit", smallint: "tinyint", varchar: "nvarchar", char: "nchar", text: "ntext", timestamp: "datetime|datetime2|smalldatetime", timestamptz: "datetimeoffset", uuid: "uniqueidentifier", bytea: "varbinary|binary|image", "double precision": "float", jsonb: "json" });
+  const ONE = { tsql: { char: 1, varchar: 1, nchar: 1, nvarchar: 1, binary: 1, varbinary: 1, datetime2: 7, time: 7, datetimeoffset: 7 }, pg: { char: 1, bit: 1, timestamp: 6, timestamptz: 6, time: 6, timetz: 6, interval: 6 } };
+
+  // Type as written → { base, args, arr, key }; key is what gets compared.
+  function type(raw, dialect, { schema = "", cross = false } = {}) {
+    let s = String(raw || "").trim().replace(/\s+/g, " ").toLowerCase().replace(/^pg_catalog\./, "").replace(/^(timestamp|time)(\([\d ]+\)) (with(?:out)? time zone)$/, "$1 $3$2"), arr = "";
+    while (/\[\s*\d*\s*\]$/.test(s)) { arr += "[]"; s = s.replace(/\s*\[\s*\d*\s*\]$/, ""); }
+    const m = /^([^(]*?)\s*(?:\(([^)]*)\))?$/.exec(s), names = dialect === "pg" ? PG : MS;
+    let base = m ? names.get(m[1]) || m[1] : s, args = m?.[2] !== undefined ? m[2].split(",").map(x => x.trim()) : [];
+    if (base === "sysname") { base = "nvarchar"; args = ["128"]; }
+    if (base === "float") { base = args[0] && +args[0] <= 24 ? "real" : dialect === "pg" ? "double precision" : "float"; args = []; }
+    if (base === "numeric") args = args.length === 1 ? [args[0], "0"] : args.length || dialect === "pg" ? args : ["18", "0"];
+    const def = ONE[dialect === "pg" ? "pg" : "tsql"][base];
+    if (!args.length && def && !(dialect === "pg" && /^(?:time|interval)/.test(base))) args = [String(def)];
+    if (dialect === "pg" && /^(?:time|interval)/.test(base) && args[0] === "6") args = [];
+    if (cross) {
+      if (/^n?varchar$/.test(base) && (args[0] === "max" || !args.length)) { base = "text"; args = []; }
+      if (base === "money") { base = "numeric"; args = ["19", "4"]; }
+      base = BOTH.get(base) || base;
+      if (/^(?:time|bytea|uuid|boolean|double)/.test(base)) args = [];
+    }
+    const own = schema && !/^(?:dbo|public|pg_catalog|sys)$/i.test(schema) ? schema.toLowerCase() + "." : "";
+    return { base, args, arr, key: own + base + (args.length ? "(" + args.join(",") + ")" : "") + arr };
+  }
+
+  const NUMERIC = /^(?:numeric|integer|int|bigint|smallint|tinyint|real|float|double precision|money|smallmoney|bit)$/;
+  const number = v => { const m = /^([-+]?)0*(\d*)(?:\.(\d*?)0*)?$/.exec(String(v).trim()); if (!m || (!m[2] && !m[3] && !/0/.test(v))) return String(v).toLowerCase(); const t = (m[2] || "0") + (m[3] ? "." + m[3] : ""); return (m[1] === "-" && t !== "0" ? "-" : "") + t; };
+
+  // Expression without what the databases add on their own: brackets round one name, casts of literals, case and spaces.
+  function expr(text, dialect, cross = false) {
+    const parts = String(text || "").split(/('(?:[^']|'')*')/);
+    let s = parts.map((x, i) => i % 2 ? x : x.replace(/\bN$/i, "").replace(/[[\]"]/g, "").toLowerCase().replace(/::\s*(?:character varying|double precision|(?:timestamp|time)(?:\(\d+\))? with(?:out)? time zone|[\w.]+)(?:\([\d, ]+\))?(?:\[\])?/g, "").replace(/\s+/g, " ").replace(/ ?([^\w$@#. ]) ?/g, "$1").replace(/\bcurrent_timestamp\b(?:\(\))?/g, dialect === "pg" ? "now()" : "getdate()").replace(/\btransaction_timestamp\(\)/g, "now()")).join("").trim();
+    if (cross) s = s.replace(/\b(?:getdate|sysdatetime)\(\)/g, "now()").replace(/\bnewid\(\)/g, "gen_random_uuid()");
+    for (let was = ""; was !== s;) {
+      was = s;
+      s = s.replace(/(^|[^\w$'])\(([\w$@#.]+|'(?:[^']|'')*')\)/g, "$1$2");
+      if (s[0] === "(" && s.endsWith(")") && closes(s)) s = s.slice(1, -1);
+    }
+    return s;
+  }
+  // Does the first bracket close at the very end?
+  function closes(s) { let d = 0, q = false; for (let i = 0; i < s.length; i++) { if (s[i] === "'") q = !q; else if (!q && s[i] === "(") d++; else if (!q && s[i] === ")" && --d === 0) return i === s.length - 1; } return false; }
+
+  // Default of a column → text to compare, "" = none.
+  function def(d, t, dialect, cross = false) {
+    if (!d) return "";
+    if (d.kind === "word") return d.v === "null" ? "" : "=" + d.v;
+    let v = d.v, kind = d.kind;
+    if (kind === "string" && NUMERIC.test(t.base) && /^[-+]?\d*\.?\d+$/.test(v)) kind = "number";
+    if (kind === "string" && t.base === "boolean" && /^(?:t|f|true|false)$/i.test(v)) return "=" + (/^t/i.test(v) ? "true" : "false");
+    if (kind === "number") { const n = number(v); return cross && t.base === "boolean" ? (n === "0" ? "=false" : "=true") : "=" + n; }
+    if (kind === "string") return "'" + v + "'";
+    return expr(v, dialect, cross);
+  }
+
+  const INT = { tinyint: 3, smallint: 5, int: 10, integer: 10, bigint: 19 }, WIDE = /^n(?:var)?char$|^ntext$/;
+  const CHARS = /^n?(?:var)?char$|^n?text$/, len = t => /text$/.test(t.base) || t.args[0] === "max" || (t.base === "varchar" && !t.args.length) ? Infinity : +(t.args[0] || 1);
+  // What a type change can do to the rows: "safe", "narrow" (values may not fit) or "convert" (another kind of value).
+  function change(a, b) {
+    if (a.key === b.key) return "safe";
+    if (a.arr || b.arr) return "convert";
+    if (CHARS.test(a.base) && CHARS.test(b.base)) return len(b) >= len(a) && !(WIDE.test(a.base) && !WIDE.test(b.base)) ? "safe" : "narrow";
+    if (INT[a.base] && INT[b.base]) return INT[b.base] >= INT[a.base] ? "safe" : "narrow";
+    const whole = t => INT[t.base] ?? (t.args.length ? t.args[0] - (t.args[1] || 0) : Infinity), scale = t => INT[t.base] ? 0 : t.args.length ? +(t.args[1] || 0) : Infinity;
+    // As many digits do not fit: 9,999,999,999 has 10, an int stops at 2,147,483,647.
+    if (a.base === "numeric" && INT[b.base]) return whole(b) > whole(a) && scale(a) === 0 ? "safe" : "narrow";
+    if ((INT[a.base] || a.base === "numeric") && (INT[b.base] || b.base === "numeric")) return whole(b) >= whole(a) && scale(b) >= scale(a) ? "safe" : "narrow";
+    if (a.base === "real" && /^(?:float|double precision)$/.test(b.base)) return "safe";
+    if (a.base === "date" && /^(?:datetime2?|timestamp)$/.test(b.base)) return "safe";
+    if (a.base === b.base && /^(?:time|timestamp|timestamptz|datetime2|datetimeoffset|varbinary|binary|varbit)$/.test(a.base)) { const n = t => t.args[0] === "max" || !t.args.length ? Infinity : +t.args[0]; return n(b) >= n(a) ? "safe" : "narrow"; }
+    return "convert";
+  }
+  return { type, def, expr, change, chars: t => CHARS.test(t.base), numeric: t => NUMERIC.test(t.base), len };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaNorm };
+// DDL script or INFORMATION_SCHEMA.COLUMNS table → one schema model for SchemaDiff. scan() finds the dialect and refuses text that does not close; model() reads the names the way that dialect does.
+const SchemaRead = (() => {
+  const fail = (code, at, detail = "") => Object.assign(new Error(code), { code, at, detail });
+  const plain = s => /^(?:dbo|public)?$/i.test(s || "") ? "" : s;
+
+  const MS = /^(?:GO|IDENTITY|NVARCHAR|NCHAR|DATETIME2?|DATETIMEOFFSET|SMALLDATETIME|UNIQUEIDENTIFIER|DBO|CLUSTERED|NONCLUSTERED|GETDATE|SYSDATETIME|NEWID|SP_ADDEXTENDEDPROPERTY|ROWVERSION|TINYINT|MONEY)$/;
+  const PG = /^(?:SERIAL|BIGSERIAL|SMALLSERIAL|TIMESTAMPTZ|JSONB|BYTEA|BOOLEAN|UUID|NEXTVAL|NOW|PUBLIC|ONLY|INT[248]|GENERATED|VARYING|PG_CATALOG|BTREE|ILIKE)$/;
+  function dialectOf(k, src) {
+    let ms = 0, pg = 0, my = 0;
+    for (const t of k) {
+      if (t.t === "go" || (t.t === "q" && src[t.a] === "[") || MS.test(t.u)) ms++;
+      else if (t.v === "::" || PG.test(t.u) || (t.t === "q" && src[t.a] === '"')) pg++;
+      else if ((t.t === "q" && src[t.a] === "`") || /^(?:AUTO_INCREMENT|ENGINE)$/.test(t.u)) my++;
+    }
+    return my > ms && my > pg ? "mysql" : ms > pg ? "tsql" : pg > ms ? "pg" : "";
+  }
+
+  const HEADS = { schema: "table_schema", table: "table_name", name: "column_name", def: "column_default", nullable: "is_nullable", type: "data_type", len: "character_maximum_length", prec: "numeric_precision", scale: "numeric_scale", date: "datetime_precision", identity: "is_identity", udt: "udt_name", computed: "is_computed", formula: "computed_definition", order: "ordinal_position" };
+  function scanCsv(text, lang) {
+    const t = SqlTabsPure.readTable(text, lang, true), at = {};
+    for (const [k, h] of Object.entries(HEADS)) at[k] = t.cols.findIndex(c => c.toLowerCase() === h);
+    const lost = ["table", "name", "type", "nullable"].filter(k => at[k] < 0).map(k => HEADS[k].toUpperCase());
+    if (lost.length) throw fail("nocols", 0, lost.join(", "));
+    if (t.open) throw Object.assign(fail("open", 0), { line: t.open });
+    const get = (r, k) => { const v = at[k] < 0 ? null : r[at[k]]; return v === null || v === undefined || /^NULL$/i.test(v) ? "" : String(v); };
+    const types = t.rows.map(r => get(r, "type").toLowerCase()), ms = types.some(x => /^(?:n?varchar|nchar|datetime2?|bit|uniqueidentifier|tinyint|money)$/.test(x)), pg = types.some(x => /^(?:character|timestamp with|boolean|array|user-defined|jsonb|uuid)/.test(x)) || at.udt >= 0;
+    if (!t.rows.length) throw fail("empty", 0);
+    return { source: "csv", dialect: ms === pg ? "" : ms ? "tsql" : "pg", rows: t.rows.map(r => Object.fromEntries(Object.keys(HEADS).map(k => [k, get(r, k)]))), extra: t.extra || 0 };
+  }
+
+  // A CREATE TABLE whose bracket never closes swallows the tables after it.
+  function brackets(k) {
+    for (let i = 1; i < k.length; i++) {
+      if (k[i].u !== "TABLE" || k[i - 1].u === "ALTER" || !/^(?:CREATE|TEMP|TEMPORARY|UNLOGGED|GLOBAL|LOCAL)$/.test(k[i - 1].u)) continue;
+      let o = i + 1;
+      while (o < k.length && o < i + 12 && k[o].v !== "(" && k[o].v !== ";") o++;
+      if (k[o]?.v !== "(") continue;
+      const e = SqlTokens.close(k, o), last = k[e - 1];
+      if (last?.v !== ")" || last.d !== k[o].d || e - 1 === o || k.slice(o, e).some((t, j, l) => t.t === "go" || (t.u === "CREATE" && l[j + 1]?.u === "TABLE"))) throw fail("paren", k[i - 1].a, k.slice(i + 1, o).filter(t => !/^(?:IF|NOT|EXISTS)$/.test(t.u)).map(t => t.v).join(""));
+    }
+  }
+  function scan(text, lang = "") {
+    const head = text.slice(0, 4000).split(/\r?\n/, 1)[0];
+    if (/^(?:CSV|TSV)$/.test(lang) || (/\btable_name\b/i.test(head) && /\bcolumn_name\b/i.test(head) && !/\bselect\b/i.test(head))) return scanCsv(text, lang === "CSV" || lang === "TSV" ? lang : /\t/.test(head) ? "TSV" : "CSV");
+    const k = SqlTokens.tokenize(text);
+    if (k.open >= 0) throw fail("open", k.open);
+    brackets(k);
+    // Statements the DDL reader passes over without a word, though they would change the model.
+    const lost = [];
+    for (const s of SqlTokens.statements(k)) {
+      const what = k[s.main + 1]?.u;
+      if ((s.verb === "DROP" && /^(?:INDEX|TYPE|SCHEMA)$/.test(what)) || (s.verb === "ALTER" && /^(?:INDEX|TYPE)$/.test(what))) lost.push(text.slice(k[s.main].a, k[Math.min(s.b, s.main + 6) - 1].b).replace(/\s+/g, " "));
+      if (s.verb === "EXEC" && /sp_rename/i.test(text.slice(k[s.main].a, k[s.main].a + 60))) lost.push("sp_rename");
+    }
+    return { source: "ddl", dialect: dialectOf(k, text), text, lost };
+  }
+
+  function csvType(r, dialect) {
+    const t = r.type.toLowerCase();
+    if (t === "array") return r.udt.replace(/^_/, "") + "[]";
+    if (t === "user-defined") return r.udt || t;
+    if (/char|binary/.test(t) && r.len) return `${r.type}(${+r.len < 0 ? "max" : r.len})`;
+    if (/^(?:numeric|decimal)$/.test(t) && r.prec) return `${r.type}(${r.prec},${r.scale || 0})`;
+    if (dialect !== "pg" && /^(?:datetime2|datetimeoffset|time)$/.test(t) && r.date) return `${r.type}(${r.date})`;
+    if (dialect === "pg" && /^time/.test(t) && r.date && r.date !== "6") return r.type.replace(/^(\w+)/, `$1(${r.date})`);
+    return r.type;
+  }
+  function fromCsv(s, dialect) {
+    const by = new Map();
+    s.rows.map((r, i) => ({ ...r, row: i + 2 })).sort((a, b) => (+a.order || 0) - (+b.order || 0)).forEach(r => {
+      const id = plain(r.schema).toLowerCase() + "\n" + r.table;
+      if (!by.has(id)) by.set(id, { name: r.table, schema: r.schema, exact: true, line: r.row, cols: [], pk: null, uniques: [], indexes: [] });
+      const c = { name: r.name, exact: true, line: r.row, type: csvType(r, dialect), notNull: /^(?:no|0|false)$/i.test(r.nullable), auto: /^(?:yes|1|true)$/i.test(r.identity) };
+      if (r.def) { const d = SqlDdlScript.parse(`CREATE TABLE t (c int DEFAULT ${r.def})`).tables[0]?.cols[0]; if (d?.auto) { c.auto = true; c.seq = d.seq; } else if (d?.def) c.def = d.def; }
+      if (/^(?:yes|1|true)$/i.test(r.computed)) { c.calc = true; c.expr = r.formula; delete c.def; if (dialect !== "pg") c.type = "computed"; }
+      by.get(id).cols.push(c);
+    });
+    return { tables: [...by.values()], fks: [], enums: [], skipped: s.extra ? [`CSV ×${s.extra}`] : [] };
+  }
+
+  function model(s, dialect, cross = false) {
+    const raw = s.source === "raw" ? s.raw : s.source === "csv" ? fromCsv(s, dialect) : SqlDdlScript.parse(s.text), pg = dialect === "pg";
+    if (!raw.tables.length) throw fail("empty", 0);
+    // PostgreSQL folds a name without quotes to lower case; SQL Server keeps it and ignores case.
+    const own = (name, exact) => pg && !exact ? name.toLowerCase() : name, X = t => SchemaNorm.expr(t, dialect, cross);
+    // A sequence of its own column is an identity; a shared one is a default like any other.
+    const shared = c => c.seq && !new RegExp(`_${c.name.replace(/[^\w]/g, "\\$&")}_seq\\d*\\b`, "i").test(c.seq) ? { ...c, auto: false, def: { kind: "expr", v: c.seq } } : c;
+    const quoted = c => pg && c.typeExact && /[^a-z\d_$]/.test(/^[^([]*/.exec(c.type)[0]) ? c.type.replace(/^[^([]+/, x => '"' + x.replace(/"/g, '""') + '"') : c.type;
+    const mode = (x, on) => cross || (x?.clustered ?? !on) !== on ? "" : on ? "CLUSTERED" : "NONCLUSTERED";
+    const tables = raw.tables.map(t => {
+      const named = new Map(t.cols.map(c => [c.name, own(c.name, c.exact)])), n = c => named.get(c) ?? c, N = SchemaNorm;
+      const cols = t.cols.map(shared).map(c => { const norm = N.type(c.calc && !pg ? "computed" : c.type, dialect, { schema: c.typeSchema, cross }); return { name: n(c.name), type: (c.typeSchema && plain(c.typeSchema) ? c.typeSchema + "." : "") + quoted(c), norm, seed: c.seed || "", always: !!c.always, collate: c.collate || "", notNull: !!c.notNull, auto: !!c.auto, calc: !!c.calc, expr: c.expr || "", exprKey: c.calc ? X(c.expr) : "", def: c.def || null, defKey: c.auto || c.calc ? "" : N.def(c.def, norm, dialect, cross), at: c.at ?? null, line: c.line ?? null }; });
+      const list = x => x.cols.map((c, i) => (typeof c === "string" ? { name: n(c) } : { expr: c.expr, key: X(c.expr) })).map((c, i) => ({ ...c, ...(x.desc?.[i] && { desc: true }), ...(x.ops?.[i] && !cross && { ops: x.ops[i] }), ...(x.nulls?.[i] && !cross && { nulls: x.nulls[i] }) }));
+      const indexes = [...t.uniques.map(u => ({ kind: "unique", name: u.name, cols: list(u), unique: true, mode: mode(u, true) })), ...t.indexes.map(x => ({ kind: "index", name: x.name || "", cols: list(x), unique: x.unique || !!x.partialUnique, mode: mode(x, true), using: cross ? "" : x.using || "", where: x.where || "", whereKey: x.where ? X(x.where) : "", include: (x.include || []).map(c => typeof c === "string" ? n(c) : c.expr) }))];
+      return { name: own(t.name, t.exact), schema: t.schema || "", at: t.at ?? null, line: t.line ?? null, cols, pk: t.pk && { name: t.pk.name, cols: t.pk.cols.map(n), mode: mode(t.pk, false) }, indexes, fks: [], raw: t };
+    });
+    const at = (schema, name) => tables.find(t => t.raw.name === name && plain(t.schema).toLowerCase() === plain(schema).toLowerCase());
+    const act = a => !a || a === "no action" ? "" : a;
+    for (const f of raw.fks) {
+      const from = at(f.fromSchema, f.fromTable), to = at(f.toSchema, f.toTable), n = (t, c) => { const i = t ? t.raw.cols.findIndex(x => x.name === c) : -1; return i < 0 ? own(c, false) : t.cols[i].name; };
+      from?.fks.push({ name: f.name, cols: f.fromCols.map(c => n(from, c)), toSchema: f.toSchema, toTable: to ? to.name : own(f.toTable, false), toCols: f.toCols.map(c => n(to, c)), onDelete: act(f.onDelete), onUpdate: act(f.onUpdate), defer: f.defer || "" });
+    }
+    tables.forEach(t => delete t.raw);
+    return { source: s.source, dialect, tables, enums: raw.enums.map(e => ({ name: own(e.name, e.exact), schema: e.schema, values: e.values })), skipped: [...raw.skipped.filter(x => !/^INDEX .* WHERE …/.test(x)), ...(s.lost || [])] };
+  }
+
+  // Read-only queries for the second way in, one per database.
+  const QUERY = {
+    tsql: `SELECT c.TABLE_SCHEMA, c.TABLE_NAME, c.COLUMN_NAME, c.ORDINAL_POSITION, c.COLUMN_DEFAULT, c.IS_NULLABLE, c.DATA_TYPE,
+       c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE, c.DATETIME_PRECISION,
+       COLUMNPROPERTY(OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME)), c.COLUMN_NAME, 'IsIdentity') AS IS_IDENTITY,
+       COLUMNPROPERTY(OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME)), c.COLUMN_NAME, 'IsComputed') AS IS_COMPUTED,
+       (SELECT cc.definition FROM sys.computed_columns cc WHERE cc.object_id = OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME)) AND cc.name = c.COLUMN_NAME) AS COMPUTED_DEFINITION
+FROM INFORMATION_SCHEMA.COLUMNS c
+JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE'
+ORDER BY c.TABLE_SCHEMA, c.TABLE_NAME, c.ORDINAL_POSITION;
+`,
+    pg: `SELECT c.table_schema, c.table_name, c.column_name, c.ordinal_position, c.column_default, c.is_nullable, c.data_type,
+       c.character_maximum_length, c.numeric_precision, c.numeric_scale, c.datetime_precision, c.udt_name, c.is_identity,
+       CASE WHEN c.is_generated = 'ALWAYS' THEN 'YES' ELSE 'NO' END AS is_computed, c.generation_expression AS computed_definition
+FROM information_schema.columns c
+JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+WHERE c.table_schema NOT IN ('pg_catalog', 'information_schema')
+ORDER BY c.table_schema, c.table_name, c.ordinal_position;
+`,
+  };
+  return { scan, model, plain, QUERY };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaRead };
+// Two schema models (SchemaRead) → what has to change in a to get b. Order of columns and statements and the names of keys and indexes do not count; a possible rename is only suggested.
+const SchemaDiff = (() => {
+  const low = s => String(s || "").toLowerCase(), plain = s => /^(?:dbo|public)?$/i.test(s || "") ? "" : low(s);
+  // Names compare without case, unless one side has two names that differ only by case.
+  function keyer(a, b) {
+    const twice = new Set();
+    for (const list of [a, b]) { const seen = new Set(); for (const n of list) { const k = low(n); if (seen.has(k)) twice.add(k); seen.add(k); } }
+    return n => twice.has(low(n)) ? n : low(n);
+  }
+  const colText = c => (c.name ?? c.expr) + (c.ops ? " " + c.ops : "") + (c.desc ? " DESC" : "") + (c.nulls ? " NULLS " + c.nulls : "");
+  const keyText = x => x.kind === "fk" ? `FOREIGN KEY (${x.cols.join(", ")}) → ${x.toTable}(${x.toCols.join(", ")})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""}`
+    : x.kind === "pk" ? `PRIMARY KEY ${x.mode ? x.mode + " " : ""}(${x.cols.join(", ")})` : `${x.unique ? "UNIQUE" : "INDEX"} ${x.mode ? x.mode + " " : ""}${x.using ? "USING " + x.using + " " : ""}(${x.cols.map(colText).join(", ")})${x.include?.length ? ` INCLUDE (${x.include.join(", ")})` : ""}${x.where ? " WHERE " + x.where : ""}`;
+
+  function keysOf(t) {
+    const cols = l => l.map(low).join(",");
+    return [...(t.pk?.cols.length ? [{ kind: "pk", name: t.pk.name, cols: t.pk.cols, mode: t.pk.mode, id: "pk", key: `pk:${t.pk.mode || ""}:${cols(t.pk.cols)}` }] : []),
+      ...t.indexes.map(x => { const c = x.cols.map(y => (y.name !== undefined ? low(y.name) : "=" + y.key) + low(y.ops && " " + y.ops) + (y.desc ? " desc" : "") + (y.nulls || "")).join(","); return { ...x, id: "ix:" + c, key: `ix:${x.unique ? "u" : ""}${x.mode || ""}${x.using || ""}:${c}:${(x.include || []).map(low).sort().join(",")}:${x.whereKey || ""}` }; }),
+      ...t.fks.map(f => { const id = `fk:${cols(f.cols)}>${plain(f.toSchema)}.${low(f.toTable)}(${cols(f.toCols)})`; return { ...f, kind: "fk", id, key: `${id}:${f.onDelete}:${f.onUpdate}:${f.defer || ""}` }; })];
+  }
+  function diffKeys(a, b) {
+    const A = new Map(keysOf(a).map(x => [x.key, x])), B = new Map(keysOf(b).map(x => [x.key, x])), out = [];
+    const drop = [...A].filter(([k]) => !B.has(k)).map(x => x[1]), add = [...B].filter(([k]) => !A.has(k)).map(x => x[1]);
+    for (const y of add) {
+      // The same key or index written another way, or an index that keeps its name: a replacement.
+      const i = drop.findIndex(x => x.id === y.id || (x.name && low(x.name) === low(y.name))), x = i < 0 ? null : drop.splice(i, 1)[0];
+      out.push({ state: x ? "change" : "add", kind: y.kind, a: x, b: y, text: (x ? keyText(x) + " → " : "") + keyText(y) });
+    }
+    return [...out, ...drop.map(x => ({ state: "drop", kind: x.kind, a: x, b: null, text: keyText(x) }))];
+  }
+
+  const defText = c => c.def ? (c.def.kind === "string" ? "'" + c.def.v + "'" : c.def.v) : "—";
+  function colChanges(x, y) {
+    const out = [];
+    // INFORMATION_SCHEMA may not tell the formula; SQL Server works out type and NULL of a computed column itself.
+    if (x.calc !== y.calc || (x.exprKey !== y.exprKey && (!x.calc || (x.expr && y.expr)))) out.push({ what: "calc", from: x.calc ? x.expr || "?" : "—", to: y.calc ? y.expr || "?" : "—" });
+    const known = x.calc === y.calc && x.norm.base !== "computed" && y.norm.base !== "computed";
+    if (known && x.norm.key !== y.norm.key) out.push({ what: "type", from: x.type, to: y.type, risk: SchemaNorm.change(x.norm, y.norm) });
+    if (known && x.notNull !== y.notNull) out.push({ what: "null", from: x.notNull ? "NOT NULL" : "NULL", to: y.notNull ? "NOT NULL" : "NULL" });
+    if (x.auto !== y.auto) out.push({ what: "auto", from: x.auto ? "IDENTITY" : "—", to: y.auto ? "IDENTITY" : "—" });
+    if (x.defKey !== y.defKey && !(x.auto !== y.auto)) out.push({ what: "default", from: defText(x), to: defText(y) });
+    return out;
+  }
+
+  // 0–1: how alike two names are (shared letters pairs).
+  function alike(a, b) {
+    const pairs = s => { const x = low(s).replace(/[^\p{L}\p{N}]/gu, ""), out = new Map(); for (let i = 0; i < x.length - 1; i++) out.set(x.slice(i, i + 2), (out.get(x.slice(i, i + 2)) || 0) + 1); return [out, Math.max(0, x.length - 1)]; };
+    const [p, n] = pairs(a), [q, m] = pairs(b);
+    let hit = 0;
+    for (const [k, c] of p) hit += Math.min(c, q.get(k) || 0);
+    return n + m ? 2 * hit / (n + m) : 0;
+  }
+  const MAX_GUESS = 60;
+  function guess(drop, add, score) {
+    if (drop.length > MAX_GUESS || add.length > MAX_GUESS) return [];
+    const all = drop.flatMap(a => add.map(b => ({ a, b, s: score(a, b) }))).filter(x => x.s >= 0.6).sort((x, y) => y.s - x.s), used = new Set();
+    return all.filter(x => !used.has(x.a) && !used.has(x.b) && used.add(x.a) && used.add(x.b));
+  }
+
+  // opts.cross: two kinds of database. A side read from INFORMATION_SCHEMA has no keys, so none are compared.
+  function compare(a, b) {
+    const noKeys = a.source === "csv" || b.source === "csv", id = keyer(a.tables.map(t => plain(t.schema) + "." + t.name), b.tables.map(t => plain(t.schema) + "." + t.name)), of = t => id(plain(t.schema) + "." + t.name);
+    const B = new Map(b.tables.map(t => [of(t), t])), A = new Map(a.tables.map(t => [of(t), t])), tables = [], renames = [];
+    const label = t => (plain(t.schema) ? t.schema + "." : "") + t.name;
+    for (const [k, x] of A) {
+      const y = B.get(k);
+      if (!y) { tables.push({ name: label(x), state: "drop", a: x, b: null, cols: [], keys: [] }); continue; }
+      const ck = keyer(x.cols.map(c => c.name), y.cols.map(c => c.name)), X = new Map(x.cols.map(c => [ck(c.name), c])), Y = new Map(y.cols.map(c => [ck(c.name), c])), cols = [];
+      for (const [n, c] of X) { const d = Y.get(n), changes = d ? colChanges(c, d) : []; if (!d) cols.push({ name: c.name, state: "drop", a: c, b: null, changes }); else if (changes.length) cols.push({ name: c.name, state: "change", a: c, b: d, changes }); }
+      for (const [n, d] of Y) if (!X.has(n)) cols.push({ name: d.name, state: "add", a: null, b: d, changes: [] });
+      const gone = cols.filter(c => c.state === "drop"), come = cols.filter(c => c.state === "add");
+      for (const g of guess(gone, come, (p, q) => p.a.norm.key !== q.b.norm.key ? 0 : alike(p.name, q.name) + (x.cols.indexOf(p.a) === y.cols.indexOf(q.b) ? 0.35 : 0))) renames.push({ kind: "column", table: label(x), from: g.a.name, to: g.b.name, t: x });
+      const keys = noKeys ? [] : diffKeys(x, y);
+      if (cols.length || keys.length) tables.push({ name: label(x), state: "change", a: x, b: y, cols, keys });
+    }
+    for (const [k, y] of B) if (!A.has(k)) tables.push({ name: label(y), state: "add", a: null, b: y, cols: [], keys: [] });
+    const cols = t => new Set(t.cols.map(c => low(c.name))), both = (p, q) => { const m = cols(p), n = cols(q); return 2 * [...m].filter(c => n.has(c)).length / (m.size + n.size); };
+    for (const g of guess(tables.filter(t => t.state === "drop"), tables.filter(t => t.state === "add"), (p, q) => { const s = both(p.a, q.b); return s < 0.5 ? 0 : s; })) renames.push({ kind: "table", from: g.a.name, to: g.b.name, t: g.a.a });
+    const E = m => new Map(m.enums.map(e => [plain(e.schema) + "." + low(e.name), e])), ea = E(a), eb = E(b), enums = [];
+    if (!noKeys) { for (const [k, e] of eb) { const o = ea.get(k); if (!o) enums.push({ name: e.name, state: "add", a: null, b: e }); else if (o.values.join("\n") !== e.values.join("\n")) enums.push({ name: e.name, state: "change", a: o, b: e }); } for (const [k, e] of ea) if (!eb.has(k)) enums.push({ name: e.name, state: "drop", a: e, b: null }); }
+    tables.sort((x, y) => x.name.localeCompare(y.name, "en"));
+    const count = s => tables.filter(t => t.state === s).length;
+    return { tables, enums, renames, noKeys, schemas: [...new Set(a.tables.map(t => plain(t.schema)))], stats: { add: count("add"), drop: count("drop"), change: count("change"), same: a.tables.length - count("drop") - count("change") } };
+  }
+  return { compare, keyText, alike };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaDiff };
 // Read-only catalog metadata SELECT queries for PostgreSQL (>=10), SQL Server (>=2012), and MySQL (>=8.0).
 // All 3 dialects emit the exact same 13 columns so DbMetaToSchema parses them uniformly.
 const DbMetaQueries = (() => {
@@ -3542,6 +3929,121 @@ const FkGuess = (() => {
   return { suggest, appendToDbml, typeFamily };
 })();
 if (typeof module !== "undefined") module.exports = { FkGuess };
+// Adapter: @dbml/parse AST -> SqlDdlScript.parse shape ({ tables, fks, enums, skipped }) for SchemaRead / SchemaDiff.
+const DbmlAstToSchema = (() => {
+  const fkEnd = r => r.endpoints[0].relation === "*" || r.endpoints[1].relation !== "*" ? 0 : 1;
+  const normAction = v => { const s = String(v || "").trim().toLowerCase(); return !s || s === "no action" ? "" : s; };
+
+  function convertDefault(d) {
+    if (!d || d.value === undefined || d.value === null) return null;
+    if (d.type === "string") return { kind: "string", v: String(d.value) };
+    if (d.type === "number") return { kind: "number", v: String(d.value) };
+    if (d.type === "boolean") return { kind: "word", v: String(d.value).toLowerCase() };
+    return { kind: "expr", v: String(d.value) };
+  }
+
+  function noteOf(x) {
+    const v = x?.note?.value ?? (typeof x?.note === "string" ? x.note : "");
+    return String(v || "").trim();
+  }
+
+  function fromDbml(db) {
+    const tables = [], fks = [], enums = [], skipped = [];
+    const byKey = new Map();
+    const keyOf = (s, n) => `${String(s || "").toLowerCase()}\0${String(n || "").toLowerCase()}`;
+
+    for (const e of db.enums || []) {
+      enums.push({
+        name: e.name,
+        schema: e.schemaName || "",
+        values: (e.values || []).map(v => v.name),
+      });
+    }
+
+    for (const t of db.tables || []) {
+      const cols = (t.fields || []).map(f => {
+        const def = convertDefault(f.dbdefault);
+        const note = noteOf(f);
+        const col = {
+          name: f.name,
+          type: f.type?.type_name || "text",
+          ...(f.type?.schemaName ? { typeSchema: f.type.schemaName } : {}),
+          notNull: !!(f.not_null || f.pk),
+          pk: !!f.pk,
+          uk: !!f.unique && !f.pk,
+          fk: false,
+          auto: !!f.increment,
+          ...(def ? { def } : {}),
+          ...(note ? { note } : {}),
+        };
+        return col;
+      });
+      const findCol = n => cols.find(c => c.name.toLowerCase() === String(n).toLowerCase());
+      const pkCols = cols.filter(c => c.pk).map(c => c.name);
+      let pk = pkCols.length ? { name: "", cols: pkCols } : null;
+      const uks = [], uniques = [], indexes = [];
+      for (const c of cols) if (c.uk) { uks.push([c.name]); uniques.push({ name: "", cols: [c.name] }); }
+
+      for (const idx of t.indexes || []) {
+        const idxCols = (idx.columns || []).map(c => c.type === "expression" ? { expr: c.value } : c.value);
+        if (!idxCols.length) continue;
+        if (idx.pk) {
+          const names = idxCols.filter(x => typeof x === "string");
+          pk = { name: idx.name || "", cols: names };
+          names.forEach(n => { const c = findCol(n); if (c) c.pk = c.notNull = true; });
+        } else {
+          indexes.push({ name: idx.name || "", cols: idxCols, unique: !!idx.unique });
+        }
+      }
+
+      const note = noteOf(t);
+      const tbl = { name: t.name, schema: t.schemaName || "", exact: false, at: 0, cols, pk, uks, uniques, indexes, ...(note ? { note } : {}) };
+      tables.push(tbl);
+      byKey.set(keyOf(tbl.schema, tbl.name), tbl);
+    }
+
+    for (const r of db.refs || []) {
+      const fi = fkEnd(r), a = r.endpoints[fi], b = r.endpoints[1 - fi];
+      const fromT = byKey.get(keyOf(a.schemaName, a.tableName)) || byKey.get(keyOf("", a.tableName));
+      const toT = byKey.get(keyOf(b.schemaName, b.tableName)) || byKey.get(keyOf("", b.tableName));
+      if (fromT) for (const cn of a.fieldNames || []) { const c = fromT.cols.find(x => x.name.toLowerCase() === cn.toLowerCase()); if (c) c.fk = true; }
+      fks.push({
+        name: r.name || "",
+        fromTable: fromT?.name || a.tableName,
+        fromSchema: fromT?.schema ?? (a.schemaName || ""),
+        fromCol: a.fieldNames?.[0] || "",
+        fromCols: [...(a.fieldNames || [])],
+        toTable: toT?.name || b.tableName,
+        toSchema: toT?.schema ?? (b.schemaName || ""),
+        toCol: b.fieldNames?.[0] || "",
+        toCols: [...(b.fieldNames || [])],
+        ...(toT ? {} : { outside: true }),
+        ...(normAction(r.onDelete) ? { onDelete: normAction(r.onDelete) } : {}),
+        ...(normAction(r.onUpdate) ? { onUpdate: normAction(r.onUpdate) } : {}),
+      });
+    }
+
+    return { tables, fks, enums, skipped };
+  }
+
+  function detectDialect(sql) {
+    if (/(?:^|\n)\s*GO\s*(?:\n|$)|\[[^\]]+\]|\b(?:NVARCHAR|IDENTITY|DATETIME2|UNIQUEIDENTIFIER|BIT|GETDATE)\b/i.test(sql)) return "tsql";
+    if (/::|\b(?:SERIAL|BIGSERIAL|JSONB|TIMESTAMPTZ|BYTEA|BOOLEAN|UUID|NEXTVAL)\b/i.test(sql)) return "pg";
+    return "pg";
+  }
+
+  function toModel(db, dialect = "pg", cross = false) {
+    return SchemaRead.model({ source: "raw", raw: fromDbml(db) }, dialect, cross);
+  }
+
+  function sqlToModel(sql, dialect = "auto", cross = false) {
+    const d = dialect === "auto" ? detectDialect(sql) : dialect;
+    return SchemaRead.model({ source: "raw", raw: SqlDdlScript.parse(sql) }, d, cross);
+  }
+
+  return { fromDbml, toModel, sqlToModel, detectDialect };
+})();
+if (typeof module !== "undefined") module.exports = { DbmlAstToSchema };
 // Pure DBML AST ↔ SQL DDL (PostgreSQL / MySQL / SQL Server) and DBML AST → Mermaid erDiagram.
 const DbmlSql = (() => {
   const qId = (s, d) => d === "mysql" ? `\`${s}\`` : d === "mssql" ? `[${s}]` : `"${s}"`;
@@ -3844,8 +4346,8 @@ const PanZoomCtl = {
     // false while the view or the stage has no size yet (hidden tab, nothing drawn).
     function center(scale) {
       const r = view.getBoundingClientRect(), w = stage.offsetWidth, h = stage.offsetHeight;
-      if (!w || !h || !r.width) return false;
-      s = scale ?? Math.min((r.width - 32) / w, (r.height - 32) / h);
+      if (!w || !h || !r.width || !r.height) return false;
+      s = Math.max(0.05, scale ?? Math.min((r.width - 32) / w, (r.height - 32) / h));
       x = (r.width - w * s) / 2; y = Math.max(16, (r.height - h * s) / 2); apply();
       return true;
     }
@@ -4497,7 +4999,51 @@ Ref: trades.symbol_id > symbols.id`],
 }
 
 Ref: users.id > teams.id`],
+  "schema-diff": ["So sánh schema v1 → v2", `Table users {
+  id int [pk, increment]
+  email varchar(120) [not null, unique]
+  phone varchar(20)
+}
+
+Table orders {
+  id int [pk, increment]
+  user_id int [not null, ref: > users.id]
+  total decimal(18,2) [not null]
+}
+
+Table shipments {
+  id int [pk, increment]
+  order_id int [not null, ref: > orders.id]
+  carrier varchar(40)
+}
+
+Table audit_log {
+  id bigint [pk]
+  msg text
+}`],
 };
+
+const DBML_DIFF_SAMPLE_OLD = `Table users {
+  id int [pk, increment]
+  email varchar(50) [not null, unique]
+  legacy_flag boolean
+}
+
+Table orders {
+  id int [pk, increment]
+  user_id int [not null, ref: > users.id]
+  total decimal(12,2) [not null]
+}
+
+Table old_sessions {
+  id varchar(64) [pk]
+  user_id int
+}
+
+Table audit_log {
+  id bigint [pk]
+  msg text
+}`;
 DBML_SAMPLES["db-banking"] = ["Ngân hàng (core banking)", `Project core_banking {
   database_type: 'PostgreSQL'
   Note: 'Retail core banking: customers and KYC, deposit accounts, double-entry ledger, payments, cards, lending, digital channels and compliance. Fictional schema.'
@@ -11515,23 +12061,88 @@ const DbmlToDot = (() => {
   const titleOf = t => t.schemaName && t.schemaName !== "public" ? `${t.schemaName}.${t.name}` : t.name;
   const noteOf = x => { const v = x?.note?.value ?? (typeof x?.note === "string" ? x.note : ""); return String(v || "").replace(/\s+/g, " ").trim(); };
 
-  function fieldRow(f, i, flags) {
-    const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
-    const name = f.pk ? `<B>${esc(f.name)}</B>` : esc(f.name);
-    const type = esc(f.type?.type_name ?? "") + (f.not_null ? " NN" : "");
-    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
-    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
-      `<TD ALIGN="LEFT"${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${tip}><FONT COLOR="#64748b">${type}</FONT></TD></TR>`;
+  const tr = s => typeof T === "function" ? T(s) : s;
+  const plainSchema = s => /^(?:|dbo|public)$/i.test(s || "") ? "" : String(s).toLowerCase();
+  const diffKey = (schema, name) => `${plainSchema(schema)}.${String(name).toLowerCase()}`;
+  const diffEntryKey = name => {
+    const idx = name.indexOf(".");
+    return idx >= 0 ? diffKey(name.slice(0, idx), name.slice(idx + 1)) : diffKey("", name);
+  };
+
+  function diffColText(c, dCol) {
+    if (!dCol || dCol.state !== "change") return esc(c.type?.type_name ?? "") + (c.not_null ? " NN" : "");
+    const parts = [];
+    for (const ch of dCol.changes || []) {
+      if (ch.what === "type") parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "null") parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "default") parts.push(`def ${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "auto") parts.push(`auto ${esc(ch.from)} → ${esc(ch.to)}`);
+      else parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+    }
+    return parts.join("; ") || esc(c.type?.type_name ?? "");
   }
 
-  function tableNode(t, id, opts, fks, hidden) {
+  function fieldRow(f, i, flags, dCol, rowBg) {
+    const mark = dCol?.state === "add" ? "+ " : dCol?.state === "drop" ? "− " : dCol?.state === "change" ? "~ " : "";
+    const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
+    const name = f.pk ? `<B>${mark}${esc(f.name)}</B>` : `${mark}${esc(f.name)}`;
+    const type = diffColText(f, dCol);
+    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
+    const bg = rowBg ? ` BGCOLOR="${rowBg}"` : "";
+    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${bg}${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
+      `<TD ALIGN="LEFT"${bg}${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${bg}${tip}><FONT COLOR="#475569">${type}</FONT></TD></TR>`;
+  }
+
+  const DIFF_HEAD = { add: "#15803d", drop: "#b91c1c", change: "#b45309" };
+  const DIFF_ROW = { add: "#dcfce7", drop: "#fee2e2", change: "#fef3c7" };
+  const DIFF_PREFIX = { add: "+ ", drop: "− ", change: "~ " };
+
+  function tableNode(t, id, opts, fks, hidden, dTable) {
     const k = keyOf(t.schemaName, t.name), flags = fks.get(k) || new Set();
-    const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name));
-    const rows = shown.map(([f, i]) => fieldRow(f, i, flags)).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
+    const colDiff = new Map((dTable?.cols || []).map(c => [c.name.toLowerCase(), c]));
+    const tblBg = dTable?.state === "add" ? DIFF_ROW.add : dTable?.state === "drop" ? DIFF_ROW.drop : "";
+    const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name) || colDiff.has(f.name.toLowerCase()));
+    const rows = shown.map(([f, i]) => {
+      const dc = colDiff.get(f.name.toLowerCase());
+      return fieldRow(f, i, flags, dc, dc ? DIFF_ROW[dc.state] : tblBg);
+    });
+    if (dTable?.state === "change") {
+      (dTable.cols || []).filter(c => c.state === "drop").forEach((c, idx) => {
+        const fake = { name: c.name, pk: false, unique: false, not_null: !!c.a?.notNull, type: { type_name: c.a?.type || "" } };
+        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW.drop));
+      });
+    }
+    const body = rows.join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const badge = hidden > 0 ? ` <FONT COLOR="#fef08a">+${hidden}</FONT>` : "";
-    const head = `<TR><TD COLSPAN="3" BGCOLOR="${color(t.headerColor, "#0e7490")}"><FONT COLOR="#ffffff"><B>${esc(titleOf(t))}</B>${badge}</FONT></TD></TR>`;
+    const headBg = dTable ? DIFF_HEAD[dTable.state] : color(t.headerColor, "#0e7490");
+    const prefix = dTable ? DIFF_PREFIX[dTable.state] : "";
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${headBg}"><FONT COLOR="#ffffff"><B>${prefix}${esc(titleOf(t))}</B>${badge}</FONT></TD></TR>`;
     const note = noteOf(t), tip = note ? `, tooltip="${esc(note)}"` : "";
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${rows}</TABLE>>${tip}];`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${body}</TABLE>>${tip}];`;
+  }
+
+  function droppedTableNode(dt, id) {
+    const t = dt.a;
+    const rows = (t.cols || []).map((c, i) => {
+      const fake = { name: c.name, pk: false, unique: false, not_null: !!c.notNull, type: { type_name: c.type || "" } };
+      return fieldRow(fake, i, new Set(), { state: "drop" }, DIFF_ROW.drop);
+    }).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
+    const name = plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${DIFF_HEAD.drop}"><FONT COLOR="#ffffff"><B>− ${esc(name)}</B></FONT></TD></TR>`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c" BGCOLOR="#fff5f5">${head}${rows}</TABLE>>];`;
+  }
+
+  function diffLegend() {
+    const title = esc(tr("Chú thích so sánh")), add = esc(tr("Thêm")), del = esc(tr("Xoá")), chg = esc(tr("Đổi"));
+    return [
+      "  subgraph cluster_diff_legend {",
+      `    label=<<B>${title}</B>>; color="#94a3b8"; fontcolor="#475569"; style="rounded";`,
+      `    diff_leg [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="2" CELLPADDING="4" COLOR="#cbd5e1">` +
+      `<TR><TD BGCOLOR="#dcfce7"><FONT COLOR="#15803d"><B>+ ${add}</B></FONT></TD>` +
+      `<TD BGCOLOR="#fee2e2"><FONT COLOR="#b91c1c"><B>− ${del}</B></FONT></TD>` +
+      `<TD BGCOLOR="#fef3c7"><FONT COLOR="#b45309"><B>~ ${chg}</B></FONT></TD></TR></TABLE>>];`,
+      "  }",
+    ];
   }
 
   function enumNode(e, id) {
@@ -11613,15 +12224,19 @@ const DbmlToDot = (() => {
     return set;
   }
 
-  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all" } = {}) {
-    const allowed = visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all", diff = null, diffOnly = false } = {}) {
+    const allowed = diff ? null : visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+    const diffMap = diff ? new Map((diff.tables || []).map(dt => [diffEntryKey(dt.name), dt])) : null;
     const ids = new Map(), fks = foreignKeys(db), opts = { fields };
     db.tables.forEach((t, i) => {
       const k = keyOf(t.schemaName, t.name);
-      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t });
+      if (diff && diffOnly && !diffMap.has(diffKey(t.schemaName, t.name))) return;
+      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t, dt: diffMap?.get(diffKey(t.schemaName, t.name)) || null });
     });
     const nodes = new Set(), lines = [];
-    const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks, hidden.get(key) || 0); };
+    const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks, hidden.get(key) || 0, x.dt); };
+
+    if (diff) lines.push(...diffLegend());
 
     (db.tableGroups || []).forEach((g, i) => {
       const inside = g.tables.map(t => keyOf(t.schemaName, t.name)).filter(k => ids.has(k) && !nodes.has(k));
@@ -11630,6 +12245,14 @@ const DbmlToDot = (() => {
       lines.push(`  subgraph cluster_${i} {`, `    label=<<B>${esc(g.name)}</B>>; color="${c}"; fontcolor="${c}"; style="rounded,dashed";`, ...inside.map(k => "  " + tableLine(k)), "  }");
     });
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
+
+    if (diff) {
+      let di = 0;
+      for (const dt of diff.tables || []) {
+        if (dt.state !== "drop" || !dt.a) continue;
+        lines.push(droppedTableNode(dt, `tdrop${di++}`));
+      }
+    }
 
     const enumIds = new Map();
     if (enums !== "hide") {
@@ -11694,11 +12317,15 @@ const DbmlEngine = (() => {
     return { key: DbmlToDot.keyOf(t.schemaName, t.name), title: DbmlToDot.titleOf(t) };
   }
 
+  let activeDiff = null, activeDiffOnly = false;
+  function setDiff(diff, diffOnly = false) { activeDiff = diff || null; activeDiffOnly = !!diffOnly; }
+  function getDiff() { return { diff: activeDiff, diffOnly: activeDiffOnly }; }
+
   async function render(code, cfg) {
     const db = parse(code);
     lastParsed = db;
     const groups = db.tableGroups || [], warnings = [];
-    const near = DbmlToDot.parseNear(cfg.group);
+    const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
     if (near) {
       const set = DbmlToDot.visibleTables(db, cfg.group);
@@ -11708,7 +12335,7 @@ const DbmlEngine = (() => {
         warnings.push(T("Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.", { table: near.display }));
       }
     }
-    const opts = groups.length || nearOpt ? [
+    const opts = !activeDiff && (groups.length || nearOpt) ? [
       ["all", groups.length ? T("Mọi nhóm ({n} bảng)", { n: db.tables.length }) : T("Mọi bảng ({n} bảng)", { n: db.tables.length })],
       ...(nearOpt ? [nearOpt] : []),
       ...groups.flatMap(g => [
@@ -11719,8 +12346,8 @@ const DbmlEngine = (() => {
     const desired = nearOpt ? nearOpt[0] : cfg.group;
     const valid = opts && opts.some(o => o[0] === desired) ? desired : "all";
     return {
-      svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid })),
-      type: T("{n} bảng", { n: db.tables.length }),
+      svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid, diff: activeDiff, diffOnly: activeDiffOnly })),
+      type: activeDiff ? T("So sánh schema ({n} bảng)", { n: db.tables.length }) : T("{n} bảng", { n: db.tables.length }),
       bg: "#ffffff",
       warnings,
       pick: opts ? { key: "group", value: valid, title: T("Lọc theo TableGroup"), options: opts } : null,
@@ -11729,7 +12356,7 @@ const DbmlEngine = (() => {
 
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt, setDiff, getDiff,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",
@@ -12402,6 +13029,7 @@ function applyEngineUi() {
   $("src").placeholder = T(engine.placeholder);
   $("pickSel").hidden = true;
   $("btnSqlTool").hidden = engine.id !== "dbml";
+  $("btnCompare").hidden = engine.id !== "dbml";
   $("btnExportZip").hidden = true;
   fillDemo(); fillControls();
   if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
@@ -12435,6 +13063,7 @@ function switchEngine(id, run = true) {
   $("view").style.backgroundColor = lastBg = "#ffffff";
   report("", "muted"); if (Date.now() > heldUntil) flash("");
   clearErrTools();
+  if (typeof SchemaCompareView !== "undefined") SchemaCompareView.exit(false);
   if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
@@ -12951,6 +13580,204 @@ const DbImportDialog = (() => {
 
   return { bind, show, refreshQuery };
 })();
+// Schema compare UI for the DBML tab: pick an old schema (saved, history, file, or paste),
+// diff against #src via shared SchemaDiff, and render color+symbol overlay without modifying #src/draft/share links.
+const SchemaCompareView = (() => {
+  const dlg = () => $("diffDlg"), bar = () => $("diffBar"), panel = () => $("diffPanel");
+  let srcTab = "paste", activeDiff = null, oldRawText = "", oldKind = "auto", lastSummary = null;
+
+  function showErr(msg) {
+    const el = $("diffErr");
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+
+  function showSrcTab(tab) {
+    srcTab = tab;
+    dlg().querySelectorAll("[data-diffsrc]").forEach(b => b.classList.toggle("on", b.dataset.diffsrc === tab));
+    $("diffPasteWrap").hidden = tab !== "paste";
+    $("diffFileWrap").hidden = tab !== "file";
+    $("diffListWrap").hidden = tab !== "saved" && tab !== "history";
+    showErr("");
+    if (tab === "saved") fillSavedList();
+    if (tab === "history") fillHistoryList();
+  }
+
+  function fillSavedList() {
+    const list = $("diffPickList"), items = store.get("saved", []);
+    if (!items.length) {
+      list.innerHTML = `<li class="muted">${Highlight.esc(T("Chưa có bản lưu nào ở tab DBML."))}</li>`;
+      return;
+    }
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-saved-idx="${i}"><b>${Highlight.esc(it.name || T("Bản lưu"))}</b> · ${Highlight.esc(it.at || "")}</button></li>`).join("");
+    list.onclick = e => {
+      const btn = e.target.closest("button[data-saved-idx]");
+      if (!btn) return;
+      const it = items[+btn.dataset.savedIdx];
+      if (it?.data?.text) { $("diffPaste").value = it.data.text; showSrcTab("paste"); }
+    };
+  }
+
+  function fillHistoryList() {
+    const list = $("diffPickList"), items = VersionHistory.list(store);
+    if (!items.length) {
+      list.innerHTML = `<li class="muted">${Highlight.esc(T("Chưa có lịch sử phiên bản nào."))}</li>`;
+      return;
+    }
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-hist-idx="${i}"><b>${Highlight.esc(it.at || "")}</b> <code>${Highlight.esc(String(it.code || "").slice(0, 60))}</code></button></li>`).join("");
+    list.onclick = e => {
+      const btn = e.target.closest("button[data-hist-idx]");
+      if (!btn) return;
+      const it = items[+btn.dataset.histIdx];
+      if (it?.code) { $("diffPaste").value = it.code; showSrcTab("paste"); }
+    };
+  }
+
+  function looksLikeSql(text) {
+    return /\b(?:CREATE\s+TABLE|ALTER\s+TABLE)\b/i.test(text);
+  }
+
+  async function parseSide(text, fmt, cross) {
+    const isSql = fmt === "sql-pg" || fmt === "sql-mssql" || fmt === "sql-mysql" || (fmt === "auto" && looksLikeSql(text));
+    if (isSql) {
+      const d = fmt === "sql-mssql" ? "tsql" : fmt === "sql-mysql" ? "pg" : fmt === "sql-pg" ? "pg" : "auto";
+      const model = DbmlAstToSchema.sqlToModel(text, d, cross);
+      return { model, dialect: model.dialect, isSql: true };
+    }
+    await DbmlEngine.ready();
+    const db = DbmlEngine.parse(text);
+    return { model: DbmlAstToSchema.toModel(db, "pg", cross), dialect: "pg", isSql: false };
+  }
+
+  function focusTableByName(name) {
+    const svg = currentSvg();
+    if (!svg) return;
+    const low = name.toLowerCase();
+    const node = [...svg.querySelectorAll("g.node")].find(g => {
+      const head = (g.querySelector("text")?.textContent || "").trim().toLowerCase();
+      return head === low || head === "+ " + low || head === "− " + low || head === "~ " + low || head.startsWith("+ " + low + " ") || head.startsWith("− " + low + " ") || head.startsWith("~ " + low + " ");
+    });
+    if (!node) return;
+    svg.querySelectorAll(".nav-hit").forEach(e => e.classList.remove("nav-hit"));
+    node.classList.add("nav-hit");
+    const sr = $("stage").getBoundingClientRect(), er = node.getBoundingClientRect(), sc = PanZoom.scale || 1;
+    PanZoom.focusBox((er.left - sr.left) / sc, (er.top - sr.top) / sc, er.width / sc, er.height / sc);
+  }
+
+  function renderPanel() {
+    const p = panel();
+    if (!activeDiff) { p.hidden = true; p.replaceChildren(); return; }
+    const esc = Highlight.esc;
+    const rows = (activeDiff.tables || []).map(t => {
+      const sym = t.state === "add" ? "+" : t.state === "drop" ? "−" : "~";
+      const cls = t.state === "add" ? "good" : t.state === "drop" ? "bad" : "warn";
+      const detail = t.state === "change"
+        ? ` (${t.cols.length ? T("{n} cột", { n: t.cols.length }) : ""}${t.cols.length && t.keys.length ? ", " : ""}${t.keys.length ? T("{n} khoá/idx", { n: t.keys.length }) : ""})`
+        : "";
+      return `<li><button type="button" data-tbl="${esc(t.name)}"><b class="${cls}">${sym} ${esc(t.name)}</b>${esc(detail)}</button></li>`;
+    });
+    if (activeDiff.renames?.length) {
+      for (const r of activeDiff.renames) {
+        const where = r.table ? `${r.table}.` : "";
+        rows.push(`<li class="muted">${esc(T("Gợi ý đổi tên ({kind}): {from} → {to}", { kind: r.kind, from: where + r.from, to: where + r.to }))}</li>`);
+      }
+    }
+    p.innerHTML = rows.length ? `<ol>${rows.join("")}</ol>` : `<div class="muted">${esc(T("Hai schema giống hệt nhau — không có khác biệt."))}</div>`;
+    p.onclick = e => {
+      const btn = e.target.closest("button[data-tbl]");
+      if (btn) focusTableByName(btn.dataset.tbl);
+    };
+  }
+
+  function renderBar() {
+    const b = bar();
+    if (!activeDiff) { b.hidden = true; return; }
+    const st = activeDiff.stats;
+    $("diffSummary").textContent = T("+{a} bảng · −{d} bảng · ~{c} bảng", { a: st.add, d: st.drop, c: st.change });
+    $("diffCountBtn").textContent = T("Danh sách ({n})", { n: activeDiff.tables.length });
+    b.hidden = false;
+  }
+
+  async function runCompare(oldText, fmt = "auto", crossOpt = false) {
+    if (!String(oldText || "").trim()) { showErr(T("Chưa có nội dung bản cũ để so sánh.")); return false; }
+    try {
+      const isCross = crossOpt || (fmt === "sql-mssql" || (fmt === "auto" && looksLikeSql(oldText) && DbmlAstToSchema.detectDialect(oldText) === "tsql"));
+      const oldRes = await parseSide(oldText, fmt, isCross);
+      const newRes = await parseSide($("src").value, "dbml", isCross);
+      activeDiff = SchemaDiff.compare(oldRes.model, newRes.model);
+      oldRawText = oldText; oldKind = fmt; lastSummary = activeDiff.stats;
+      const only = $("diffOnlyChk").checked;
+      DbmlEngine.setDiff(activeDiff, only);
+      panel().hidden = true;
+      $("diffCountBtn").setAttribute("aria-expanded", "false");
+      renderBar();
+      renderPanel();
+      fitNext = true;
+      await render();
+      return true;
+    } catch (e) {
+      const line = e.line ? T(" (dòng {line})", { line: e.line }) : "";
+      showErr(T("✖ Lỗi đọc bản cũ{line}: {msg}", { line, msg: String(e?.message || e) }));
+      return false;
+    }
+  }
+
+  function exit(rerender = true) {
+    activeDiff = null; oldRawText = ""; lastSummary = null;
+    DbmlEngine.setDiff(null, false);
+    if (bar()) bar().hidden = true;
+    if (panel()) { panel().hidden = true; panel().replaceChildren(); }
+    if (rerender && engine.id === "dbml") { fitNext = true; render(); }
+  }
+
+  function open() {
+    if (engine.id !== "dbml") return;
+    showErr("");
+    if (!dlg().open) dlg().showModal();
+    showSrcTab(srcTab);
+  }
+
+  function maybeOpenSample(key) {
+    if (key === "schema-diff" && typeof DBML_DIFF_SAMPLE_OLD === "string") {
+      setTimeout(() => runCompare(DBML_DIFF_SAMPLE_OLD, "dbml", false), 50);
+    } else if (activeDiff) {
+      exit(false);
+    }
+  }
+
+  function bind() {
+    $("btnCompare").onclick = open;
+    $("diffClose").onclick = () => dlg().close();
+    dlg().querySelectorAll("[data-diffsrc]").forEach(b => { b.onclick = () => showSrcTab(b.dataset.diffsrc); });
+    $("diffFile").onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { $("diffPaste").value = String(r.result); showSrcTab("paste"); };
+      r.readAsText(f, "utf-8");
+      e.target.value = "";
+    };
+    $("diffRun").onclick = async () => {
+      const ok = await runCompare($("diffPaste").value, $("diffFmt").value, $("diffCross").checked);
+      if (ok) dlg().close();
+    };
+    $("diffOnlyChk").onchange = () => {
+      if (!activeDiff) return;
+      DbmlEngine.setDiff(activeDiff, $("diffOnlyChk").checked);
+      fitNext = true;
+      render();
+    };
+    $("diffCountBtn").onclick = () => {
+      const p = panel(), open = p.hidden;
+      p.hidden = !open;
+      $("diffCountBtn").setAttribute("aria-expanded", String(open));
+    };
+    $("diffExitBtn").onclick = () => exit(true);
+    I18n.onChange(() => { if (activeDiff) { renderBar(); renderPanel(); } });
+  }
+
+  return { bind, open, exit, runCompare, maybeOpenSample, isActive: () => !!activeDiff, getSummary: () => lastSummary };
+})();
 // Extra tool dialogs: SQL ⇄ DBML (+ Mermaid ER), Structurizr Export-All-Views ZIP, and multi-block Markdown picker.
 const DiagramTools = (() => {
   // SQL ⇄ DBML dialog
@@ -13056,6 +13883,7 @@ const DiagramTools = (() => {
   function bind() {
     bindSqlDialog();
     DbImportDialog.bind();
+    SchemaCompareView.bind();
     $("btnExportZip").onclick = exportAllStructurizrViews;
   }
 
@@ -13703,7 +14531,7 @@ function bindActions() {
   };
   $("btnCopyAi").onclick = copyAiPrompt;
   $("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
-  $("demo").onchange = e => { const d = engine.samples[e.target.value]; if (d) setState({ code: d[1], config: $("cfg").value }, ""); e.target.value = ""; };
+  $("demo").onchange = e => { const k = e.target.value, d = engine.samples[k]; if (d) { setState({ code: d[1], config: $("cfg").value }, ""); if (engine.id === "dbml" && typeof SchemaCompareView !== "undefined") SchemaCompareView.maybeOpenSample(k); } e.target.value = ""; };
   $("btnShare").onclick = ShareLink.share;
   $("btnShareEnc").onclick = ShareLink.shareEncrypted;
   $("btnOpenLink").onclick = ShareLink.askAndOpen;
@@ -14261,7 +15089,7 @@ I18n.onChange(() => {
     else await ShareLink.open("#" + data, "từ link chia sẻ");
     cleanUrl();
   }
-  else if (Object.hasOwn(engine.samples, demo)) { setState({ code: engine.samples[demo][1], config: $("cfg").value }, ""); cleanUrl(); }
+  else if (Object.hasOwn(engine.samples, demo)) { setState({ code: engine.samples[demo][1], config: $("cfg").value }, ""); if (engine.id === "dbml" && typeof SchemaCompareView !== "undefined") SchemaCompareView.maybeOpenSample(demo); cleanUrl(); }
   else { cleanUrl(); render(); }
 })();
 </script>

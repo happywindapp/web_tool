@@ -340,7 +340,7 @@
 // @include js/extras/sql-plan-report-text.js
 // @include js/extras/sql-plan-op-and-pane.js
 // @include js/core/schema-type-normalize-pure.js
-// @include js/extras/sql-schema-read-pure.js
+// @include js/core/sql-schema-read-pure.js
 // @include js/core/schema-diff-pure.js
 // @include js/core/schema-alter-script-pure.js
 // @include js/extras/schema-diff-report-text.js

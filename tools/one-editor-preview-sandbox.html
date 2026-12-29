@@ -493,6 +493,37 @@ I18n.add({
   "Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.": "Row {line} has an invalid kind (“{kind}”) — check if a different table was pasted.",
   "Kết quả bị thiếu dòng: mới có {got}/{total} dòng. Hãy tắt giới hạn số dòng (SSMS: không chọn TOP; DBeaver/DataGrip: xuất toàn bộ; pgAdmin/Workbench: bỏ LIMIT) rồi dán lại.": "Truncated result: got {got}/{total} rows. Remove the row limit (SSMS: no TOP; DBeaver/DataGrip: export all rows; pgAdmin/Workbench: remove LIMIT) and paste again.",
   "đoán theo tên cột": "guessed from column name",
+  "⚖ So schema": "⚖ Compare schema",
+  "So sánh 2 phiên bản schema và tô màu khác biệt trên ERD": "Compare two schema versions and color differences on the ERD",
+  "So 2 phiên bản schema (bản mới = ô Mã đang mở)": "Compare two schema versions (new = active Code box)",
+  "Dán mã": "Paste code",
+  "Mở file": "Open file",
+  "Bản lưu": "Saved",
+  "Dán bản cũ (DBML hoặc SQL DDL) vào đây...": "Paste the old schema (DBML or SQL DDL) here...",
+  "Chọn file bản cũ (.dbml / .sql)…": "Choose old schema file (.dbml / .sql)…",
+  "Định dạng bản cũ": "Old format",
+  "Tự nhận (DBML / SQL)": "Auto detect (DBML / SQL)",
+  "So khác hệ CSDL": "Cross-dialect compare",
+  "So gần đúng giữa SQL Server và PostgreSQL / DBML": "Approximate compare between SQL Server and PostgreSQL / DBML",
+  "So sánh & Tô màu": "Compare & Highlight",
+  "Chỉ hiện chỗ khác": "Changes only",
+  "Thoát": "Exit",
+  "Chưa có bản lưu nào ở tab DBML.": "No saved diagrams in the DBML tab yet.",
+  "Chưa có lịch sử phiên bản nào.": "No version history yet.",
+  "{n} cột": "{n} col(s)",
+  "{n} khoá/idx": "{n} key/idx",
+  "Gợi ý đổi tên ({kind}): {from} → {to}": "Possible rename ({kind}): {from} → {to}",
+  "Hai schema giống hệt nhau — không có khác biệt.": "Both schemas are identical — no differences.",
+  "+{a} bảng · −{d} bảng · ~{c} bảng": "+{a} tables · −{d} tables · ~{c} tables",
+  "Chưa có nội dung bản cũ để so sánh.": "No old schema provided to compare.",
+  "✖ Lỗi đọc bản cũ{line}: {msg}": "✖ Failed to parse old schema{line}: {msg}",
+  " (dòng {line})": " (line {line})",
+  "Chú thích so sánh": "Diff legend",
+  "Thêm": "Added",
+  "Xoá": "Removed",
+  "Đổi": "Changed",
+  "So sánh schema ({n} bảng)": "Schema diff ({n} tables)",
+  "So sánh schema v1 → v2": "Schema diff v1 → v2",
 });
 // Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A dropped download is retried twice, then the next call starts over.
 const VendorScripts = (() => {
@@ -666,23 +697,88 @@ const DbmlToDot = (() => {
   const titleOf = t => t.schemaName && t.schemaName !== "public" ? `${t.schemaName}.${t.name}` : t.name;
   const noteOf = x => { const v = x?.note?.value ?? (typeof x?.note === "string" ? x.note : ""); return String(v || "").replace(/\s+/g, " ").trim(); };
 
-  function fieldRow(f, i, flags) {
-    const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
-    const name = f.pk ? `<B>${esc(f.name)}</B>` : esc(f.name);
-    const type = esc(f.type?.type_name ?? "") + (f.not_null ? " NN" : "");
-    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
-    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
-      `<TD ALIGN="LEFT"${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${tip}><FONT COLOR="#64748b">${type}</FONT></TD></TR>`;
+  const tr = s => typeof T === "function" ? T(s) : s;
+  const plainSchema = s => /^(?:|dbo|public)$/i.test(s || "") ? "" : String(s).toLowerCase();
+  const diffKey = (schema, name) => `${plainSchema(schema)}.${String(name).toLowerCase()}`;
+  const diffEntryKey = name => {
+    const idx = name.indexOf(".");
+    return idx >= 0 ? diffKey(name.slice(0, idx), name.slice(idx + 1)) : diffKey("", name);
+  };
+
+  function diffColText(c, dCol) {
+    if (!dCol || dCol.state !== "change") return esc(c.type?.type_name ?? "") + (c.not_null ? " NN" : "");
+    const parts = [];
+    for (const ch of dCol.changes || []) {
+      if (ch.what === "type") parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "null") parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "default") parts.push(`def ${esc(ch.from)} → ${esc(ch.to)}`);
+      else if (ch.what === "auto") parts.push(`auto ${esc(ch.from)} → ${esc(ch.to)}`);
+      else parts.push(`${esc(ch.from)} → ${esc(ch.to)}`);
+    }
+    return parts.join("; ") || esc(c.type?.type_name ?? "");
   }
 
-  function tableNode(t, id, opts, fks, hidden) {
+  function fieldRow(f, i, flags, dCol, rowBg) {
+    const mark = dCol?.state === "add" ? "+ " : dCol?.state === "drop" ? "− " : dCol?.state === "change" ? "~ " : "";
+    const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
+    const name = f.pk ? `<B>${mark}${esc(f.name)}</B>` : `${mark}${esc(f.name)}`;
+    const type = diffColText(f, dCol);
+    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
+    const bg = rowBg ? ` BGCOLOR="${rowBg}"` : "";
+    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${bg}${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
+      `<TD ALIGN="LEFT"${bg}${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${bg}${tip}><FONT COLOR="#475569">${type}</FONT></TD></TR>`;
+  }
+
+  const DIFF_HEAD = { add: "#15803d", drop: "#b91c1c", change: "#b45309" };
+  const DIFF_ROW = { add: "#dcfce7", drop: "#fee2e2", change: "#fef3c7" };
+  const DIFF_PREFIX = { add: "+ ", drop: "− ", change: "~ " };
+
+  function tableNode(t, id, opts, fks, hidden, dTable) {
     const k = keyOf(t.schemaName, t.name), flags = fks.get(k) || new Set();
-    const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name));
-    const rows = shown.map(([f, i]) => fieldRow(f, i, flags)).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
+    const colDiff = new Map((dTable?.cols || []).map(c => [c.name.toLowerCase(), c]));
+    const tblBg = dTable?.state === "add" ? DIFF_ROW.add : dTable?.state === "drop" ? DIFF_ROW.drop : "";
+    const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name) || colDiff.has(f.name.toLowerCase()));
+    const rows = shown.map(([f, i]) => {
+      const dc = colDiff.get(f.name.toLowerCase());
+      return fieldRow(f, i, flags, dc, dc ? DIFF_ROW[dc.state] : tblBg);
+    });
+    if (dTable?.state === "change") {
+      (dTable.cols || []).filter(c => c.state === "drop").forEach((c, idx) => {
+        const fake = { name: c.name, pk: false, unique: false, not_null: !!c.a?.notNull, type: { type_name: c.a?.type || "" } };
+        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW.drop));
+      });
+    }
+    const body = rows.join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const badge = hidden > 0 ? ` <FONT COLOR="#fef08a">+${hidden}</FONT>` : "";
-    const head = `<TR><TD COLSPAN="3" BGCOLOR="${color(t.headerColor, "#0e7490")}"><FONT COLOR="#ffffff"><B>${esc(titleOf(t))}</B>${badge}</FONT></TD></TR>`;
+    const headBg = dTable ? DIFF_HEAD[dTable.state] : color(t.headerColor, "#0e7490");
+    const prefix = dTable ? DIFF_PREFIX[dTable.state] : "";
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${headBg}"><FONT COLOR="#ffffff"><B>${prefix}${esc(titleOf(t))}</B>${badge}</FONT></TD></TR>`;
     const note = noteOf(t), tip = note ? `, tooltip="${esc(note)}"` : "";
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${rows}</TABLE>>${tip}];`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${body}</TABLE>>${tip}];`;
+  }
+
+  function droppedTableNode(dt, id) {
+    const t = dt.a;
+    const rows = (t.cols || []).map((c, i) => {
+      const fake = { name: c.name, pk: false, unique: false, not_null: !!c.notNull, type: { type_name: c.type || "" } };
+      return fieldRow(fake, i, new Set(), { state: "drop" }, DIFF_ROW.drop);
+    }).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
+    const name = plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${DIFF_HEAD.drop}"><FONT COLOR="#ffffff"><B>− ${esc(name)}</B></FONT></TD></TR>`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c" BGCOLOR="#fff5f5">${head}${rows}</TABLE>>];`;
+  }
+
+  function diffLegend() {
+    const title = esc(tr("Chú thích so sánh")), add = esc(tr("Thêm")), del = esc(tr("Xoá")), chg = esc(tr("Đổi"));
+    return [
+      "  subgraph cluster_diff_legend {",
+      `    label=<<B>${title}</B>>; color="#94a3b8"; fontcolor="#475569"; style="rounded";`,
+      `    diff_leg [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="2" CELLPADDING="4" COLOR="#cbd5e1">` +
+      `<TR><TD BGCOLOR="#dcfce7"><FONT COLOR="#15803d"><B>+ ${add}</B></FONT></TD>` +
+      `<TD BGCOLOR="#fee2e2"><FONT COLOR="#b91c1c"><B>− ${del}</B></FONT></TD>` +
+      `<TD BGCOLOR="#fef3c7"><FONT COLOR="#b45309"><B>~ ${chg}</B></FONT></TD></TR></TABLE>>];`,
+      "  }",
+    ];
   }
 
   function enumNode(e, id) {
@@ -764,15 +860,19 @@ const DbmlToDot = (() => {
     return set;
   }
 
-  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all" } = {}) {
-    const allowed = visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all", diff = null, diffOnly = false } = {}) {
+    const allowed = diff ? null : visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+    const diffMap = diff ? new Map((diff.tables || []).map(dt => [diffEntryKey(dt.name), dt])) : null;
     const ids = new Map(), fks = foreignKeys(db), opts = { fields };
     db.tables.forEach((t, i) => {
       const k = keyOf(t.schemaName, t.name);
-      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t });
+      if (diff && diffOnly && !diffMap.has(diffKey(t.schemaName, t.name))) return;
+      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t, dt: diffMap?.get(diffKey(t.schemaName, t.name)) || null });
     });
     const nodes = new Set(), lines = [];
-    const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks, hidden.get(key) || 0); };
+    const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks, hidden.get(key) || 0, x.dt); };
+
+    if (diff) lines.push(...diffLegend());
 
     (db.tableGroups || []).forEach((g, i) => {
       const inside = g.tables.map(t => keyOf(t.schemaName, t.name)).filter(k => ids.has(k) && !nodes.has(k));
@@ -781,6 +881,14 @@ const DbmlToDot = (() => {
       lines.push(`  subgraph cluster_${i} {`, `    label=<<B>${esc(g.name)}</B>>; color="${c}"; fontcolor="${c}"; style="rounded,dashed";`, ...inside.map(k => "  " + tableLine(k)), "  }");
     });
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
+
+    if (diff) {
+      let di = 0;
+      for (const dt of diff.tables || []) {
+        if (dt.state !== "drop" || !dt.a) continue;
+        lines.push(droppedTableNode(dt, `tdrop${di++}`));
+      }
+    }
 
     const enumIds = new Map();
     if (enums !== "hide") {
@@ -845,11 +953,15 @@ const DbmlEngine = (() => {
     return { key: DbmlToDot.keyOf(t.schemaName, t.name), title: DbmlToDot.titleOf(t) };
   }
 
+  let activeDiff = null, activeDiffOnly = false;
+  function setDiff(diff, diffOnly = false) { activeDiff = diff || null; activeDiffOnly = !!diffOnly; }
+  function getDiff() { return { diff: activeDiff, diffOnly: activeDiffOnly }; }
+
   async function render(code, cfg) {
     const db = parse(code);
     lastParsed = db;
     const groups = db.tableGroups || [], warnings = [];
-    const near = DbmlToDot.parseNear(cfg.group);
+    const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
     if (near) {
       const set = DbmlToDot.visibleTables(db, cfg.group);
@@ -859,7 +971,7 @@ const DbmlEngine = (() => {
         warnings.push(T("Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.", { table: near.display }));
       }
     }
-    const opts = groups.length || nearOpt ? [
+    const opts = !activeDiff && (groups.length || nearOpt) ? [
       ["all", groups.length ? T("Mọi nhóm ({n} bảng)", { n: db.tables.length }) : T("Mọi bảng ({n} bảng)", { n: db.tables.length })],
       ...(nearOpt ? [nearOpt] : []),
       ...groups.flatMap(g => [
@@ -870,8 +982,8 @@ const DbmlEngine = (() => {
     const desired = nearOpt ? nearOpt[0] : cfg.group;
     const valid = opts && opts.some(o => o[0] === desired) ? desired : "all";
     return {
-      svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid })),
-      type: T("{n} bảng", { n: db.tables.length }),
+      svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid, diff: activeDiff, diffOnly: activeDiffOnly })),
+      type: activeDiff ? T("So sánh schema ({n} bảng)", { n: db.tables.length }) : T("{n} bảng", { n: db.tables.length }),
       bg: "#ffffff",
       warnings,
       pick: opts ? { key: "group", value: valid, title: T("Lọc theo TableGroup"), options: opts } : null,
@@ -880,7 +992,7 @@ const DbmlEngine = (() => {
 
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed, tableAt, setDiff, getDiff,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",

@@ -103,6 +103,7 @@ const DiagramTools = (() => {
   function bind() {
     bindSqlDialog();
     DbImportDialog.bind();
+    SchemaCompareView.bind();
     $("btnExportZip").onclick = exportAllStructurizrViews;
   }
 

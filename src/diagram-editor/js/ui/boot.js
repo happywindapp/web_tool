@@ -36,6 +36,6 @@ I18n.onChange(() => {
     else await ShareLink.open("#" + data, "từ link chia sẻ");
     cleanUrl();
   }
-  else if (Object.hasOwn(engine.samples, demo)) { setState({ code: engine.samples[demo][1], config: $("cfg").value }, ""); cleanUrl(); }
+  else if (Object.hasOwn(engine.samples, demo)) { setState({ code: engine.samples[demo][1], config: $("cfg").value }, ""); if (engine.id === "dbml" && typeof SchemaCompareView !== "undefined") SchemaCompareView.maybeOpenSample(demo); cleanUrl(); }
   else { cleanUrl(); render(); }
 })();

@@ -84,4 +84,48 @@ Ref: trades.symbol_id > symbols.id`],
 }
 
 Ref: users.id > teams.id`],
+  "schema-diff": ["So sánh schema v1 → v2", `Table users {
+  id int [pk, increment]
+  email varchar(120) [not null, unique]
+  phone varchar(20)
+}
+
+Table orders {
+  id int [pk, increment]
+  user_id int [not null, ref: > users.id]
+  total decimal(18,2) [not null]
+}
+
+Table shipments {
+  id int [pk, increment]
+  order_id int [not null, ref: > orders.id]
+  carrier varchar(40)
+}
+
+Table audit_log {
+  id bigint [pk]
+  msg text
+}`],
 };
+
+const DBML_DIFF_SAMPLE_OLD = `Table users {
+  id int [pk, increment]
+  email varchar(50) [not null, unique]
+  legacy_flag boolean
+}
+
+Table orders {
+  id int [pk, increment]
+  user_id int [not null, ref: > users.id]
+  total decimal(12,2) [not null]
+}
+
+Table old_sessions {
+  id varchar(64) [pk]
+  user_id int
+}
+
+Table audit_log {
+  id bigint [pk]
+  msg text
+}`;

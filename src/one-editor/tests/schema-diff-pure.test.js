@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const files = ["js/core/sql-token-stream-pure.js", "js/core/sql-ddl-tokenizer-pure.js", "js/core/sql-ddl-column-parser-pure.js", "js/core/sql-ddl-script-parser-pure.js", "js/extras/sql-on-tabs-pure.js", "js/editor/sql-safety-pure.js", "js/extras/sql-dml-preview-pure.js", "js/core/schema-type-normalize-pure.js", "js/extras/sql-schema-read-pure.js", "js/core/schema-diff-pure.js", "js/core/schema-alter-script-pure.js"];
+const files = ["js/core/sql-token-stream-pure.js", "js/core/sql-ddl-tokenizer-pure.js", "js/core/sql-ddl-column-parser-pure.js", "js/core/sql-ddl-script-parser-pure.js", "js/extras/sql-on-tabs-pure.js", "js/editor/sql-safety-pure.js", "js/extras/sql-dml-preview-pure.js", "js/core/schema-type-normalize-pure.js", "js/core/sql-schema-read-pure.js", "js/core/schema-diff-pure.js", "js/core/schema-alter-script-pure.js"];
 const T = (s, a) => s.replace(/\{(\w+)\}/g, (m, k) => a?.[k] ?? m);
 const { SchemaNorm: N, SchemaRead: R, SchemaDiff: D, SchemaAlter: A, SqlTokens, SqlSafety } = new Function("T", files.map(read).join("\n") + "\nreturn { SchemaNorm, SchemaRead, SchemaDiff, SchemaAlter, SqlTokens, SqlSafety };")(T);
 const model = (sql, d, lang, cross) => R.model(R.scan(sql, lang), d, cross);

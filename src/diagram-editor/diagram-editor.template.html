@@ -59,6 +59,7 @@
   <span id="engineOpts" class="opts"></span>
   <select id="pickSel" hidden></select>
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
+  <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
   <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
@@ -95,6 +96,14 @@
       <button id="btnSvg" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
       <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
       <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
+    <div id="diffBar" class="diff-bar" hidden>
+      <b id="diffSummary"></b>
+      <label class="chk"><input id="diffOnlyChk" type="checkbox"> Chỉ hiện chỗ khác</label>
+      <button id="diffCountBtn" type="button" aria-expanded="false"></button>
+      <span class="grow"></span>
+      <button id="diffExitBtn" type="button">Thoát</button>
+    </div>
+    <div id="diffPanel" class="diff-panel" hidden></div>
     <div id="view" tabindex="0"><div id="stage"></div></div>
   </section>
 </main>
@@ -204,6 +213,44 @@
   <div class="bar"><b id="mdTitle">Chọn sơ đồ</b><button id="mdClose" type="button">Đóng</button></div>
   <ol id="mdList"></ol>
 </dialog>
+<dialog id="diffDlg">
+  <div class="bar">
+    <b>So 2 phiên bản schema (bản mới = ô Mã đang mở)</b>
+    <button id="diffClose" type="button">Đóng</button>
+  </div>
+  <div class="sql-body">
+    <div class="seg">
+      <button type="button" data-diffsrc="paste" class="on">Dán mã</button>
+      <button type="button" data-diffsrc="file">Mở file</button>
+      <button type="button" data-diffsrc="history">Lịch sử</button>
+      <button type="button" data-diffsrc="saved">Bản lưu</button>
+    </div>
+    <pre id="diffErr" class="bad" hidden></pre>
+    <div id="diffPasteWrap">
+      <textarea id="diffPaste" class="code sql-ta" spellcheck="false" placeholder="Dán bản cũ (DBML hoặc SQL DDL) vào đây..."></textarea>
+    </div>
+    <div id="diffFileWrap" hidden>
+      <label class="btn">Chọn file bản cũ (.dbml / .sql)…<input id="diffFile" type="file" accept=".dbml,.sql,.txt"></label>
+    </div>
+    <div id="diffListWrap" hidden>
+      <ol id="diffPickList" class="diff-pick-list"></ol>
+    </div>
+    <div class="db-foot">
+      <label class="chk">Định dạng bản cũ
+        <select id="diffFmt">
+          <option value="auto">Tự nhận (DBML / SQL)</option>
+          <option value="dbml">DBML</option>
+          <option value="sql-pg">SQL (PostgreSQL)</option>
+          <option value="sql-mssql">SQL (SQL Server)</option>
+          <option value="sql-mysql">SQL (MySQL)</option>
+        </select>
+      </label>
+      <label class="chk" title="So gần đúng giữa SQL Server và PostgreSQL / DBML"><input id="diffCross" type="checkbox"> So khác hệ CSDL</label>
+      <span class="grow"></span>
+      <button id="diffRun" type="button" class="main">So sánh &amp; Tô màu</button>
+    </div>
+  </div>
+</dialog>
 <script>
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
 const $ = id => document.getElementById(id);
@@ -229,9 +276,13 @@ const $ = id => document.getElementById(id);
 // @include ../one-editor/js/core/sql-ddl-column-parser-pure.js
 // @include ../one-editor/js/core/sql-ddl-script-parser-pure.js
 // @include ../one-editor/js/core/sql-ddl-to-dbml-pure.js
+// @include ../one-editor/js/core/schema-type-normalize-pure.js
+// @include ../one-editor/js/core/sql-schema-read-pure.js
+// @include ../one-editor/js/core/schema-diff-pure.js
 // @include js/core/db-metadata-queries.js
 // @include js/core/db-metadata-to-schema-pure.js
 // @include js/core/fk-name-guess-pure.js
+// @include js/core/dbml-ast-to-schema-pure.js
 // @include js/core/dbml-sql-converter.js
 // @include js/core/svg-html-labels-to-text.js
 // @include js/core/svg-png-exporter.js
@@ -299,6 +350,7 @@ const $ = id => document.getElementById(id);
 // @include js/ui/share-links.js
 // @include js/ui/history-dialog.js
 // @include js/ui/db-import-dialog.js
+// @include js/ui/schema-compare-view.js
 // @include js/ui/diagram-tools-dialogs.js
 // @include js/ui/preview-minimap.js
 // @include js/ui/node-isolation.js

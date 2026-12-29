@@ -7,7 +7,7 @@
   const FROM = Convert.FROM;
   const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json", sql: "json", markdown: "json" };
   const AUTO_LIMIT = 500 * 1024;
-  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "";
+  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "", extraNotes = [];
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
@@ -95,8 +95,9 @@
     out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}|${!!r.exploded}`, reversible: !r.fromLog && !r.exploded && FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
+    const allNotes = [...extraNotes, ...r.notes];
     report.show(r.fixes.length ? T("✔ Đã chuyển {title}. Tự sửa {n} lỗi ở dữ liệu nguồn, xem danh sách bên dưới.", { title, n: r.fixes.length }) : T("✔ Đã chuyển {title}.", { title }),
-      r.fixes.length ? "warn" : "good", [...r.fixes, ...r.notes.map(msg => ({ line: 0, msg }))]);
+      r.fixes.length || extraNotes.length ? "warn" : "good", [...r.fixes, ...allNotes.map(msg => ({ line: 0, msg }))]);
   }
 
   function reverse(text) {
@@ -109,8 +110,8 @@
 
   const showName = () => { $("cv-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
 
-  function load(name, text, from = "auto") {
-    fileName = name; pickCols = null; allCols = [];
+  function load(name, text, from = "auto", warnings = []) {
+    fileName = name; pickCols = null; allCols = []; extraNotes = warnings;
     if (!pendingExplode) $("cv-explode").value = "";
     $("cv-from").value = from;
     ed.set(text);
@@ -118,7 +119,15 @@
     run("force");
   }
 
-  const onFile = f => Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
+  const onFile = f => {
+    if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
+      return XlsxOpen.openFile(f, {
+        onSheet: res => load(`${f.name} · ${res.name}`, res.csv, "csv", res.warnings),
+        onError: msg => report.show(`✖ ${msg}`, "bad"),
+      });
+    }
+    Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
+  };
 
   function swap() {
     if (!out.value || !FROM.includes(lastTo)) return report.show(T("Không thể đảo chiều: {what} không đọc ngược lại được.", { what: LABEL[lastTo] ? label(lastTo) : T("kết quả") }), "muted");

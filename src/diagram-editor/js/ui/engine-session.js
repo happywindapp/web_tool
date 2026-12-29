@@ -57,6 +57,7 @@ function applyEngineUi() {
   $("src").placeholder = T(engine.placeholder);
   $("pickSel").hidden = true;
   $("btnSqlTool").hidden = engine.id !== "dbml";
+  $("btnCompare").hidden = engine.id !== "dbml";
   $("btnExportZip").hidden = true;
   fillDemo(); fillControls();
   if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
@@ -90,6 +91,7 @@ function switchEngine(id, run = true) {
   $("view").style.backgroundColor = lastBg = "#ffffff";
   report("", "muted"); if (Date.now() > heldUntil) flash("");
   clearErrTools();
+  if (typeof SchemaCompareView !== "undefined") SchemaCompareView.exit(false);
   if (typeof CodeEditor !== "undefined") CodeEditor.hidePasteHint();
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();

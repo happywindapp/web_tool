@@ -190,6 +190,12 @@
   .log-tag.log-json { color:#15803d; }
   .log-prev { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); }
   #fmt-log-all.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }
+  .xlsx-dlg { padding:12px; min-width:min(92vw, 320px); max-width:440px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
+  .xlsx-dlg::backdrop { background:rgba(0,0,0,.35); }
+  .xlsx-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .xlsx-list { display:flex; flex-direction:column; gap:6px; max-height:60vh; overflow:auto; }
+  .xlsx-sheet { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+  .xlsx-sheet:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--panel)); }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -493,7 +499,7 @@
 </section>
 <section class="panel" data-wb-panel="csv" hidden>
   <div class="toolbar">
-    <label class="btn">Mở file…<input id="csv-file" type="file" accept=".csv,.tsv,.tab,.txt,text/csv"></label>
+    <label class="btn">Mở file…<input id="csv-file" type="file" accept=".csv,.tsv,.tab,.txt,.xlsx,.xlsm,.xls,text/csv"></label>
     <select id="csv-enc" title="Bảng mã của file — đổi để đọc lại file vừa mở"><option value="utf-8">UTF-8</option><option value="utf-16le">UTF-16 LE</option><option value="windows-1258">Windows-1258 (tiếng Việt)</option><option value="windows-1252">Windows-1252</option></select>
     <select id="csv-delim" title="Dấu phân cách — đổi để đọc lại dữ liệu (mất các chỗ đã sửa)"><option value="auto">Dấu phân cách: tự nhận diện</option><option value=",">Dấu phẩy ,</option><option value=";">Chấm phẩy ;</option><option value="tab">Tab</option><option value="|">Dấu |</option></select>
     <label class="chk"><input id="csv-header" type="checkbox" checked>Dòng đầu là tiêu đề</label>
@@ -1394,6 +1400,18 @@ I18n.add({
   "Giữ nguyên văn {n} biểu thức/hàm SQL dạng chuỗi (vd: {ex})": "Kept {n} SQL expression(s)/function(s) verbatim as text (e.g. {ex})",
   "Có {n} bảng trong SQL → gom thành object theo tên bảng": "Found {n} tables in SQL → grouped into an object keyed by table name",
   "Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / bảng Markdown vào đây…": "Paste JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / Markdown table here…",
+  // Phase 04: open Excel (.xlsx)
+  "Không nạp được thư viện đọc Excel ({path}) — cần thư mục vendor nằm cạnh data-workbench.html.": "Could not load Excel reader library ({path}) — keep the vendor folder beside data-workbench.html.",
+  "Worker đọc Excel gặp lỗi hoặc bị trình duyệt chặn.": "Excel reader worker failed or was blocked by the browser.",
+  "Chọn sheet: {name}": "Pick sheet: {name}",
+  "Định dạng .xls cũ chưa được hỗ trợ — hãy mở bằng Excel và lưu lại thành .xlsx.": "Legacy .xls format is not supported — open in Excel and re-save as .xlsx.",
+  "File Excel lớn hơn 30 MB — chưa hỗ trợ mở trực tiếp.": "Excel file exceeds 30 MB — direct opening is not supported.",
+  "File Excel có mật khẩu bảo vệ — hãy gỡ mật khẩu rồi mở lại.": "Excel file is password-protected — remove the password and try again.",
+  "File Excel không có sheet nào.": "Excel file contains no sheets.",
+  "Phát hiện {n} ô số có ≥ 16 chữ số — Excel chỉ lưu chính xác 15 chữ số, ID dài dạng số có thể đã bị làm tròn trong file gốc.": "Found {n} numeric cell(s) with ≥ 16 digits — Excel only stores 15 accurate digits, so long numeric IDs may already be rounded in the source file.",
+  "Workbook dùng hệ ngày 1904 (Mac) — đã tự quy đổi sang yyyy-mm-dd.": "Workbook uses the 1904 date system (Mac) — automatically converted to yyyy-mm-dd.",
+  "Bên trái": "Left side",
+  "Bên phải": "Right side",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -4060,6 +4078,197 @@ const CsvTool = (() => {
   const stringify = (rows, d = ",", eol = "\n") => rows.map(r => r.map(v => cell(v == null ? "" : String(v), d)).join(d)).join(eol);
 
   return { sniff, parse, stringify, NAMES };
+})();
+// Lazy .xlsx / .xlsm reader using vendor SheetJS mini in a Blob Worker (<= 30 MB, read-only, never loads at boot).
+const XlsxOpen = (() => {
+  const MAX_BYTES = 30 * 1024 * 1024;
+  const VENDOR_SRC = "vendor/sheetjs-mini-0.20.3/xlsx-mini.js";
+  const ERR_CODES = { 0x00: "#NULL!", 0x07: "#DIV/0!", 0x0f: "#VALUE!", 0x17: "#REF!", 0x1d: "#NAME?", 0x24: "#NUM!", 0x2a: "#N/A", 0x2b: "#GETTING_DATA" };
+
+  const isXlsx = f => /\.(?:xlsx|xlsm)$/i.test(f?.name || "");
+  const isOldXls = f => /\.xls$/i.test(f?.name || "");
+  const isOleHeader = u8 => u8.length >= 4 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0;
+
+  function looksDateFmt(z) {
+    if (!z || typeof z !== "string") return false;
+    const clean = z.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/\[[^\]]*\]/g, "");
+    return /[ydhs]|m/i.test(clean) && !/[#0].*%/.test(clean) && !/^\s*[0#.,]+(?:[eE][+-]?0+)?\s*$/.test(clean);
+  }
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function formatUtcDate(d, withTime) {
+    const day = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+    if (!withTime) return day;
+    return `${day} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`;
+  }
+
+  function serialToDateText(serial, date1904) {
+    const base = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+    const whole = Math.floor(serial);
+    const sec = Math.round((serial - whole) * 86400);
+    const ms = base + whole * 86400000 + sec * 1000;
+    return formatUtcDate(new Date(ms), sec > 0);
+  }
+
+  function countIntDigits(v) {
+    const s = String(v).trim().replace(/^[+-]/, "");
+    if (/e/i.test(s)) {
+      const [m, e] = s.toLowerCase().split("e");
+      const digits = m.replace(".", "").replace(/^0+/, "").length;
+      return Math.max(digits, Number(e) + 1);
+    }
+    return s.split(".")[0].replace(/^0+/, "").length;
+  }
+
+  // Shared pure converter (runs both in Node unit tests and inside the Blob Worker).
+  function cellToText(cell, date1904, stats) {
+    if (!cell || cell.v === undefined || cell.v === null) return "";
+    if (cell.t === "e") return cell.w || ERR_CODES[cell.v] || "#ERR!";
+    if (cell.t === "b") return cell.v ? "true" : "false";
+    if (cell.t === "d" && cell.v instanceof Date) {
+      const hasTime = cell.v.getUTCHours() || cell.v.getUTCMinutes() || cell.v.getUTCSeconds();
+      return formatUtcDate(cell.v, !!hasTime);
+    }
+    if (cell.t === "n") {
+      if (looksDateFmt(cell.z)) return serialToDateText(cell.v, date1904);
+      if (stats && countIntDigits(cell.v) >= 16) stats.longNums++;
+      return String(cell.v);
+    }
+    return String(cell.v);
+  }
+
+  function workerBody() {
+    const X = self.sheetjs;
+    const books = new Map();
+    self.onmessage = e => {
+      const { id, type, data } = e.data || {};
+      try {
+        if (type === "open") {
+          const u8 = new Uint8Array(data.bytes);
+          if (u8.length >= 4 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) {
+            return self.postMessage({ id, error: "ENCRYPTED" });
+          }
+          const wb = X.read(u8, { type: "array", dense: true, cellFormula: false, cellHTML: false, cellStyles: false, bookVBA: false, cellNF: true });
+          const date1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+          books.clear();
+          books.set(data.token, { wb, date1904 });
+          const sheets = wb.SheetNames.map(name => ({ name, ref: (wb.Sheets[name] || {})["!ref"] || "" }));
+          return self.postMessage({ id, result: { sheets, date1904 } });
+        }
+        if (type === "sheet") {
+          const rec = books.get(data.token);
+          if (!rec) throw new Error("Workbook expired");
+          const ws = rec.wb.Sheets[data.name];
+          if (!ws || !ws["!ref"]) return self.postMessage({ id, result: { rows: [], longNums: 0, date1904: rec.date1904 } });
+          const rng = X.utils.decode_range(ws["!ref"]), st = { longNums: 0 }, rows = [];
+          for (let r = rng.s.r; r <= rng.e.r; r++) {
+            const line = new Array(rng.e.c - rng.s.c + 1);
+            let any = false;
+            for (let c = rng.s.c; c <= rng.e.c; c++) {
+              const cell = ws["!data"] ? (ws["!data"][r] && ws["!data"][r][c]) : ws[X.utils.encode_cell({ r, c })];
+              const txt = cellToText(cell, rec.date1904, st);
+              if (txt !== "") any = true;
+              line[c - rng.s.c] = txt;
+            }
+            if (any) rows.push(line);
+          }
+          return self.postMessage({ id, result: { rows, longNums: st.longNums, date1904: rec.date1904 } });
+        }
+        throw new Error("Unknown op: " + type);
+      } catch (err) {
+        self.postMessage({ id, error: String((err && err.message) || err) });
+      }
+    };
+  }
+
+  let loadPromise = null, worker = null, workerUrl = "", seq = 0, dialog = null;
+  const pending = new Map();
+
+  function loadVendor() {
+    if (typeof globalThis.OEWorkerLibs?.sheetjs === "function") return Promise.resolve();
+    if (loadPromise) return loadPromise;
+    loadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = VENDOR_SRC;
+      s.onload = () => typeof globalThis.OEWorkerLibs?.sheetjs === "function" ? resolve() : reject(new Error("missing"));
+      s.onerror = () => { loadPromise = null; reject(new Error("missing")); };
+      document.head.appendChild(s);
+    }).catch(() => {
+      throw new Error(T("Không nạp được thư viện đọc Excel ({path}) — cần thư mục vendor nằm cạnh data-workbench.html.", { path: VENDOR_SRC }));
+    });
+    return loadPromise;
+  }
+
+  async function ensureWorker() {
+    if (worker) return worker;
+    await loadVendor();
+    const helpers = [`const ERR_CODES = ${JSON.stringify(ERR_CODES)};`, looksDateFmt, pad2, formatUtcDate, serialToDateText, countIntDigits, cellToText].map(String).join("\n");
+    const src = `self.sheetjs = (${globalThis.OEWorkerLibs.sheetjs})();\n${helpers}\n(${workerBody})();`;
+    workerUrl = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+    worker = new Worker(workerUrl);
+    worker.onmessage = e => {
+      const m = e.data, p = m && pending.get(m.id);
+      if (!p) return;
+      pending.delete(m.id);
+      m.error ? p.no(new Error(m.error)) : p.ok(m.result);
+    };
+    worker.onerror = () => {
+      const err = new Error(T("Worker đọc Excel gặp lỗi hoặc bị trình duyệt chặn."));
+      for (const p of pending.values()) p.no(err);
+      pending.clear();
+      worker.terminate(); URL.revokeObjectURL(workerUrl); worker = null;
+    };
+    return worker;
+  }
+
+  async function call(type, data, transfer = []) {
+    const w = await ensureWorker();
+    const id = ++seq;
+    return new Promise((ok, no) => { pending.set(id, { ok, no }); w.postMessage({ id, type, data }, transfer); });
+  }
+
+  function pickSheet(sheets, title, onPick) {
+    if (!dialog) {
+      dialog = Object.assign(document.body.appendChild(document.createElement("dialog")), { className: "pop xlsx-dlg" });
+    }
+    const items = sheets.map((s, i) => `<button type="button" class="xlsx-sheet" data-i="${i}"><b>${Dom.esc(s.name)}</b> <span class="muted">${Dom.esc(s.ref || "")}</span></button>`).join("");
+    dialog.innerHTML = `<div class="xlsx-head"><b>${Dom.esc(T("Chọn sheet: {name}", { name: title }))}</b><button type="button" data-x>✕</button></div><div class="xlsx-list">${items}</div>`;
+    dialog.querySelector("[data-x]").onclick = () => dialog.close();
+    dialog.querySelectorAll(".xlsx-sheet").forEach(b => { b.onclick = () => { dialog.close(); onPick(sheets[+b.dataset.i].name); }; });
+    dialog.showModal();
+  }
+
+  async function openFile(file, { onSheet, onError }) {
+    try {
+      if (isOldXls(file)) throw new Error(T("Định dạng .xls cũ chưa được hỗ trợ — hãy mở bằng Excel và lưu lại thành .xlsx."));
+      if (file.size > MAX_BYTES) throw new Error(T("File Excel lớn hơn 30 MB — chưa hỗ trợ mở trực tiếp."));
+      const bytes = await file.arrayBuffer();
+      if (isOleHeader(new Uint8Array(bytes.slice(0, 8)))) throw new Error(T("File Excel có mật khẩu bảo vệ — hãy gỡ mật khẩu rồi mở lại."));
+      const token = `${Date.now().toString(36)}-${++seq}`;
+      let opened;
+      try { opened = await call("open", { token, bytes }, [bytes]); }
+      catch (e) {
+        if (e.message === "ENCRYPTED" || /password|encrypt|decrypt/i.test(e.message)) {
+          throw new Error(T("File Excel có mật khẩu bảo vệ — hãy gỡ mật khẩu rồi mở lại."));
+        }
+        throw e;
+      }
+      if (!opened.sheets.length) throw new Error(T("File Excel không có sheet nào."));
+      const load = async name => {
+        const res = await call("sheet", { token, name });
+        const warnings = [];
+        if (res.longNums) warnings.push(T("Phát hiện {n} ô số có ≥ 16 chữ số — Excel chỉ lưu chính xác 15 chữ số, ID dài dạng số có thể đã bị làm tròn trong file gốc.", { n: res.longNums }));
+        if (res.date1904) warnings.push(T("Workbook dùng hệ ngày 1904 (Mac) — đã tự quy đổi sang yyyy-mm-dd."));
+        const csv = CsvTool.stringify(res.rows, ",");
+        onSheet({ name, rows: res.rows, csv, warnings, date1904: res.date1904, longNums: res.longNums });
+      };
+      if (opened.sheets.length === 1) await load(opened.sheets[0].name);
+      else pickSheet(opened.sheets, file.name, n => load(n).catch(err => onError(err.message)));
+    } catch (e) { onError(e.message); }
+  }
+
+  return { MAX_BYTES, VENDOR_SRC, isXlsx, isOldXls, isOleHeader, looksDateFmt, serialToDateText, cellToText, openFile, pickSheet };
 })();
 // Conservative CSS minifier: drops comments, collapses whitespace outside strings, keeps spaces that change meaning.
 const CssMin = (() => {
@@ -6747,7 +6956,7 @@ const FmtTools = (() => {
   const FROM = Convert.FROM;
   const DEMO_TO = { json: "csv", explode: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json", sql: "json", markdown: "json" };
   const AUTO_LIMIT = 500 * 1024;
-  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "";
+  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null, lastArrayPaths = [], pendingExplode = "", extraNotes = [];
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
@@ -6835,8 +7044,9 @@ const FmtTools = (() => {
     out.show(r.out, { key: `${r.from}|${to}|${!!r.fromLog}|${!!r.exploded}`, reversible: !r.fromLog && !r.exploded && FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
+    const allNotes = [...extraNotes, ...r.notes];
     report.show(r.fixes.length ? T("✔ Đã chuyển {title}. Tự sửa {n} lỗi ở dữ liệu nguồn, xem danh sách bên dưới.", { title, n: r.fixes.length }) : T("✔ Đã chuyển {title}.", { title }),
-      r.fixes.length ? "warn" : "good", [...r.fixes, ...r.notes.map(msg => ({ line: 0, msg }))]);
+      r.fixes.length || extraNotes.length ? "warn" : "good", [...r.fixes, ...allNotes.map(msg => ({ line: 0, msg }))]);
   }
 
   function reverse(text) {
@@ -6849,8 +7059,8 @@ const FmtTools = (() => {
 
   const showName = () => { $("cv-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
 
-  function load(name, text, from = "auto") {
-    fileName = name; pickCols = null; allCols = [];
+  function load(name, text, from = "auto", warnings = []) {
+    fileName = name; pickCols = null; allCols = []; extraNotes = warnings;
     if (!pendingExplode) $("cv-explode").value = "";
     $("cv-from").value = from;
     ed.set(text);
@@ -6858,7 +7068,15 @@ const FmtTools = (() => {
     run("force");
   }
 
-  const onFile = f => Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
+  const onFile = f => {
+    if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
+      return XlsxOpen.openFile(f, {
+        onSheet: res => load(`${f.name} · ${res.name}`, res.csv, "csv", res.warnings),
+        onError: msg => report.show(`✖ ${msg}`, "bad"),
+      });
+    }
+    Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
+  };
 
   function swap() {
     if (!out.value || !FROM.includes(lastTo)) return report.show(T("Không thể đảo chiều: {what} không đọc ngược lại được.", { what: LABEL[lastTo] ? label(lastTo) : T("kết quả") }), "muted");
@@ -7194,7 +7412,16 @@ const CsvPopovers = (() => {
     if (!lastFile) return;
     Dom.readFile(lastFile, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : loadText(text, name), $("csv-enc").value);
   }
-  const onFile = f => { lastFile = f; readCurrentFile(); };
+  const onFile = f => {
+    if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
+      lastFile = null;
+      return XlsxOpen.openFile(f, {
+        onSheet: res => loadText(res.csv, `${f.name} · ${res.name}`, () => res.warnings.map(msg => ({ line: 0, msg }))),
+        onError: msg => report.show(`✖ ${msg}`, "bad"),
+      });
+    }
+    lastFile = f; readCurrentFile();
+  };
 
   function receive(text, meta) {
     if (meta.kind === "csv" || meta.kind === "tsv") return loadText(text);
@@ -7535,11 +7762,11 @@ const DiffTableView = (() => {
         $("df-result").innerHTML = t.html; hidden = []; cursor = -1;
         lastState = { mode: "table", csv: t.csv };
         const s = t.stats, changed = s.diff + s.left + s.right;
-        const items = t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }));
+        const items = [...xlsxNotes.a, ...xlsxNotes.b, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
         return report.show(changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
           : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same }),
-          changed ? "warn" : "good", items);
+          changed || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }
     }
     const notes = [];
@@ -7597,8 +7824,24 @@ const DiffTableView = (() => {
   }
 
   const autoRun = () => { if (edA.value && edB.value && edA.value.length + edB.value.length < AUTO_LIMIT) run(); else syncModeUi(mode(edA.value, edB.value)); };
-  const readInto = (ed, f) => Dom.readFile(f, (name, text) => { if (text === null) report.show(T("✖ Không đọc được file {name}", { name }), "bad"); else { ed.set(text); autoRun(); } });
-  const clear = () => { edA.set(""); edB.set(""); $("df-result").innerHTML = ""; lastState = null; report.show(T(EMPTY), "muted"); };
+  const xlsxNotes = { a: [], b: [] };
+  const readInto = (ed, f) => {
+    const side = ed === edA ? "a" : "b";
+    if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
+      return XlsxOpen.openFile(f, {
+        onSheet: res => {
+          xlsxNotes[side] = res.warnings.map(msg => ({ line: 0, msg: `${side === "a" ? T("Bên trái") : T("Bên phải")}: ${msg}` }));
+          $("df-mode").value = "table";
+          ed.set(res.csv);
+          autoRun();
+        },
+        onError: msg => report.show(`✖ ${msg}`, "bad"),
+      });
+    }
+    xlsxNotes[side] = [];
+    Dom.readFile(f, (name, text) => { if (text === null) report.show(T("✖ Không đọc được file {name}", { name }), "bad"); else { ed.set(text); autoRun(); } });
+  };
+  const clear = () => { edA.set(""); edB.set(""); xlsxNotes.a = []; xlsxNotes.b = []; $("df-result").innerHTML = ""; lastState = null; report.show(T(EMPTY), "muted"); };
   const isSample = () => Object.values(DEMOS.diff).some(d => edA.value === d.left && edB.value === d.right);
   const intoFreeSide = fill => { if (isSample()) clear(); fill(edA.value.trim() ? edB : edA); };
 

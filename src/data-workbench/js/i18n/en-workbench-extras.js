@@ -289,4 +289,16 @@ I18n.add({
   "Giữ nguyên văn {n} biểu thức/hàm SQL dạng chuỗi (vd: {ex})": "Kept {n} SQL expression(s)/function(s) verbatim as text (e.g. {ex})",
   "Có {n} bảng trong SQL → gom thành object theo tên bảng": "Found {n} tables in SQL → grouped into an object keyed by table name",
   "Dán JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / bảng Markdown vào đây…": "Paste JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String / SQL INSERT / Markdown table here…",
+  // Phase 04: open Excel (.xlsx)
+  "Không nạp được thư viện đọc Excel ({path}) — cần thư mục vendor nằm cạnh data-workbench.html.": "Could not load Excel reader library ({path}) — keep the vendor folder beside data-workbench.html.",
+  "Worker đọc Excel gặp lỗi hoặc bị trình duyệt chặn.": "Excel reader worker failed or was blocked by the browser.",
+  "Chọn sheet: {name}": "Pick sheet: {name}",
+  "Định dạng .xls cũ chưa được hỗ trợ — hãy mở bằng Excel và lưu lại thành .xlsx.": "Legacy .xls format is not supported — open in Excel and re-save as .xlsx.",
+  "File Excel lớn hơn 30 MB — chưa hỗ trợ mở trực tiếp.": "Excel file exceeds 30 MB — direct opening is not supported.",
+  "File Excel có mật khẩu bảo vệ — hãy gỡ mật khẩu rồi mở lại.": "Excel file is password-protected — remove the password and try again.",
+  "File Excel không có sheet nào.": "Excel file contains no sheets.",
+  "Phát hiện {n} ô số có ≥ 16 chữ số — Excel chỉ lưu chính xác 15 chữ số, ID dài dạng số có thể đã bị làm tròn trong file gốc.": "Found {n} numeric cell(s) with ≥ 16 digits — Excel only stores 15 accurate digits, so long numeric IDs may already be rounded in the source file.",
+  "Workbook dùng hệ ngày 1904 (Mac) — đã tự quy đổi sang yyyy-mm-dd.": "Workbook uses the 1904 date system (Mac) — automatically converted to yyyy-mm-dd.",
+  "Bên trái": "Left side",
+  "Bên phải": "Right side",
 });

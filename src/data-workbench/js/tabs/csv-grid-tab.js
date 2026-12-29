@@ -99,7 +99,16 @@
     if (!lastFile) return;
     Dom.readFile(lastFile, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : loadText(text, name), $("csv-enc").value);
   }
-  const onFile = f => { lastFile = f; readCurrentFile(); };
+  const onFile = f => {
+    if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
+      lastFile = null;
+      return XlsxOpen.openFile(f, {
+        onSheet: res => loadText(res.csv, `${f.name} · ${res.name}`, () => res.warnings.map(msg => ({ line: 0, msg }))),
+        onError: msg => report.show(`✖ ${msg}`, "bad"),
+      });
+    }
+    lastFile = f; readCurrentFile();
+  };
 
   function receive(text, meta) {
     if (meta.kind === "csv" || meta.kind === "tsv") return loadText(text);
