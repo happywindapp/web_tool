@@ -13,6 +13,11 @@ const SqlInsertReader = (() => {
     return out;
   }
 
+  const isWord = (tk, w) => tk && tk.t === "word" && tk.v.toUpperCase() === w;
+  const isSym = (tk, s) => tk && tk.t === "sym" && tk.v === s;
+
+  const isName = tk => !!tk && (tk.t === "id" || tk.t === "word" || !!tk.dq);
+
   function tokenize(src, dialect) {
     const toks = [], len = src.length, isMysql = dialect === "mysql";
     let i = 0, line = 1;
@@ -46,7 +51,7 @@ const SqlInsertReader = (() => {
       if (c === "(" || c === ")" || c === "," || c === ";" || c === "." || c === "-") {
         toks.push({ t: "sym", v: c, start: i, end: i + 1, line }); i++; continue;
       }
-      if (c === '"' || c === "`" || c === "[") {
+      if ((c === '"' && !isMysql) || c === "`" || c === "[") {
         const close = c === "[" ? "]" : c, startLine = line, start = i++;
         let v = "";
         while (i < len) {
@@ -65,9 +70,10 @@ const SqlInsertReader = (() => {
         tok.v = (prefix === "E" || (isMysql && prefix !== "N")) ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
         tok.start = start; toks.push(tok); continue;
       }
-      if (c === "'") {
-        const tok = readQuoted("'", isMysql);
-        tok.v = isMysql ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
+      if (c === "'" || (isMysql && c === '"')) {
+        const tok = readQuoted(c, isMysql);
+        tok.v = c === '"' ? unescEscape(tok.raw.replace(/""/g, '"')) : isMysql ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
+        tok.dq = c === '"';
         toks.push(tok); continue;
       }
       if (c >= "0" && c <= "9") {
@@ -90,10 +96,19 @@ const SqlInsertReader = (() => {
     return toks;
   }
 
+  // Scripts from SSMS have no ";": a GO line or an INSERT after a tuple / on a new line also starts a statement.
   function splitStatements(toks) {
     const out = [];
     let cur = [], depth = 0;
-    for (const tk of toks) {
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i], prev = toks[i - 1], next = toks[i + 1];
+      const newLine = !prev || prev.line < tk.line;
+      if (depth === 0 && newLine && isWord(tk, "GO") && (!next || next.line > tk.line || next.t === "num")) {
+        if (cur.length) { out.push(cur); cur = []; }
+        if (next?.t === "num" && next.line === tk.line) i++;
+        continue;
+      }
+      if (depth === 0 && cur.length && isWord(tk, "INSERT") && (newLine || isSym(prev, ")")) && (next?.t === "word" || next?.t === "id")) { out.push(cur); cur = []; }
       if (tk.t === "sym" && tk.v === "(") depth++;
       else if (tk.t === "sym" && tk.v === ")" && depth > 0) depth--;
       if (tk.t === "sym" && tk.v === ";" && depth === 0) {
@@ -105,9 +120,6 @@ const SqlInsertReader = (() => {
     if (cur.length) out.push(cur);
     return out;
   }
-
-  const isWord = (tk, w) => tk && tk.t === "word" && tk.v.toUpperCase() === w;
-  const isSym = (tk, s) => tk && tk.t === "sym" && tk.v === s;
 
   function parseValueSlice(src, slice, exprInfo) {
     if (!slice.length) return null;
@@ -122,6 +134,8 @@ const SqlInsertReader = (() => {
       return new Val.Num("-" + slice[1].v);
     }
     const raw = src.slice(slice[0].start, slice[slice.length - 1].end).trim();
+    const num = /^([+-]?)(\d*)(\.\d*)?(e[+-]?\d+)?$/i.exec(raw);
+    if (num && /\d/.test(num[2] + (num[3] || ""))) return new Val.Num((num[1] === "-" ? "-" : "") + (num[2] || "0") + (num[3] && num[3] !== "." ? num[3] : "") + (num[4] || ""));
     exprInfo.count++;
     if (!exprInfo.example) exprInfo.example = raw.slice(0, 60);
     return raw;
@@ -164,7 +178,7 @@ const SqlInsertReader = (() => {
       while (["IGNORE", "LOW_PRIORITY", "HIGH_PRIORITY", "DELAYED"].includes(st[p]?.t === "word" ? st[p].v.toUpperCase() : "")) p++;
       if (isWord(st[p], "INTO")) p++;
       const parts = [];
-      while (p < st.length && (st[p].t === "id" || st[p].t === "word")) {
+      while (isName(st[p])) {
         parts.push(st[p].v); p++;
         if (isSym(st[p], ".")) p++; else break;
       }
@@ -174,7 +188,7 @@ const SqlInsertReader = (() => {
       if (isSym(st[p], "(") && !isWord(st[p + 1], "SELECT")) {
         p++; cols = [];
         while (p < st.length && !isSym(st[p], ")")) {
-          if (st[p].t === "id" || st[p].t === "word") cols.push(st[p].v);
+          if (isName(st[p])) cols.push(st[p].v);
           p++;
           if (isSym(st[p], ",")) p++;
         }
@@ -194,13 +208,19 @@ const SqlInsertReader = (() => {
       while (p < st.length && isSym(st[p], "(")) {
         const tup = parseTuple(src, st, p, exprInfo);
         if (!tup) { fixes.push({ line: st[p].line, col: 1, msg: T("Tuple VALUES bị thiếu dấu đóng ngoặc )") }); break; }
+        const tupAt = p;
         p = tup.next;
+        if (cols && tup.vals.length < cols.length) fixes.push({ line: st[tupAt].line, col: 1, msg: T("Hàng có {a} giá trị cho {b} cột → cột thiếu để null", { a: tup.vals.length, b: cols.length }) });
         const rowCols = cols || tup.vals.map((_, i) => `col${i + 1}`);
         const obj = {};
         rowCols.forEach((c, i) => Val.put(obj, c, i < tup.vals.length ? tup.vals[i] : null));
         for (let i = rowCols.length; i < tup.vals.length; i++) Val.put(obj, `col${i + 1}`, tup.vals[i]);
         rows.push(obj);
         if (isSym(st[p], ",")) p++; else break;
+      }
+      if (st[p] && !["ON", "RETURNING", "AS"].includes(st[p].t === "word" ? st[p].v.toUpperCase() : "")) {
+        const rest = src.slice(st[p].start, st[Math.min(p + 2, st.length - 1)].end).replace(/\s+/g, " ").slice(0, 40);
+        fixes.push({ line: st[p].line, col: 1, msg: T("Bỏ qua phần không đọc được sau VALUES: {rest}", { rest }) });
       }
     }
     if (!tables.size) throw new Error(T("Không tìm thấy câu INSERT … VALUES nào."));

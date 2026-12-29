@@ -37,11 +37,12 @@ const Detect = (() => {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
     const first = lines[0] || "";
+    const sql = t.slice(0, 4000).replace(/^(?:(?:--[^\n]*|(?:SET|USE|GO|BEGIN|START|PRINT|LOCK)\b[^\n]*)\n\s*|\/\*[\s\S]*?\*\/;?\s*)+/i, "");
     // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
-    if (/^(--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(t.slice(0, 4000))) return "sql";
+    if (/^INSERT\s+(?:INTO\s+)?[\w.$"`[\]]+(?:\s+[\w$"`[\]]+)?\s*(?:\([^)]*\)\s*)?VALUES?\s*\(/i.test(sql) || /^INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(sql)) return "sql";
     // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
     for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
-      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$/.test(lines[i + 1])) return "markdown";
+      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$|^\|\s*:?-+:?\s*\|$/.test(lines[i + 1])) return "markdown";
     }
     // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
     if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";

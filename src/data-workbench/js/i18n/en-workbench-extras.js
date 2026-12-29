@@ -353,6 +353,11 @@ I18n.add({
   "Tuỳ chọn: xoay thành các cột ngang (tối đa 200 giá trị)": "Optional: pivot into horizontal columns (max 200 values)",
   "Cột cần tính toán": "Column to aggregate",
   "Thay bảng hiện tại bằng bảng tổng hợp (nhấn Ctrl+Z để quay lại bảng gốc)": "Replace the current table with this summary (press Ctrl+Z to undo)",
+  "log quá nhiều payload — chỉ đọc {max} mục đầu": "too many payloads in this log — only the first {max} were read",
+  "Hàng có {a} giá trị cho {b} cột → cột thiếu để null": "Row has {a} value(s) for {b} columns → missing columns set to null",
+  "Bỏ qua phần không đọc được sau VALUES: {rest}": "Skipped unreadable text after VALUES: {rest}",
+  "Dung sai không hợp lệ: “{v}” — ví dụ: 0.01 hoặc price:0.01; qty:0": "Invalid tolerance: “{v}” — e.g. 0.01 or price:0.01; qty:0",
+  "Không có cột “{c}” trong bảng — dung sai / ghép cột này bị bỏ qua": "Column “{c}” is not in the table — its tolerance / mapping was ignored",
   // Phase 08: fake data generator
   "Biểu thức pattern phức tạp ở {p} — chưa sinh được đúng mẫu, đang dùng chuỗi thay thế": "Complex pattern at {p} — cannot generate matching text yet, using a fallback string",
   "Biểu thức pattern không hợp lệ ở {p} — đang dùng chuỗi thay thế": "Invalid regex pattern at {p} — using a fallback string",

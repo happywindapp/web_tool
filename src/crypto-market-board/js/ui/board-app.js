@@ -40,7 +40,7 @@ const Board = (() => {
   function draw(force = false) {
     if (S.view) { Controls.count(); return; }
     if (S.tab === "futures") {
-      if (force || Date.now() - futPaintAt > 5000) { futPaintAt = Date.now(); subBar(); FuturesPanel.renderPanel(); }
+      if ((force || Date.now() - futPaintAt > 5000) && !FuturesPanel.holdRedraw()) { futPaintAt = Date.now(); subBar(); FuturesPanel.renderPanel(); }
       if (FuturesPanel.isCustomMode()) { Controls.count(); return; }
     }
     const all = rows(), list = filtered(all), cols = BoardCols.visible(S.tab, { ...opts, pos: opts.pos && Holdings.any() });

@@ -1,6 +1,6 @@
-// Lazy Binance Futures realtime liquidation stream (wss://fstream.binance.com/ws/!forceOrder@arr). Connects only while subscribed.
+// Lazy Binance Futures realtime liquidation stream (/market route: the old /ws/ URL still opens but sends nothing). Connects only while subscribed.
 const LiqStream = (() => {
-  const URL = "wss://fstream.binance.com/ws/!forceOrder@arr", KEEP = 200;
+  const URL = "wss://fstream.binance.com/market/ws/!forceOrder@arr", KEEP = 200;
   let ws = null, mode = "off", retry = 0, idleTimer = 0, longUsd = 0, shortUsd = 0, count = 0;
   const items = [], subs = new Set();
 

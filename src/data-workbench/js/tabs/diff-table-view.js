@@ -20,14 +20,20 @@ const DiffTableView = (() => {
   function parseTolSpec(raw) {
     const s = String(raw || "").trim();
     if (!s) return { tolRaw: "0", colTol: {} };
-    if (!s.includes(":")) return { tolRaw: s, colTol: {} };
+    const num = v => {
+      const t = v.trim();
+      if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(t)) throw new Error(T("Dung sai không hợp lệ: “{v}” — ví dụ: 0.01 hoặc price:0.01; qty:0", { v: t }));
+      return t.replace(",", ".");
+    };
+    if (!s.includes(":")) return { tolRaw: num(s), colTol: {} };
     const colTol = {};
     let tolRaw = "0";
-    for (const part of s.split(/[,;]+/)) {
+    // "price:0,01, qty:0": a comma separates entries only when a "column:" follows it.
+    for (const part of s.split(/;|,(?=[^,;:]+:)/)) {
       const p = part.trim();
       if (!p) continue;
-      if (p.includes(":")) { const [k, v] = p.split(":"); if (k.trim()) colTol[k.trim()] = (v || "0").trim(); }
-      else tolRaw = p;
+      if (p.includes(":")) { const [k, v] = p.split(":"); if (k.trim()) colTol[k.trim()] = num(v); }
+      else tolRaw = num(p);
     }
     return { tolRaw, colTol };
   }
@@ -38,14 +44,25 @@ const DiffTableView = (() => {
       .filter(([a, b]) => a && b);
   }
 
+  // Default key over shared + mapped columns: id-like name on either side, else a shared column before a mapped one.
+  function guessKey(L, R, colMap) {
+    const right = c => (colMap.find(([l]) => l.toLowerCase() === c.toLowerCase()) || [c, c])[1];
+    const both = L.cols.filter(c => TableCmp.idx(R.cols, right(c)) >= 0), idLike = c => /(^|_)(id|key|code|no)$|id$/i.test(c);
+    return [both.find(c => idLike(c) || idLike(right(c))) || both.find(c => right(c) === c) || both[0]].filter(Boolean);
+  }
+
   function run(textA, textB, keySpec, showMode, extra = {}) {
     const L = readTable(textA), R = readTable(textB);
     if (!L.cols.length || !R.cols.length) throw new Error(T("Cần dữ liệu dạng bảng (CSV/TSV hoặc JSON mảng object) ở cả 2 bên."));
     const colMap = parseColMap(extra.colMap);
     const wanted = String(keySpec || "").split(",").map(s => s.trim()).filter(Boolean);
-    const keys = wanted.length ? wanted : (colMap.length ? [colMap[0][0]] : TableCmp.guessKeys(L, R));
+    const keys = wanted.length ? wanted : (colMap.length ? guessKey(L, R, colMap) : TableCmp.guessKeys(L, R));
     if (!keys.length) throw new Error(T("Hai bảng không có cột chung nào để làm khóa."));
-    const { tolRaw, colTol } = parseTolSpec(extra.tol);
+    const { tolRaw, colTol: asTyped } = parseTolSpec(extra.tol), colTol = {};
+    const hasL = c => TableCmp.idx(L.cols, c) >= 0, hasR = c => TableCmp.idx(R.cols, c) >= 0;
+    const leftOf = c => hasL(c) ? c : (colMap.find(([, r]) => r.toLowerCase() === c.toLowerCase()) || [c])[0];
+    for (const [c, v] of Object.entries(asTyped)) colTol[leftOf(c)] = v;
+    const unknownCols = [...new Set([...Object.keys(colTol).filter(c => !hasL(c)), ...colMap.flatMap(([l, r]) => [hasL(l) ? "" : l, hasR(r) ? "" : r])])].filter(Boolean);
     const norm = extra.norm && Object.values(extra.norm).some(v => v && v !== "auto") ? extra.norm : null;
     const o = TableCmp.clean({
       keys, show: showMode || "all", tol: tolRaw, tolRaw, colTol, colMap,
@@ -70,7 +87,7 @@ const DiffTableView = (() => {
       const tbl = TableCmp.csvTable(L, R, res, o, ids);
       return CsvTool.stringify([tbl.cols, ...tbl.rows.map(r => r.map(v => v ?? ""))], ",");
     };
-    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], csv };
+    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], unknownCols, csv };
   }
 
   return { run, parseTolSpec, parseColMap };

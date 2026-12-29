@@ -4,6 +4,7 @@ const LogPayload = (() => {
   const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
   const WORD = /^(?!(?:true|false|null)\b)[A-Za-z_]/;
 
+  const opensLikeLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t); };
   const looksLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t) || WORD.test(t); };
 
   function buildLineStarts(s) {
@@ -231,7 +232,7 @@ const LogPayload = (() => {
 
   // null = not a log, or nothing found. Uses list(text) so extract & picker share one source of truth.
   function extract(text, opts = {}) {
-    const items = list(text, opts.limit ?? MAX_ITEMS);
+    const { items, truncated } = scanRanges(text, opts.limit ?? MAX_ITEMS);
     if (!items.length) return null;
     const s = TextUtil.stripBom(text);
     if (items[0].broken) {
@@ -242,8 +243,8 @@ const LogPayload = (() => {
     const mine = items.filter(x => x.kind === kind);
     const other = items.length - mine.length;
     const built = buildText(s, mine, opts);
-    return { kind, text: built.text, count: mine.length, other, broken: false, line: mine[0].line, col: mine[0].col, items, renamed: built.renamed };
+    return { kind, text: built.text, count: mine.length, other, broken: false, line: mine[0].line, col: mine[0].col, items, truncated, renamed: built.renamed };
   }
 
-  return { MAX_ITEMS, looksLog, scanRanges, list, buildText, attachLog, extract };
+  return { MAX_ITEMS, looksLog, opensLikeLog, scanRanges, list, buildText, attachLog, extract };
 })();

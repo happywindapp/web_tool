@@ -293,3 +293,61 @@ test("#13 journal filter falls back to all coins once the filtered coin has no t
   p.on.click({ target: { closest: () => ({ dataset: { pf: "delTx", id: "eth1" } }) } });
   assert.match(p.dlg.innerHTML, /data-id="btc1"/);
 });
+
+test("#14 liquidation stream uses the /market route and counts long / short", () => {
+  const sockets = [];
+  const { LiqStream } = load(["data/binance-liquidation-stream.js"], "LiqStream", {
+    WebSocket: class { constructor(url) { this.url = url; sockets.push(this); } close() {} },
+    Futures: { isTradfi: () => false, base: p => ({ sym: p.replace("USDT", "") }) }, Coins: { hasSpot: () => true },
+  });
+  let hits = 0;
+  const off = LiqStream.sub(() => hits++);
+  assert.equal(sockets[0].url, "wss://fstream.binance.com/market/ws/!forceOrder@arr");
+  sockets[0].onopen();
+  const before = hits;
+  for (const S of ["SELL", "BUY"]) sockets[0].onmessage({ data: JSON.stringify({ e: "forceOrder", o: { s: "BTCUSDT", S, q: "2", p: "99", ap: "100", z: "2", T: 1 } }) });
+  assert.equal(hits, before + 2);
+  assert.deepEqual(plain(LiqStream.totals()), { longUsd: 200, shortUsd: 200, count: 2 });
+  off();
+});
+
+function futuresPanel() {
+  const on = {}, timers = [], box = { hidden: true, writes: 0, set innerHTML(v) { this.writes++; } };
+  let now = 1e6, tick = null, draws = 0;
+  const { FuturesPanel } = load(["ui/futures-analytics-panel.js"], "FuturesPanel", {
+    Date: class extends Date { static now() { return now; } }, setTimeout: f => timers.push(f), clearTimeout() {},
+    document: { addEventListener: (t, f) => { on[t] = f; } }, $: id => (id === "futExtra" ? box : { hidden: false }),
+    Dom: { esc: String }, I18n: { lang: "vi" }, OptionsPanel: { onLeave() {} }, Futures: { oiBatch: async () => new Map(), tradfiCount: () => 0 },
+    Fmt: new Proxy({}, { get: () => () => "" }), Coins: { row: () => ({}) }, BoardCols: { C: { funding: { f: () => ({ c: "" }) } } },
+    DerivMath: { marketOverview: () => null, cashAndCarry: () => [] },
+    LiqStream: { sub: f => { tick = f; return () => {}; }, totals: () => ({ longUsd: 0, shortUsd: 0, count: 0 }), recent: () => [], status: () => "live" },
+    Board: { state: () => ({ tab: "futures", fut: [{ pair: "BTCUSDT", sym: "BTC", qvol: 1 }] }), draw: () => { draws++; } },
+  });
+  FuturesPanel.barHtml();
+  const run = () => { while (timers.length) timers.shift()(); };
+  return { P: FuturesPanel, box, run, liquidation: () => { tick(); run(); }, press: () => on.pointerdown({ target: { closest: () => ({}) } }), up: () => on.pointerup({}), pass: ms => { now += ms; }, draws: () => draws };
+}
+
+test("#15 liquidations do not redraw the futures panel while a button is held, and catch up on release", () => {
+  const f = futuresPanel();
+  f.P.setMode("liq");
+  let n = f.box.writes;
+  f.liquidation();
+  assert.equal(f.box.writes, ++n, "idle: redraws");
+  f.press(); f.liquidation(); f.liquidation();
+  assert.equal(f.box.writes, n, "held: waits");
+  f.up(); f.run();
+  assert.equal(f.draws(), 1, "released: one catch-up draw");
+  f.liquidation();
+  assert.equal(f.box.writes, ++n);
+  f.press(); f.pass(2000); f.liquidation();
+  assert.equal(f.box.writes, ++n, "a release that never arrives does not freeze the panel");
+});
+
+test("#15 funding arbitrage tab ignores liquidation ticks", () => {
+  const f = futuresPanel();
+  f.P.setMode("arb");
+  const n = f.box.writes;
+  f.liquidation();
+  assert.equal(f.box.writes, n);
+});

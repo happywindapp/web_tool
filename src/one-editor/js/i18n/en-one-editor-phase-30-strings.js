@@ -12,6 +12,7 @@ I18n.add({
   "Có thể mất dữ liệu hoặc chạy lỗi: {from} → {to}.": "May lose data or fail: {from} → {to}.",
   "Chạy lỗi nếu cột còn dòng NULL:": "Fails if the column still has NULL rows:",
   "Cột nằm trong khoá hoặc index: database có thể không cho đổi, khi đó phải bỏ khoá / index rồi tạo lại.": "The column is in a key or index: the database may refuse the change, then drop the key / index and make it again.",
+  "Kiểu {name}: MySQL khai báo ENUM trực tiếp trên cột.": "Type {name}: MySQL declares ENUM inline on the column.",
   "Kiểu {name}: thêm giá trị thì chạy câu dưới ngoài transaction; bỏ hoặc đổi thứ tự giá trị thì phải tạo kiểu mới.": "Type {name}: to add values run the lines below outside a transaction; removing or reordering values needs a new type.",
   "{name}: nguồn không có thông tin khoá và index, tự thêm.": "{name}: the source has no keys or indexes, add them yourself.",
   "Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:": "Fill the new column first if the table has rows:",

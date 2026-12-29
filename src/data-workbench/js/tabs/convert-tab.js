@@ -122,7 +122,7 @@
   const onFile = f => {
     if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
       return XlsxOpen.openFile(f, {
-        onSheet: res => load(`${f.name} · ${res.name}`, res.csv, "csv", res.warnings),
+        onSheet: res => { $("cv-delim").value = "auto"; load(`${f.name} · ${res.name}`, res.csv, "csv", res.warnings); },
         onError: msg => report.show(`✖ ${msg}`, "bad"),
       });
     }

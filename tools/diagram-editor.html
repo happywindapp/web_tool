@@ -281,6 +281,13 @@
     .export-head { display:flex; }
     .export-list button { min-height:42px; padding:8px 12px; }
   }
+  .exp-dlg { width:min(480px, 94vw); }
+  .exp-body { display:flex; flex-direction:column; gap:10px; padding:12px 14px; }
+  .exp-hint { margin:0; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .exp-row { display:flex; align-items:center; gap:10px; }
+  .exp-row > span { flex:0 0 88px; }
+  .exp-row > input, .exp-row > select { flex:1 1 0; min-width:0; }
+  .exp-foot { border-bottom:0; padding:6px 0 0; }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -372,6 +379,36 @@
   }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<dialog id="pdfDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất PDF (vector)</b><button id="pdfClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">Trình duyệt sẽ mở hộp In: chọn <b>Lưu dưới dạng PDF</b> ở ô Máy in (bật <b>Đồ hoạ nền</b> nếu cần giữ màu nền).</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="pdfTitle" type="text"></label>
+    <label class="exp-row"><span>Khổ giấy</span><select id="pdfPaper">
+      <option value="fit" selected>Vừa sơ đồ</option>
+      <option value="a4-l">A4 ngang</option>
+      <option value="a4-p">A4 dọc</option>
+      <option value="a3-l">A3 ngang</option>
+      <option value="a3-p">A3 dọc</option>
+    </select></label>
+    <label class="chk" id="pdfAllWrap" hidden><input id="pdfAllViews" type="checkbox"> Xuất tất cả view (mỗi view 1 trang)</label>
+    <label class="chk"><input id="pdfNoShadow" type="checkbox" checked> Bỏ bóng đổ để giữ nét vector</label>
+    <div id="pdfNote" class="warn" hidden></div>
+    <pre id="pdfErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="pdfRun" type="button" class="main">Mở hộp In / Lưu PDF</button></div>
+  </div>
+</dialog>
+<dialog id="htmlDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất HTML tương tác</b><button id="htmlClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="htmlTitle" type="text"></label>
+    <label class="chk" id="htmlAllWrap" hidden><input id="htmlAllViews" type="checkbox"> Xuất tất cả view</label>
+    <label class="chk"><input id="htmlIncludeSrc" type="checkbox"> Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)</label>
+    <pre id="htmlErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="htmlRun" type="button" class="main">Tải .html</button></div>
+  </div>
+</dialog>
 <div id="exportBackdrop" class="export-backdrop" hidden></div>
 <div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
   <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
@@ -387,6 +424,8 @@
     <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
     <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
     <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
+    <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
     <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
     <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
   </div>
@@ -644,6 +683,36 @@
     </div>
   </div>
 </dialog>
+<dialog id="pdfDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất PDF (vector)</b><button id="pdfClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">Trình duyệt sẽ mở hộp In: chọn <b>Lưu dưới dạng PDF</b> ở ô Máy in (bật <b>Đồ hoạ nền</b> nếu cần giữ màu nền).</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="pdfTitle" type="text"></label>
+    <label class="exp-row"><span>Khổ giấy</span><select id="pdfPaper">
+      <option value="fit" selected>Vừa sơ đồ</option>
+      <option value="a4-l">A4 ngang</option>
+      <option value="a4-p">A4 dọc</option>
+      <option value="a3-l">A3 ngang</option>
+      <option value="a3-p">A3 dọc</option>
+    </select></label>
+    <label class="chk" id="pdfAllWrap" hidden><input id="pdfAllViews" type="checkbox"> Xuất tất cả view (mỗi view 1 trang)</label>
+    <label class="chk"><input id="pdfNoShadow" type="checkbox" checked> Bỏ bóng đổ để giữ nét vector</label>
+    <div id="pdfNote" class="warn" hidden></div>
+    <pre id="pdfErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="pdfRun" type="button" class="main">Mở hộp In / Lưu PDF</button></div>
+  </div>
+</dialog>
+<dialog id="htmlDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất HTML tương tác</b><button id="htmlClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="htmlTitle" type="text"></label>
+    <label class="chk" id="htmlAllWrap" hidden><input id="htmlAllViews" type="checkbox"> Xuất tất cả view</label>
+    <label class="chk"><input id="htmlIncludeSrc" type="checkbox"> Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)</label>
+    <pre id="htmlErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="htmlRun" type="button" class="main">Tải .html</button></div>
+  </div>
+</dialog>
 <div id="exportBackdrop" class="export-backdrop" hidden></div>
 <div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
   <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
@@ -659,6 +728,8 @@
     <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
     <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
     <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
+    <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
     <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
     <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
   </div>
@@ -1340,6 +1411,38 @@ I18n.add({
   "Đã chuyển sang tab draw.io — bấm “Kết nối draw.io” để mở trình soạn.": "Sent to draw.io tab — click “Connect draw.io” to open the editor.",
   "✖ Không mở được ở tab draw.io: {msg}": "✖ Could not open in draw.io tab: {msg}",
   "Hình Graphviz “{shape}” chưa hỗ trợ — đổi thành hình chữ nhật.": "Graphviz shape “{shape}” is unsupported — converted to rectangle.",
+  "Xuất PDF…": "Export PDF…",
+  "In hoặc lưu thành file PDF giữ nét vector": "Print or save as a vector PDF file",
+  "Xuất HTML tương tác…": "Export interactive HTML…",
+  "Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)": "Download standalone offline interactive HTML (source omitted by default)",
+  "Xuất PDF (vector)": "Export PDF (vector)",
+  "Trình duyệt sẽ mở hộp In: chọn": "Your browser will open the Print dialog: choose",
+  "Lưu dưới dạng PDF": "Save as PDF",
+  "ở ô Máy in (bật": "as the destination (enable",
+  "Đồ hoạ nền": "Background graphics",
+  "nếu cần giữ màu nền).": "to keep background colors).",
+  "Tiêu đề": "Title",
+  "Khổ giấy": "Paper size",
+  "Vừa sơ đồ": "Fit diagram",
+  "A4 ngang": "A4 landscape",
+  "A4 dọc": "A4 portrait",
+  "A3 ngang": "A3 landscape",
+  "A3 dọc": "A3 portrait",
+  "Xuất tất cả view (mỗi view 1 trang)": "Export all views (one page each)",
+  "Bỏ bóng đổ để giữ nét vector": "Strip drop shadows to keep vector output",
+  "Mở hộp In / Lưu PDF": "Open Print / Save PDF",
+  "Xuất HTML tương tác": "Export interactive HTML",
+  "File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.": "Standalone offline HTML (zoom, pan, search, isolate, tooltip, switch views) with zero network access.",
+  "Xuất tất cả view": "Export all views",
+  "Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)": "Include source code (leave unchecked when sharing externally)",
+  "Tải .html": "Download .html",
+  "Sơ đồ lớn hơn giới hạn 200 inch của PDF — sẽ thu nhỏ còn {pct}% để vừa trang.": "Diagram exceeds the 200-inch PDF limit — it will scale down to {pct}% to fit.",
+  "(đã thu nhỏ còn {pct}%)": "(scaled down to {pct}%)",
+  "Đã mở hộp In ({n} trang) — chọn “Lưu dưới dạng PDF”.": "Opened Print dialog ({n} page(s)) — choose “Save as PDF”.",
+  "Trình duyệt này chặn hộp In — hãy mở bằng Chrome hoặc Edge để xuất PDF.": "This browser blocked the Print dialog — open in Chrome or Edge to export PDF.",
+  "File có kèm mã nguồn.": "Source code is included.",
+  "Đã tải file HTML tương tác ({n} view).": "Downloaded interactive HTML ({n} view(s)).",
+  "Mã nguồn": "Source code",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -5155,6 +5258,762 @@ const Exporter = (() => {
 
   return { svgText, png };
 })();
+// Builds a script-free HTML print document for browser Save-as-PDF (vector output, 0 KB library overhead).
+const DiagramPrint = (() => {
+  const MAX_IN = 200;
+  const PX_PER_IN = 96;
+  const MM_PER_IN = 25.4;
+  const FIXED_MARGIN_MM = 8;
+  const TITLE_BAND_PX = 34;
+
+  const PAPERS = {
+    fit: { wMm: 0, hMm: 0 },
+    "a4-l": { wMm: 297, hMm: 210 },
+    "a4-p": { wMm: 210, hMm: 297 },
+    "a3-l": { wMm: 420, hMm: 297 },
+    "a3-p": { wMm: 297, hMm: 420 },
+  };
+
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const round2 = n => Math.round(n * 100) / 100;
+  const round3 = n => Math.round(n * 1000) / 1000;
+  const tr = (s, args) => typeof T === "function" ? T(s, args) : String(s).replace(/\{(\w+)\}/g, (_, k) => args?.[k] ?? `{${k}}`);
+
+  function readSvgSize(svgText) {
+    const vb = /viewBox="[\s,]*([-+]?[\d.]+)[\s,]+([-+]?[\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)"/i.exec(svgText);
+    if (vb && +vb[3] > 0 && +vb[4] > 0) return { w: +vb[3], h: +vb[4] };
+    const wm = /\bwidth="([\d.]+)(px|pt)?"/i.exec(svgText);
+    const hm = /\bheight="([\d.]+)(px|pt)?"/i.exec(svgText);
+    const k = u => u && u.toLowerCase() === "pt" ? 96 / 72 : 1;
+    const w = wm ? +wm[1] * k(wm[2]) : 800;
+    const h = hm ? +hm[1] * k(hm[2]) : 600;
+    return { w: Math.max(1, w), h: Math.max(1, h) };
+  }
+
+  function computePageLayout(svgW, svgH, paperKey = "fit", showTitle = false) {
+    const paper = PAPERS[paperKey] || PAPERS.fit;
+    const padTitlePx = showTitle ? TITLE_BAND_PX : 0;
+    if (paper.wMm > 0 && paper.hMm > 0) {
+      const innerW = paper.wMm - FIXED_MARGIN_MM * 2;
+      const titleMm = (padTitlePx / PX_PER_IN) * MM_PER_IN;
+      const innerH = paper.hMm - FIXED_MARGIN_MM * 2 - titleMm;
+      const svgWMm = (svgW / PX_PER_IN) * MM_PER_IN;
+      const svgHMm = (svgH / PX_PER_IN) * MM_PER_IN;
+      const scale = Math.min(innerW / Math.max(1, svgWMm), innerH / Math.max(1, svgHMm));
+      return {
+        unit: "mm",
+        pageW: paper.wMm,
+        pageH: paper.hMm,
+        drawW: round2(svgWMm * scale),
+        drawH: round2(svgHMm * scale),
+        marginMm: FIXED_MARGIN_MM,
+        titleMm: round2(titleMm),
+        scale: round3(scale),
+        clamped: false,
+      };
+    }
+    const rawWIn = Math.max(1, svgW + 16) / PX_PER_IN;
+    const rawHIn = Math.max(1, svgH + 16 + padTitlePx) / PX_PER_IN;
+    const maxDim = Math.max(rawWIn, rawHIn);
+    const scale = maxDim > MAX_IN ? MAX_IN / maxDim : 1;
+    // Round page dimensions up slightly so sub-pixel rounding never creates a blank trailing page.
+    const pageW = Math.min(MAX_IN, Math.ceil(rawWIn * scale * 100) / 100 + (maxDim > MAX_IN ? 0 : 0.04));
+    const pageH = Math.min(MAX_IN, Math.ceil(rawHIn * scale * 100) / 100 + (maxDim > MAX_IN ? 0 : 0.04));
+    const innerScale = scale * 0.996;
+    return {
+      unit: "in",
+      pageW: round3(pageW),
+      pageH: round3(pageH),
+      drawW: round3((svgW / PX_PER_IN) * innerScale),
+      drawH: round3((svgH / PX_PER_IN) * innerScale),
+      marginMm: 0,
+      titleMm: round2((padTitlePx / PX_PER_IN) * MM_PER_IN * innerScale),
+      scale: round3(scale),
+      clamped: maxDim > MAX_IN,
+    };
+  }
+
+  // Strip drop-shadow / blur filters so Chromium/Skia keeps Mermaid ER and Graphviz output pure vector.
+  function stripShadowFiltersInSvg(svgEl) {
+    svgEl.querySelectorAll("filter").forEach(f => {
+      if (f.querySelector("feDropShadow, feGaussianBlur, feOffset, feBlend")) f.remove();
+    });
+    for (const el of [svgEl, ...svgEl.querySelectorAll("[filter], [style]")]) {
+      if (el.hasAttribute("filter")) el.removeAttribute("filter");
+      const st = el.getAttribute("style");
+      if (st && /filter\s*:|box-shadow\s*:/i.test(st)) {
+        const cleaned = st.replace(/\b(?:filter|box-shadow)\s*:[^;]*;?/gi, "").trim();
+        if (cleaned) el.setAttribute("style", cleaned);
+        else el.removeAttribute("style");
+      }
+    }
+  }
+
+  function sanitizePrintSvg(rawSvg, { stripShadows = true } = {}) {
+    const cleanText = String(rawSvg || "")
+      .replace(/^\s*<\?xml[^>]*>/i, "")
+      .replace(/^\s*<!DOCTYPE[^>]*>/i, "")
+      .replace(/<!--[\s\S]*?-->/g, "");
+    if (typeof SvgSanitizer !== "undefined" && typeof XMLSerializer !== "undefined") {
+      const node = SvgSanitizer.clean(cleanText);
+      node.querySelectorAll("metadata").forEach(m => m.remove());
+      node.removeAttribute("data-diagram-src");
+      if (stripShadows) stripShadowFiltersInSvg(node);
+      const vb = node.viewBox?.baseVal;
+      const w = vb && vb.width ? vb.width : readSvgSize(cleanText).w;
+      const h = vb && vb.height ? vb.height : readSvgSize(cleanText).h;
+      node.setAttribute("width", String(w));
+      node.setAttribute("height", String(h));
+      node.style.maxWidth = "none";
+      return { svg: new XMLSerializer().serializeToString(node), w, h };
+    }
+    let out = cleanText.replace(/<metadata\b[\s\S]*?<\/metadata>/gi, "").replace(/\sdata-diagram-src="[^"]*"/gi, "");
+    if (stripShadows) {
+      out = out.replace(/<filter\b[\s\S]*?<\/filter>/gi, "")
+        .replace(/\sfilter="[^"]*"/gi, "")
+        .replace(/\b(?:filter|box-shadow)\s*:[^;"]*;?/gi, "");
+    }
+    const sz = readSvgSize(out);
+    return { svg: out, w: sz.w, h: sz.h };
+  }
+
+  function buildPrintHtml(pages, { paper = "fit", title = "Diagram", stripShadows = true, bg = "#ffffff" } = {}) {
+    const multi = pages.length > 1;
+    const cssPages = [];
+    const sections = [];
+    let clampedCount = 0;
+    let minScale = 1;
+
+    pages.forEach((p, idx) => {
+      const clean = sanitizePrintSvg(p.svg, { stripShadows });
+      const showTitle = !!(p.title && (multi || p.showTitle));
+      const lay = computePageLayout(clean.w, clean.h, paper, showTitle);
+      if (lay.clamped) { clampedCount++; minScale = Math.min(minScale, lay.scale); }
+      const pageBg = p.bg || bg || "#ffffff";
+      cssPages.push(`@page p${idx} { size: ${lay.pageW}${lay.unit} ${lay.pageH}${lay.unit}; margin: 0; }`);
+      const padCss = lay.unit === "mm" ? `${lay.marginMm}mm` : "0";
+      const svgCss = `width:${lay.drawW}${lay.unit};height:${lay.drawH}${lay.unit};max-width:none;max-height:none;display:block;`;
+      const svgOut = clean.svg.replace(/<svg\b[^>]*>/i, tag => {
+        const noStyle = tag.replace(/\sstyle="[^"]*"/i, "");
+        return noStyle.replace(/<svg\b/i, `<svg style="${svgCss}"`);
+      });
+      const heading = showTitle ? `<div class="pv-ttl">${esc(p.title)}</div>` : "";
+      const pageCls = `page-${idx}`;
+      cssPages.push(`.${pageCls} { page: p${idx}; width:${lay.pageW}${lay.unit}; height:${lay.pageH}${lay.unit}; padding:${padCss}; background:${esc(pageBg)}; }`);
+      sections.push(`<section class="page ${pageCls}">${heading}<div class="pv-box">${svgOut}</div></section>`);
+    });
+
+    const shadowKill = stripShadows
+      ? "svg, svg * { filter: none !important; box-shadow: none !important; }"
+      : "";
+    const html = [
+      "<!doctype html>",
+      "<html><head><meta charset=\"utf-8\">",
+      `<title>${esc(title)}</title>`,
+      "<style>",
+      "* { box-sizing: border-box; }",
+      "html, body { margin: 0; padding: 0; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
+      ".page { overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; break-after: page; page-break-after: always; }",
+      ".page:last-child { break-after: auto; page-break-after: auto; }",
+      ".pv-ttl { width: 100%; font: 600 14px/1.3 system-ui, Arial, sans-serif; color: #0f172a; padding: 4px 10px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+      ".pv-box { flex: 1 1 0; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }",
+      shadowKill,
+      ...cssPages,
+      "</style></head><body>",
+      ...sections,
+      "</body></html>",
+    ].join("\n");
+    return { html, pageCount: pages.length, clamped: clampedCount > 0, minScale };
+  }
+
+  function printPages(pages, opts = {}) {
+    const built = buildPrintHtml(pages, opts);
+    return new Promise((resolve, reject) => {
+      const iframe = document.createElement("iframe");
+      iframe.setAttribute("aria-hidden", "true");
+      iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+      let done = false;
+      const cleanup = () => { if (done) return; done = true; setTimeout(() => iframe.remove(), 1200); };
+      iframe.onload = () => {
+        const win = iframe.contentWindow;
+        const run = () => {
+          if (!win || typeof win.print !== "function") {
+            cleanup();
+            return reject(new Error(tr("Trình duyệt này chặn hộp In — hãy mở bằng Chrome hoặc Edge để xuất PDF.")));
+          }
+          try {
+            win.onafterprint = cleanup;
+            win.focus();
+            win.print();
+            resolve(built);
+            setTimeout(cleanup, 60000);
+          } catch {
+            cleanup();
+            reject(new Error(tr("Trình duyệt này chặn hộp In — hãy mở bằng Chrome hoặc Edge để xuất PDF.")));
+          }
+        };
+        const waitFonts = win?.document?.fonts?.ready;
+        if (waitFonts) waitFonts.then(() => setTimeout(run, 60), () => setTimeout(run, 60));
+        else setTimeout(run, 80);
+      };
+      iframe.onerror = () => {
+        cleanup();
+        reject(new Error(tr("Trình duyệt này chặn hộp In — hãy mở bằng Chrome hoặc Edge để xuất PDF.")));
+      };
+      iframe.srcdoc = built.html;
+      document.body.append(iframe);
+    });
+  }
+
+  return { PAPERS, MAX_IN, readSvgSize, computePageLayout, sanitizePrintSvg, buildPrintHtml, printPages };
+})();
+if (typeof module !== "undefined") module.exports = { DiagramPrint };
+// Standalone, dependency-free viewer code embedded inside exported interactive HTML files.
+// Never put the literal script opening tag anywhere in this file (build enforces that rule).
+const InteractiveHtmlViewer = (() => {
+  function __dgViewerMain() {
+    const rawEl = document.getElementById("dg-data");
+    if (!rawEl) return;
+    let data;
+    try { data = JSON.parse(rawEl.textContent || "{}"); } catch { return; }
+    const views = Array.isArray(data.views) ? data.views : [];
+    const L = data.labels || {};
+    const stage = document.getElementById("stage");
+    const viewEl = document.getElementById("view");
+    const selView = document.getElementById("selView");
+    const btnBack = document.getElementById("btnBack");
+    const zPct = document.getElementById("zPct");
+    const btnIso = document.getElementById("btnIso");
+    const sBar = document.getElementById("sBar");
+    const sIn = document.getElementById("sIn");
+    const sCnt = document.getElementById("sCnt");
+    const tip = document.getElementById("tip");
+    const srcPanel = document.getElementById("srcPanel");
+    const srcPre = document.getElementById("srcPre");
+    const btnSrc = document.getElementById("btnSrc");
+
+    let curIdx = 0, drillStack = [], focusMode = false;
+    let s = 1, tx = 0, ty = 0, drag = null, pinch = null, downPos = null;
+    let searchItems = [], searchHits = [], hitIdx = -1;
+    const touches = new Map();
+    const DROP_TAGS = "script,iframe,frame,frameset,object,embed,link,meta,base,form,input,button,textarea,audio,video,animate,animateMotion,animateTransform,set,discard,handler,listener";
+    const URL_ATTR = /^(?:href|xlink:href|src|action|formaction)$/i;
+    const SAFE_URL = /^(?:#|data:image\/(?:png|jpe?g|gif|webp|svg\+xml)[;,])/i;
+    const BAD_VAL = /(?:java|vb)script:|data:text\/html/i;
+
+    function parseSafeSvg(svgStr) {
+      const cleaned = String(svgStr || "").replace(/^\s*<\?xml[^>]*>/i, "").replace(/^\s*<!DOCTYPE[^>]*>/i, "");
+      const doc = new DOMParser().parseFromString(cleaned, "image/svg+xml");
+      let root = doc.documentElement;
+      if (!root || root.localName.toLowerCase() !== "svg") {
+        const htmlDoc = new DOMParser().parseFromString(cleaned, "text/html");
+        root = htmlDoc.querySelector("svg");
+      }
+      if (!root) return null;
+      root.querySelectorAll(DROP_TAGS).forEach(n => n.remove());
+      for (const el of [root, ...root.querySelectorAll("*")]) {
+        for (const a of [...el.attributes]) {
+          const val = a.value.replace(/[\s\0-\x1f]+/g, "");
+          if (/^on|^ping$/i.test(a.name) || (URL_ATTR.test(a.name) && !SAFE_URL.test(a.value.trim())) || BAD_VAL.test(val)) {
+            el.removeAttribute(a.name);
+          }
+        }
+      }
+      return document.importNode(root, true);
+    }
+
+    const curSvg = () => stage.querySelector("svg");
+    const applyTf = () => {
+      stage.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")";
+      zPct.textContent = Math.round(s * 100) + "%";
+    };
+    function zoomAt(f, cx, cy) {
+      const ns = Math.min(20, Math.max(0.05, s * f));
+      tx = cx - (cx - tx) * ns / s;
+      ty = cy - (cy - ty) * ns / s;
+      s = ns;
+      applyTf();
+    }
+    function fit() {
+      const r = viewEl.getBoundingClientRect(), w = stage.offsetWidth, h = stage.offsetHeight;
+      if (!w || !h || !r.width || !r.height) return;
+      s = Math.max(0.05, Math.min((r.width - 32) / w, (r.height - 32) / h));
+      tx = (r.width - w * s) / 2;
+      ty = Math.max(12, (r.height - h * s) / 2);
+      applyTf();
+    }
+    function focusBox(bx, by, bw, bh) {
+      const r = viewEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const fs = Math.min((r.width * 0.65) / Math.max(bw, 40), (r.height * 0.65) / Math.max(bh, 40));
+      s = Math.min(2.5, Math.max(0.6, fs));
+      tx = r.width / 2 - (bx + bw / 2) * s;
+      ty = r.height / 2 - (by + bh / 2) * s;
+      applyTf();
+    }
+    const midZoom = f => { const r = viewEl.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); };
+
+    function indexSearch() {
+      const svg = curSvg();
+      searchItems = [];
+      if (!svg) return;
+      const seen = new Set();
+      const add = (el, txt) => {
+        const label = String(txt || "").replace(/\s+/g, " ").trim();
+        if (!label || seen.has(el)) return;
+        seen.add(el);
+        searchItems.push({ el, lo: label.toLowerCase() });
+      };
+      const nodes = svg.querySelectorAll("g.node");
+      if (nodes.length) {
+        nodes.forEach(g => add(g, g.textContent));
+        svg.querySelectorAll("g.cluster").forEach(g => { const t = g.querySelector(":scope > text"); if (t) add(g, t.textContent); });
+        return;
+      }
+      const mmd = svg.querySelectorAll("g.node, g.cluster, g.actor, g[id^='entity-'], g.classGroup");
+      if (mmd.length) { mmd.forEach(g => add(g, g.textContent)); return; }
+      svg.querySelectorAll("text, foreignObject").forEach(el => {
+        if (el.localName === "text" && el.closest("foreignObject")) return;
+        add(el.closest("g") || el, el.textContent);
+      });
+    }
+    const clearHits = () => curSvg()?.querySelectorAll(".nav-hit").forEach(e => e.classList.remove("nav-hit"));
+    function jumpHit(idx) {
+      clearHits();
+      if (!searchHits.length) { sCnt.textContent = sIn.value.trim() ? (L.noHit || "0") : ""; return; }
+      hitIdx = ((idx % searchHits.length) + searchHits.length) % searchHits.length;
+      const el = searchHits[hitIdx].el;
+      el.classList.add("nav-hit");
+      const sr = stage.getBoundingClientRect(), er = el.getBoundingClientRect();
+      focusBox((er.left - sr.left) / s, (er.top - sr.top) / s, er.width / s, er.height / s);
+      sCnt.textContent = (hitIdx + 1) + "/" + searchHits.length;
+    }
+    function runSearch() {
+      const q = sIn.value.trim().toLowerCase();
+      if (!searchItems.length) indexSearch();
+      searchHits = q ? searchItems.filter(it => it.lo.includes(q)) : [];
+      hitIdx = -1;
+      if (searchHits.length) jumpHit(0);
+      else { clearHits(); sCnt.textContent = q ? (L.noHit || "0") : ""; }
+    }
+
+    const gvTitle = g => (g.querySelector(":scope > title")?.textContent || "").trim();
+    const gvKey = str => str.split(":")[0].trim();
+    function clearFocus() {
+      const svg = curSvg();
+      if (!svg) return;
+      svg.classList.remove("focus-on");
+      svg.querySelectorAll(".keep").forEach(e => e.classList.remove("keep"));
+    }
+    function isolateNode(nodeG) {
+      const svg = curSvg();
+      if (!svg || !nodeG) return false;
+      clearFocus();
+      const id = gvTitle(nodeG);
+      if (id) {
+        const keep = new Set([id]), edges = [];
+        svg.querySelectorAll("g.edge").forEach(eg => {
+          const m = /^(.+?)\s*(?:->|--)\s*(.+)$/.exec(gvTitle(eg));
+          if (!m) return;
+          const a = gvKey(m[1]), b = gvKey(m[2]);
+          if (a === id || b === id) { keep.add(a); keep.add(b); edges.push(eg); }
+        });
+        svg.classList.add("focus-on");
+        svg.querySelectorAll("g.node").forEach(g => { if (keep.has(gvTitle(g))) g.classList.add("keep"); });
+        edges.forEach(eg => eg.classList.add("keep"));
+        return true;
+      }
+      const root = svg.getScreenCTM()?.inverse();
+      if (!root) return false;
+      const toRoot = el => root.multiply(el.getScreenCTM());
+      const boxes = [...svg.querySelectorAll("g.node, g.cluster, g.statediagram-cluster")].map(el => {
+        const b = el.getBBox(), m = toRoot(el);
+        const p = new DOMPoint(b.x, b.y).matrixTransform(m), q = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+        return { el, x1: p.x, y1: p.y, x2: q.x, y2: q.y, frame: !el.classList.contains("node") };
+      });
+      const dist = (b, p) => {
+        const dx = Math.max(b.x1 - p.x, 0, p.x - b.x2), dy = Math.max(b.y1 - p.y, 0, p.y - b.y2);
+        return dx || dy || !b.frame ? Math.hypot(dx, dy) : Math.min(p.x - b.x1, b.x2 - p.x, p.y - b.y1, b.y2 - p.y);
+      };
+      const touched = p => boxes.reduce((best, b) => { const d = dist(b, p); return d < best.d ? { el: b.el, d } : best; }, { el: null, d: Infinity }).el;
+      const keep = new Set([nodeG]);
+      svg.querySelectorAll("[data-edge]").forEach(edge => {
+        const path = edge.localName === "path" ? edge : edge.querySelector("path");
+        if (!path || typeof path.getTotalLength !== "function") return;
+        const m = toRoot(path), ends = [0, path.getTotalLength()].map(len => touched(path.getPointAtLength(len).matrixTransform(m)));
+        if (!ends.includes(nodeG)) return;
+        ends.forEach(el => { if (el) keep.add(el); });
+        keep.add(edge);
+        svg.querySelectorAll("g.edgeLabel [data-id]").forEach(l => {
+          if (l.dataset.id === (edge.dataset.id || "")) keep.add(l.closest("g.edgeLabel"));
+        });
+      });
+      svg.classList.add("focus-on");
+      keep.forEach(el => el.classList.add("keep"));
+      return true;
+    }
+
+    function updateBack() { btnBack.hidden = !drillStack.length; }
+    function showView(idx, fromDrill = false) {
+      if (idx < 0 || idx >= views.length) return;
+      if (!fromDrill && idx !== curIdx) drillStack = [];
+      curIdx = idx;
+      if (selView) selView.value = String(idx);
+      const v = views[idx];
+      const svg = parseSafeSvg(v.svg);
+      stage.replaceChildren();
+      if (svg) {
+        const vb = svg.viewBox?.baseVal;
+        if (vb && vb.width) { svg.setAttribute("width", String(vb.width)); svg.setAttribute("height", String(vb.height)); }
+        svg.style.maxWidth = "none";
+        stage.append(svg);
+        const drills = v.drillMap || {};
+        Object.keys(drills).forEach(uid => {
+          const el = svg.querySelector("#sz_" + CSS.escape(uid));
+          if (el) el.classList.add("drillable");
+        });
+      }
+      viewEl.style.backgroundColor = v.bg || "#ffffff";
+      searchItems = []; searchHits = []; hitIdx = -1;
+      clearFocus();
+      updateBack();
+      requestAnimationFrame(() => { fit(); if (!sBar.hidden) runSearch(); });
+    }
+
+    function drillInto(uid) {
+      const target = views[curIdx]?.drillMap?.[uid];
+      if (!target) return false;
+      const ti = views.findIndex(x => x.id === target.id);
+      if (ti < 0 || ti === curIdx) return false;
+      drillStack.push(curIdx);
+      showView(ti, true);
+      return true;
+    }
+
+    const spread = () => {
+      const list = [...touches.values()], r = viewEl.getBoundingClientRect();
+      const a = list[0], b = list[1];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top };
+    };
+    const seat = () => {
+      const [t] = touches.values();
+      drag = t ? { dx: t.x - tx, dy: t.y - ty } : null;
+      pinch = touches.size === 2 ? spread() : null;
+    };
+
+    viewEl.addEventListener("wheel", e => {
+      e.preventDefault();
+      const r = viewEl.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    viewEl.addEventListener("pointerdown", e => {
+      if (e.button || sBar.contains(e.target)) return;
+      downPos = { x: e.clientX, y: e.clientY };
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      seat();
+      viewEl.setPointerCapture(e.pointerId);
+      viewEl.classList.add("grab");
+    });
+    viewEl.addEventListener("pointermove", e => {
+      if (touches.has(e.pointerId)) {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch) {
+          const p = spread();
+          tx += p.cx - pinch.cx; ty += p.cy - pinch.cy;
+          zoomAt(p.d / Math.max(1, pinch.d), p.cx, p.cy);
+          pinch = p;
+        } else if (drag && touches.size === 1) {
+          tx = e.clientX - drag.dx; ty = e.clientY - drag.dy;
+          applyTf();
+        }
+        tip.hidden = true;
+        return;
+      }
+      const el = e.target.closest?.("[xlink\\:title], [title], g.node, a");
+      const rawTip = el && (el.getAttribute("xlink:title") || el.getAttribute("data-tip") || el.getAttribute("title") || el.querySelector?.(":scope > title")?.textContent);
+      const txt = String(rawTip || "").trim();
+      if (!txt || !stage.contains(el)) { tip.hidden = true; return; }
+      tip.textContent = txt;
+      tip.hidden = false;
+      const vr = viewEl.getBoundingClientRect();
+      const left = Math.min(vr.width - 260, Math.max(8, e.clientX - vr.left + 12));
+      const top = Math.min(vr.height - 60, Math.max(8, e.clientY - vr.top + 14));
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    });
+    const stopPtr = e => { touches.delete(e.pointerId); seat(); if (!touches.size) viewEl.classList.remove("grab"); };
+    viewEl.addEventListener("pointerup", stopPtr);
+    viewEl.addEventListener("pointercancel", stopPtr);
+    viewEl.addEventListener("pointerleave", () => { tip.hidden = true; });
+
+    viewEl.addEventListener("click", e => {
+      if (sBar.contains(e.target)) return;
+      if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      const nodeG = e.target.closest?.("g.node");
+      if (e.ctrlKey && nodeG && /^sz_/.test(nodeG.id) && drillInto(nodeG.id.slice(3))) return;
+      if (focusMode || e.altKey) {
+        if (!nodeG || !isolateNode(nodeG)) clearFocus();
+      }
+    });
+    viewEl.addEventListener("dblclick", e => {
+      if (sBar.contains(e.target)) return;
+      const sz = e.target.closest?.("g.drillable");
+      if (sz && drillInto(sz.id.slice(3))) e.preventDefault();
+    });
+
+    if (selView && views.length > 1) {
+      views.forEach((v, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = v.label || ("View " + (i + 1));
+        selView.append(opt);
+      });
+      selView.hidden = false;
+      selView.onchange = () => showView(+selView.value, false);
+    }
+    btnBack.onclick = () => { if (drillStack.length) showView(drillStack.pop(), true); };
+    document.getElementById("zIn").onclick = () => midZoom(1.25);
+    document.getElementById("zOut").onclick = () => midZoom(0.8);
+    zPct.onclick = () => { const r = viewEl.getBoundingClientRect(); zoomAt(1 / s, r.width / 2, r.height / 2); };
+    document.getElementById("zFit").onclick = fit;
+    btnIso.onclick = () => {
+      focusMode = !focusMode;
+      btnIso.classList.toggle("on", focusMode);
+      btnIso.setAttribute("aria-pressed", String(focusMode));
+      if (!focusMode) clearFocus();
+    };
+    document.getElementById("btnFind").onclick = () => {
+      sBar.hidden = !sBar.hidden;
+      if (!sBar.hidden) { indexSearch(); sIn.focus(); sIn.select(); runSearch(); } else clearHits();
+    };
+    sIn.oninput = runSearch;
+    document.getElementById("sPrev").onclick = () => jumpHit(hitIdx - 1);
+    document.getElementById("sNext").onclick = () => jumpHit(hitIdx + 1);
+    document.getElementById("sClose").onclick = () => { sBar.hidden = true; clearHits(); };
+    sIn.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.preventDefault(); sBar.hidden = true; clearHits(); }
+      else if (e.key === "Enter") { e.preventDefault(); jumpHit(hitIdx + (e.shiftKey ? -1 : 1)); }
+    });
+    if (btnSrc && data.source) {
+      btnSrc.hidden = false;
+      srcPre.textContent = data.source;
+      btnSrc.onclick = () => { srcPanel.hidden = !srcPanel.hidden; };
+      document.getElementById("srcClose").onclick = () => { srcPanel.hidden = true; };
+    }
+    document.addEventListener("keydown", e => {
+      if (document.activeElement === sIn) return;
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault(); sBar.hidden = false; indexSearch(); sIn.focus(); sIn.select(); runSearch(); return;
+      }
+      if (e.key === "Escape") { sBar.hidden = true; clearHits(); clearFocus(); if (srcPanel) srcPanel.hidden = true; }
+      else if (e.key === "+" || e.key === "=") midZoom(1.25);
+      else if (e.key === "-") midZoom(0.8);
+      else if (e.key === "0") fit();
+      else if (e.key === "1") { const r = viewEl.getBoundingClientRect(); zoomAt(1 / s, r.width / 2, r.height / 2); }
+    });
+    window.addEventListener("resize", fit);
+    if (views.length) showView(0, false);
+  }
+
+  function source() {
+    return "(" + __dgViewerMain.toString() + ")();";
+  }
+
+  return { source };
+})();
+if (typeof module !== "undefined") module.exports = { InteractiveHtmlViewer };
+// Builds a self-contained offline interactive HTML file with strict SHA-256 CSP and zero network access.
+// Note: build forbids the literal opening script tag in included JS files, so tags are assembled at runtime.
+const InteractiveHtmlExport = (() => {
+  const S_OPEN = "<" + "script>";
+  const S_CLOSE = "</" + "script>";
+  const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tr = (s, args) => typeof T === "function" ? T(s, args) : String(s).replace(/\{(\w+)\}/g, (_, k) => args?.[k] ?? `{${k}}`);
+
+  // Compact pure-JS SHA-256 (FIPS 180-4) so CSP hashing works on file:// without crypto.subtle.
+  const K256 = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+  function sha256Base64(text) {
+    const bytes = new TextEncoder().encode(text);
+    const bitLen = bytes.length * 8;
+    const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < paddedLen; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+      for (let j = 16; j < 64; j++) {
+        const s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+        const s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let j = 0; j < 64; j++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K256[j] + w[j]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer);
+    [h0, h1, h2, h3, h4, h5, h6, h7].forEach((v, idx) => ov.setUint32(idx * 4, v, false));
+    let bin = "";
+    for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+    return btoa(bin);
+  }
+
+  function cleanSvgForHtml(rawSvg) {
+    const noMeta = String(rawSvg || "")
+      .replace(/^\s*<\?xml[^>]*>/i, "")
+      .replace(/^\s*<!DOCTYPE[^>]*>/i, "")
+      .replace(/<!--[\s\S]*?-->/g, "");
+    if (typeof SvgSanitizer !== "undefined" && typeof XMLSerializer !== "undefined") {
+      const node = SvgSanitizer.clean(noMeta);
+      node.querySelectorAll("metadata").forEach(m => m.remove());
+      node.removeAttribute("data-diagram-src");
+      return new XMLSerializer().serializeToString(node);
+    }
+    return noMeta.replace(/<metadata\b[\s\S]*?<\/metadata>/gi, "").replace(/\sdata-diagram-src="[^"]*"/gi, "");
+  }
+
+  function defaultLabels() {
+    return {
+      findPlaceholder: tr("Tìm node / bảng trên sơ đồ…"),
+      noHit: tr("0 khớp"),
+      fit: tr("Vừa khung"),
+      isolate: tr("◎ Cô lập"),
+      back: tr("← View trước"),
+      search: tr("🔍"),
+      source: tr("Mã nguồn"),
+      close: tr("Đóng (Esc)"),
+    };
+  }
+
+  const VIEWER_CSS = [
+    "*{box-sizing:border-box}",
+    "html,body{height:100%;margin:0;font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;background:#f1f5f9}",
+    "body{display:grid;grid-template-rows:auto minmax(0,1fr)}",
+    ".hdr{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 12px;background:#164e63;color:#ecfeff;border-bottom:1px solid #0e7490}",
+    ".hdr h1{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw}",
+    ".meta{font-size:11.5px;opacity:.85;white-space:nowrap}",
+    ".sp{flex:1}",
+    "button,select,input{font:inherit;color:inherit}",
+    ".hdr button,.hdr select{background:#1f6b85;border:1px solid #4b93aa;border-radius:6px;padding:4px 8px;cursor:pointer;color:#ecfeff}",
+    ".hdr button:hover,.hdr select:hover{background:#267c99}",
+    ".hdr button.on{background:#c2410c;border-color:#fb923c}",
+    ".seg{display:inline-flex}",
+    ".seg button{border-radius:0;margin-left:-1px}",
+    ".seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}",
+    ".seg button:last-child{border-radius:0 6px 6px 0}",
+    "#view{position:relative;overflow:hidden;cursor:grab;user-select:none;touch-action:none;background:#fff;background-image:radial-gradient(rgba(100,116,139,.22) 1px,transparent 1px);background-size:18px 18px}",
+    "#view.grab{cursor:grabbing}",
+    "#stage{position:absolute;left:0;top:0;transform-origin:0 0}",
+    "#stage svg{display:block}",
+    "#stage .nav-hit{outline:3px solid #ea580c;outline-offset:3px;filter:drop-shadow(0 0 6px rgba(234,88,12,.55))}",
+    "#stage svg.focus-on g.node,#stage svg.focus-on g.edge,#stage svg.focus-on g.cluster,#stage svg.focus-on g.statediagram-cluster,#stage svg.focus-on .edgePath,#stage svg.focus-on .edgeLabel,#stage svg.focus-on [data-edge]{opacity:.13;transition:opacity .15s}",
+    "#stage svg.focus-on .keep,#stage svg.focus-on .keep .edgeLabel{opacity:1!important}",
+    "#stage g.drillable{cursor:pointer}",
+    "#stage g.drillable:hover{filter:brightness(1.06) drop-shadow(0 0 4px rgba(14,116,144,.5))}",
+    ".sbar{position:absolute;top:8px;right:8px;z-index:6;display:flex;gap:4px;align-items:center;padding:6px 8px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 20px rgba(15,23,42,.18);max-width:calc(100% - 16px)}",
+    ".sbar[hidden],.src-panel[hidden],.tip[hidden],button[hidden],select[hidden]{display:none}",
+    ".sbar input{width:170px;min-width:0;padding:4px 6px;border:1px solid #cbd5e1;border-radius:5px;color:#0f172a;background:#fff}",
+    ".sbar button{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:5px;padding:3px 7px;cursor:pointer;color:#0f172a}",
+    ".tip{position:absolute;z-index:7;max-width:260px;padding:5px 8px;background:#0f172a;color:#f8fafc;border-radius:6px;font-size:12px;pointer-events:none;white-space:pre-wrap;word-break:break-word;box-shadow:0 4px 14px rgba(15,23,42,.25)}",
+    ".src-panel{position:fixed;inset:10% 8%;z-index:10;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(15,23,42,.3)}",
+    ".src-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #cbd5e1}",
+    ".src-panel pre{margin:0;padding:12px;overflow:auto;flex:1;font:12px/1.45 Consolas,monospace;background:#f8fafc}",
+    "@media (max-width:640px){.hdr{flex-wrap:nowrap;overflow-x:auto}.hdr>*{flex:none}.hdr h1{max-width:48vw}.hdr button,.hdr select{min-height:36px}.sbar input{font-size:16px;width:140px}.src-panel{inset:6% 3%}}",
+  ].join("");
+
+  function buildHtml({ title = "Diagram", date = new Date().toISOString().slice(0, 10), views = [], source = null, includeSource = false, lang = "vi", labels = null }) {
+    const cleanViews = views.map((v, i) => ({
+      id: String(v.id || `view-${i + 1}`),
+      label: String(v.label || title),
+      bg: String(v.bg || "#ffffff"),
+      svg: cleanSvgForHtml(v.svg),
+      drillMap: v.drillMap && typeof v.drillMap === "object" ? v.drillMap : {},
+    }));
+    const payload = {
+      title: String(title),
+      date: String(date),
+      views: cleanViews,
+      labels: labels || defaultLabels(),
+    };
+    if (includeSource && typeof source === "string" && source.length) payload.source = source;
+
+    const viewerJs = InteractiveHtmlViewer.source();
+    const hash = sha256Base64(viewerJs);
+    const csp = `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'`;
+    const L = payload.labels;
+    const htmlLang = lang === "en" ? "en" : "vi";
+    const jsonEsc = escHtml(JSON.stringify(payload));
+
+    const html = [
+      "<!doctype html>",
+      `<html lang="${htmlLang}">`,
+      "<head>",
+      '<meta charset="utf-8">',
+      `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      `<title>${escHtml(title)}</title>`,
+      `<style>${VIEWER_CSS}</style>`,
+      "</head>",
+      "<body>",
+      '<header class="hdr">',
+      `  <h1>${escHtml(title)}</h1>`,
+      `  <span class="meta">${escHtml(date)}</span>`,
+      `  <button id="btnBack" type="button" hidden>${escHtml(L.back)}</button>`,
+      '  <select id="selView" hidden aria-label="View"></select>',
+      '  <span class="sp"></span>',
+      `  <button id="btnFind" type="button" title="${escHtml(L.findPlaceholder)}">${escHtml(L.search)}</button>`,
+      `  <button id="btnIso" type="button" aria-pressed="false">${escHtml(L.isolate)}</button>`,
+      '  <span class="seg"><button id="zOut" type="button">−</button><button id="zPct" type="button">100%</button><button id="zIn" type="button">+</button></span>',
+      `  <button id="zFit" type="button">${escHtml(L.fit)}</button>`,
+      `  <button id="btnSrc" type="button" hidden>${escHtml(L.source)}</button>`,
+      "</header>",
+      '<main id="view" tabindex="0">',
+      '  <div id="stage"></div>',
+      '  <div id="sBar" class="sbar" hidden>',
+      `    <input id="sIn" type="text" placeholder="${escHtml(L.findPlaceholder)}">`,
+      '    <span id="sCnt"></span>',
+      '    <button id="sPrev" type="button">↑</button>',
+      '    <button id="sNext" type="button">↓</button>',
+      '    <button id="sClose" type="button">✕</button>',
+      "  </div>",
+      '  <div id="tip" class="tip" hidden></div>',
+      "</main>",
+      `<div id="srcPanel" class="src-panel" hidden><div class="src-head"><b>${escHtml(L.source)}</b><button id="srcClose" type="button" title="${escHtml(L.close)}">✕</button></div><pre id="srcPre"></pre></div>`,
+      `<div id="dg-data" hidden>${jsonEsc}</div>`,
+      S_OPEN + viewerJs + S_CLOSE,
+      "</body>",
+      "</html>",
+    ].join("\n");
+    return { html, hash, csp, viewCount: cleanViews.length };
+  }
+
+  return { buildHtml, sha256Base64, cleanSvgForHtml };
+})();
+if (typeof module !== "undefined") module.exports = { InteractiveHtmlExport };
 // Approximate colouring for the overlay <pre> (no grammar): comments, strings, arrows, keywords of the active engine.
 const Highlight = (() => {
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -14333,8 +15192,9 @@ const StructurizrEngine = (() => {
     const { ws, views } = parseWorkspace(code);
     const items = [];
     for (const v of views) {
-      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
-      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text) });
+      const drills = StructurizrViews.drillMap(ws, v, views);
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend, drillMap: drills });
+      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text), drillMap: drills });
     }
     return items;
   }
@@ -16334,6 +17194,127 @@ const ExportMenu = (() => {
 
   return { bind, open, close, toggle, isOpen: () => !menu()?.hidden };
 })();
+// Dialog handlers for PDF (Save-as-PDF via print iframe) and standalone interactive HTML export.
+const ExportDialogs = (() => {
+  const pdfDlg = () => $("pdfDlg");
+  const htmlDlg = () => $("htmlDlg");
+
+  function currentPlainSvg(s) {
+    return Exporter.svgText(s, lastBg, { plainText: true, transparent: false, meta: null });
+  }
+
+  function updatePdfNote() {
+    const note = $("pdfNote");
+    const s = currentSvg();
+    if (!note || !s) return;
+    const raw = currentPlainSvg(s);
+    const sz = DiagramPrint.readSvgSize(raw);
+    const lay = DiagramPrint.computePageLayout(sz.w, sz.h, $("pdfPaper").value, false);
+    if (lay.clamped) {
+      note.textContent = T("Sơ đồ lớn hơn giới hạn 200 inch của PDF — sẽ thu nhỏ còn {pct}% để vừa trang.", { pct: Math.round(lay.scale * 100) });
+      note.hidden = false;
+    } else {
+      note.hidden = true;
+    }
+  }
+
+  function openPdf() {
+    const s = needSvg();
+    if (!s) return;
+    const multi = typeof engine.renderAllViews === "function";
+    $("pdfTitle").value = baseName();
+    $("pdfAllWrap").hidden = !multi;
+    $("pdfAllViews").checked = multi;
+    $("pdfErr").hidden = true;
+    updatePdfNote();
+    if (!pdfDlg().open) pdfDlg().showModal();
+  }
+
+  async function runPdf() {
+    const err = $("pdfErr");
+    err.hidden = true;
+    const s = needSvg();
+    if (!s) return;
+    try {
+      const title = $("pdfTitle").value.trim() || baseName();
+      const paper = $("pdfPaper").value;
+      const stripShadows = $("pdfNoShadow").checked;
+      let pages;
+      if (!$("pdfAllWrap").hidden && $("pdfAllViews").checked && typeof engine.renderAllViews === "function") {
+        const all = await engine.renderAllViews($("src").value, readConfig());
+        if (!all.length) throw new Error(T("Không có view nào để xuất."));
+        pages = all.map(v => ({ title: v.label, svg: v.svg, bg: "#ffffff" }));
+      } else {
+        pages = [{ title, svg: currentPlainSvg(s), bg: lastBg, showTitle: false }];
+      }
+      const res = await DiagramPrint.printPages(pages, { paper, title, stripShadows, bg: lastBg });
+      pdfDlg().close();
+      const scaleNote = res.clamped ? " " + T("(đã thu nhỏ còn {pct}%)", { pct: Math.round(res.minScale * 100) }) : "";
+      flash(T("Đã mở hộp In ({n} trang) — chọn “Lưu dưới dạng PDF”.", { n: res.pageCount }) + scaleNote, "good");
+    } catch (e) {
+      err.textContent = String(e?.message || e);
+      err.hidden = false;
+    }
+  }
+
+  function openHtml() {
+    const s = needSvg();
+    if (!s) return;
+    const multi = typeof engine.renderAllViews === "function";
+    $("htmlTitle").value = baseName();
+    // Default OFF (D7): exported interactive HTML is meant to be shared externally.
+    $("htmlIncludeSrc").checked = false;
+    $("htmlAllWrap").hidden = !multi;
+    $("htmlAllViews").checked = multi;
+    $("htmlErr").hidden = true;
+    if (!htmlDlg().open) htmlDlg().showModal();
+  }
+
+  async function runHtml() {
+    const err = $("htmlErr");
+    err.hidden = true;
+    const s = needSvg();
+    if (!s) return;
+    try {
+      const title = $("htmlTitle").value.trim() || baseName();
+      const includeSource = $("htmlIncludeSrc").checked;
+      let views;
+      if (!$("htmlAllWrap").hidden && $("htmlAllViews").checked && typeof engine.renderAllViews === "function") {
+        const all = await engine.renderAllViews($("src").value, readConfig());
+        if (!all.length) throw new Error(T("Không có view nào để xuất."));
+        views = all.map(v => ({ id: v.id, label: v.label, svg: v.svg, bg: "#ffffff", drillMap: v.drillMap || {} }));
+      } else {
+        views = [{ id: "main", label: title, svg: currentPlainSvg(s), bg: lastBg, drillMap: {} }];
+      }
+      const built = InteractiveHtmlExport.buildHtml({
+        title,
+        views,
+        source: includeSource ? $("src").value : null,
+        includeSource,
+        lang: I18n.lang,
+      });
+      download(baseName() + ".html", new Blob([built.html], { type: "text/html;charset=utf-8" }));
+      htmlDlg().close();
+      const note = includeSource ? " " + T("File có kèm mã nguồn.") : "";
+      flash(T("Đã tải file HTML tương tác ({n} view).", { n: built.viewCount }) + note, includeSource ? "warn" : "good");
+    } catch (e) {
+      err.textContent = String(e?.message || e);
+      err.hidden = false;
+    }
+  }
+
+  function bind() {
+    if ($("btnPdf")) $("btnPdf").onclick = openPdf;
+    if ($("pdfClose")) $("pdfClose").onclick = () => pdfDlg().close();
+    if ($("pdfPaper")) $("pdfPaper").onchange = updatePdfNote;
+    if ($("pdfRun")) $("pdfRun").onclick = runPdf;
+    if ($("btnHtml")) $("btnHtml").onclick = openHtml;
+    if ($("htmlClose")) $("htmlClose").onclick = () => htmlDlg().close();
+    if ($("htmlRun")) $("htmlRun").onclick = runHtml;
+  }
+
+  return { bind, openPdf, openHtml };
+})();
 function openEmbeddedMeta(meta, name) {
   const id = Object.hasOwn(ENGINES, meta.tab) ? meta.tab : engine.id;
   if (id !== engine.id) switchEngine(id, false);
@@ -16480,7 +17461,7 @@ function bindActions() {
   document.body.ondragover = e => { e.preventDefault(); document.body.classList.add("drop"); };
   document.body.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove("drop"); };
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind(); ExportMenu.bind();
+  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind(); ExportMenu.bind(); ExportDialogs.bind();
 }
 // Pure helpers for editing in View 2 and syncing back to View 1: minimal diff range, reverse op map, Markmap branch edits, diagram label edits, and JSON/XML tree edits.
 const TwoWayEdit = (() => {

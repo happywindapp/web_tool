@@ -185,3 +185,10 @@
     .export-head { display:flex; }
     .export-list button { min-height:42px; padding:8px 12px; }
   }
+  .exp-dlg { width:min(480px, 94vw); }
+  .exp-body { display:flex; flex-direction:column; gap:10px; padding:12px 14px; }
+  .exp-hint { margin:0; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .exp-row { display:flex; align-items:center; gap:10px; }
+  .exp-row > span { flex:0 0 88px; }
+  .exp-row > input, .exp-row > select { flex:1 1 0; min-width:0; }
+  .exp-foot { border-bottom:0; padding:6px 0 0; }

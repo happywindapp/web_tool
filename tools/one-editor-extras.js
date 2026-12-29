@@ -15654,7 +15654,7 @@ function tableCompareFactory() {
       const a = VN_NUM.test(v), b = EN_NUM.test(v);
       if (a && b) { both++; if (!sample) sample = v; } else if (a) vn++; else if (b) en++;
     }
-    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample };
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample, seen: vn + en > 0 };
   }
   function normNumStr(raw, style) {
     const t = String(raw ?? "").trim();
@@ -15727,25 +15727,28 @@ function tableCompareFactory() {
     const d = decParse(raw);
     return d && d.n >= 0n ? d : { n: 0n, s: 0 };
   }
+  // Same text, two meanings: "1.234" is 1234 in a VN column and 1.234 in an EN one (05/06 likewise). A guessed, ambiguous style proves nothing.
+  const readsDiffer = (a, b) => !!(a && b && ((a.num !== b.num && !a.unsure && !b.unsure) || (a.date !== b.date && a.date !== "auto" && b.date !== "auto")));
   function cmpCell(a, b, o, tolDec, stL, stR, warnFn) {
     const x = norm(a, o), y = norm(b, o);
-    if (x === y) return "exact";
+    const eq = x === y;
+    if (eq && !readsDiffer(stL, stR)) return "exact";
     if (x === "" || y === "") return "diff";
     if (stL || stR) {
       const dx = stL?.date ? normDateStr(x, stL.date) : null;
       const dy = stR?.date ? normDateStr(y, stR.date) : null;
       if (dx?.ambiguous) warnFn?.("ambiguous-date", dx.sample);
       if (dy?.ambiguous) warnFn?.("ambiguous-date", dy.sample);
-      if (dx?.val && dy?.val) return dx.val === dy.val ? "norm" : "diff";
+      if (dx?.val && dy?.val) return dx.val !== dy.val ? "diff" : eq ? "exact" : "norm";
       if (!LEAD0.test(x) && !LEAD0.test(y)) {
         const na = normNumStr(x, stL?.num || "en"), nb = normNumStr(y, stR?.num || "en");
         if (na && nb) {
-          if (decEq(na, nb)) return "norm";
+          if (decEq(na, nb)) return eq ? "exact" : "norm";
           if (tolDec.n > 0n && decWithin(na, nb, tolDec)) return "tol";
           return "diff";
         }
       }
-      return "diff";
+      return eq ? "exact" : "diff";
     }
     // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same exact decimal.
     if (LEAD0.test(x) || LEAD0.test(y)) return "diff";
@@ -15803,17 +15806,18 @@ function tableCompareFactory() {
       if (!o.norm) return null;
       const ns = sideTag === "L" ? o.norm.numL : o.norm.numR;
       const ds = sideTag === "L" ? o.norm.dateL : o.norm.dateR;
-      let num = ns;
+      let num = ns, unsure = false;
       if (ns === "auto") {
         const g = guessNumStyle(tbl.rows, colIdx);
-        num = g.style;
+        num = g.style; unsure = g.ambiguous || !g.seen;
         if (g.ambiguous) addWarn(sideTag, tbl.cols[colIdx], "ambiguous-num", g.sample);
       }
-      return { num, date: ds };
+      return { num, date: ds, unsure };
     };
     const kStyleL = o.norm ? kl.map(c => styleFor(L, c, "L")) : null;
     const kStyleR = o.norm ? kr.map(c => styleFor(R, c, "R")) : null;
     const cStyleL = o.norm ? cmp.map(c => styleFor(L, c.l, "L")) : null;
+    const tols = cmp.map(c => tolFor(c.key || c.name, o));
     const cStyleR = o.norm ? cmp.map(c => styleFor(R, c.r, "R")) : null;
 
     const byKey = new Map(), countL = new Map(), keysL = new Array(L.rows.length);
@@ -15841,8 +15845,7 @@ function tableCompareFactory() {
         const bad = [], approx = [];
         let rowTol = false, rowNorm = ext && rawKeyOf(row, kl, o) !== rawKeyOf(R.rows[j], kr, o);
         cmp.forEach((c, x) => {
-          const tol = tolFor(c.key || c.name, o);
-          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tol, cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
+          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tols[x], cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
           if (status === "diff") bad.push(x);
           else if (ext && (status === "tol" || status === "norm")) {
             approx.push(x);
@@ -25722,40 +25725,62 @@ const ArchiveView = (() => {
 // Pure module: maps real values to deterministic-per-session aliases (user_01@example.test, IP_01, ACCT_01...) and reverses aliases back to originals.
 const SmartAnonPure = (() => {
   const DEFAULTS = { email: true, phone: true, ip: true, jwt: true, secret: true, account: true, cccd: true };
-  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)$/;
+  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+(?:@example\.test)?)$/;
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  // Builds key=value (plain, JSON, escaped JSON \"k\":\"v\", XML attr) + XML tag (<ns:k>v</ns:k>) rules for one kind.
-  const keyRules = (kind, prefix, keys, valPat, skip) => [
-    { kind, prefix, group: 2, skip, re: new RegExp(`((?:^|(?<=[^\\w]))(?:${keys})(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?)(${valPat})`, "gi") },
-    { kind, prefix, group: 2, skip, re: new RegExp(`(<(?:[A-Za-z_][\\w.-]*:)?(?:${keys})(?:\\s+[^<>]*)?>\\s*)(${valPat})(?=\\s*<\\/)`, "gi") },
-  ];
+  const TOKEN = /(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)/g;
+  const EMPTY = /^(?:true|false|null|undefined|none)$/i;
+  const SCHEME = "(?:(?:Basic|Bearer|Digest|Token|ApiKey)[ \\t]+)?";
+  const BARE = "(?:[^\\s\"'\\\\<>,;&|\\x01]|\\\\(?![\"'nrt]))";
+
+  // Key rules by how the value is wrapped: "…", \"…\", bare, <tag>…</tag>. long = also matches prefixed keys (newPassword); short = whole key only.
+  // bare / quoted = value patterns; without quoted, everything up to the closing quote is the value.
+  function keyRules(kind, prefix, { long, short, bare, quoted, skip }) {
+    const names = [long && "[\\w-]{0,40}?(?:" + long + ")", short && "(?:[\\w-]{0,40}[_-])?(?:" + short + ")"].filter(Boolean).join("|");
+    const key = "(?<![\\w-])(?:" + names + ")(?:\\\\*[\"'])?";
+    const plain = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\.|(?!\\2)[^\\\\\\r\\n])+)(?=\\2|$)";
+    const escaped = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\{3,}[\"']|(?!\\2)[^\\r\\n])+?)(?=\\2|$)";
+    const rule = (re, group) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(skip && skip(v)), re: new RegExp(re, "gim") });
+    return [
+      rule("(" + key + "\\s*[:=]\\s*([\"'])" + SCHEME + ")" + plain, 3),
+      rule("(" + key + "\\s*[:=]\\s*(\\\\+[\"'])" + SCHEME + ")" + escaped, 3),
+      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2),
+      rule("(<(?:[A-Za-z_][\\w.-]*:)?(?:" + names + ")(?:\\s[^<>]*)?>\\s*(?:<!\\[CDATA\\[\\s*)?" + SCHEME + ")(" + (quoted || "[^<\\]]+?") + ")(?=\\s*(?:\\]\\]>\\s*)?<\\/)", 2),
+    ];
+  }
+  const ANY_BARE = "(?![=({\\[])" + BARE + "*(?![)}\\]])" + BARE;
+  const noDigit = v => !/\d/.test(v);
 
   // Order matters: longer structured tokens (JWT, secrets, email) match before short digits (account / phone).
   const RULES = [
     { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
     { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
-    ...keyRules("secret", "SECRET_", "api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|pwd|authorization|secret|token", "[A-Za-z0-9._~+\\/!@#$%^&*-]{6,}"),
+    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|client[_-]?secret|password|passwd|authorization|secret|token", short: "pwd", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { short: "pin|cvv|cvc|otp", bare: "\\d{3,8}\\b", quoted: "\\d{3,8}" }),
     { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
     { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
-    ...keyRules("cccd", "ID_", "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", "\\d{9,12}\\b"),
-    ...keyRules("account", "ACCT_", "account(?:no|number|id|_id|_no|_number)?|acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk|so[_-]?tai[_-]?khoan", "[A-Za-z0-9_-]{6,24}\\b", v => !/\d/.test(v)),
-    { kind: "account", prefix: "ACCT_", group: 2, skip: v => !/\d/.test(v), re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    ...keyRules("cccd", "ID_", { short: "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", bare: "[A-Z]?\\d{7,12}\\b", quoted: "[A-Z]?\\d{7,12}" }),
+    ...keyRules("account", "ACCT_", { long: "account(?:no|number|id|_id|_no|_number)?|so[_-]?tai[_-]?khoan", short: "acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk", bare: "[A-Za-z0-9][\\w.-]{2,}\\w", skip: v => noDigit(v) || v.length < 3 }),
+    { kind: "account", prefix: "ACCT_", group: 2, skip: noDigit, re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    ...keyRules("phone", "PHONE_", { long: "phone|mobile|telephone", short: "tel|sdt", bare: "\\+?\\d{8,15}\\b", quoted: "\\+?\\d[\\d .()-]{6,20}\\d" }),
     { kind: "phone", prefix: "PHONE_", re: /(?<![A-Za-z0-9_])(?:\+84|0)(?:[\s.-]?\d){8,10}\b/g },
   ];
 
   function createSession() {
-    const forward = new Map(), reverse = new Map(), counts = new Map();
-    const alias = (raw, kind, prefix, fmt) => {
+    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null };
+    const alias = (value, kind, prefix, fmt) => {
+      // A value may already hold an alias of an earlier rule: map the real text, so restore needs one pass.
+      const raw = reverse.size ? value.replace(TOKEN, t => reverse.get(t) ?? t) : value;
       if (forward.has(raw)) return forward.get(raw).token;
       const n = (counts.get(kind) || 0) + 1;
       counts.set(kind, n);
       const token = fmt ? fmt(raw, n) : prefix + String(n).padStart(2, "0");
       forward.set(raw, { token, kind });
       reverse.set(token, raw);
+      known.list = null;
       return token;
     };
-    return { forward, reverse, counts, alias, clear() { forward.clear(); reverse.clear(); counts.clear(); } };
+    return { forward, reverse, counts, known, alias, clear() { known.list = null; forward.clear(); reverse.clear(); counts.clear(); } };
   }
 
   function applyRule(text, rule, session, hitCount) {
@@ -25773,18 +25798,24 @@ const SmartAnonPure = (() => {
     });
   }
 
+  // Compiled once per change of the session: callers run this for every cell / JSON leaf.
+  function knownMatchers(session) {
+    if (session.known.list) return session.known.list;
+    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length), list = [];
+    for (let i = 0; i < origs.length; i += 10000) list.push(new RegExp(`(?<![A-Za-z0-9_])(?:${origs.slice(i, i + 10000).map(escRe).join("|")})(?![A-Za-z0-9_])`, "g"));
+    return session.known.list = list;
+  }
+
   // Second pass: replace any already-aliased value (>= 6 chars) wherever else it appears on word boundaries.
   function replaceKnown(text, session, hitCount = {}) {
     if (!session || !session.forward.size) return String(text || "");
-    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length);
-    if (!origs.length) return String(text || "");
-    const rx = new RegExp(`(?<![A-Za-z0-9_])(?:${origs.map(escRe).join("|")})(?![A-Za-z0-9_])`, "g");
-    return String(text || "").replace(rx, m => {
+    const swap = m => {
       const info = session.forward.get(m);
       if (!info) return m;
       hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
       return info.token;
-    });
+    };
+    return knownMatchers(session).reduce((out, rx) => out.replace(rx, swap), String(text || ""));
   }
 
   function anonymize(text, opts = {}, session = createSession()) {
@@ -25792,7 +25823,7 @@ const SmartAnonPure = (() => {
     let out = String(text || "");
     const hitCount = {};
     const extraKeys = (Array.isArray(opts.extraKeys) ? opts.extraKeys : []).map(s => String(s || "").trim()).filter(Boolean);
-    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", extraKeys.map(escRe).join("|"), "[^\\s\"'\\\\,<>;|]+", v => /^(?:true|false|null)$/i.test(v)) : [];
+    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", { short: extraKeys.map(escRe).join("|"), bare: ANY_BARE }) : [];
     for (const rule of [...RULES.slice(0, -1), ...extraRules, RULES[RULES.length - 1]]) {
       if (rule.kind !== "extra" && !cfg[rule.kind]) continue;
       out = applyRule(out, rule, session, hitCount);
@@ -32589,6 +32620,7 @@ I18n.add({
   "Có thể mất dữ liệu hoặc chạy lỗi: {from} → {to}.": "May lose data or fail: {from} → {to}.",
   "Chạy lỗi nếu cột còn dòng NULL:": "Fails if the column still has NULL rows:",
   "Cột nằm trong khoá hoặc index: database có thể không cho đổi, khi đó phải bỏ khoá / index rồi tạo lại.": "The column is in a key or index: the database may refuse the change, then drop the key / index and make it again.",
+  "Kiểu {name}: MySQL khai báo ENUM trực tiếp trên cột.": "Type {name}: MySQL declares ENUM inline on the column.",
   "Kiểu {name}: thêm giá trị thì chạy câu dưới ngoài transaction; bỏ hoặc đổi thứ tự giá trị thì phải tạo kiểu mới.": "Type {name}: to add values run the lines below outside a transaction; removing or reordering values needs a new type.",
   "{name}: nguồn không có thông tin khoá và index, tự thêm.": "{name}: the source has no keys or indexes, add them yourself.",
   "Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:": "Fill the new column first if the table has rows:",
@@ -38875,40 +38907,62 @@ const PvX509 = {
 // Pure module: maps real values to deterministic-per-session aliases (user_01@example.test, IP_01, ACCT_01...) and reverses aliases back to originals.
 const SmartAnonPure = (() => {
   const DEFAULTS = { email: true, phone: true, ip: true, jwt: true, secret: true, account: true, cccd: true };
-  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)$/;
+  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+(?:@example\.test)?)$/;
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  // Builds key=value (plain, JSON, escaped JSON \"k\":\"v\", XML attr) + XML tag (<ns:k>v</ns:k>) rules for one kind.
-  const keyRules = (kind, prefix, keys, valPat, skip) => [
-    { kind, prefix, group: 2, skip, re: new RegExp(`((?:^|(?<=[^\\w]))(?:${keys})(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?)(${valPat})`, "gi") },
-    { kind, prefix, group: 2, skip, re: new RegExp(`(<(?:[A-Za-z_][\\w.-]*:)?(?:${keys})(?:\\s+[^<>]*)?>\\s*)(${valPat})(?=\\s*<\\/)`, "gi") },
-  ];
+  const TOKEN = /(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)/g;
+  const EMPTY = /^(?:true|false|null|undefined|none)$/i;
+  const SCHEME = "(?:(?:Basic|Bearer|Digest|Token|ApiKey)[ \\t]+)?";
+  const BARE = "(?:[^\\s\"'\\\\<>,;&|\\x01]|\\\\(?![\"'nrt]))";
+
+  // Key rules by how the value is wrapped: "…", \"…\", bare, <tag>…</tag>. long = also matches prefixed keys (newPassword); short = whole key only.
+  // bare / quoted = value patterns; without quoted, everything up to the closing quote is the value.
+  function keyRules(kind, prefix, { long, short, bare, quoted, skip }) {
+    const names = [long && "[\\w-]{0,40}?(?:" + long + ")", short && "(?:[\\w-]{0,40}[_-])?(?:" + short + ")"].filter(Boolean).join("|");
+    const key = "(?<![\\w-])(?:" + names + ")(?:\\\\*[\"'])?";
+    const plain = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\.|(?!\\2)[^\\\\\\r\\n])+)(?=\\2|$)";
+    const escaped = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\{3,}[\"']|(?!\\2)[^\\r\\n])+?)(?=\\2|$)";
+    const rule = (re, group) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(skip && skip(v)), re: new RegExp(re, "gim") });
+    return [
+      rule("(" + key + "\\s*[:=]\\s*([\"'])" + SCHEME + ")" + plain, 3),
+      rule("(" + key + "\\s*[:=]\\s*(\\\\+[\"'])" + SCHEME + ")" + escaped, 3),
+      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2),
+      rule("(<(?:[A-Za-z_][\\w.-]*:)?(?:" + names + ")(?:\\s[^<>]*)?>\\s*(?:<!\\[CDATA\\[\\s*)?" + SCHEME + ")(" + (quoted || "[^<\\]]+?") + ")(?=\\s*(?:\\]\\]>\\s*)?<\\/)", 2),
+    ];
+  }
+  const ANY_BARE = "(?![=({\\[])" + BARE + "*(?![)}\\]])" + BARE;
+  const noDigit = v => !/\d/.test(v);
 
   // Order matters: longer structured tokens (JWT, secrets, email) match before short digits (account / phone).
   const RULES = [
     { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
     { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
-    ...keyRules("secret", "SECRET_", "api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|pwd|authorization|secret|token", "[A-Za-z0-9._~+\\/!@#$%^&*-]{6,}"),
+    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|client[_-]?secret|password|passwd|authorization|secret|token", short: "pwd", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { short: "pin|cvv|cvc|otp", bare: "\\d{3,8}\\b", quoted: "\\d{3,8}" }),
     { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
     { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
-    ...keyRules("cccd", "ID_", "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", "\\d{9,12}\\b"),
-    ...keyRules("account", "ACCT_", "account(?:no|number|id|_id|_no|_number)?|acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk|so[_-]?tai[_-]?khoan", "[A-Za-z0-9_-]{6,24}\\b", v => !/\d/.test(v)),
-    { kind: "account", prefix: "ACCT_", group: 2, skip: v => !/\d/.test(v), re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    ...keyRules("cccd", "ID_", { short: "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", bare: "[A-Z]?\\d{7,12}\\b", quoted: "[A-Z]?\\d{7,12}" }),
+    ...keyRules("account", "ACCT_", { long: "account(?:no|number|id|_id|_no|_number)?|so[_-]?tai[_-]?khoan", short: "acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk", bare: "[A-Za-z0-9][\\w.-]{2,}\\w", skip: v => noDigit(v) || v.length < 3 }),
+    { kind: "account", prefix: "ACCT_", group: 2, skip: noDigit, re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    ...keyRules("phone", "PHONE_", { long: "phone|mobile|telephone", short: "tel|sdt", bare: "\\+?\\d{8,15}\\b", quoted: "\\+?\\d[\\d .()-]{6,20}\\d" }),
     { kind: "phone", prefix: "PHONE_", re: /(?<![A-Za-z0-9_])(?:\+84|0)(?:[\s.-]?\d){8,10}\b/g },
   ];
 
   function createSession() {
-    const forward = new Map(), reverse = new Map(), counts = new Map();
-    const alias = (raw, kind, prefix, fmt) => {
+    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null };
+    const alias = (value, kind, prefix, fmt) => {
+      // A value may already hold an alias of an earlier rule: map the real text, so restore needs one pass.
+      const raw = reverse.size ? value.replace(TOKEN, t => reverse.get(t) ?? t) : value;
       if (forward.has(raw)) return forward.get(raw).token;
       const n = (counts.get(kind) || 0) + 1;
       counts.set(kind, n);
       const token = fmt ? fmt(raw, n) : prefix + String(n).padStart(2, "0");
       forward.set(raw, { token, kind });
       reverse.set(token, raw);
+      known.list = null;
       return token;
     };
-    return { forward, reverse, counts, alias, clear() { forward.clear(); reverse.clear(); counts.clear(); } };
+    return { forward, reverse, counts, known, alias, clear() { known.list = null; forward.clear(); reverse.clear(); counts.clear(); } };
   }
 
   function applyRule(text, rule, session, hitCount) {
@@ -38926,18 +38980,24 @@ const SmartAnonPure = (() => {
     });
   }
 
+  // Compiled once per change of the session: callers run this for every cell / JSON leaf.
+  function knownMatchers(session) {
+    if (session.known.list) return session.known.list;
+    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length), list = [];
+    for (let i = 0; i < origs.length; i += 10000) list.push(new RegExp(`(?<![A-Za-z0-9_])(?:${origs.slice(i, i + 10000).map(escRe).join("|")})(?![A-Za-z0-9_])`, "g"));
+    return session.known.list = list;
+  }
+
   // Second pass: replace any already-aliased value (>= 6 chars) wherever else it appears on word boundaries.
   function replaceKnown(text, session, hitCount = {}) {
     if (!session || !session.forward.size) return String(text || "");
-    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length);
-    if (!origs.length) return String(text || "");
-    const rx = new RegExp(`(?<![A-Za-z0-9_])(?:${origs.map(escRe).join("|")})(?![A-Za-z0-9_])`, "g");
-    return String(text || "").replace(rx, m => {
+    const swap = m => {
       const info = session.forward.get(m);
       if (!info) return m;
       hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
       return info.token;
-    });
+    };
+    return knownMatchers(session).reduce((out, rx) => out.replace(rx, swap), String(text || ""));
   }
 
   function anonymize(text, opts = {}, session = createSession()) {
@@ -38945,7 +39005,7 @@ const SmartAnonPure = (() => {
     let out = String(text || "");
     const hitCount = {};
     const extraKeys = (Array.isArray(opts.extraKeys) ? opts.extraKeys : []).map(s => String(s || "").trim()).filter(Boolean);
-    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", extraKeys.map(escRe).join("|"), "[^\\s\"'\\\\,<>;|]+", v => /^(?:true|false|null)$/i.test(v)) : [];
+    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", { short: extraKeys.map(escRe).join("|"), bare: ANY_BARE }) : [];
     for (const rule of [...RULES.slice(0, -1), ...extraRules, RULES[RULES.length - 1]]) {
       if (rule.kind !== "extra" && !cfg[rule.kind]) continue;
       out = applyRule(out, rule, session, hitCount);

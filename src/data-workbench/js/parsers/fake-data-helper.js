@@ -13,6 +13,9 @@ const FakeDataTool = (() => {
   const clampCount = raw => Math.max(1, Math.min(FakeData.MAX_ROWS, Math.floor(Number(raw)) || 10));
   const cleanSeed = raw => { const s = String(raw ?? "").trim().slice(0, 64); return s || "1"; };
 
+  // The schema box still holds what was inferred last time ⇒ infer again, the source may have changed.
+  const specOf = (typed, inferred, source) => inferred && typed === inferred && String(source || "").trim() ? "" : typed;
+
   function run(specRaw, sourceText, opts = {}) {
     const count = clampCount(opts.count);
     const seed = cleanSeed(opts.seed);
@@ -65,5 +68,5 @@ const FakeDataTool = (() => {
     };
   }
 
-  return { run, clampCount, cleanSeed };
+  return { run, specOf, clampCount, cleanSeed };
 })();

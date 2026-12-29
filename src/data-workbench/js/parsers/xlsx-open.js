@@ -10,7 +10,7 @@ const XlsxOpen = (() => {
 
   function looksDateFmt(z) {
     if (!z || typeof z !== "string") return false;
-    const clean = z.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/\[[^\]]*\]/g, "");
+    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, "").replace(/\[[^\]]*\]/g, "");
     return /[ydhs]|m/i.test(clean) && !/[#0].*%/.test(clean) && !/^\s*[0#.,]+(?:[eE][+-]?0+)?\s*$/.test(clean);
   }
 
@@ -28,6 +28,14 @@ const XlsxOpen = (() => {
     const sec = Math.round((serial - whole) * 86400);
     const ms = base + whole * 86400000 + sec * 1000;
     return formatUtcDate(new Date(ms), sec > 0);
+  }
+
+  // "h:mm" shows only the time part, "[h]:mm" counts hours past 24; null = the format shows a date.
+  function timeOnlyText(serial, z) {
+    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean);
+    if (!elapsed && (/[yd]/i.test(clean.replace(/\[[^\]]*\]/g, "")) || !/[hs]/i.test(clean) || serial < 0)) return null;
+    const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400);
+    return (serial < 0 ? "-" : "") + [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(pad2).join(":");
   }
 
   function countIntDigits(v) {
@@ -50,6 +58,8 @@ const XlsxOpen = (() => {
       return formatUtcDate(cell.v, !!hasTime);
     }
     if (cell.t === "n") {
+      const time = cell.z ? timeOnlyText(cell.v, String(cell.z)) : null;
+      if (time) return time;
       if (looksDateFmt(cell.z)) return serialToDateText(cell.v, date1904);
       if (stats && countIntDigits(cell.v) >= 16) stats.longNums++;
       return String(cell.v);
@@ -122,7 +132,7 @@ const XlsxOpen = (() => {
   async function ensureWorker() {
     if (worker) return worker;
     await loadVendor();
-    const helpers = [`const ERR_CODES = ${JSON.stringify(ERR_CODES)};`, looksDateFmt, pad2, formatUtcDate, serialToDateText, countIntDigits, cellToText].map(String).join("\n");
+    const helpers = [`const ERR_CODES = ${JSON.stringify(ERR_CODES)};`, looksDateFmt, pad2, formatUtcDate, serialToDateText, timeOnlyText, countIntDigits, cellToText].map(String).join("\n");
     const src = `self.sheetjs = (${globalThis.OEWorkerLibs.sheetjs})();\n${helpers}\n(${workerBody})();`;
     workerUrl = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
     worker = new Worker(workerUrl);

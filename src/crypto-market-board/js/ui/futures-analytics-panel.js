@@ -1,9 +1,25 @@
 // Futures tab sub-bar & specialized panels: All Perpetuals summary bar, Cash & Carry Funding Arbitrage scanner, Realtime Liquidations & OI Divergence.
 const FuturesPanel = (() => {
   const MODES = [["all", "Tất cả hợp đồng"], ["arb", "💰 Funding Arbitrage"], ["liq", "🔥 Thanh lý & OI"], ["options", "🎯 Quyền chọn"]];
-  let mode = "all", posOnly = true, minLiq = 0, oiMap = new Map(), oiLoading = false, unsubLiq = null, liqTimer = 0;
+  let mode = "all", posOnly = true, minLiq = 0, oiMap = new Map(), oiLoading = false, unsubLiq = null, liqTimer = 0, pressAt = 0, redrawLater = false;
+  const PRESS_MS = 2000;
   const e = s => Dom.esc(s ?? "");
   const card = (l, v, sub = "", cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b>${sub ? `<em class="muted">${e(sub)}</em>` : ""}</div>`;
+
+  // Background redraws wait while a button is held down, else the click is lost; PRESS_MS covers a release we never see.
+  function holdRedraw() {
+    if (Date.now() - pressAt >= PRESS_MS) return false;
+    redrawLater = true;
+    return true;
+  }
+  function release() {
+    if (!pressAt) return;
+    pressAt = 0;
+    if (redrawLater) { redrawLater = false; if (Board.state().tab === "futures") Board.draw(true); }
+  }
+  document.addEventListener("pointerdown", ev => { if (ev.target.closest("#futExtra, #subBar")) pressAt = Date.now(); }, true);
+  // On touch the click can arrive in a later task than pointerup.
+  for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, () => setTimeout(release, 60), true);
 
   function ensureOi(futRows) {
     if (oiLoading || !futRows.length || oiMap.size >= 15) return;
@@ -15,7 +31,7 @@ const FuturesPanel = (() => {
   function ensureLiq(active) {
     if (active && !unsubLiq) {
       unsubLiq = LiqStream.sub(() => {
-        if (!liqTimer) liqTimer = setTimeout(() => { liqTimer = 0; if (Board.state().tab === "futures") renderPanel(); }, 400);
+        if (!liqTimer) liqTimer = setTimeout(() => { liqTimer = 0; if (mode === "liq" && Board.state().tab === "futures" && !holdRedraw()) renderPanel(); }, 400);
       });
     } else if (!active && unsubLiq) { unsubLiq(); unsubLiq = null; clearTimeout(liqTimer); liqTimer = 0; }
   }
@@ -106,5 +122,5 @@ const FuturesPanel = (() => {
     if (Board.state().tab === "futures") { renderPanel(); }
   }
 
-  return { barHtml, renderPanel, act, onLeave, setMode, isCustomMode: () => mode !== "all" };
+  return { barHtml, renderPanel, act, onLeave, setMode, holdRedraw, isCustomMode: () => mode !== "all" };
 })();

@@ -104,7 +104,7 @@ function tableCompareFactory() {
       const a = VN_NUM.test(v), b = EN_NUM.test(v);
       if (a && b) { both++; if (!sample) sample = v; } else if (a) vn++; else if (b) en++;
     }
-    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample };
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample, seen: vn + en > 0 };
   }
   function normNumStr(raw, style) {
     const t = String(raw ?? "").trim();
@@ -177,25 +177,28 @@ function tableCompareFactory() {
     const d = decParse(raw);
     return d && d.n >= 0n ? d : { n: 0n, s: 0 };
   }
+  // Same text, two meanings: "1.234" is 1234 in a VN column and 1.234 in an EN one (05/06 likewise). A guessed, ambiguous style proves nothing.
+  const readsDiffer = (a, b) => !!(a && b && ((a.num !== b.num && !a.unsure && !b.unsure) || (a.date !== b.date && a.date !== "auto" && b.date !== "auto")));
   function cmpCell(a, b, o, tolDec, stL, stR, warnFn) {
     const x = norm(a, o), y = norm(b, o);
-    if (x === y) return "exact";
+    const eq = x === y;
+    if (eq && !readsDiffer(stL, stR)) return "exact";
     if (x === "" || y === "") return "diff";
     if (stL || stR) {
       const dx = stL?.date ? normDateStr(x, stL.date) : null;
       const dy = stR?.date ? normDateStr(y, stR.date) : null;
       if (dx?.ambiguous) warnFn?.("ambiguous-date", dx.sample);
       if (dy?.ambiguous) warnFn?.("ambiguous-date", dy.sample);
-      if (dx?.val && dy?.val) return dx.val === dy.val ? "norm" : "diff";
+      if (dx?.val && dy?.val) return dx.val !== dy.val ? "diff" : eq ? "exact" : "norm";
       if (!LEAD0.test(x) && !LEAD0.test(y)) {
         const na = normNumStr(x, stL?.num || "en"), nb = normNumStr(y, stR?.num || "en");
         if (na && nb) {
-          if (decEq(na, nb)) return "norm";
+          if (decEq(na, nb)) return eq ? "exact" : "norm";
           if (tolDec.n > 0n && decWithin(na, nb, tolDec)) return "tol";
           return "diff";
         }
       }
-      return "diff";
+      return eq ? "exact" : "diff";
     }
     // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same exact decimal.
     if (LEAD0.test(x) || LEAD0.test(y)) return "diff";
@@ -253,17 +256,18 @@ function tableCompareFactory() {
       if (!o.norm) return null;
       const ns = sideTag === "L" ? o.norm.numL : o.norm.numR;
       const ds = sideTag === "L" ? o.norm.dateL : o.norm.dateR;
-      let num = ns;
+      let num = ns, unsure = false;
       if (ns === "auto") {
         const g = guessNumStyle(tbl.rows, colIdx);
-        num = g.style;
+        num = g.style; unsure = g.ambiguous || !g.seen;
         if (g.ambiguous) addWarn(sideTag, tbl.cols[colIdx], "ambiguous-num", g.sample);
       }
-      return { num, date: ds };
+      return { num, date: ds, unsure };
     };
     const kStyleL = o.norm ? kl.map(c => styleFor(L, c, "L")) : null;
     const kStyleR = o.norm ? kr.map(c => styleFor(R, c, "R")) : null;
     const cStyleL = o.norm ? cmp.map(c => styleFor(L, c.l, "L")) : null;
+    const tols = cmp.map(c => tolFor(c.key || c.name, o));
     const cStyleR = o.norm ? cmp.map(c => styleFor(R, c.r, "R")) : null;
 
     const byKey = new Map(), countL = new Map(), keysL = new Array(L.rows.length);
@@ -291,8 +295,7 @@ function tableCompareFactory() {
         const bad = [], approx = [];
         let rowTol = false, rowNorm = ext && rawKeyOf(row, kl, o) !== rawKeyOf(R.rows[j], kr, o);
         cmp.forEach((c, x) => {
-          const tol = tolFor(c.key || c.name, o);
-          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tol, cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
+          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tols[x], cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
           if (status === "diff") bad.push(x);
           else if (ext && (status === "tol" || status === "norm")) {
             approx.push(x);

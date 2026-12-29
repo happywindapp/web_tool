@@ -649,6 +649,38 @@ I18n.add({
   "Đã chuyển sang tab draw.io — bấm “Kết nối draw.io” để mở trình soạn.": "Sent to draw.io tab — click “Connect draw.io” to open the editor.",
   "✖ Không mở được ở tab draw.io: {msg}": "✖ Could not open in draw.io tab: {msg}",
   "Hình Graphviz “{shape}” chưa hỗ trợ — đổi thành hình chữ nhật.": "Graphviz shape “{shape}” is unsupported — converted to rectangle.",
+  "Xuất PDF…": "Export PDF…",
+  "In hoặc lưu thành file PDF giữ nét vector": "Print or save as a vector PDF file",
+  "Xuất HTML tương tác…": "Export interactive HTML…",
+  "Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)": "Download standalone offline interactive HTML (source omitted by default)",
+  "Xuất PDF (vector)": "Export PDF (vector)",
+  "Trình duyệt sẽ mở hộp In: chọn": "Your browser will open the Print dialog: choose",
+  "Lưu dưới dạng PDF": "Save as PDF",
+  "ở ô Máy in (bật": "as the destination (enable",
+  "Đồ hoạ nền": "Background graphics",
+  "nếu cần giữ màu nền).": "to keep background colors).",
+  "Tiêu đề": "Title",
+  "Khổ giấy": "Paper size",
+  "Vừa sơ đồ": "Fit diagram",
+  "A4 ngang": "A4 landscape",
+  "A4 dọc": "A4 portrait",
+  "A3 ngang": "A3 landscape",
+  "A3 dọc": "A3 portrait",
+  "Xuất tất cả view (mỗi view 1 trang)": "Export all views (one page each)",
+  "Bỏ bóng đổ để giữ nét vector": "Strip drop shadows to keep vector output",
+  "Mở hộp In / Lưu PDF": "Open Print / Save PDF",
+  "Xuất HTML tương tác": "Export interactive HTML",
+  "File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.": "Standalone offline HTML (zoom, pan, search, isolate, tooltip, switch views) with zero network access.",
+  "Xuất tất cả view": "Export all views",
+  "Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)": "Include source code (leave unchecked when sharing externally)",
+  "Tải .html": "Download .html",
+  "Sơ đồ lớn hơn giới hạn 200 inch của PDF — sẽ thu nhỏ còn {pct}% để vừa trang.": "Diagram exceeds the 200-inch PDF limit — it will scale down to {pct}% to fit.",
+  "(đã thu nhỏ còn {pct}%)": "(scaled down to {pct}%)",
+  "Đã mở hộp In ({n} trang) — chọn “Lưu dưới dạng PDF”.": "Opened Print dialog ({n} page(s)) — choose “Save as PDF”.",
+  "Trình duyệt này chặn hộp In — hãy mở bằng Chrome hoặc Edge để xuất PDF.": "This browser blocked the Print dialog — open in Chrome or Edge to export PDF.",
+  "File có kèm mã nguồn.": "Source code is included.",
+  "Đã tải file HTML tương tác ({n} view).": "Downloaded interactive HTML ({n} view(s)).",
+  "Mã nguồn": "Source code",
 });
 // Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A dropped download is retried twice, then the next call starts over.
 const VendorScripts = (() => {
@@ -1592,8 +1624,9 @@ const StructurizrEngine = (() => {
     const { ws, views } = parseWorkspace(code);
     const items = [];
     for (const v of views) {
-      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
-      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text) });
+      const drills = StructurizrViews.drillMap(ws, v, views);
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend, drillMap: drills });
+      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text), drillMap: drills });
     }
     return items;
   }

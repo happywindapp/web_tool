@@ -31,8 +31,9 @@ const StructurizrEngine = (() => {
     const { ws, views } = parseWorkspace(code);
     const items = [];
     for (const v of views) {
-      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
-      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text) });
+      const drills = StructurizrViews.drillMap(ws, v, views);
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend, drillMap: drills });
+      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text), drillMap: drills });
     }
     return items;
   }

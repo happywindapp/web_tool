@@ -3,12 +3,14 @@ const CsvPivotBar = (() => {
   const esc = Dom.esc;
   let last = null, lastColsKey = "";
 
-  function fillSelect(sel, head, { withNone = false, pick = -1 } = {}) {
+  // Keeps the user's column across redraws (filter, sort, edit); falls back when the columns themselves changed.
+  const pickCol = (prev, count, colsChanged, fallback) => !colsChanged && prev !== "" && +prev < count ? +prev : fallback;
+
+  function fillSelect(sel, head, { withNone = false, pick = -1, colsChanged = false } = {}) {
     const prev = sel.value;
     sel.innerHTML = (withNone ? `<option value="-1">${esc(T("Không"))}</option>` : "")
       + head.map((h, i) => `<option value="${i}">${esc(h || T("Cột {n}", { n: i + 1 }))}</option>`).join("");
-    if (pick >= 0 && pick < head.length) sel.value = String(pick);
-    else if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    sel.value = String(pickCol(prev, head.length, colsChanged, pick));
   }
 
   function renderResult(res) {
@@ -34,7 +36,8 @@ const CsvPivotBar = (() => {
     const syncCols = () => {
       const head = ctx.head(), key = head.join("\u0001");
       const box = $("csv-pv-rows");
-      const prev = key === lastColsKey ? new Set([...box.querySelectorAll("input:checked")].map(x => +x.dataset.col)) : null;
+      const colsChanged = key !== lastColsKey;
+      const prev = !colsChanged ? new Set([...box.querySelectorAll("input:checked")].map(x => +x.dataset.col)) : null;
       lastColsKey = key;
       box.innerHTML = head.length ? "" : `<span class="muted">${esc(T("Chưa có cột nào."))}</span>`;
       head.forEach((h, c) => {
@@ -46,8 +49,8 @@ const CsvPivotBar = (() => {
         lb.append(ck, document.createTextNode(h || T("Cột {n}", { n: c + 1 })));
         box.append(lb);
       });
-      fillSelect($("csv-pv-col"), head, { withNone: true });
-      fillSelect($("csv-pv-val"), head, { pick: head.length > 1 ? head.length - 1 : 0 });
+      fillSelect($("csv-pv-col"), head, { withNone: true, colsChanged });
+      fillSelect($("csv-pv-val"), head, { colsChanged, pick: head.length > 1 ? head.length - 1 : 0 });
     };
 
     const runPivot = () => {
@@ -91,5 +94,5 @@ const CsvPivotBar = (() => {
     return { syncCols, relang: () => { syncCols(); if (last && !$("csv-pv-out").hidden) renderResult(last); } };
   }
 
-  return { bind };
+  return { bind, pickCol };
 })();

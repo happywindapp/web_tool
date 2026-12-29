@@ -1,6 +1,6 @@
 // Format tab sub-tools: JSONPath / XPath query, PII redaction, Unescape, JSON Schema validation, and Tree toolbar (search / expand / collapse / copy path & subtree).
 const FmtTools = (() => {
-  let redUi = null;
+  let redUi = null, inferredSchema = "";
 
   function toggleBar(id) {
     ["fmt-query-bar", "fmt-redact-bar", "fmt-schema-bar"].forEach(x => { $(x).hidden = x === id ? !$(x).hidden : true; });
@@ -151,8 +151,8 @@ const FmtTools = (() => {
     $("fmt-fake-run").onclick = () => {
       try {
         const scEl = $("fmt-sc-text");
-        const r = FakeDataTool.run(scEl.value, ctx.src(), { count: $("fmt-fake-n").value, seed: $("fmt-fake-seed").value, indent: ctx.indent() });
-        if (r.kind === "inferred" && !scEl.value.trim()) scEl.value = r.schemaText;
+        const r = FakeDataTool.run(FakeDataTool.specOf(scEl.value, inferredSchema, ctx.src()), ctx.src(), { count: $("fmt-fake-n").value, seed: $("fmt-fake-seed").value, indent: ctx.indent() });
+        if (r.kind === "inferred") { scEl.value = r.schemaText; inferredSchema = scEl.value; }
         const ok = !r.validation || r.validation.valid;
         const status = !ok
           ? T("⚠ Đã sinh {n} bản ghi giả (seed {seed}), nhưng {e} lỗi không khớp schema.", { n: r.count, seed: r.seed, e: r.validation.errors.length })

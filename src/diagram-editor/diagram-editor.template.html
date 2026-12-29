@@ -13,6 +13,36 @@
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<dialog id="pdfDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất PDF (vector)</b><button id="pdfClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">Trình duyệt sẽ mở hộp In: chọn <b>Lưu dưới dạng PDF</b> ở ô Máy in (bật <b>Đồ hoạ nền</b> nếu cần giữ màu nền).</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="pdfTitle" type="text"></label>
+    <label class="exp-row"><span>Khổ giấy</span><select id="pdfPaper">
+      <option value="fit" selected>Vừa sơ đồ</option>
+      <option value="a4-l">A4 ngang</option>
+      <option value="a4-p">A4 dọc</option>
+      <option value="a3-l">A3 ngang</option>
+      <option value="a3-p">A3 dọc</option>
+    </select></label>
+    <label class="chk" id="pdfAllWrap" hidden><input id="pdfAllViews" type="checkbox"> Xuất tất cả view (mỗi view 1 trang)</label>
+    <label class="chk"><input id="pdfNoShadow" type="checkbox" checked> Bỏ bóng đổ để giữ nét vector</label>
+    <div id="pdfNote" class="warn" hidden></div>
+    <pre id="pdfErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="pdfRun" type="button" class="main">Mở hộp In / Lưu PDF</button></div>
+  </div>
+</dialog>
+<dialog id="htmlDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất HTML tương tác</b><button id="htmlClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="htmlTitle" type="text"></label>
+    <label class="chk" id="htmlAllWrap" hidden><input id="htmlAllViews" type="checkbox"> Xuất tất cả view</label>
+    <label class="chk"><input id="htmlIncludeSrc" type="checkbox"> Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)</label>
+    <pre id="htmlErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="htmlRun" type="button" class="main">Tải .html</button></div>
+  </div>
+</dialog>
 <div id="exportBackdrop" class="export-backdrop" hidden></div>
 <div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
   <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
@@ -28,6 +58,8 @@
     <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
     <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
     <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
+    <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
     <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
     <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
   </div>
@@ -282,6 +314,36 @@
     </div>
   </div>
 </dialog>
+<dialog id="pdfDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất PDF (vector)</b><button id="pdfClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">Trình duyệt sẽ mở hộp In: chọn <b>Lưu dưới dạng PDF</b> ở ô Máy in (bật <b>Đồ hoạ nền</b> nếu cần giữ màu nền).</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="pdfTitle" type="text"></label>
+    <label class="exp-row"><span>Khổ giấy</span><select id="pdfPaper">
+      <option value="fit" selected>Vừa sơ đồ</option>
+      <option value="a4-l">A4 ngang</option>
+      <option value="a4-p">A4 dọc</option>
+      <option value="a3-l">A3 ngang</option>
+      <option value="a3-p">A3 dọc</option>
+    </select></label>
+    <label class="chk" id="pdfAllWrap" hidden><input id="pdfAllViews" type="checkbox"> Xuất tất cả view (mỗi view 1 trang)</label>
+    <label class="chk"><input id="pdfNoShadow" type="checkbox" checked> Bỏ bóng đổ để giữ nét vector</label>
+    <div id="pdfNote" class="warn" hidden></div>
+    <pre id="pdfErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="pdfRun" type="button" class="main">Mở hộp In / Lưu PDF</button></div>
+  </div>
+</dialog>
+<dialog id="htmlDlg" class="exp-dlg">
+  <div class="bar"><b>Xuất HTML tương tác</b><button id="htmlClose" type="button">Đóng</button></div>
+  <div class="exp-body">
+    <p class="muted exp-hint">File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.</p>
+    <label class="exp-row"><span>Tiêu đề</span><input id="htmlTitle" type="text"></label>
+    <label class="chk" id="htmlAllWrap" hidden><input id="htmlAllViews" type="checkbox"> Xuất tất cả view</label>
+    <label class="chk"><input id="htmlIncludeSrc" type="checkbox"> Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)</label>
+    <pre id="htmlErr" class="bad" hidden></pre>
+    <div class="bar exp-foot"><span class="grow"></span><button id="htmlRun" type="button" class="main">Tải .html</button></div>
+  </div>
+</dialog>
 <div id="exportBackdrop" class="export-backdrop" hidden></div>
 <div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
   <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
@@ -297,6 +359,8 @@
     <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
     <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
     <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
+    <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
     <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
     <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
   </div>
@@ -341,6 +405,9 @@ const $ = id => document.getElementById(id);
 // @include js/core/dbml-sql-converter.js
 // @include js/core/svg-html-labels-to-text.js
 // @include js/core/svg-png-exporter.js
+// @include js/core/diagram-print-page.js
+// @include js/core/interactive-html-viewer.js
+// @include js/core/interactive-html-export.js
 // @include js/core/source-highlighter.js
 // @include js/core/pan-zoom-controller.js
 // @include js/core/preview-pan-zoom.js
@@ -414,6 +481,7 @@ const $ = id => document.getElementById(id);
 // @include js/ui/preview-navigator.js
 // @include js/ui/code-editor-enhancements.js
 // @include js/ui/export-menu.js
+// @include js/ui/pdf-html-export-dialog.js
 // @include js/ui/action-wiring.js
 // @include ../one-editor/js/core/two-way-edit-pure.js
 // @include ../one-editor/js/core/selection-sync-pure.js

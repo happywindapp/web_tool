@@ -46,6 +46,11 @@ const AnonTool = (() => {
     return null;
   }
 
+  const isExactKey = name => {
+    const n = normKey(String(name).replace(/^.*:/, ""));
+    return [EMAIL_KEYS, PHONE_KEYS, IP_KEYS, JWT_KEYS, SECRET_KEYS, CCCD_KEYS, ACCOUNT_KEYS].some(list => list.includes(n));
+  };
+
   function keyMeta(key, cfg, extraKeys) {
     const hit = matchBuiltIn(key);
     if (hit && cfg[hit.kind]) return hit;
@@ -116,8 +121,14 @@ const AnonTool = (() => {
     const walk2 = n => {
       if (!cfg.secondPass) return n;
       if (n.t === "str") return { t: "str", v: SmartAnonPure.replaceKnown(n.v, session, hits) };
+      if (n.t === "num") {
+        const v = SmartAnonPure.replaceKnown(n.raw, session, hits);
+        if (v === n.raw) return n;
+        numToStr++;
+        return { t: "str", v };
+      }
       if (n.t === "arr") return { t: "arr", items: n.items.map(walk2) };
-      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: walk2(it.v) })) };
+      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: SmartAnonPure.replaceKnown(it.k, session, hits), v: walk2(it.v) })) };
       return n;
     };
     const out = walk2(pass1);
@@ -127,35 +138,41 @@ const AnonTool = (() => {
 
   function redactMarkup(root, opts = {}, session = SmartAnonPure.createSession()) {
     const cfg = normalizeOpts(opts), hits = {};
-    const walk1 = n => {
-      if (n.comment || n.cdata || n.pi || n.doctype) return { ...n };
+    const inner = text => {
+      const r = SmartAnonPure.anonymize(text, { ...cfg, secondPass: false }, session);
+      for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
+      return r.text;
+    };
+    const aliasTrim = (text, meta) => {
+      const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+      return m[2] ? m[1] + aliasValue(m[2], meta, session, hits) + m[3] : text;
+    };
+    // under = the sensitive tag above (<account><no>…</no></account>): its descendants' values are masked too.
+    const walk1 = (n, under = null) => {
+      if (n.pi || n.doctype) return { ...n };
+      if (n.comment) return { comment: "<!--" + inner(n.comment.slice(4, -3)) + "-->" };
+      if (n.cdata) { const t = n.cdata.slice(9, -3); return { cdata: "<![CDATA[" + (under ? aliasTrim(t, under) : inner(t)) + "]]>" }; }
+      if (n.text !== undefined && under) return { ...n, text: aliasTrim(n.text, under) };
       if (n.text !== undefined) {
-        const r = SmartAnonPure.anonymize(n.text, { ...cfg, secondPass: false }, session);
-        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
-        return { ...n, text: r.text };
+        return { ...n, text: inner(n.text) };
       }
       const attrs = (n.attrs || []).map(a => {
         if (a.v === null) return { ...a };
         const meta = keyMeta(a.n, cfg, cfg.extraKeys);
         if (meta) return { n: a.n, v: aliasValue(a.v, meta, session, hits) };
-        const r = SmartAnonPure.anonymize(a.v, { ...cfg, secondPass: false }, session);
-        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
-        return { n: a.n, v: r.text };
+        return { n: a.n, v: inner(a.v) };
       });
       const tagMeta = keyMeta(n.name, cfg, cfg.extraKeys);
-      const children = (n.children || []).map(c => {
-        if (tagMeta && c.text !== undefined && c.text.trim()) {
-          const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(c.text);
-          return { text: m[1] + aliasValue(m[2], tagMeta, session, hits) + m[3] };
-        }
-        return walk1(c);
-      });
+      // <AccountStatement> only contains the word, so just its own text is masked, not the whole document below it.
+      const passOn = tagMeta && (tagMeta.kind === "extra" || isExactKey(n.name)) ? tagMeta : under;
+      const children = (n.children || []).map(c => walk1(c, c.children ? passOn : tagMeta || under));
       return { ...n, attrs, children };
     };
     const walk2 = n => {
       if (!cfg.secondPass) return n;
       if (n.text !== undefined) return { ...n, text: SmartAnonPure.replaceKnown(n.text, session, hits) };
-      if (n.comment || n.cdata || n.pi || n.doctype) return n;
+      if (n.pi || n.doctype) return n;
+      if (n.comment || n.cdata) { const k = n.comment ? "comment" : "cdata"; return { [k]: SmartAnonPure.replaceKnown(n[k], session, hits) }; }
       return { ...n, attrs: (n.attrs || []).map(a => a.v === null ? a : { n: a.n, v: SmartAnonPure.replaceKnown(a.v, session, hits) }), children: (n.children || []).map(walk2) };
     };
     const out = walk2(walk1(root));
@@ -189,7 +206,8 @@ const AnonTool = (() => {
       if (!s.trim()) return s;
       if (!picked.has(c)) return s;
       const inline = SmartAnonPure.anonymize(s, { ...cfg, secondPass: false }, session);
-      if (inline.total > 0) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
+      // A picked column is masked whole; only a cell with its own fields (JSON, k=v, XML) keeps the rest readable.
+      if (inline.total > 0 && (/[{<=]/.test(s) || SmartAnonPure.ALREADY.test(inline.text.trim()))) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
       const meta = matchBuiltIn(head[c]) || { kind: "extra", prefix: "KEY_" };
       return aliasValue(s.trim(), meta, session, hits);
     }));

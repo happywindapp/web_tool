@@ -1505,6 +1505,11 @@ I18n.add({
   "Tuỳ chọn: xoay thành các cột ngang (tối đa 200 giá trị)": "Optional: pivot into horizontal columns (max 200 values)",
   "Cột cần tính toán": "Column to aggregate",
   "Thay bảng hiện tại bằng bảng tổng hợp (nhấn Ctrl+Z để quay lại bảng gốc)": "Replace the current table with this summary (press Ctrl+Z to undo)",
+  "log quá nhiều payload — chỉ đọc {max} mục đầu": "too many payloads in this log — only the first {max} were read",
+  "Hàng có {a} giá trị cho {b} cột → cột thiếu để null": "Row has {a} value(s) for {b} columns → missing columns set to null",
+  "Bỏ qua phần không đọc được sau VALUES: {rest}": "Skipped unreadable text after VALUES: {rest}",
+  "Dung sai không hợp lệ: “{v}” — ví dụ: 0.01 hoặc price:0.01; qty:0": "Invalid tolerance: “{v}” — e.g. 0.01 or price:0.01; qty:0",
+  "Không có cột “{c}” trong bảng — dung sai / ghép cột này bị bỏ qua": "Column “{c}” is not in the table — its tolerance / mapping was ignored",
   // Phase 08: fake data generator
   "Biểu thức pattern phức tạp ở {p} — chưa sinh được đúng mẫu, đang dùng chuỗi thay thế": "Complex pattern at {p} — cannot generate matching text yet, using a fallback string",
   "Biểu thức pattern không hợp lệ ở {p} — đang dùng chuỗi thay thế": "Invalid regex pattern at {p} — using a fallback string",
@@ -2783,11 +2788,12 @@ const Detect = (() => {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
     const first = lines[0] || "";
+    const sql = t.slice(0, 4000).replace(/^(?:(?:--[^\n]*|(?:SET|USE|GO|BEGIN|START|PRINT|LOCK)\b[^\n]*)\n\s*|\/\*[\s\S]*?\*\/;?\s*)+/i, "");
     // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
-    if (/^(--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(t.slice(0, 4000))) return "sql";
+    if (/^INSERT\s+(?:INTO\s+)?[\w.$"`[\]]+(?:\s+[\w$"`[\]]+)?\s*(?:\([^)]*\)\s*)?VALUES?\s*\(/i.test(sql) || /^INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(sql)) return "sql";
     // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
     for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
-      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$/.test(lines[i + 1])) return "markdown";
+      if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$|^\|\s*:?-+:?\s*\|$/.test(lines[i + 1])) return "markdown";
     }
     // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
     if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";
@@ -3044,40 +3050,62 @@ const JsonAst = (() => {
 // Pure module: maps real values to deterministic-per-session aliases (user_01@example.test, IP_01, ACCT_01...) and reverses aliases back to originals.
 const SmartAnonPure = (() => {
   const DEFAULTS = { email: true, phone: true, ip: true, jwt: true, secret: true, account: true, cccd: true };
-  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)$/;
+  const ALREADY = /^(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+(?:@example\.test)?)$/;
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  // Builds key=value (plain, JSON, escaped JSON \"k\":\"v\", XML attr) + XML tag (<ns:k>v</ns:k>) rules for one kind.
-  const keyRules = (kind, prefix, keys, valPat, skip) => [
-    { kind, prefix, group: 2, skip, re: new RegExp(`((?:^|(?<=[^\\w]))(?:${keys})(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?)(${valPat})`, "gi") },
-    { kind, prefix, group: 2, skip, re: new RegExp(`(<(?:[A-Za-z_][\\w.-]*:)?(?:${keys})(?:\\s+[^<>]*)?>\\s*)(${valPat})(?=\\s*<\\/)`, "gi") },
-  ];
+  const TOKEN = /(?:(?:USER|IP|JWT|SECRET|ACCT|ID|PHONE|KEY|CUSTOM\d*)_\d+|user_\d+@example\.test)/g;
+  const EMPTY = /^(?:true|false|null|undefined|none)$/i;
+  const SCHEME = "(?:(?:Basic|Bearer|Digest|Token|ApiKey)[ \\t]+)?";
+  const BARE = "(?:[^\\s\"'\\\\<>,;&|\\x01]|\\\\(?![\"'nrt]))";
+
+  // Key rules by how the value is wrapped: "…", \"…\", bare, <tag>…</tag>. long = also matches prefixed keys (newPassword); short = whole key only.
+  // bare / quoted = value patterns; without quoted, everything up to the closing quote is the value.
+  function keyRules(kind, prefix, { long, short, bare, quoted, skip }) {
+    const names = [long && "[\\w-]{0,40}?(?:" + long + ")", short && "(?:[\\w-]{0,40}[_-])?(?:" + short + ")"].filter(Boolean).join("|");
+    const key = "(?<![\\w-])(?:" + names + ")(?:\\\\*[\"'])?";
+    const plain = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\.|(?!\\2)[^\\\\\\r\\n])+)(?=\\2|$)";
+    const escaped = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\{3,}[\"']|(?!\\2)[^\\r\\n])+?)(?=\\2|$)";
+    const rule = (re, group) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(skip && skip(v)), re: new RegExp(re, "gim") });
+    return [
+      rule("(" + key + "\\s*[:=]\\s*([\"'])" + SCHEME + ")" + plain, 3),
+      rule("(" + key + "\\s*[:=]\\s*(\\\\+[\"'])" + SCHEME + ")" + escaped, 3),
+      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2),
+      rule("(<(?:[A-Za-z_][\\w.-]*:)?(?:" + names + ")(?:\\s[^<>]*)?>\\s*(?:<!\\[CDATA\\[\\s*)?" + SCHEME + ")(" + (quoted || "[^<\\]]+?") + ")(?=\\s*(?:\\]\\]>\\s*)?<\\/)", 2),
+    ];
+  }
+  const ANY_BARE = "(?![=({\\[])" + BARE + "*(?![)}\\]])" + BARE;
+  const noDigit = v => !/\d/.test(v);
 
   // Order matters: longer structured tokens (JWT, secrets, email) match before short digits (account / phone).
   const RULES = [
     { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
     { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
-    ...keyRules("secret", "SECRET_", "api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|pwd|authorization|secret|token", "[A-Za-z0-9._~+\\/!@#$%^&*-]{6,}"),
+    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|client[_-]?secret|password|passwd|authorization|secret|token", short: "pwd", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { short: "pin|cvv|cvc|otp", bare: "\\d{3,8}\\b", quoted: "\\d{3,8}" }),
     { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
     { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
-    ...keyRules("cccd", "ID_", "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", "\\d{9,12}\\b"),
-    ...keyRules("account", "ACCT_", "account(?:no|number|id|_id|_no|_number)?|acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk|so[_-]?tai[_-]?khoan", "[A-Za-z0-9_-]{6,24}\\b", v => !/\d/.test(v)),
-    { kind: "account", prefix: "ACCT_", group: 2, skip: v => !/\d/.test(v), re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    ...keyRules("cccd", "ID_", { short: "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", bare: "[A-Z]?\\d{7,12}\\b", quoted: "[A-Z]?\\d{7,12}" }),
+    ...keyRules("account", "ACCT_", { long: "account(?:no|number|id|_id|_no|_number)?|so[_-]?tai[_-]?khoan", short: "acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk", bare: "[A-Za-z0-9][\\w.-]{2,}\\w", skip: v => noDigit(v) || v.length < 3 }),
+    { kind: "account", prefix: "ACCT_", group: 2, skip: noDigit, re: /((?<![A-Za-z0-9_])1=)([A-Za-z0-9_-]{6,24})\b/g },
+    ...keyRules("phone", "PHONE_", { long: "phone|mobile|telephone", short: "tel|sdt", bare: "\\+?\\d{8,15}\\b", quoted: "\\+?\\d[\\d .()-]{6,20}\\d" }),
     { kind: "phone", prefix: "PHONE_", re: /(?<![A-Za-z0-9_])(?:\+84|0)(?:[\s.-]?\d){8,10}\b/g },
   ];
 
   function createSession() {
-    const forward = new Map(), reverse = new Map(), counts = new Map();
-    const alias = (raw, kind, prefix, fmt) => {
+    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null };
+    const alias = (value, kind, prefix, fmt) => {
+      // A value may already hold an alias of an earlier rule: map the real text, so restore needs one pass.
+      const raw = reverse.size ? value.replace(TOKEN, t => reverse.get(t) ?? t) : value;
       if (forward.has(raw)) return forward.get(raw).token;
       const n = (counts.get(kind) || 0) + 1;
       counts.set(kind, n);
       const token = fmt ? fmt(raw, n) : prefix + String(n).padStart(2, "0");
       forward.set(raw, { token, kind });
       reverse.set(token, raw);
+      known.list = null;
       return token;
     };
-    return { forward, reverse, counts, alias, clear() { forward.clear(); reverse.clear(); counts.clear(); } };
+    return { forward, reverse, counts, known, alias, clear() { known.list = null; forward.clear(); reverse.clear(); counts.clear(); } };
   }
 
   function applyRule(text, rule, session, hitCount) {
@@ -3095,18 +3123,24 @@ const SmartAnonPure = (() => {
     });
   }
 
+  // Compiled once per change of the session: callers run this for every cell / JSON leaf.
+  function knownMatchers(session) {
+    if (session.known.list) return session.known.list;
+    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length), list = [];
+    for (let i = 0; i < origs.length; i += 10000) list.push(new RegExp(`(?<![A-Za-z0-9_])(?:${origs.slice(i, i + 10000).map(escRe).join("|")})(?![A-Za-z0-9_])`, "g"));
+    return session.known.list = list;
+  }
+
   // Second pass: replace any already-aliased value (>= 6 chars) wherever else it appears on word boundaries.
   function replaceKnown(text, session, hitCount = {}) {
     if (!session || !session.forward.size) return String(text || "");
-    const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length);
-    if (!origs.length) return String(text || "");
-    const rx = new RegExp(`(?<![A-Za-z0-9_])(?:${origs.map(escRe).join("|")})(?![A-Za-z0-9_])`, "g");
-    return String(text || "").replace(rx, m => {
+    const swap = m => {
       const info = session.forward.get(m);
       if (!info) return m;
       hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
       return info.token;
-    });
+    };
+    return knownMatchers(session).reduce((out, rx) => out.replace(rx, swap), String(text || ""));
   }
 
   function anonymize(text, opts = {}, session = createSession()) {
@@ -3114,7 +3148,7 @@ const SmartAnonPure = (() => {
     let out = String(text || "");
     const hitCount = {};
     const extraKeys = (Array.isArray(opts.extraKeys) ? opts.extraKeys : []).map(s => String(s || "").trim()).filter(Boolean);
-    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", extraKeys.map(escRe).join("|"), "[^\\s\"'\\\\,<>;|]+", v => /^(?:true|false|null)$/i.test(v)) : [];
+    const extraRules = extraKeys.length ? keyRules("extra", "KEY_", { short: extraKeys.map(escRe).join("|"), bare: ANY_BARE }) : [];
     for (const rule of [...RULES.slice(0, -1), ...extraRules, RULES[RULES.length - 1]]) {
       if (rule.kind !== "extra" && !cfg[rule.kind]) continue;
       out = applyRule(out, rule, session, hitCount);
@@ -3531,6 +3565,9 @@ const FakeDataTool = (() => {
   const clampCount = raw => Math.max(1, Math.min(FakeData.MAX_ROWS, Math.floor(Number(raw)) || 10));
   const cleanSeed = raw => { const s = String(raw ?? "").trim().slice(0, 64); return s || "1"; };
 
+  // The schema box still holds what was inferred last time ⇒ infer again, the source may have changed.
+  const specOf = (typed, inferred, source) => inferred && typed === inferred && String(source || "").trim() ? "" : typed;
+
   function run(specRaw, sourceText, opts = {}) {
     const count = clampCount(opts.count);
     const seed = cleanSeed(opts.seed);
@@ -3583,7 +3620,7 @@ const FakeDataTool = (() => {
     };
   }
 
-  return { run, clampCount, cleanSeed };
+  return { run, specOf, clampCount, cleanSeed };
 })();
 // Consistent PII redaction across JSON AST, XML/HTML markup, logs/FIX/plain text, and CSV columns.
 // Reuses SmartAnonPure; mapping sessions live strictly in RAM (never persisted or serialized).
@@ -3632,6 +3669,11 @@ const AnonTool = (() => {
     }
     return null;
   }
+
+  const isExactKey = name => {
+    const n = normKey(String(name).replace(/^.*:/, ""));
+    return [EMAIL_KEYS, PHONE_KEYS, IP_KEYS, JWT_KEYS, SECRET_KEYS, CCCD_KEYS, ACCOUNT_KEYS].some(list => list.includes(n));
+  };
 
   function keyMeta(key, cfg, extraKeys) {
     const hit = matchBuiltIn(key);
@@ -3703,8 +3745,14 @@ const AnonTool = (() => {
     const walk2 = n => {
       if (!cfg.secondPass) return n;
       if (n.t === "str") return { t: "str", v: SmartAnonPure.replaceKnown(n.v, session, hits) };
+      if (n.t === "num") {
+        const v = SmartAnonPure.replaceKnown(n.raw, session, hits);
+        if (v === n.raw) return n;
+        numToStr++;
+        return { t: "str", v };
+      }
       if (n.t === "arr") return { t: "arr", items: n.items.map(walk2) };
-      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: walk2(it.v) })) };
+      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: SmartAnonPure.replaceKnown(it.k, session, hits), v: walk2(it.v) })) };
       return n;
     };
     const out = walk2(pass1);
@@ -3714,35 +3762,41 @@ const AnonTool = (() => {
 
   function redactMarkup(root, opts = {}, session = SmartAnonPure.createSession()) {
     const cfg = normalizeOpts(opts), hits = {};
-    const walk1 = n => {
-      if (n.comment || n.cdata || n.pi || n.doctype) return { ...n };
+    const inner = text => {
+      const r = SmartAnonPure.anonymize(text, { ...cfg, secondPass: false }, session);
+      for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
+      return r.text;
+    };
+    const aliasTrim = (text, meta) => {
+      const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+      return m[2] ? m[1] + aliasValue(m[2], meta, session, hits) + m[3] : text;
+    };
+    // under = the sensitive tag above (<account><no>…</no></account>): its descendants' values are masked too.
+    const walk1 = (n, under = null) => {
+      if (n.pi || n.doctype) return { ...n };
+      if (n.comment) return { comment: "<!--" + inner(n.comment.slice(4, -3)) + "-->" };
+      if (n.cdata) { const t = n.cdata.slice(9, -3); return { cdata: "<![CDATA[" + (under ? aliasTrim(t, under) : inner(t)) + "]]>" }; }
+      if (n.text !== undefined && under) return { ...n, text: aliasTrim(n.text, under) };
       if (n.text !== undefined) {
-        const r = SmartAnonPure.anonymize(n.text, { ...cfg, secondPass: false }, session);
-        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
-        return { ...n, text: r.text };
+        return { ...n, text: inner(n.text) };
       }
       const attrs = (n.attrs || []).map(a => {
         if (a.v === null) return { ...a };
         const meta = keyMeta(a.n, cfg, cfg.extraKeys);
         if (meta) return { n: a.n, v: aliasValue(a.v, meta, session, hits) };
-        const r = SmartAnonPure.anonymize(a.v, { ...cfg, secondPass: false }, session);
-        for (const [k, v] of Object.entries(r.hitCount)) hits[k] = (hits[k] || 0) + v;
-        return { n: a.n, v: r.text };
+        return { n: a.n, v: inner(a.v) };
       });
       const tagMeta = keyMeta(n.name, cfg, cfg.extraKeys);
-      const children = (n.children || []).map(c => {
-        if (tagMeta && c.text !== undefined && c.text.trim()) {
-          const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(c.text);
-          return { text: m[1] + aliasValue(m[2], tagMeta, session, hits) + m[3] };
-        }
-        return walk1(c);
-      });
+      // <AccountStatement> only contains the word, so just its own text is masked, not the whole document below it.
+      const passOn = tagMeta && (tagMeta.kind === "extra" || isExactKey(n.name)) ? tagMeta : under;
+      const children = (n.children || []).map(c => walk1(c, c.children ? passOn : tagMeta || under));
       return { ...n, attrs, children };
     };
     const walk2 = n => {
       if (!cfg.secondPass) return n;
       if (n.text !== undefined) return { ...n, text: SmartAnonPure.replaceKnown(n.text, session, hits) };
-      if (n.comment || n.cdata || n.pi || n.doctype) return n;
+      if (n.pi || n.doctype) return n;
+      if (n.comment || n.cdata) { const k = n.comment ? "comment" : "cdata"; return { [k]: SmartAnonPure.replaceKnown(n[k], session, hits) }; }
       return { ...n, attrs: (n.attrs || []).map(a => a.v === null ? a : { n: a.n, v: SmartAnonPure.replaceKnown(a.v, session, hits) }), children: (n.children || []).map(walk2) };
     };
     const out = walk2(walk1(root));
@@ -3776,7 +3830,8 @@ const AnonTool = (() => {
       if (!s.trim()) return s;
       if (!picked.has(c)) return s;
       const inline = SmartAnonPure.anonymize(s, { ...cfg, secondPass: false }, session);
-      if (inline.total > 0) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
+      // A picked column is masked whole; only a cell with its own fields (JSON, k=v, XML) keeps the rest readable.
+      if (inline.total > 0 && (/[{<=]/.test(s) || SmartAnonPure.ALREADY.test(inline.text.trim()))) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
       const meta = matchBuiltIn(head[c]) || { kind: "extra", prefix: "KEY_" };
       return aliasValue(s.trim(), meta, session, hits);
     }));
@@ -3795,6 +3850,7 @@ const LogPayload = (() => {
   const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
   const WORD = /^(?!(?:true|false|null)\b)[A-Za-z_]/;
 
+  const opensLikeLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t); };
   const looksLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t) || WORD.test(t); };
 
   function buildLineStarts(s) {
@@ -4022,7 +4078,7 @@ const LogPayload = (() => {
 
   // null = not a log, or nothing found. Uses list(text) so extract & picker share one source of truth.
   function extract(text, opts = {}) {
-    const items = list(text, opts.limit ?? MAX_ITEMS);
+    const { items, truncated } = scanRanges(text, opts.limit ?? MAX_ITEMS);
     if (!items.length) return null;
     const s = TextUtil.stripBom(text);
     if (items[0].broken) {
@@ -4033,10 +4089,10 @@ const LogPayload = (() => {
     const mine = items.filter(x => x.kind === kind);
     const other = items.length - mine.length;
     const built = buildText(s, mine, opts);
-    return { kind, text: built.text, count: mine.length, other, broken: false, line: mine[0].line, col: mine[0].col, items, renamed: built.renamed };
+    return { kind, text: built.text, count: mine.length, other, broken: false, line: mine[0].line, col: mine[0].col, items, truncated, renamed: built.renamed };
   }
 
-  return { MAX_ITEMS, looksLog, scanRanges, list, buildText, attachLog, extract };
+  return { MAX_ITEMS, looksLog, opensLikeLog, scanRanges, list, buildText, attachLog, extract };
 })();
 // JSONPath filter "[?( … )]" compiled to a function by a small recursive-descent parser — no eval / new Function (the page CSP forbids them anyway).
 const JsonPathFilter = (() => {
@@ -4565,7 +4621,7 @@ const XlsxOpen = (() => {
 
   function looksDateFmt(z) {
     if (!z || typeof z !== "string") return false;
-    const clean = z.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/\[[^\]]*\]/g, "");
+    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, "").replace(/\[[^\]]*\]/g, "");
     return /[ydhs]|m/i.test(clean) && !/[#0].*%/.test(clean) && !/^\s*[0#.,]+(?:[eE][+-]?0+)?\s*$/.test(clean);
   }
 
@@ -4583,6 +4639,14 @@ const XlsxOpen = (() => {
     const sec = Math.round((serial - whole) * 86400);
     const ms = base + whole * 86400000 + sec * 1000;
     return formatUtcDate(new Date(ms), sec > 0);
+  }
+
+  // "h:mm" shows only the time part, "[h]:mm" counts hours past 24; null = the format shows a date.
+  function timeOnlyText(serial, z) {
+    const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean);
+    if (!elapsed && (/[yd]/i.test(clean.replace(/\[[^\]]*\]/g, "")) || !/[hs]/i.test(clean) || serial < 0)) return null;
+    const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400);
+    return (serial < 0 ? "-" : "") + [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(pad2).join(":");
   }
 
   function countIntDigits(v) {
@@ -4605,6 +4669,8 @@ const XlsxOpen = (() => {
       return formatUtcDate(cell.v, !!hasTime);
     }
     if (cell.t === "n") {
+      const time = cell.z ? timeOnlyText(cell.v, String(cell.z)) : null;
+      if (time) return time;
       if (looksDateFmt(cell.z)) return serialToDateText(cell.v, date1904);
       if (stats && countIntDigits(cell.v) >= 16) stats.longNums++;
       return String(cell.v);
@@ -4677,7 +4743,7 @@ const XlsxOpen = (() => {
   async function ensureWorker() {
     if (worker) return worker;
     await loadVendor();
-    const helpers = [`const ERR_CODES = ${JSON.stringify(ERR_CODES)};`, looksDateFmt, pad2, formatUtcDate, serialToDateText, countIntDigits, cellToText].map(String).join("\n");
+    const helpers = [`const ERR_CODES = ${JSON.stringify(ERR_CODES)};`, looksDateFmt, pad2, formatUtcDate, serialToDateText, timeOnlyText, countIntDigits, cellToText].map(String).join("\n");
     const src = `self.sheetjs = (${globalThis.OEWorkerLibs.sheetjs})();\n${helpers}\n(${workerBody})();`;
     workerUrl = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
     worker = new Worker(workerUrl);
@@ -5812,6 +5878,11 @@ const SqlInsertReader = (() => {
     return out;
   }
 
+  const isWord = (tk, w) => tk && tk.t === "word" && tk.v.toUpperCase() === w;
+  const isSym = (tk, s) => tk && tk.t === "sym" && tk.v === s;
+
+  const isName = tk => !!tk && (tk.t === "id" || tk.t === "word" || !!tk.dq);
+
   function tokenize(src, dialect) {
     const toks = [], len = src.length, isMysql = dialect === "mysql";
     let i = 0, line = 1;
@@ -5845,7 +5916,7 @@ const SqlInsertReader = (() => {
       if (c === "(" || c === ")" || c === "," || c === ";" || c === "." || c === "-") {
         toks.push({ t: "sym", v: c, start: i, end: i + 1, line }); i++; continue;
       }
-      if (c === '"' || c === "`" || c === "[") {
+      if ((c === '"' && !isMysql) || c === "`" || c === "[") {
         const close = c === "[" ? "]" : c, startLine = line, start = i++;
         let v = "";
         while (i < len) {
@@ -5864,9 +5935,10 @@ const SqlInsertReader = (() => {
         tok.v = (prefix === "E" || (isMysql && prefix !== "N")) ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
         tok.start = start; toks.push(tok); continue;
       }
-      if (c === "'") {
-        const tok = readQuoted("'", isMysql);
-        tok.v = isMysql ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
+      if (c === "'" || (isMysql && c === '"')) {
+        const tok = readQuoted(c, isMysql);
+        tok.v = c === '"' ? unescEscape(tok.raw.replace(/""/g, '"')) : isMysql ? unescEscape(tok.raw) : tok.raw.replace(/''/g, "'");
+        tok.dq = c === '"';
         toks.push(tok); continue;
       }
       if (c >= "0" && c <= "9") {
@@ -5889,10 +5961,19 @@ const SqlInsertReader = (() => {
     return toks;
   }
 
+  // Scripts from SSMS have no ";": a GO line or an INSERT after a tuple / on a new line also starts a statement.
   function splitStatements(toks) {
     const out = [];
     let cur = [], depth = 0;
-    for (const tk of toks) {
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i], prev = toks[i - 1], next = toks[i + 1];
+      const newLine = !prev || prev.line < tk.line;
+      if (depth === 0 && newLine && isWord(tk, "GO") && (!next || next.line > tk.line || next.t === "num")) {
+        if (cur.length) { out.push(cur); cur = []; }
+        if (next?.t === "num" && next.line === tk.line) i++;
+        continue;
+      }
+      if (depth === 0 && cur.length && isWord(tk, "INSERT") && (newLine || isSym(prev, ")")) && (next?.t === "word" || next?.t === "id")) { out.push(cur); cur = []; }
       if (tk.t === "sym" && tk.v === "(") depth++;
       else if (tk.t === "sym" && tk.v === ")" && depth > 0) depth--;
       if (tk.t === "sym" && tk.v === ";" && depth === 0) {
@@ -5904,9 +5985,6 @@ const SqlInsertReader = (() => {
     if (cur.length) out.push(cur);
     return out;
   }
-
-  const isWord = (tk, w) => tk && tk.t === "word" && tk.v.toUpperCase() === w;
-  const isSym = (tk, s) => tk && tk.t === "sym" && tk.v === s;
 
   function parseValueSlice(src, slice, exprInfo) {
     if (!slice.length) return null;
@@ -5921,6 +5999,8 @@ const SqlInsertReader = (() => {
       return new Val.Num("-" + slice[1].v);
     }
     const raw = src.slice(slice[0].start, slice[slice.length - 1].end).trim();
+    const num = /^([+-]?)(\d*)(\.\d*)?(e[+-]?\d+)?$/i.exec(raw);
+    if (num && /\d/.test(num[2] + (num[3] || ""))) return new Val.Num((num[1] === "-" ? "-" : "") + (num[2] || "0") + (num[3] && num[3] !== "." ? num[3] : "") + (num[4] || ""));
     exprInfo.count++;
     if (!exprInfo.example) exprInfo.example = raw.slice(0, 60);
     return raw;
@@ -5963,7 +6043,7 @@ const SqlInsertReader = (() => {
       while (["IGNORE", "LOW_PRIORITY", "HIGH_PRIORITY", "DELAYED"].includes(st[p]?.t === "word" ? st[p].v.toUpperCase() : "")) p++;
       if (isWord(st[p], "INTO")) p++;
       const parts = [];
-      while (p < st.length && (st[p].t === "id" || st[p].t === "word")) {
+      while (isName(st[p])) {
         parts.push(st[p].v); p++;
         if (isSym(st[p], ".")) p++; else break;
       }
@@ -5973,7 +6053,7 @@ const SqlInsertReader = (() => {
       if (isSym(st[p], "(") && !isWord(st[p + 1], "SELECT")) {
         p++; cols = [];
         while (p < st.length && !isSym(st[p], ")")) {
-          if (st[p].t === "id" || st[p].t === "word") cols.push(st[p].v);
+          if (isName(st[p])) cols.push(st[p].v);
           p++;
           if (isSym(st[p], ",")) p++;
         }
@@ -5993,13 +6073,19 @@ const SqlInsertReader = (() => {
       while (p < st.length && isSym(st[p], "(")) {
         const tup = parseTuple(src, st, p, exprInfo);
         if (!tup) { fixes.push({ line: st[p].line, col: 1, msg: T("Tuple VALUES bị thiếu dấu đóng ngoặc )") }); break; }
+        const tupAt = p;
         p = tup.next;
+        if (cols && tup.vals.length < cols.length) fixes.push({ line: st[tupAt].line, col: 1, msg: T("Hàng có {a} giá trị cho {b} cột → cột thiếu để null", { a: tup.vals.length, b: cols.length }) });
         const rowCols = cols || tup.vals.map((_, i) => `col${i + 1}`);
         const obj = {};
         rowCols.forEach((c, i) => Val.put(obj, c, i < tup.vals.length ? tup.vals[i] : null));
         for (let i = rowCols.length; i < tup.vals.length; i++) Val.put(obj, `col${i + 1}`, tup.vals[i]);
         rows.push(obj);
         if (isSym(st[p], ",")) p++; else break;
+      }
+      if (st[p] && !["ON", "RETURNING", "AS"].includes(st[p].t === "word" ? st[p].v.toUpperCase() : "")) {
+        const rest = src.slice(st[p].start, st[Math.min(p + 2, st.length - 1)].end).replace(/\s+/g, " ").slice(0, 40);
+        fixes.push({ line: st[p].line, col: 1, msg: T("Bỏ qua phần không đọc được sau VALUES: {rest}", { rest }) });
       }
     }
     if (!tables.size) throw new Error(T("Không tìm thấy câu INSERT … VALUES nào."));
@@ -6015,7 +6101,7 @@ const SqlInsertReader = (() => {
 })();
 // GFM Markdown table reader: handles |---| alignments, escaped \|, <br> → newline, missing outer pipes, takes first table + note.
 const MarkdownTableReader = (() => {
-  const SEP_ROW = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?\s*$/;
+  const SEP_ROW = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?\s*$|^\s*\|\s*:?-+:?\s*\|\s*$/;
 
   function splitRow(line) {
     let s = line.trim();
@@ -6265,6 +6351,7 @@ const Convert = (() => {
     toml: "toml", env: "env", jsonl: "jsonl", query: "txt", jsonschema: "schema.json", go: "go", ts: "ts", cs: "cs", java: "java", cpp: "hpp" };
   const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
   const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
+  const LOG_MAX_ITEMS = 100000;
   const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
     table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null, explode: "", explodeIndex: false };
 
@@ -6345,16 +6432,26 @@ const Convert = (() => {
     return { out: Writers.sql(t, o.table || "my_table", o.sqlDialect), ...meta };
   }
 
+  // A text opening with a plain word may be a table / config whose cells hold JSON: only free text around payloads is a log.
+  function isLog(text, kind) {
+    if (LogPayload.opensLikeLog(text)) return true;
+    if (kind === "yaml") return /^\s*(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE|FATAL)\s*:/i.test(text);
+    if (kind !== "csv") return false;
+    const { rows } = CsvTool.parse(text.length > 20000 ? text.slice(0, text.lastIndexOf("\n", 20000) + 1 || 20000) : text), width = rows[0]?.length || 0;
+    return !(rows.length > 1 && width > 1 && !/[{<]/.test(rows[0].join("")) && rows.every(r => r.length >= width));
+  }
+
   function run(text, from, to, opts = {}) {
     const o = { ...DEFAULTS, ...opts }, notes = [];
     let input = text, fromLog = false, kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
     if (from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "")) {
-      const lh = LogPayload.extract(text);
+      const lh = /\.log$/i.test(o.fileName || "") || isLog(text, kind) ? LogPayload.extract(text, { limit: LOG_MAX_ITEMS }) : null;
       if (lh) {
         input = lh.text; kind = lh.kind; fromLog = true;
         notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
           : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
-          + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : ""));
+          + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
+          + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
       }
     }
     const { value, fixes } = read(input, kind, o, notes);
@@ -6657,7 +6754,7 @@ function tableCompareFactory() {
       const a = VN_NUM.test(v), b = EN_NUM.test(v);
       if (a && b) { both++; if (!sample) sample = v; } else if (a) vn++; else if (b) en++;
     }
-    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample };
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0), sample, seen: vn + en > 0 };
   }
   function normNumStr(raw, style) {
     const t = String(raw ?? "").trim();
@@ -6730,25 +6827,28 @@ function tableCompareFactory() {
     const d = decParse(raw);
     return d && d.n >= 0n ? d : { n: 0n, s: 0 };
   }
+  // Same text, two meanings: "1.234" is 1234 in a VN column and 1.234 in an EN one (05/06 likewise). A guessed, ambiguous style proves nothing.
+  const readsDiffer = (a, b) => !!(a && b && ((a.num !== b.num && !a.unsure && !b.unsure) || (a.date !== b.date && a.date !== "auto" && b.date !== "auto")));
   function cmpCell(a, b, o, tolDec, stL, stR, warnFn) {
     const x = norm(a, o), y = norm(b, o);
-    if (x === y) return "exact";
+    const eq = x === y;
+    if (eq && !readsDiffer(stL, stR)) return "exact";
     if (x === "" || y === "") return "diff";
     if (stL || stR) {
       const dx = stL?.date ? normDateStr(x, stL.date) : null;
       const dy = stR?.date ? normDateStr(y, stR.date) : null;
       if (dx?.ambiguous) warnFn?.("ambiguous-date", dx.sample);
       if (dy?.ambiguous) warnFn?.("ambiguous-date", dy.sample);
-      if (dx?.val && dy?.val) return dx.val === dy.val ? "norm" : "diff";
+      if (dx?.val && dy?.val) return dx.val !== dy.val ? "diff" : eq ? "exact" : "norm";
       if (!LEAD0.test(x) && !LEAD0.test(y)) {
         const na = normNumStr(x, stL?.num || "en"), nb = normNumStr(y, stR?.num || "en");
         if (na && nb) {
-          if (decEq(na, nb)) return "norm";
+          if (decEq(na, nb)) return eq ? "exact" : "norm";
           if (tolDec.n > 0n && decWithin(na, nb, tolDec)) return "tol";
           return "diff";
         }
       }
-      return "diff";
+      return eq ? "exact" : "diff";
     }
     // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same exact decimal.
     if (LEAD0.test(x) || LEAD0.test(y)) return "diff";
@@ -6806,17 +6906,18 @@ function tableCompareFactory() {
       if (!o.norm) return null;
       const ns = sideTag === "L" ? o.norm.numL : o.norm.numR;
       const ds = sideTag === "L" ? o.norm.dateL : o.norm.dateR;
-      let num = ns;
+      let num = ns, unsure = false;
       if (ns === "auto") {
         const g = guessNumStyle(tbl.rows, colIdx);
-        num = g.style;
+        num = g.style; unsure = g.ambiguous || !g.seen;
         if (g.ambiguous) addWarn(sideTag, tbl.cols[colIdx], "ambiguous-num", g.sample);
       }
-      return { num, date: ds };
+      return { num, date: ds, unsure };
     };
     const kStyleL = o.norm ? kl.map(c => styleFor(L, c, "L")) : null;
     const kStyleR = o.norm ? kr.map(c => styleFor(R, c, "R")) : null;
     const cStyleL = o.norm ? cmp.map(c => styleFor(L, c.l, "L")) : null;
+    const tols = cmp.map(c => tolFor(c.key || c.name, o));
     const cStyleR = o.norm ? cmp.map(c => styleFor(R, c.r, "R")) : null;
 
     const byKey = new Map(), countL = new Map(), keysL = new Array(L.rows.length);
@@ -6844,8 +6945,7 @@ function tableCompareFactory() {
         const bad = [], approx = [];
         let rowTol = false, rowNorm = ext && rawKeyOf(row, kl, o) !== rawKeyOf(R.rows[j], kr, o);
         cmp.forEach((c, x) => {
-          const tol = tolFor(c.key || c.name, o);
-          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tol, cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
+          const status = cmpCell(row[c.l], R.rows[j][c.r], o, tols[x], cStyleL?.[x], cStyleR?.[x], (kd, sp) => addWarn("L/R", c.name, kd, sp));
           if (status === "diff") bad.push(x);
           else if (ext && (status === "tol" || status === "norm")) {
             approx.push(x);
@@ -7272,7 +7372,7 @@ const RedactUi = (() => {
 })();
 // Format tab sub-tools: JSONPath / XPath query, PII redaction, Unescape, JSON Schema validation, and Tree toolbar (search / expand / collapse / copy path & subtree).
 const FmtTools = (() => {
-  let redUi = null;
+  let redUi = null, inferredSchema = "";
 
   function toggleBar(id) {
     ["fmt-query-bar", "fmt-redact-bar", "fmt-schema-bar"].forEach(x => { $(x).hidden = x === id ? !$(x).hidden : true; });
@@ -7423,8 +7523,8 @@ const FmtTools = (() => {
     $("fmt-fake-run").onclick = () => {
       try {
         const scEl = $("fmt-sc-text");
-        const r = FakeDataTool.run(scEl.value, ctx.src(), { count: $("fmt-fake-n").value, seed: $("fmt-fake-seed").value, indent: ctx.indent() });
-        if (r.kind === "inferred" && !scEl.value.trim()) scEl.value = r.schemaText;
+        const r = FakeDataTool.run(FakeDataTool.specOf(scEl.value, inferredSchema, ctx.src()), ctx.src(), { count: $("fmt-fake-n").value, seed: $("fmt-fake-seed").value, indent: ctx.indent() });
+        if (r.kind === "inferred") { scEl.value = r.schemaText; inferredSchema = scEl.value; }
         const ok = !r.validation || r.validation.valid;
         const status = !ok
           ? T("⚠ Đã sinh {n} bản ghi giả (seed {seed}), nhưng {e} lỗi không khớp schema.", { n: r.count, seed: r.seed, e: r.validation.errors.length })
@@ -7811,7 +7911,7 @@ const FmtTools = (() => {
   const onFile = f => {
     if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
       return XlsxOpen.openFile(f, {
-        onSheet: res => load(`${f.name} · ${res.name}`, res.csv, "csv", res.warnings),
+        onSheet: res => { $("cv-delim").value = "auto"; load(`${f.name} · ${res.name}`, res.csv, "csv", res.warnings); },
         onError: msg => report.show(`✖ ${msg}`, "bad"),
       });
     }
@@ -8115,12 +8215,14 @@ const CsvPivotBar = (() => {
   const esc = Dom.esc;
   let last = null, lastColsKey = "";
 
-  function fillSelect(sel, head, { withNone = false, pick = -1 } = {}) {
+  // Keeps the user's column across redraws (filter, sort, edit); falls back when the columns themselves changed.
+  const pickCol = (prev, count, colsChanged, fallback) => !colsChanged && prev !== "" && +prev < count ? +prev : fallback;
+
+  function fillSelect(sel, head, { withNone = false, pick = -1, colsChanged = false } = {}) {
     const prev = sel.value;
     sel.innerHTML = (withNone ? `<option value="-1">${esc(T("Không"))}</option>` : "")
       + head.map((h, i) => `<option value="${i}">${esc(h || T("Cột {n}", { n: i + 1 }))}</option>`).join("");
-    if (pick >= 0 && pick < head.length) sel.value = String(pick);
-    else if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    sel.value = String(pickCol(prev, head.length, colsChanged, pick));
   }
 
   function renderResult(res) {
@@ -8146,7 +8248,8 @@ const CsvPivotBar = (() => {
     const syncCols = () => {
       const head = ctx.head(), key = head.join("\u0001");
       const box = $("csv-pv-rows");
-      const prev = key === lastColsKey ? new Set([...box.querySelectorAll("input:checked")].map(x => +x.dataset.col)) : null;
+      const colsChanged = key !== lastColsKey;
+      const prev = !colsChanged ? new Set([...box.querySelectorAll("input:checked")].map(x => +x.dataset.col)) : null;
       lastColsKey = key;
       box.innerHTML = head.length ? "" : `<span class="muted">${esc(T("Chưa có cột nào."))}</span>`;
       head.forEach((h, c) => {
@@ -8158,8 +8261,8 @@ const CsvPivotBar = (() => {
         lb.append(ck, document.createTextNode(h || T("Cột {n}", { n: c + 1 })));
         box.append(lb);
       });
-      fillSelect($("csv-pv-col"), head, { withNone: true });
-      fillSelect($("csv-pv-val"), head, { pick: head.length > 1 ? head.length - 1 : 0 });
+      fillSelect($("csv-pv-col"), head, { withNone: true, colsChanged });
+      fillSelect($("csv-pv-val"), head, { colsChanged, pick: head.length > 1 ? head.length - 1 : 0 });
     };
 
     const runPivot = () => {
@@ -8203,7 +8306,7 @@ const CsvPivotBar = (() => {
     return { syncCols, relang: () => { syncCols(); if (last && !$("csv-pv-out").hidden) renderResult(last); } };
   }
 
-  return { bind };
+  return { bind, pickCol };
 })();
 // CSV Grid UI popovers: extended column filter editor (contains/eq/neq/range/empty/notempty/regex), custom filter chips, and column statistics popover (Σ).
 const CsvPopovers = (() => {
@@ -8403,7 +8506,11 @@ const CsvPopovers = (() => {
     if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
       lastFile = null;
       return XlsxOpen.openFile(f, {
-        onSheet: res => loadText(res.csv, `${f.name} · ${res.name}`, () => res.warnings.map(msg => ({ line: 0, msg }))),
+        onSheet: res => {
+          $("csv-delim").value = "auto";
+          loadText(res.csv, `${f.name} · ${res.name}`, () => res.warnings.map(msg => ({ line: 0, msg })));
+          lastText = ""; // a sheet has no delimiter to re-read, later changes only affect the export
+        },
         onError: msg => report.show(`✖ ${msg}`, "bad"),
       });
     }
@@ -8650,14 +8757,20 @@ const DiffTableView = (() => {
   function parseTolSpec(raw) {
     const s = String(raw || "").trim();
     if (!s) return { tolRaw: "0", colTol: {} };
-    if (!s.includes(":")) return { tolRaw: s, colTol: {} };
+    const num = v => {
+      const t = v.trim();
+      if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(t)) throw new Error(T("Dung sai không hợp lệ: “{v}” — ví dụ: 0.01 hoặc price:0.01; qty:0", { v: t }));
+      return t.replace(",", ".");
+    };
+    if (!s.includes(":")) return { tolRaw: num(s), colTol: {} };
     const colTol = {};
     let tolRaw = "0";
-    for (const part of s.split(/[,;]+/)) {
+    // "price:0,01, qty:0": a comma separates entries only when a "column:" follows it.
+    for (const part of s.split(/;|,(?=[^,;:]+:)/)) {
       const p = part.trim();
       if (!p) continue;
-      if (p.includes(":")) { const [k, v] = p.split(":"); if (k.trim()) colTol[k.trim()] = (v || "0").trim(); }
-      else tolRaw = p;
+      if (p.includes(":")) { const [k, v] = p.split(":"); if (k.trim()) colTol[k.trim()] = num(v); }
+      else tolRaw = num(p);
     }
     return { tolRaw, colTol };
   }
@@ -8668,14 +8781,25 @@ const DiffTableView = (() => {
       .filter(([a, b]) => a && b);
   }
 
+  // Default key over shared + mapped columns: id-like name on either side, else a shared column before a mapped one.
+  function guessKey(L, R, colMap) {
+    const right = c => (colMap.find(([l]) => l.toLowerCase() === c.toLowerCase()) || [c, c])[1];
+    const both = L.cols.filter(c => TableCmp.idx(R.cols, right(c)) >= 0), idLike = c => /(^|_)(id|key|code|no)$|id$/i.test(c);
+    return [both.find(c => idLike(c) || idLike(right(c))) || both.find(c => right(c) === c) || both[0]].filter(Boolean);
+  }
+
   function run(textA, textB, keySpec, showMode, extra = {}) {
     const L = readTable(textA), R = readTable(textB);
     if (!L.cols.length || !R.cols.length) throw new Error(T("Cần dữ liệu dạng bảng (CSV/TSV hoặc JSON mảng object) ở cả 2 bên."));
     const colMap = parseColMap(extra.colMap);
     const wanted = String(keySpec || "").split(",").map(s => s.trim()).filter(Boolean);
-    const keys = wanted.length ? wanted : (colMap.length ? [colMap[0][0]] : TableCmp.guessKeys(L, R));
+    const keys = wanted.length ? wanted : (colMap.length ? guessKey(L, R, colMap) : TableCmp.guessKeys(L, R));
     if (!keys.length) throw new Error(T("Hai bảng không có cột chung nào để làm khóa."));
-    const { tolRaw, colTol } = parseTolSpec(extra.tol);
+    const { tolRaw, colTol: asTyped } = parseTolSpec(extra.tol), colTol = {};
+    const hasL = c => TableCmp.idx(L.cols, c) >= 0, hasR = c => TableCmp.idx(R.cols, c) >= 0;
+    const leftOf = c => hasL(c) ? c : (colMap.find(([, r]) => r.toLowerCase() === c.toLowerCase()) || [c])[0];
+    for (const [c, v] of Object.entries(asTyped)) colTol[leftOf(c)] = v;
+    const unknownCols = [...new Set([...Object.keys(colTol).filter(c => !hasL(c)), ...colMap.flatMap(([l, r]) => [hasL(l) ? "" : l, hasR(r) ? "" : r])])].filter(Boolean);
     const norm = extra.norm && Object.values(extra.norm).some(v => v && v !== "auto") ? extra.norm : null;
     const o = TableCmp.clean({
       keys, show: showMode || "all", tol: tolRaw, tolRaw, colTol, colMap,
@@ -8700,7 +8824,7 @@ const DiffTableView = (() => {
       const tbl = TableCmp.csvTable(L, R, res, o, ids);
       return CsvTool.stringify([tbl.cols, ...tbl.rows.map(r => r.map(v => v ?? ""))], ",");
     };
-    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], csv };
+    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], unknownCols, csv };
   }
 
   return { run, parseTolSpec, parseColMap };
@@ -8791,12 +8915,13 @@ const DiffTableView = (() => {
         const warnItems = t.warnings.map(w => ({ line: 0, msg: w.kind === "ambiguous-date"
           ? T("Ngày mơ hồ ({side}, cột {col}): “{sample}” — hãy chọn rõ kiểu ngày thay vì tự đoán", w)
           : T("Số mơ hồ ({side}, cột {col}): “{sample}” — đang tạm đọc theo kiểu EN, hãy kiểm tra lại", w) }));
+        for (const c of t.unknownCols) warnItems.push({ line: 0, msg: T("Không có cột “{c}” trong bảng — dung sai / ghép cột này bị bỏ qua", { c }) });
         const items = [...xlsxNotes.a, ...xlsxNotes.b, ...warnItems, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
         const approxMsg = approx ? " · " + T("{n} khớp nhờ chuẩn hoá/dung sai ({tol} do dung sai)", { n: approx, tol: s.tolMatched || 0 }) : "";
         return report.show((changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
           : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same })) + approxMsg,
-          changed || approx || t.warnings.length || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
+          changed || approx || warnItems.length || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }
     }
     const notes = [];

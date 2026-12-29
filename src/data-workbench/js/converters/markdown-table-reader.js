@@ -1,6 +1,6 @@
 // GFM Markdown table reader: handles |---| alignments, escaped \|, <br> → newline, missing outer pipes, takes first table + note.
 const MarkdownTableReader = (() => {
-  const SEP_ROW = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?\s*$/;
+  const SEP_ROW = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?\s*$|^\s*\|\s*:?-+:?\s*\|\s*$/;
 
   function splitRow(line) {
     let s = line.trim();

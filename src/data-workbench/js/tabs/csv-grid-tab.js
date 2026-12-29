@@ -115,7 +115,11 @@
     if (XlsxOpen.isXlsx(f) || XlsxOpen.isOldXls(f)) {
       lastFile = null;
       return XlsxOpen.openFile(f, {
-        onSheet: res => loadText(res.csv, `${f.name} · ${res.name}`, () => res.warnings.map(msg => ({ line: 0, msg }))),
+        onSheet: res => {
+          $("csv-delim").value = "auto";
+          loadText(res.csv, `${f.name} · ${res.name}`, () => res.warnings.map(msg => ({ line: 0, msg })));
+          lastText = ""; // a sheet has no delimiter to re-read, later changes only affect the export
+        },
         onError: msg => report.show(`✖ ${msg}`, "bad"),
       });
     }
