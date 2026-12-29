@@ -1,18 +1,24 @@
 // Pure portfolio math: transaction-log WAC replay (realized / unrealized P&L), equity curve vs BTC (max drawdown, beta, vol), rebalance planner.
 const PortfolioMath = (() => {
-  const DAY = 86400, EPS = 1e-12;
+  const DAY = 86400, DAY_MS = 86400e3, EPS = 1e-12;
+  const isDateOnly = t => typeof t.dateOnly === "boolean" ? t.dateOnly : (t.time >= DAY_MS && t.time % DAY_MS === 0);
+  const canPullBuy = (sell, buy) => {
+    const ts = sell.time || 0, tb = buy.time || 0;
+    if (tb === ts) return true;
+    return (isDateOnly(sell) || isDateOnly(buy)) && Math.floor(ts / DAY_MS) === Math.floor(tb / DAY_MS);
+  };
 
   // WAC replay per coin; txs = newest entry first, so equal times run from the end; sells beyond what was bought go to `oversold`, not realized P&L.
   function replayTxs(txs) {
-    const list = (Array.isArray(txs) ? txs : []).filter(t => t && t.sym && (t.side === "buy" || t.side === "sell") && t.qty > 0 && t.price >= 0)
+    const list = (Array.isArray(txs) ? txs : []).filter(t => t && t.sym && (t.side === "buy" || t.side === "sell") && Number.isFinite(t.qty) && t.qty > 0 && Number.isFinite(t.price) && t.price >= 0)
       .map((t, i) => ({ t, i })).sort((a, b) => (a.t.time || 0) - (b.t.time || 0) || b.i - a.i).map(x => x.t);
     const map = new Map();
     for (let i = 0; i < list.length; i++) {
       let tx = list[i];
       const s = tx.sym, st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0, oversold: 0 };
       if (tx.side === "sell" && tx.qty > st.qty * (1 + 1e-9)) {
-        // Dates carry no time of day: a same-day buy logged later still covers this sell.
-        const j = list.findIndex((x, k) => k > i && x.sym === s && x.side === "buy" && (x.time || 0) === (tx.time || 0));
+        // Pull a same-day buy forward when times match or either entry is date-only (00:00 UTC).
+        const j = list.findIndex((x, k) => k > i && x.sym === s && x.side === "buy" && canPullBuy(tx, x));
         if (j > i) { [tx] = list.splice(j, 1); list.splice(i, 0, tx); }
       }
       const fee = tx.fee > 0 ? tx.fee : 0;

@@ -25,13 +25,22 @@ const WatchIO = (() => {
     const before = Alerts.all().length;
     Alerts.merge(r.alerts);
     if (r.sigAlerts && r.sigAlerts.length && typeof SignalAlerts !== "undefined") SignalAlerts.merge(r.sigAlerts);
-    if (r.txLog && r.txLog.length && typeof TxLog !== "undefined") TxLog.merge(r.txLog);
+    let txFail = false, txOverflow = 0;
+    if (r.txLog && r.txLog.length && typeof TxLog !== "undefined") {
+      const tr = TxLog.merge(r.txLog);
+      if (tr && !tr.saved) txFail = true;
+      else if (tr && tr.overflow) txOverflow = tr.overflow;
+    }
     if (r.addrBook && r.addrBook.length && typeof AddrBook !== "undefined") AddrBook.merge(r.addrBook);
     if (r.multi) Prefs.set("multi", r.multi);
     if (r.symbols.length) Watch.replace(r.symbols);
     Board.setBad(r.bad);
     Board.setTab("watch");
-    Controls.say("good", "✔ Đã nhập {n} coin từ {f} ({x} vị thế, {a} cảnh báo).", { n: r.symbols.length, f: name, x: Object.keys(hold).length, a: Alerts.all().length - before });
+    Controls.say(txFail || txOverflow ? "warn" : "good", "✔ Đã nhập {n} coin từ {f} ({x} vị thế, {a} cảnh báo).", { n: r.symbols.length, f: name, x: Object.keys(hold).length, a: Alerts.all().length - before });
+    if (typeof PersonalUI !== "undefined") {
+      if (txFail) PersonalUI.toast(T("Không lưu được nhật ký: bộ nhớ trình duyệt đầy, sổ cũ được giữ nguyên."), "down");
+      else if (txOverflow) PersonalUI.toast(T("Bỏ qua {n} giao dịch vượt giới hạn {m}.", { n: txOverflow, m: TxLog.MAX }), "down");
+    }
   }
 
   function init() {

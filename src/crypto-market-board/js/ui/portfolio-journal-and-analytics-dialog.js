@@ -1,31 +1,4 @@
 // Portfolio Analytics & Trade Journal dialog: transaction log (WAC realized/unrealized P&L), equity curve vs BTC, and rebalance planner.
-const TxLog = (() => {
-  const MAX = 500;
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const clean = arr => Array.isArray(arr) ? arr.filter(x => x && CoinParse.isSymbol(x.sym) && (x.side === "buy" || x.side === "sell") && +x.qty > 0 && +x.price >= 0).slice(0, MAX)
-    .map(x => ({ id: /^[a-z0-9]{4,20}$/.test(x.id || "") ? x.id : uid(), sym: x.sym, side: x.side, qty: +x.qty, price: +x.price, fee: +x.fee > 0 ? +x.fee : 0, time: +x.time > 0 ? +x.time : Date.now(), note: typeof x.note === "string" ? x.note.slice(0, 200) : "" })) : [];
-  let list = clean(Prefs.get("txLog", []));
-  const fns = [];
-  const changed = () => { Prefs.set("txLog", list); fns.forEach(f => f()); };
-  const reload = () => { list = clean(Prefs.get("txLog", [])); };
-  addEventListener("storage", e => { if (e.key === Prefs.P + "txLog") { reload(); fns.forEach(f => f()); } });
-
-  function add(tx) {
-    reload();
-    const item = clean([tx])[0];
-    if (!item || list.length >= MAX) return false;
-    list = [item, ...list]; changed(); return true;
-  }
-  function remove(id) { reload(); list = list.filter(x => x.id !== id); changed(); }
-  function merge(raw) {
-    reload();
-    const have = new Set(list.map(x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`));
-    list = [...list, ...clean(raw).filter(x => !have.has(`${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`))].slice(0, MAX);
-    changed();
-  }
-  return { all: () => list.slice(), add, remove, merge, onChange: f => fns.push(f) };
-})();
-
 const PortfolioDlg = (() => {
   const TABS = [["journal", "Nhật ký giao dịch"], ["equity", "Đường cong & Rủi ro"], ["rebal", "Cân bằng lại"]];
   const DAYS = [30, 90, 180, 365];
@@ -160,11 +133,22 @@ const PortfolioDlg = (() => {
       if (a === "tab") { tab = b.dataset.v; render(); }
       if (a === "days") { days = +b.dataset.v; render(); }
       if (a === "addTx") {
-        const s = CoinParse.norm($("txSym").value), ok = CoinParse.isSymbol(s) && TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value || new Date().toLocaleDateString("sv")), note: $("txNote").value });
-        if (!ok) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
+        const s = CoinParse.norm($("txSym").value);
+        if (!CoinParse.isSymbol(s)) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
+        const r = TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value || new Date().toLocaleDateString("sv")), dateOnly: true, note: $("txNote").value });
+        if (!r.saved) {
+          const msg = r.invalid ? T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0.")
+            : r.overflow ? T("Nhật ký đã đầy (tối đa {n} giao dịch).", { n: TxLog.MAX })
+              : T("Không lưu được nhật ký: bộ nhớ trình duyệt đầy, sổ cũ được giữ nguyên.");
+          PersonalUI.toast(msg, "down"); return;
+        }
         sym = s; render();
       }
-      if (a === "delTx") { TxLog.remove(b.dataset.id); render(); }
+      if (a === "delTx") {
+        const r = TxLog.remove(b.dataset.id);
+        if (!r.saved) { PersonalUI.toast(T("Không lưu được nhật ký: bộ nhớ trình duyệt đầy, sổ cũ được giữ nguyên."), "down"); return; }
+        render();
+      }
       if (a === "syncHold") {
         const rep = [...PortfolioMath.replayTxs(TxLog.all())].filter(([, st]) => !st.oversold);
         for (const [s, st] of rep) { Holdings.set(s, { qty: st.qty > 0 ? +st.qty.toPrecision(8) : null, cost: st.cost > 0 ? +st.cost.toPrecision(6) : null }); if (st.qty > 0 && !Watch.has(s)) Watch.add([s]); }
