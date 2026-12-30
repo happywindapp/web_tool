@@ -81,8 +81,9 @@ const StructurizrParser = (() => {
       else modelStatement(s, el);
     }
 
-    function addRel(s, w, arrow, parent) {
+    function addRel(s, w, arrow, parent, id) {
       const rel = { line: s.line, from: arrow ? w[arrow - 1] : "this", to: w[arrow + 1], description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "", tags: ["Relationship", ...tagList(w[arrow + 4])], scope: parent };
+      if (id) rel.id = id;
       pendingRels.push(rel);
       if (opens(s)) block(x => {
         const y = words(x), k = y[0].toLowerCase();
@@ -98,7 +99,7 @@ const StructurizrParser = (() => {
       if (w[1] === "=" && !s.toks[0].q) { id = w[0]; w = w.slice(2); }
       const kw = (w[0] || "").toLowerCase(), arrow = w.indexOf("->");
       if (w.includes("-/>")) { warnOnce("Bỏ qua cú pháp -/> (xoá quan hệ)", {}, s.line); return skip(s); }
-      if (arrow >= 0) return addRel(s, w, arrow, parent);
+      if (arrow >= 0) return addRel(s, w, arrow, parent, id);
       if (kw === "group") return opens(s) ? block(x => modelStatement(x, parent), s.line) : undefined;
       const kind = LEVELS[kw];
       if (kind) {
@@ -188,7 +189,7 @@ const StructurizrParser = (() => {
     for (const r of pendingRels) {
       const a = findElement(r.from, r.scope), b = findElement(r.to, r.scope);
       if (!a || !b) { errors.push({ line: r.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? r.to : r.from } }); continue; }
-      ws.relationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags });
+      ws.relationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags, ...(r.id && { id: r.id }) });
     }
     for (const v of ws.views) if (v.scopeRef) {
       v.scope = findElement(v.scopeRef, null);

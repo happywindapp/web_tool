@@ -53,6 +53,7 @@
     :is(header.top, .toolbar) :is(button, select, a.btn, label.btn, input:not([type=checkbox], [type=radio])) { padding:var(--btn-pad); }
   }
   @media (max-width:640px) { label.ui-size-label { display:none; } }
+  :root:not([data-masking="on"]) .mask-only { display:none !important; }
   .work { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px; min-height:0; }
   .pane { display:grid; grid-template-rows:auto 1fr; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .bar { display:flex; gap:6px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
@@ -615,6 +616,7 @@
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
   <button id="settings" title="BIC thành viên của bạn ở từng tab — chỉ lưu trong trình duyệt này">⚙</button>
   <button id="undo" title="Lấy lại nội dung đang soạn trước khi nạp mẫu / file / chuyển tab" hidden>↶ Khôi phục bản trước</button>
+  <label class="chk masking-label" title="Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu"><input type="checkbox" class="masking-pick" autocomplete="off">Tính năng che</label>
   <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
   <span id="note" class="muted"></span>
   <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
@@ -651,7 +653,7 @@
   </span>
   <button id="fixAll" title="Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)" hidden>✎ Sửa tất cả (0)</button>
   </span>
-  <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
+  <label class="chk mask-only" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
   <span id="modeTools" class="mode-tools-slot"></span>
 </div>
 <div class="banner-wrap" id="bannerWrap"><div id="watchBar" class="banner watch-bar" aria-live="polite" hidden></div><div id="banner" class="banner" aria-live="polite"></div></div>
@@ -752,6 +754,10 @@ I18n.add({
   "Tối": "Dark",
   "Cỡ": "Size",
   "Cỡ chữ và icon của giao diện — dùng chung mọi tool": "Text and icon size of the interface — shared by every tool",
+  "Tính năng che": "Masking",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
+  "⚠ Link chưa che dữ liệu.": "⚠ The link is not masked.",
+  "Tính năng che dữ liệu đang tắt — bật ô “Tính năng che” ở đầu trang để dùng.": "Data masking is off — tick “Masking” at the top of the page to use it.",
   "Nhỏ": "Small",
   "Vừa": "Medium",
   "Lớn": "Large",
@@ -1069,7 +1075,7 @@ I18n.add({
 I18n.add({
   "🔁 Đối soát": "🔁 Reconcile",
   "Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)": "Data from Read mode ({n} messages · {g} groups)",
-  "Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)": "Download reconciliation report as CSV (respects Mask data and ⚙ BIC)",
+  "Tải báo cáo đối soát thành CSV": "Download reconciliation report as CSV",
   "Tổng nhóm": "Total groups",
   "Đủ": "Complete",
   "Chưa đủ": "Incomplete",
@@ -1222,8 +1228,8 @@ I18n.add({
 I18n.add({
   "Sơ đồ luồng": "Flow diagram",
   "Chép Mermaid": "Copy Mermaid",
-  "Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)": "Open Mermaid flow diagram in Diagram Editor (new tab; respects Mask data and ⚙ BIC)",
-  "Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)": "Copy Mermaid sequenceDiagram code to clipboard (respects Mask data and ⚙ BIC)",
+  "Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới)": "Open Mermaid flow diagram in Diagram Editor (new tab)",
+  "Chép mã Mermaid sequenceDiagram vào clipboard": "Copy Mermaid sequenceDiagram code to clipboard",
   "Đang chọn 1 nhóm cho sơ đồ luồng": "1 group selected for flow diagram",
   "Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc": "Clear group selection to export all filtered groups",
   "Bỏ chọn nhóm": "Clear group selection",
@@ -1357,7 +1363,7 @@ I18n.add({
   "Chép đã che": "Copy masked",
   "✔ Đã chép điện #{n} (đã che dữ liệu).": "✔ Copied message #{n} (masked).",
   "✖ Không che an toàn được điện này.": "✖ Could not safely mask this message.",
-  "Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)": "Download this single message as .fin (respects Mask data)",
+  "Tải riêng điện này thành file .fin": "Download this single message as .fin",
   "Lọc các điện có {q}": "Filter messages matching {q}",
   "Đã lọc: {q}": "Filtered: {q}",
   "Thu gọn tất cả sequence": "Collapse all sequences",
@@ -1461,8 +1467,8 @@ I18n.add({
   "✔ Đã chép báo cáo Thống kê (Markdown).": "✔ Copied Statistics report (Markdown).",
   "Theo mã chứng khoán (:35B:)": "By security code (:35B:)",
   "Theo mã lỗi NAK (405)": "By NAK error code (405)",
-  "Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)": "Copy diff table as Markdown (respects Mask data)",
-  "Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)": "Download diff table as CSV (respects Mask data)",
+  "Chép bảng so sánh dạng Markdown": "Copy diff table as Markdown",
+  "Tải bảng so sánh thành CSV": "Download diff table as CSV",
   "Chép MD": "Copy MD",
   "Không có dòng nào để xuất.": "No rows to export.",
   "✖ Không xuất được bản đã che: {msg}": "✖ Could not export masked diff: {msg}",
@@ -1696,6 +1702,29 @@ const UiSize = (() => {
   picks().forEach(s => s.addEventListener("change", () => set(s.value)));
   addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
   return { SIZES, get, set, onChange };
+})();
+// Data masking on / off, off until switched on: one localStorage key shared by every tool; html[data-masking] shows or hides .mask-only controls, every input.masking-pick is bound.
+const DataMasking = (() => {
+  const KEY = "web-tool.data-masking", listeners = [];
+  let now = false;
+  const saved = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return now; } };
+  const picks = () => document.querySelectorAll("input.masking-pick");
+  function apply(v) {
+    const changed = v !== now;
+    now = v;
+    document.documentElement.dataset.masking = v ? "on" : "off";
+    picks().forEach(c => { c.checked = v; });
+    if (changed) listeners.forEach(fn => fn(v));
+  }
+  function set(v) {
+    try { localStorage.setItem(KEY, v ? "on" : "off"); } catch { /* private mode: the choice lasts this page only */ }
+    apply(!!v);
+  }
+  const sync = () => apply(saved());
+  sync();
+  picks().forEach(c => c.addEventListener("change", () => set(c.checked)));
+  addEventListener("storage", e => { if (e.key === KEY || e.key === null) sync(); });
+  return { on: () => now, set, sync, onChange: fn => listeners.push(fn) };
 })();
 // Phone portrait (phone-portrait-layout.css): .pane-switch buttons scroll the .pane-scroller right after them; data-pane-go jumps to a pane; ⋯ opens the header actions.
 const PhoneLayout = (() => {
@@ -10307,8 +10336,8 @@ const FinDetail = (() => {
       ctx.msgs.length >= 2 ? `<button data-act="diff">⇄ ${esc(T("So sánh với…"))}</button>` : "",
       idr.type ? `<button data-act="diff-sample" title="${esc(T("So sánh điện này với mẫu chuẩn trong catalog"))}">⇄ ${esc(T("So với mẫu"))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`,
-      `<button data-act="copy-masked" title="${esc(T("Chép bản đã che tài khoản, tên, BIC thành viên để dán vào chat / ticket"))}">🔒 ${esc(T("Chép đã che"))}</button>`,
-      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)"))}">⬇ .fin</button>`,
+      `<button data-act="copy-masked" class="mask-only" title="${esc(T("Chép bản đã che tài khoản, tên, BIC thành viên để dán vào chat / ticket"))}">🔒 ${esc(T("Chép đã che"))}</button>`,
+      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin"))}">⬇ .fin</button>`,
       `<span class="reply-grp explain-grp"><button type="button" data-act="explain-menu" aria-haspopup="menu" aria-expanded="false" title="${esc(T("Chép Markdown hoặc in / lưu PDF bản diễn giải field của điện này"))}">📄 ${esc(T("Diễn giải"))} ▾</button><div class="reply-menu" role="menu" hidden><button type="button" role="menuitem" data-act="explain-md"><span>${esc(T("Chép Markdown"))}</span></button><button type="button" role="menuitem" data-act="explain-print"><span>${esc(T("In / PDF"))}</span></button></div></span>`].join("");
     const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
     const list = issues.map((x, k) => {
@@ -10352,7 +10381,7 @@ const FinExplainMenu = (() => {
   let prevTitle = null;
 
   function safeDoc(msg, tab, analyseFn) {
-    const isMask = $("maskShare").checked;
+    const isMask = FinLink.masked();
     const raw = isMask ? FinLink.maskText(msg.raw) : FinLink.scrub(msg.raw);
     if (FinBlocks.parse(raw).messages.length !== 1) return { error: T("✖ Không che an toàn được điện này.") };
     const a = analyseFn(raw, tab);
@@ -10611,11 +10640,11 @@ const FinLink = (() => {
   const SAMPLE = Symbol("sample-only");
   let app = null, asked = false, dropped = 0;
   const note = (msg, cls) => app.note(msg, cls);
-  const masked = () => $("maskShare").checked;
+  const masked = () => DataMasking.on() && $("maskShare").checked;
 
   // Tool state that is not user data (opts, mode extras): ⚙ values are replaced, keys named like the setting dropped — on every write path.
   function scrub(v) {
-    const bics = FinMember.all();
+    const bics = DataMasking.on() ? FinMember.all() : [];
     if (typeof v === "string") return bics.reduce((s, b) => s.split(b).join("VSDDEMXX").split(b.slice(0, 8)).join("VSDDEMXX"), v);
     if (Array.isArray(v)) return v.map(scrub);
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => !/member/i.test(k)).map(([k, x]) => [k, scrub(x)]));
@@ -10675,12 +10704,12 @@ const FinLink = (() => {
 
   const hasMemberBic = text => FinMember.all().some(b => text.includes(b.slice(0, 8)));
   // Unmasked real data (read text that is not a sample, or a mode extra not tagged SAMPLE): ask once per page, again when it holds a ⚙ BIC.
+  const userData = s => (s.text.trim() && !FinDemos.isSample(s.text) ? s.text : "") + (s.extra && !s.extra[SAMPLE] && Object.keys(s.extra).length ? JSON.stringify(s.extra) : "");
   function okToShare(s) {
-    const extra = s.extra && !s.extra[SAMPLE] && Object.keys(s.extra).length ? JSON.stringify(s.extra) : "";
-    const text = s.text.trim() && !FinDemos.isSample(s.text) ? s.text : "";
-    if (masked() || !(text || extra)) return true;
+    const data = userData(s);
+    if (!DataMasking.on() || masked() || !data) return true;
     const q = FinFilter.get().q || "";
-    const own = hasMemberBic(text + extra + q);
+    const own = hasMemberBic(data + q);
     if (asked && !own) return true;
     const ok = confirm(own ? T("Dữ liệu chưa che và có BIC thành viên của bạn. Vẫn tạo link? (Tick “Che dữ liệu” để che tài khoản, tên, BIC.)")
       : T("Dữ liệu chưa che — link sẽ mang nguyên tài khoản, tên, BIC trong điện. Vẫn tạo link? (Tick “Che dữ liệu” để che.)"));
@@ -10707,8 +10736,9 @@ const FinLink = (() => {
     const csvNote = csvCount ? " " + T("{n} file CSV không đi theo link.", { n: I18n.num(csvCount) }) : "";
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
     const long = link.length > LONG ? " " + T("⚠ Link dài — ứng dụng chat/email có thể cắt mất; nên gửi file .fin hoặc bớt điện.") : "";
+    const raw = !DataMasking.on() && userData(s) ? " " + T("⚠ Link chưa che dữ liệu.") : "";
     const cut = masked() && totalDropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(totalDropped) }) : "";
-    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + csvNote + cut + long + local, long || cut || csvCount ? "warn" : "good");
+    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + raw + csvNote + cut + long + local, raw || long || cut || csvCount ? "warn" : "good");
     else { note(T("✖ Trình duyệt chặn sao chép."), "warn"); prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link); }
   }
 
@@ -10769,6 +10799,7 @@ const FinLink = (() => {
   function init(deps) {
     app = deps;
     $("share").onclick = share;
+    DataMasking.onChange(() => $("maskShare").dispatchEvent(new Event("change")));
     $("csv").onclick = () => exportAs("csv");
     $("json").onclick = () => exportAs("json");
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) app.demo(k); };
@@ -10783,7 +10814,7 @@ const FinLink = (() => {
     if (raw || key) cleanUrl();
   }
 
-  return { init, fillDemos, payload, scrub, maskText, maskPair, SAMPLE };
+  return { init, fillDemos, payload, masked, scrub, maskText, maskPair, SAMPLE };
 })();
 // FIX lines in the .fin box ⇒ the banner link opens FIX Parser with only those lines in its #pako: payload {text}.
 const FixHandoff = (() => {
@@ -10978,7 +11009,7 @@ const FinAppEvents = (() => {
           closeReplyMenus();
           FinExplainMenu.printMessage(m, a.S.tab, a.analyse, a.note);
         } else if (act.dataset.act === "download-one" && m) {
-          const isMask = $("maskShare").checked;
+          const isMask = FinLink.masked();
           const out = isMask ? FinLink.maskText(m.raw) : m.raw;
           if (isMask && FinBlocks.parse(out).messages.length !== 1) return a.note(T("✖ Không che an toàn được điện này."), "bad");
           const idr = a.S.a.chks[a.S.sel]?.identity;
@@ -13106,7 +13137,7 @@ const FinStatsMode = (() => {
   function exportReport(kind) {
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
     if (!st.rows.length) return FinApp.note(T("Không có điện nào để xuất."), "bad");
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     const data = FinQuery.summarize(st.rows, st.chks, msgs, st.result), s = data.summary;
     const sc = v => FinLink.scrub(String(v ?? ""));
     if (kind === "csv") {
@@ -13496,7 +13527,7 @@ const FinFolderDiffPanel = (() => {
     if (!res || (!res.pairs.length && !res.onlyA.length && !res.onlyB.length)) {
       return FinApp.note(T("Không có kết quả để xuất."), "bad");
     }
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     // File names often carry accounts or references, so a masked export only gives the file's position in its side.
     const pathOf = (key, rel) => (isMasked ? `${key} #${s["files" + key].findIndex(f => f.rel === rel) + 1}` : FinLink.scrub(rel));
     const head = [T("Trạng thái"), T("Cách ghép"), "MT", T("File A"), T("File B"), T("Field khác")];
@@ -13814,7 +13845,7 @@ const FinDiffMode = (() => {
   }
 
   function exportDiff(kind) {
-    const s = st(), isMasked = $("maskShare").checked;
+    const s = st(), isMasked = FinLink.masked();
     let rawA = s.a, rawB = s.b;
     if (isMasked) {
       try { const p = FinLink.maskPair(rawA, rawB); rawA = p.a; rawB = p.b; }
@@ -13853,8 +13884,8 @@ const FinDiffMode = (() => {
       + `<button type="button" id="dfSwap" class="df-single" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
       + `<button type="button" id="dfDemo" class="df-single" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
       + `<button type="button" id="dfPickRead" class="df-single" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
-      + `<button type="button" id="dfMd" class="df-single" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
-      + `<button type="button" id="dfCsv" class="df-single" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
+      + `<button type="button" id="dfMd" class="df-single" title="${esc(T("Chép bảng so sánh dạng Markdown"))}">📋 ${esc(T("Chép MD"))}</button>`
+      + `<button type="button" id="dfCsv" class="df-single" title="${esc(T("Tải bảng so sánh thành CSV"))}">⬇ CSV</button>`
       + `<button type="button" id="dfClear" class="df-single" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
 
     const boxHtml = (side, label) => `<section class="df-box" data-side="${side}">`
@@ -14043,8 +14074,8 @@ const DiagramHandoff = (() => {
     const selChip = opts.selectedLabel
       ? ` <span class="rc-sel-chip" title="${esc(T("Đang chọn 1 nhóm cho sơ đồ luồng"))}"><span>${esc(opts.selectedLabel)}</span><button type="button" id="rcClearSel" title="${esc(T("Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc"))}" aria-label="${esc(T("Bỏ chọn nhóm"))}">×</button></span>`
       : "";
-    return ` <a class="btn${hasGroups ? "" : " is-disabled"}" id="rcDiagOpen" data-diagram-handoff target="_blank" rel="noopener"${hasGroups ? "" : ' aria-disabled="true"'} title="${esc(T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)"))}">🗺 ${esc(T("Sơ đồ luồng"))}</a>`
-      + ` <button type="button" id="rcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)"))}"${hasGroups ? "" : " disabled"}>${esc(T("Chép Mermaid"))}</button>`
+    return ` <a class="btn${hasGroups ? "" : " is-disabled"}" id="rcDiagOpen" data-diagram-handoff target="_blank" rel="noopener"${hasGroups ? "" : ' aria-disabled="true"'} title="${esc(T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới)"))}">🗺 ${esc(T("Sơ đồ luồng"))}</a>`
+      + ` <button type="button" id="rcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram vào clipboard"))}"${hasGroups ? "" : " disabled"}>${esc(T("Chép Mermaid"))}</button>`
       + selChip;
   }
 
@@ -14069,7 +14100,7 @@ const DiagramHandoff = (() => {
     });
 
     const num = I18n.num;
-    const openTip = T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)");
+    const openTip = T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới)");
     let blockedReason = "";
 
     copyBtn.onclick = async () => {
@@ -14338,7 +14369,7 @@ const FinReconcileMode = (() => {
   function exportCsv() {
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
     if (!msgs.length) return FinApp.note(T("Không có điện nào để xuất."), "bad");
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     let srcMsgs = msgs, srcChks = st.chks, srcChains = st.chains;
     if (isMasked) {
       const a = FinRows.analyse(FinLink.maskText(st.text), st.tab, { fix: FinInput.dropDividers, member: "", fmt: I18n.num, lang: I18n.lang, t: T });
@@ -14384,13 +14415,13 @@ const FinReconcileMode = (() => {
     const selIdx = selectedKey ? shown.findIndex(g => g.key === selectedKey) : -1;
     if (selectedKey && selIdx < 0) selectedKey = "";
     const targetGroups = selIdx >= 0 ? [shown[selIdx]] : shown;
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     const selectedLabel = selIdx >= 0 ? (isMasked ? T("Nhóm #{n}", { n: selIdx + 1 }) : FinLink.scrub(selectedKey)) : "";
 
     tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)", { n: num(msgs.length), g: num(sum.total) }))}</span>`
       + ` <input type="text" id="rcSearch" class="search-q rc-q" value="${esc(q)}" placeholder="${esc(T("Lọc nhóm (khoá, MT, mã NAK…)"))}" autocomplete="off" spellcheck="false">`
       + DiagramHandoff.controlsHtml({ hasGroups: targetGroups.length > 0, selectedLabel })
-      + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
+      + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
       + ` <button type="button" id="rcBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
     const back = $("rcBack"), csvBtn = $("rcCsv"), sr = $("rcSearch");
     if (back) back.onclick = () => FinApp.setMode("read");

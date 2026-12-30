@@ -14,7 +14,7 @@ const FkGuess = (() => {
   }
 
   function stemWord(word) {
-    const w = String(word || "").toLowerCase();
+    const w = String(word || "").toLowerCase().replace(/_/g, "");
     const out = new Set([w]);
     if (w.endsWith("ies") && w.length > 3) out.add(w.slice(0, -3) + "y");
     if (/(?:ses|xes|zes|ches|shes)$/.test(w) && w.length > 3) out.add(w.slice(0, -2));
@@ -25,7 +25,7 @@ const FkGuess = (() => {
   function candidateBase(colName) {
     const m1 = /^(.+)_id$/i.exec(colName);
     if (m1) return m1[1].toLowerCase();
-    const m2 = /^([a-z0-9_]+)Id$/.exec(colName);
+    const m2 = /^(\w*[a-z0-9])I[dD]$/.exec(colName);
     if (m2) return m2[1].toLowerCase();
     return "";
   }

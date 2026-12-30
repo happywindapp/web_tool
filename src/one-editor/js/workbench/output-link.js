@@ -1,6 +1,9 @@
 // OutputLink: running an operation on a tab writes a linked output tab ("name ⇢ op") in the OTHER view; re-running updates that same tab, live ops follow edits, user and hand-edited tabs are never silently overwritten.
 const OutputLink = (() => {
   const LIVE_MAX = 2000000;
+  // Results whose text carries raw values when made with data masking off (doc.bare).
+  const MASKED = new Set(["env-compare", "har", "sql-plan", "api-studio"]);
+  async function remask() { for (const out of Docs.list().filter(d => d.bare)) { const src = Docs.get(out.link?.src); if (src) await run(src, out.link.op, true); } }
   const timers = new Map(), runs = new Map();
   const find = (srcId, op) => Docs.list().find(d => d.kind === "output" && d.link && d.link.src === srcId && d.link.op === op);
 
@@ -58,6 +61,7 @@ const OutputLink = (() => {
       if (at < 0) Views.open(out, target, false); else if (!quiet) Views.activate(at, out.id, false);
     }
     out.noKeep = r.noKeep || undefined;
+    out.bare = MASKED.has(opId) && !DataMasking.on() || undefined;
     if (r.error) fail(src, r.error); else if (!quiet) report(src, op, out, r);
     return true;
   }
@@ -89,5 +93,5 @@ const OutputLink = (() => {
     }
   }
 
-  return { run, sourceEdited };
+  return { run, remask, sourceEdited };
 })();

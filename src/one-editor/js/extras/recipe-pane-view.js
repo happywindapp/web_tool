@@ -13,7 +13,7 @@ const PvRecipe = {
 
     function fillAdd() {
       const groups = {};
-      for (const [id, o] of Object.entries(RecipeOps.OPS)) if (id !== "my-op") (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
+      for (const [id, o] of Object.entries(RecipeOps.OPS)) if (id !== "my-op" && (!o.masking || DataMasking.on())) (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
       if (MyOps.list().length) { groups.mine = mk("optgroup", "", null, { label: T(MyOps.GROUP) }); MyOps.list().forEach(o => groups.mine.append(mk("option", "", o.name, { value: o.id }))); }
       add.replaceChildren(mk("option", "", T("+ Thêm bước…"), { value: "" }), ...Object.values(groups));
     }
@@ -98,6 +98,7 @@ const PvRecipe = {
       if (v.last) { v.key = ""; rows(); states(); }
     };
     v.destroy = MyOps.onChange(() => v.labels());
+    add.addEventListener("focus", fillAdd);
     // Typing in an arg keeps its box: rows are rebuilt only when the step list itself changed.
     v.show = d => {
       v.last = d;

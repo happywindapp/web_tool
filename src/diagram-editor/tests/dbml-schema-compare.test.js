@@ -13,6 +13,7 @@ const ctx = vm.createContext({
 });
 vm.runInContext([
   fs.readFileSync(path.join(vendor, "dbml-parse-11.0.0.min.js"), "utf8"),
+  read("../one-editor/js/core/sql-token-stream-pure.js"),
   read("../one-editor/js/core/sql-ddl-tokenizer-pure.js"),
   read("../one-editor/js/core/sql-ddl-column-parser-pure.js"),
   read("../one-editor/js/core/sql-ddl-script-parser-pure.js"),
@@ -46,8 +47,8 @@ test("schema-compare: all 6 full db-* samples diff against themselves with 0 dif
   assert.equal(keys.length, 6);
   for (const k of keys) {
     const db = parseDbml(DBML_SAMPLES[k][1]);
-    const m = DbmlAstToSchema.toModel(db, "pg");
-    const diff = SchemaDiff.compare(m, m);
+    const again = parseDbml(DBML_SAMPLES[k][1].replace(/[ \t]+$/gm, "") + "\n// parsed a second time\n");
+    const diff = SchemaDiff.compare(DbmlAstToSchema.toModel(db, "pg"), DbmlAstToSchema.toModel(again, "pg"));
     assert.equal(diff.stats.add, 0, `${k} add`);
     assert.equal(diff.stats.drop, 0, `${k} drop`);
     assert.equal(diff.stats.change, 0, `${k} change`);
@@ -161,4 +162,45 @@ test("dbml-to-dot: diff mode renders +, -, ~ symbols, colors, legend, and diffOn
   assert.ok(dotOnly.includes("invoices"));
   assert.ok(dotOnly.includes("legacy_log"));
   assert.ok(!dotOnly.includes("unchanged"));
+});
+
+const M = code => DbmlAstToSchema.toModel(parseDbml(code), "pg");
+
+test("dbml-to-dot: turned round, tables and columns that are not in the open schema are still drawn, the others once", () => {
+  const db = parseDbml("Table users { id int [pk]\n  email text }\nTable fresh { id int [pk]\n  u int [ref: > users.id] }");
+  const old = M("Table users { id int [pk]\n  old_col text }\nTable legacy { id int [pk]\n  u int [ref: > users.id] }"), now = DbmlAstToSchema.toModel(db, "pg");
+  for (const [diff, legacy, fresh, oldCol, email] of [[SchemaDiff.compare(old, now), "− ", "+ ", "− ", "+ "], [SchemaDiff.compare(now, old), "+ ", "− ", "+ ", "− "]]) {
+    const dot = DbmlToDot.build(db, { diff }), count = s => dot.split(s).length - 1;
+    for (const s of [`<B>${legacy}legacy</B>`, `<B>${fresh}fresh</B>`, `>${oldCol}old_col<`, `>${email}email<`]) assert.equal(count(s), 1, s);
+    assert.ok(DbmlToDot.visibleTables(db, "near:1:public.users", diff).has("public.legacy"));
+  }
+});
+
+test("schema-compare: dialect is read from the script, not from IDENTITY or [] alone", () => {
+  const { detectDialect } = DbmlAstToSchema;
+  assert.equal(detectDialect("CREATE TABLE t (id integer GENERATED ALWAYS AS IDENTITY, tags text[], flags bit(3));"), "pg");
+  assert.equal(detectDialect("CREATE TABLE [dbo].[t] ([id] int IDENTITY(1,1));"), "tsql");
+  assert.equal(detectDialect("CREATE TABLE `t` (`id` int AUTO_INCREMENT) ENGINE=InnoDB;"), "mysql");
+});
+
+test("schema-compare: int(11), serial, MySQL enum and case of names make no false difference", () => {
+  const my = DbmlAstToSchema.sqlToModel("CREATE TABLE `Users` (`id` int(11) NOT NULL AUTO_INCREMENT, `mood` enum('ok','bad'), PRIMARY KEY (`id`));", "auto");
+  const db = parseDbml("Enum mood { ok\n  bad }\nTable Users { id int [pk, increment]\n  mood mood }"), diff = SchemaDiff.compare(my, DbmlAstToSchema.toModel(db, "pg", false, my.dialect));
+  assert.equal(my.dialect, "mysql");
+  assert.deepEqual([diff.tables.length, diff.enums.length], [0, 0], JSON.stringify(diff.tables.map(t => [t.cols.map(c => c.changes), t.keys.map(k => k.text)])));
+  assert.equal(SchemaDiff.compare(M("Table a { id serial [pk] }"), M("Table a { id int [pk, increment] }")).tables.length, 0);
+});
+
+test("schema-compare: many-to-many is a junction table, as in the SQL export", () => {
+  const code = "Table a { id int [pk] }\nTable b { id int [pk] }\nRef: a.id <> b.id", m = M(code);
+  assert.deepEqual([...m.tables.map(t => [t.name, t.fks.length].join(":"))], ["a:0", "b:0", "a_b:2"]);
+  const sql = DbmlAstToSchema.sqlToModel(DbmlSql.toSql(parseDbml(code), "postgres"), "pg");
+  assert.equal(SchemaDiff.compare(sql, m).tables.length, 0);
+});
+
+test("schema-compare: broken SQL is refused with its line, unread statements are listed", () => {
+  assert.throws(() => DbmlAstToSchema.sqlToModel("CREATE TABLE a (id int);\n\nCREATE TABLE b (\n  id int,\nCREATE TABLE c (id int);"), e => e.line === 3 && /\bb\b/.test(e.message));
+  assert.throws(() => DbmlAstToSchema.sqlToModel("CREATE TABLE a (id int,\n  x text DEFAULT 'abc);"), e => e.line === 2);
+  assert.throws(() => DbmlAstToSchema.sqlToModel("ALTER TABLE a ADD x int;"), e => e.message.length > 10 && !/^empty$/.test(e.message));
+  assert.ok(DbmlAstToSchema.sqlToModel("CREATE TABLE a (id int);\nDROP INDEX ix_a;").skipped.length > 0);
 });

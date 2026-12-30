@@ -76,26 +76,29 @@ const ShareLoader = (() => {
 
   // → { url, masked } of the open tabs, null when there is none; pw: encrypt the payload into a "#enc:" link (Crypt).
   async function link(pw = "") {
+    if (DataMasking.on()) await OutputLink.remask();
+    const left = d => d.bare && DataMasking.on();
     // A preview tab has no text and a ▶ Format result is made again: the source tab is marked and the link re-runs the op on it (format with its options).
     const docs = Views.groups.slice(0, Views.count).map(g => g.tabs.map(Docs.get).filter(d => d && d.kind !== "clone" && !Docs.isList(d))), all = docs.flat();
     let ran = all.filter(PreviewPane.isPreview), run = ran.length ? "preview" : "";
     if (!run) { ran = all.filter(d => d.kind === "output" && d.link?.op === "format" && all.some(s => s.id === d.link.src)); run = ran.length ? "format" : ""; }
     const shown = new Set(ran.map(d => d.link.src));
-    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: BigFile.shared(d) ?? Docs.text(d), preview: shown.has(d.id), doc: d })));
+    const views = docs.map(list => list.filter(d => !ran.includes(d) && !left(d)).map(d => ({ name: d.name, lang: d.lang, text: BigFile.shared(d) ?? Docs.text(d), preview: shown.has(d.id), doc: d })));
     if (!views.some(v => v.length)) return null;
     // An open .env compare keeps the values masked in this link too.
     const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har"), apiMask = all.some(d => d.link?.op === "api-studio") || views.flat().some(x => /^\uFEFF?\s*\{\s*"oneEditorApi"/.test(x.text.slice(0, 200)));
     // The source of an open plan pane is masked whatever its text looks like.
     const plans = new Set(all.filter(d => d.link?.op === "sql-plan").map(d => d.link.src)), isPlan = x => x.doc.link?.op !== "sql-plan" && (plans.has(x.doc.id) || PasteDetect.hasPlan(x.text)), planMask = views.flat().some(isPlan);
     // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
-    if (envMask || harMask || apiMask || planMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
-    if (envMask) EnvCmpOp.maskViews(views);
-    if (harMask) HarOp.maskViews(views);
-    if (apiMask) ApiStudio.maskViews(views);
-    if (planMask) SqlPlanOp.maskViews(views.flat().filter(isPlan));
+    const found = envMask || harMask || apiMask || planMask, hide = found && DataMasking.on();
+    if (hide) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (hide && envMask) EnvCmpOp.maskViews(views);
+    if (hide && harMask) HarOp.maskViews(views);
+    if (hide && apiMask) ApiStudio.maskViews(views);
+    if (hide && planMask) SqlPlanOp.maskViews(views.flat().filter(isPlan));
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask || apiMask || planMask, plan: planMask };
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: hide, plan: hide && planMask, raw: found && !hide, left: all.filter(left).length };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
   // PDF / picture tabs are binary: never put in a link.
@@ -111,6 +114,8 @@ const ShareLoader = (() => {
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
+    if (r.raw && !pw) notes.push(T("⚠ Link chưa che dữ liệu."));
+    if (r.left) notes.push(T("⚠ Bỏ khỏi link {n} kết quả tạo lúc tắt che dữ liệu — chạy lại trên tab nguồn.", { n: I18n.num(r.left) }));
     if (r.plan) notes.push(T("Tab execution plan được thay bằng báo cáo đã bỏ dữ liệu."));
     if (binary()) notes.push(T(BIN));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));

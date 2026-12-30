@@ -12,22 +12,24 @@ const DotToDrawio = (() => {
   const escXml = s => stripCtrl(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const hexColor = (c, d) => /^#[0-9a-f]{3,8}$/i.test(String(c || "").trim()) ? String(c).trim() : d;
 
-  const X11_COLOR = {
-    white: "#ffffff", black: "#000000", red: "#dc2626", green: "#16a34a", blue: "#2563eb",
-    yellow: "#facc15", orange: "#f97316", purple: "#7c3aed", pink: "#ec4899", cyan: "#06b6d4",
-    gray: "#6b7280", grey: "#6b7280", lightgray: "#e5e7eb", lightgrey: "#e5e7eb",
-    darkgray: "#4b5563", darkgrey: "#4b5563", brown: "#92400e", navy: "#1e3a8a", teal: "#0f766e",
-    lightblue: "#dbeafe", lightgreen: "#dcfce7", lightyellow: "#fef9c3", gold: "#eab308",
-    none: "none", transparent: "none",
-  };
-  function parseColor(raw, dflt) {
-    if (!raw) return dflt;
-    const s = String(raw).split(":")[0].trim();
-    if (/^#[0-9a-f]{3,8}$/i.test(s)) return s.length === 9 ? s.slice(0, 7) : s;
-    const lo = s.toLowerCase();
-    if (Object.hasOwn(X11_COLOR, lo)) return X11_COLOR[lo];
-    return dflt;
+  // Graphviz has already resolved the X11/HSV names and the HTML labels in its draw operations.
+  function drawnColor(o, layer, op, dflt) {
+    const d = (o?.[layer] || []).find(x => x.op === op), c = d?.color || d?.stops?.[0]?.color || "";
+    if (!/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(c)) return dflt;
+    return c.length === 9 && c.endsWith("00") ? "none" : c.slice(0, 7);
   }
+  function drawnText(o) {
+    const lines = [];
+    for (const d of o?._ldraw_ || []) if (d.op === "T") {
+      const [x, y] = d.pt, w = d.width || 0, from = d.align === "c" ? x - w / 2 : d.align === "r" ? x - w : x;
+      let line = lines.find(l => Math.abs(l.y - y) < 0.5);
+      if (!line) lines.push(line = { y, parts: [] });
+      line.parts.push({ from, to: from + w, text: d.text });
+    }
+    return lines.sort((p, q) => q.y - p.y).map(l => l.parts.sort((p, q) => p.from - q.from)
+      .reduce((out, p, i, all) => out + (i && p.from - all[i - 1].to > 1 ? " " : "") + p.text, "")).join("\n");
+  }
+  const isCluster = o => !!o?.bb && (/^cluster/.test(o.name || "") || o.cluster === "true");
 
   const GV_SHAPES = {
     box: "rounded=0;",
@@ -65,6 +67,7 @@ const DotToDrawio = (() => {
     folder: "shape=folder;tabWidth=40;tabHeight=14;tabPosition=left;",
     component: "shape=component;align=center;",
   };
+  const DEPLOY_NODES = { deploymentNode: ["Deployment Node", "#ffffff", "#94a3b8"], infrastructureNode: ["Infrastructure Node", "#f1f5f9", "#64748b"] };
   const C4_DEFAULTS = {
     person: ["#08427b", "#ffffff"],
     softwareSystem: ["#1168bd", "#ffffff"],
@@ -160,13 +163,13 @@ const DotToDrawio = (() => {
       byGvid.set(o._gvid, o);
       if (o.name) byName.set(o.name, o);
       if (o.pos) nodes.push(o);
-      else if (o.bb && /^cluster_/.test(o.name || "")) clusters.push(o);
+      else if (isCluster(o)) clusters.push(o);
     }
     for (const c of clusters) {
       for (const ng of c.nodes || []) parentCluster.set(ng, c);
       for (const sg of c.subgraphs || []) {
         const sub = byGvid.get(sg);
-        if (sub && sub.bb && /^cluster_/.test(sub.name || "")) parentCluster.set(sub._gvid, c);
+        if (isCluster(sub)) parentCluster.set(sub._gvid, c);
       }
     }
     return { byGvid, byName, parentCluster, clusters, nodes };
@@ -364,10 +367,10 @@ const DotToDrawio = (() => {
         const addLbl = escHtml(tr("Thêm")), delLbl = escHtml(tr("Xoá")), chgLbl = escHtml(tr("Đổi"));
         const legHtml = `<font color="#15803d"><b>+ ${addLbl}</b></font> · <font color="#b91c1c"><b>− ${delLbl}</b></font> · <font color="#b45309"><b>~ ${chgLbl}</b></font>`;
         cells.push(cellVertex(lid, legHtml, "rounded=1;fillColor=#ffffff;strokeColor=#cbd5e1;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
-      } else if (/^tdrop\d+$/.test(n.name || "")) {
-        const tid = alloc(n.name);
+      } else if (/^tghost\d+$/.test(n.name || "")) {
+        const tid = alloc(n.name), dt = diff?.tables?.[+n.name.slice(6)], add = dt?.state === "add";
         nodeCellIds.set(n._gvid, tid);
-        cells.push(cellVertex(tid, escHtml(n.name), "rounded=0;fillColor=#fff5f5;strokeColor=#b91c1c;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
+        cells.push(cellVertex(tid, `<b>${add ? "+" : "−"} ${escHtml(dt?.name || "")}</b>`, add ? "rounded=0;fillColor=#f0fdf4;strokeColor=#15803d;html=1;" : "rounded=0;fillColor=#fff5f5;strokeColor=#b91c1c;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
       }
     }
 
@@ -407,10 +410,13 @@ const DotToDrawio = (() => {
     return out;
   }
 
+  const c4Text = (name, kind, el) => `<b>${escHtml(name)}</b><br><font style="font-size:10px">${escHtml(`[${kind}${el.technology ? `: ${el.technology}` : ""}]`)}</font>${el.description ? `<br><br>${escHtml(el.description)}` : ""}`;
+
   function buildStructurizrPage(json, items, pageId) {
     const ws = items.ws || { elements: [], relationships: [], styles: { element: {}, relationship: {} } };
     const view = items.view || { label: items.name || "View", kind: "systemLandscape", scope: null };
-    const elByUid = new Map((ws.elements || []).map(e => [e.uid, e]));
+    const elByUid = new Map([...(ws.elements || []), ...(ws.deploymentElements || [])].map(e => [e.uid, e]));
+    const titled = el => el.instances ? `${el.name} ×${el.instances}` : el.name;
     const idx = indexObjects(json);
     const bb = parseBb(json);
     const coords = makeCoords(bb, 1, 1);
@@ -434,7 +440,8 @@ const DotToDrawio = (() => {
       if (c.name === "cluster_legend") {
         cells.push(cellVertex(cid, `<b>${escHtml("Legend")}</b>`, "rounded=1;fillColor=#f8fafc;strokeColor=#cbd5e1;verticalAlign=top;align=left;spacingLeft=8;html=1;container=1;collapsible=0;", parent, box.x - ox, box.y - oy, box.w, box.h));
       } else {
-        const scName = view.scope ? `${view.scope.name} [${C4_KIND_LABEL[view.scope.kind] || view.scope.kind}]` : c.name.replace(/^cluster_/, "");
+        const box3d = elByUid.get(c.name.replace(/^cluster_/, ""));
+        const scName = box3d ? `${titled(box3d)}${box3d.technology ? ` [${box3d.technology}]` : ""}` : view.scope ? `${view.scope.name} [${C4_KIND_LABEL[view.scope.kind] || view.scope.kind}]` : c.name.replace(/^cluster_/, "");
         cells.push(cellVertex(cid, `<b>${escHtml(scName)}</b>`, FRAME_CSS(), parent, box.x - ox, box.y - oy, box.w, box.h));
       }
     }
@@ -457,15 +464,21 @@ const DotToDrawio = (() => {
         cells.push(cellVertex(nid, escHtml(n.label || n.name), "rounded=1;whiteSpace=wrap;html=1;fillColor=#1168bd;strokeColor=#1168bd;fontColor=#ffffff;", parent, box.x - ox, box.y - oy, box.w, box.h));
         continue;
       }
-      const st = c4StyleOf(el.tags, ws.styles?.element);
-      const [defBg, defFg] = C4_DEFAULTS[el.kind] || ["#1168bd", "#ffffff"];
+      const plate = DEPLOY_NODES[el.kind];
+      if (plate) {
+        const st = c4StyleOf(el.tags, ws.styles?.element);
+        const css = `shape=cube;size=8;whiteSpace=wrap;html=1;fillColor=${hexColor(st.background, plate[1])};strokeColor=${hexColor(st.stroke, plate[2])};fontColor=${hexColor(st.color, "#0f172a")};`;
+        cells.push(cellVertex(nid, c4Text(titled(el), plate[0], el), css, parent, box.x - ox, box.y - oy, box.w, box.h));
+        continue;
+      }
+      const kind = el.instanceOf?.kind || el.kind;
+      const st = c4StyleOf([...(el.instanceOf?.tags || []), ...el.tags], ws.styles?.element);
+      const [defBg, defFg] = C4_DEFAULTS[kind] || ["#1168bd", "#ffffff"];
       const fill = hexColor(st.background, defBg), ink = hexColor(st.color, defFg);
       const shapeKey = (st.shape || "").toLowerCase();
-      const shapeCss = C4_SHAPES[shapeKey] || (el.kind === "person" ? C4_SHAPES.person : "rounded=1;arcSize=8;");
+      const shapeCss = C4_SHAPES[shapeKey] || (kind === "person" ? C4_SHAPES.person : "rounded=1;arcSize=8;");
       const css = `${shapeCss}whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${fill};fontColor=${ink};`;
-      const kindCap = `[${C4_KIND_LABEL[el.kind] || el.kind}${el.technology ? `: ${el.technology}` : ""}]`;
-      const val = `<b>${escHtml(el.name)}</b><br><font style="font-size:10px">${escHtml(kindCap)}</font>${el.description ? `<br><br>${escHtml(el.description)}` : ""}`;
-      cells.push(cellVertex(nid, val, css, parent, box.x - ox, box.y - oy, box.w, box.h));
+      cells.push(cellVertex(nid, c4Text(el.name, C4_KIND_LABEL[kind] || kind, el), css, parent, box.x - ox, box.y - oy, box.w, box.h));
     }
 
     // Match JSON edges to model relationships (first lifted relationship matching pair wins, mirroring StructurizrViews).
@@ -480,18 +493,27 @@ const DotToDrawio = (() => {
       if (!relMap.has(k)) relMap.set(k, r);
     }
 
+    // Two edges may join the same pair in these views, so the DOT carries the index of each one.
+    const ownRel = e => {
+      if (!e.szrel) return null;
+      if (view.kind === "deployment") return ws.deploymentRelationships?.[+e.szrel];
+      const s = view.steps?.[+e.szrel];
+      return s && { description: s.description ? `${s.order}: ${s.description}` : s.order, technology: s.technology, tags: s.rel?.tags };
+    };
+    const clusterCell = name => name && clusterIds.get(idx.byName.get(name)?._gvid);
+
     let eSeq = 0;
     for (const e of json.edges || []) {
       const tn = idx.byGvid.get(e.tail), hn = idx.byGvid.get(e.head);
-      const src = nodeCellIds.get(e.tail), dst = nodeCellIds.get(e.head);
+      const src = clusterCell(e.ltail) || nodeCellIds.get(e.tail), dst = clusterCell(e.lhead) || nodeCellIds.get(e.head);
       if (!src || !dst) continue;
-      const r = relMap.get(`${tn?.name}>${hn?.name}`);
+      const r = ownRel(e) || relMap.get(`${tn?.name}>${hn?.name}`);
       const st = r ? c4StyleOf(r.tags, ws.styles?.relationship) : {};
       const col = hexColor(st.color || e.color, "#707070");
       const dashed = String(st.dashed ?? (styleHas(e, "dashed") ? "true" : "false")).toLowerCase() !== "false";
       const val = r
         ? `${escHtml(r.description || "")}${r.technology ? `${r.description ? "<br>" : ""}[${escHtml(r.technology)}]` : ""}`
-        : escHtml(String(e.label || "").replace(/^<|>$/g, ""));
+        : escHtml(drawnText(e)).replace(/\n/g, "<br>");
       const css = `${EDGE_CSS()}strokeColor=${col};fontColor=${col};${dashed ? "dashed=1;" : ""}endArrow=blockThin;endFill=1;`;
       cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, val, css));
     }
@@ -508,12 +530,6 @@ const DotToDrawio = (() => {
     if (s === "diamond" || s === "ediamond") return "diamond";
     if (s === "dot" || s === "odot") return "oval";
     return "classic";
-  }
-
-  function stripHtmlLabel(raw) {
-    const s = String(raw ?? "");
-    if (!s) return "";
-    return s.replace(/\\n|\\l|\\r/g, "\n");
   }
 
   function buildGraphvizPage(json, items, pageId, warnings) {
@@ -539,10 +555,11 @@ const DotToDrawio = (() => {
       clusterIds.set(c._gvid, cid);
       const { parent, ox, oy } = resolveClusterParentRect(c, idx.parentCluster, clusterBoxes, clusterIds);
       const box = clusterBoxes.get(c._gvid);
-      const stroke = parseColor(c.color, "#64748b"), fg = parseColor(c.fontcolor, stroke);
+      const stroke = c.color || c.pencolor ? drawnColor(c, "_draw_", "c", "#64748b") : "#64748b", fill = drawnColor(c, "_draw_", "C", "none");
+      const fg = c.fontcolor ? drawnColor(c, "_ldraw_", "c", stroke) : fill === "none" ? stroke : "#0f172a";
       const dashed = styleHas(c, "dashed"), dotted = styleHas(c, "dotted"), rounded = styleHas(c, "rounded");
-      const css = `rounded=${rounded ? 1 : 0};${dashed || dotted ? "dashed=1;" : ""}${dotted ? "dashPattern=1 2;" : ""}fillColor=none;strokeColor=${stroke};fontColor=${fg};verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;html=1;container=1;collapsible=0;`;
-      const rawLbl = c.label && c.label !== "\\N" ? stripHtmlLabel(c.label) : c.name.replace(/^cluster_/, "");
+      const css = `rounded=${rounded ? 1 : 0};${dashed || dotted ? "dashed=1;" : ""}${dotted ? "dashPattern=1 2;" : ""}fillColor=${fill};strokeColor=${stroke};fontColor=${fg};verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;html=1;container=1;collapsible=0;`;
+      const rawLbl = drawnText(c) || c.name.replace(/^cluster_?/, "");
       cells.push(cellVertex(cid, escHtml(rawLbl).replace(/\n/g, "<br>"), css, parent, box.x - ox, box.y - oy, box.w, box.h));
     }
 
@@ -562,17 +579,16 @@ const DotToDrawio = (() => {
       }
       const rounded = styleHas(n, "rounded") && rawShape === "box";
       if (rounded) shapeCss = "rounded=1;arcSize=14;";
-      const isFilled = styleHas(n, "filled");
       const fill = rawShape === "plaintext" || rawShape === "plain" || rawShape === "none" ? "none"
-        : isFilled ? parseColor(n.fillcolor || n.color, "#f8fafc") : "#ffffff";
+        : drawnColor(n, "_draw_", "C", "#ffffff");
       const stroke = rawShape === "plaintext" || rawShape === "plain" || rawShape === "none" ? "none"
-        : parseColor(n.color, "#334155");
-      const fg = parseColor(n.fontcolor, "#0f172a");
+        : n.color ? drawnColor(n, "_draw_", "c", "#334155") : "#334155";
+      const fg = n.fontcolor ? drawnColor(n, "_ldraw_", "c", "#0f172a") : "#0f172a";
       const dashed = styleHas(n, "dashed") ? "dashed=1;" : styleHas(n, "dotted") ? "dashed=1;dashPattern=1 2;" : "";
       const bold = styleHas(n, "bold") ? "strokeWidth=2;" : "";
       const w = rawShape === "point" ? Math.max(10, box.w) : box.w;
       const h = rawShape === "point" ? Math.max(10, box.h) : box.h;
-      const rawLbl = rawShape === "point" ? "" : (n.label === undefined || n.label === "\\N" ? n.name : stripHtmlLabel(n.label));
+      const rawLbl = rawShape === "point" ? "" : drawnText(n);
       const css = `${shapeCss}${dashed}${bold}whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${stroke};fontColor=${fg};`;
       cells.push(cellVertex(nid, escHtml(rawLbl).replace(/\n/g, "<br>"), css, parent, box.x - ox, box.y - oy, w, h));
     }
@@ -581,16 +597,15 @@ const DotToDrawio = (() => {
     for (const e of json.edges || []) {
       const src = nodeCellIds.get(e.tail), dst = nodeCellIds.get(e.head);
       if (!src || !dst) continue;
-      const col = parseColor(e.color, "#475569"), fg = parseColor(e.fontcolor, col);
+      const col = e.color ? drawnColor(e, "_draw_", "c", "#475569") : "#475569", fg = e.fontcolor ? drawnColor(e, "_ldraw_", "c", col) : col;
       const dashed = styleHas(e, "dashed") ? "dashed=1;" : styleHas(e, "dotted") ? "dashed=1;dashPattern=1 2;" : "";
       const bold = styleHas(e, "bold") ? "strokeWidth=2;" : "";
       const endArr = mapGvArrow(e.arrowhead, directed);
       const startArr = e.dir === "both" || e.dir === "back" ? mapGvArrow(e.arrowtail || "normal", true) : "none";
       const endFill = endArr === "open" || endArr === "none" ? 0 : 1;
       const startFill = startArr === "open" || startArr === "none" ? 0 : 1;
-      const rawLbl = e.label ? stripHtmlLabel(e.label) : "";
       const css = `${EDGE_CSS()}${dashed}${bold}strokeColor=${col};fontColor=${fg};startArrow=${startArr};startFill=${startFill};endArrow=${endArr};endFill=${endFill};`;
-      cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, escHtml(rawLbl).replace(/\n/g, "<br>"), css));
+      cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, escHtml(drawnText(e)).replace(/\n/g, "<br>"), css));
     }
 
     return wrapDiagram(items.name || json.name || "Graphviz", pageId, cells, coords.width, coords.height);

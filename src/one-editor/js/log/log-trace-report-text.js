@@ -10,6 +10,7 @@ const TraceReport = (() => {
 
   // Service names and log lines pass the anonymizer (one session, so the same value keeps its alias).
   function masked(rep) {
+    if (typeof DataMasking !== "undefined" && !DataMasking.on()) return rep;
     const s = SmartAnonPure.createSession(), hide = t => SmartAnonPure.anonymize(t, {}, s).text;
     return { sum: { ...rep.sum, stats: { ...rep.sum.stats, rows: rep.sum.stats.rows.map(r => ({ ...r, service: hide(r.service) })) } }, list: rep.list.map(x => ({ ...x, calls: x.calls.map(c => ({ ...c, svc: hide(c.svc) })), lines: x.lines.map(l => ({ svc: hide(l.svc), text: hide(l.text) })) })) };
   }

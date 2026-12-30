@@ -152,10 +152,10 @@ function harModelFactory(SECRET) {
 
   const size = n => n < 0 ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB";
   const ms = n => n < 1000 ? Math.round(n) + " ms" : (n / 1000).toFixed(2) + " s";
-  // Plain text table of the rows (URL query secrets masked): the text of the result tab.
-  function table(list) {
+  // Plain text table of the rows (URL query secrets masked unless hide is false): the text of the result tab.
+  function table(list, hide = true) {
     const head = ["#", "Method", "Status", "Type", "Size", "Time", "URL"].join("\t");
-    return [head, ...list.map(r => [r.i + 1, r.method, r.status || "—", r.type, size(r.size), ms(r.time), maskUrl(r.url)].join("\t"))].join("\n") + "\n";
+    return [head, ...list.map(r => [r.i + 1, r.method, r.status || "—", r.type, size(r.size), ms(r.time), hide ? maskUrl(r.url) : r.url].join("\t"))].join("\n") + "\n";
   }
 
   return { TYPES, MASK, parse, rows, filter, detail, request, masked, table, size, ms, maskBody, maskUrl, isSecret, b64bytes };

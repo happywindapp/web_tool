@@ -114,7 +114,7 @@ const FinDiffMode = (() => {
   }
 
   function exportDiff(kind) {
-    const s = st(), isMasked = $("maskShare").checked;
+    const s = st(), isMasked = FinLink.masked();
     let rawA = s.a, rawB = s.b;
     if (isMasked) {
       try { const p = FinLink.maskPair(rawA, rawB); rawA = p.a; rawB = p.b; }
@@ -153,8 +153,8 @@ const FinDiffMode = (() => {
       + `<button type="button" id="dfSwap" class="df-single" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
       + `<button type="button" id="dfDemo" class="df-single" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
       + `<button type="button" id="dfPickRead" class="df-single" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
-      + `<button type="button" id="dfMd" class="df-single" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
-      + `<button type="button" id="dfCsv" class="df-single" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
+      + `<button type="button" id="dfMd" class="df-single" title="${esc(T("Chép bảng so sánh dạng Markdown"))}">📋 ${esc(T("Chép MD"))}</button>`
+      + `<button type="button" id="dfCsv" class="df-single" title="${esc(T("Tải bảng so sánh thành CSV"))}">⬇ CSV</button>`
       + `<button type="button" id="dfClear" class="df-single" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
 
     const boxHtml = (side, label) => `<section class="df-box" data-side="${side}">`

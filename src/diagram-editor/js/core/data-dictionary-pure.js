@@ -9,7 +9,8 @@ const DataDict = (() => {
 
   function filterSchema(schema, filterKeys) {
     if (!filterKeys) return schema;
-    const match = (s, n) => filterKeys.has(`${String(s || "public").toLowerCase()}.${String(n || "").toLowerCase()}`);
+    const keys = new Set([...filterKeys].map(k => k.toLowerCase()));
+    const match = (s, n) => keys.has(`${String(s || "public").toLowerCase()}.${String(n || "").toLowerCase()}`);
     const tables = (schema.tables || []).filter(t => match(t.schema, t.name));
     const names = new Set(tables.map(t => `${plainSchema(t.schema)}\0${t.name.toLowerCase()}`));
     const fks = (schema.fks || []).filter(f =>

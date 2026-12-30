@@ -54,6 +54,8 @@ vm.runInContext(
     "js/samples/ddd/ddd-sample-registry.js",
     "js/core/graphviz-json-to-drawio-pure.js",
     "js/engines/dbml-schema-to-dot.js",
+    "js/engines/structurizr-deployment-parser.js",
+    "js/engines/structurizr-dynamic-view.js",
     "js/engines/structurizr-dsl-parser.js",
     "js/engines/structurizr-view-to-dot.js",
   ]) + "\n;Object.assign(globalThis, { DbmlParse, DbmlToDot, StructurizrParser, StructurizrViews, DotToDrawio, DBML_SAMPLES, STRUCTURIZR_SAMPLES, GRAPHVIZ_SAMPLES });",
@@ -316,4 +318,62 @@ test("dot-to-drawio: double-escapes HTML/XML characters in untrusted labels", as
   assert.ok(a.value.includes("&lt;script&gt;"), `Expected HTML-escaped script tag, got: ${a.value}`);
   assert.ok(!a.value.includes("<script>"), "Raw <script> leaked into HTML value");
   assert.ok(a.value.includes("&amp;") && a.value.includes("&quot;") && a.value.includes("&#39;"));
+});
+
+const c4Page = async (code, id) => {
+  const viz = await getViz(), ws = StructurizrParser.parse(code);
+  assert.deepEqual([...ws.errors], []);
+  const v = StructurizrViews.list(ws).find(x => x.id === id), json = viz.renderJSON(StructurizrViews.dot(ws, v, {}).text, { engine: "dot" });
+  return parseDrawio(DotToDrawio.buildMulti([{ kind: "structurizr", id, name: v.label, ws, view: v, json }]).xml)[0];
+};
+const plain = c => String(c.value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
+test("dot-to-drawio: C4 dynamic keeps each step with its number, also between the same two boxes", async () => {
+  const d = await c4Page('workspace {\n model {\n a = softwareSystem "A"\n b = softwareSystem "B"\n a -> b "Calls" "HTTPS"\n }\n views {\n dynamic * "d" {\n a -> b "Ask"\n b -> a "Answer"\n a -> b "Thanks"\n }\n }\n}', "d");
+  assert.deepEqual(d.cells.filter(c => c.edge === "1").map(plain).sort(), ["1: Ask [HTTPS]", "2: Answer [HTTPS]", "3: Thanks [HTTPS]"]);
+});
+
+test("dot-to-drawio: C4 deployment keeps node names, kinds, instance counts and links between frames", async () => {
+  const d = await c4Page(`workspace {
+    model {
+      s = softwareSystem "S" {
+        api = container "API" "Does work" "Go"
+      }
+      deploymentEnvironment "Live" {
+        n1 = deploymentNode "Edge" "" "nginx" "" "2" {
+          infrastructureNode "Proxy" "" "HAProxy"
+        }
+        n2 = deploymentNode "App" "" "Linux" {
+          containerInstance api
+        }
+        n1 -> n2 "Routes" "HTTPS"
+      }
+    }
+    views {
+      deployment * "Live" "dep" {
+        include *
+      }
+    }
+  }`, "dep");
+  const text = d.cells.map(plain);
+  for (const want of ["Edge ×2 [nginx]", "App [Linux]", "Proxy [Infrastructure Node: HAProxy]", "API [Container: Go] Does work", "Routes [HTTPS]"]) assert.ok(text.includes(want), want + " in " + text.join(" / "));
+  const edge = d.cells.find(c => c.edge === "1");
+  assert.deepEqual([plain(d.cellMap.get(edge.source)), plain(d.cellMap.get(edge.target))], ["Edge ×2 [nginx]", "App [Linux]"]);
+});
+
+test("dot-to-drawio: Graphviz clusters of any name, HTML labels and X11/HSV colours", async () => {
+  const viz = await getViz();
+  const json = viz.renderJSON('digraph { subgraph clusterA { label=<<B>Core &amp; x</B><BR/>two>; bgcolor=lightsteelblue; a [style=filled, fillcolor="0.6 0.5 0.9", color=steelblue3, label=<<TABLE><TR><TD>k</TD><TD>v</TD></TR><TR><TD>q</TD></TR></TABLE>>] } b [fontcolor=gray40, color=transparent, label="x <b>"]; a -> b [color=tomato, label=<one <I>two</I>>] }', { engine: "dot" });
+  const { xml, warnings } = DotToDrawio.buildWithWarnings(json, { kind: "graphviz", name: "g" }), [d] = parseDrawio(xml);
+  assert.deepEqual([...warnings], []);
+  const frame = d.cells.find(c => c.id === "clusterA"), a = d.cellMap.get("a"), b = d.cellMap.get("b"), e = d.cells.find(c => c.edge === "1");
+  assert.equal(frame.value, "Core &amp; x<br>two");
+  assert.match(frame.style, /fillColor=#b0c4de/);
+  assert.equal(a.parent, "clusterA");
+  assert.equal(a.value, "k v<br>q");
+  assert.match(a.style, /fillColor=#72a0e5;strokeColor=#4f94cd/);
+  assert.equal(b.value, "x &lt;b&gt;");
+  assert.match(b.style, /strokeColor=none;fontColor=#666666/);
+  assert.equal(e.value, "one two");
+  assert.match(e.style, /strokeColor=#ff6347/);
 });

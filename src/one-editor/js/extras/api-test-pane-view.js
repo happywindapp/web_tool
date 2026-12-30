@@ -25,7 +25,7 @@ const PvApi = {
       const hars = S.tabs(id()).filter(S.isHarTab), har = F.pick([["", T("Ghép response từ HAR…")], ...hars.flatMap(x => [d.o.a, d.o.b].filter(Boolean).map(e => [x.id + " " + e, x.name + " → " + e]))], "", T("Ghép response cho mọi request theo method + đường dẫn"), guard(x => { const k = x.indexOf(" "), doc = hars.find(y => String(y.id) === x.slice(0, k)); if (doc) return S.attachHar(id(), x.slice(k + 1), doc.id); }));
       har.disabled = !hars.length;
       el.append(lab(T("Môi trường"), F.pick(envs, d.o.a, T("Môi trường"), x => S.choose(id(), { a: x }))), lab(T("So với"), F.pick([["", T("(không so)")], ...envs.filter(([k]) => k !== d.o.a)], d.o.b, T("So với"), x => S.choose(id(), { b: x }))), har,
-        button(T("↻ Đọc lại"), () => S.choose(id(), {}), T("Đọc lại response từ các tab đã ghép")), button(T("⬇ Kết quả"), () => Dom.download(d.text, "api-test-report.md", "text/markdown"), T("Tải báo cáo Markdown đã che giá trị bí mật")), button(T("🔗 Link"), () => S.share(id()), T("Chép link: bộ kiểm thử, không kèm giá trị bí mật và response")));
+        button(T("↻ Đọc lại"), () => S.choose(id(), {}), T("Đọc lại response từ các tab đã ghép")), button(T("⬇ Kết quả"), () => Dom.download(d.text, "api-test-report.md", "text/markdown"), T(DataMasking.on() ? "Tải báo cáo Markdown đã che giá trị bí mật" : "Tải báo cáo Markdown")), button(T("🔗 Link"), () => S.share(id()), T("Chép link: bộ kiểm thử, không kèm giá trị bí mật và response")));
       return el;
     }
 
@@ -93,12 +93,12 @@ const PvApi = {
       bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => { ApiSender.clear(id(), r.id, who); return S.attach(id(), r.id, who, null); }))] : []));
       if (x.hits?.length > 1) bar.append(F.pick(x.hits.map(y => [String(y.i), y.label]), String(x.entry), T("Mục HAR khớp"), guard(i => S.attach(id(), r.id, who, { ...x.ref, entry: +i }))));
       box.append(bar);
-      if (q?.sent) box.append(mk("div", "api-note", T("Đã gửi: {to}", { to: q.sent })), ...q.notes.map(t => mk("div", "api-note", "• " + t)));
+      if (q?.sent) box.append(mk("div", "api-note", T("Đã gửi: {to}", { to: ApiEval.hideHeader("url", q.sent, vals) })), ...q.notes.map(t => mk("div", "api-note", "• " + t)));
       if (st.paste === key) box.append(F.area("", T("Dán body, hoặc cả status + header như kết quả curl -i. Chỉ giữ trong RAM."), guard(t => { if (!t.trim()) return; st.paste = ""; return S.attach(id(), r.id, who, { text: t }); }), 5));
       r.expect.forEach((e, i) => box.append(mk("div", "api-res api-" + x.list[i].state, S.MARK[x.list[i].state] + " " + S.ruleText(e) + " — " + S.resultText(x.list[i]))));
       if (q?.headers || q?.body) {
         const pre = mk("pre", "api-pre", (q.headers || []).map(([k, val]) => k + ": " + ApiEval.hideHeader(k, val, vals)).join("\n") + (q.headers?.length && q.body ? "\n\n" : "") + (q.body ? ApiEval.hideBody(q.body.slice(0, 30000), vals).slice(0, 20000) + (q.body.length > 20000 ? "\n…" : "") : ""));
-        box.append(F.sec("pre" + (who === d.o.b), T("Nội dung (đã che bí mật)"), pre));
+        box.append(F.sec("pre" + (who === d.o.b), T(DataMasking.on() ? "Nội dung (đã che bí mật)" : "Nội dung"), pre));
       }
       return box;
     }

@@ -12,7 +12,7 @@ const Docs = (() => {
       name: typeof init.name === "string" && init.name ? init.name : T("Chưa đặt tên"), lang: LangDetect.ids.includes(init.lang) ? init.lang : "",
       text, state: null, handle: init.handle || null, dirty: !!init.dirty, edited: !!init.edited, readOnly: !!init.readOnly, stale: !!init.stale && !!init.handle,
       eol: init.eol === "\r\n" || init.eol === "\r" ? init.eol : "\n", eolMixed: !!init.eolMixed, eolList: typeof init.eolList === "string" ? init.eolList : null, bom: !!init.bom,
-      bigStart: Number.isFinite(init.bigStart) ? init.bigStart : null,
+      bigStart: Number.isFinite(init.bigStart) ? init.bigStart : null, bare: init.bare === true || undefined,
       disk: init.disk && Number.isFinite(init.disk.size) && Number.isFinite(init.disk.mod) ? { size: init.disk.size, mod: init.disk.mod } : null, diskGuess: !!init.diskGuess,
       enc: [...Encoding.WRITABLE, ...Encoding.READ_ONLY].includes(init.enc) ? init.enc : "utf-8", link: init.link && typeof init.link.src === "string" ? { src: init.link.src, op: init.link.op, ...(init.link.opts && typeof init.link.opts === "object" ? { opts: init.link.opts } : {}) } : null,
       updated: +init.updated || Date.now(), pending: init.pending ?? true, scrollTop: 0, langApplied: null, pinned: !!init.pinned, hex: !!init.hex,

@@ -1,5 +1,7 @@
 # Tool: One Editor
 
+> **Công tắc che dữ liệu (ADR #50):** mặc định **tắt**. Mục “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt; tắt ⇒ HAR, cURL, so sánh `.env`, API Test Studio, execution plan, trace hiện, xuất và chia sẻ nguyên dữ liệu; ẩn nút 👁, “Ẩn danh dữ liệu” và bước che trong danh sách thêm của recipe. Đổi công tắc thì các kết quả đang mở chạy lại. Các mục về che bên dưới mô tả lúc **bật**.
+
 > File: [`tools/one-editor.html`](../../tools/one-editor.html) + [`tools/one-editor-preview-sandbox.html`](../../tools/one-editor-preview-sandbox.html) — **2 file sinh ra** từ
 > [`src/one-editor/`](../../src/one-editor/) bằng `pwsh scripts/build-single-file-tool.ps1 -Tool one-editor` (ADR #7; mỗi `src/one-editor/*.template.html` ra 1 file).
 > Phase 8 thêm **3 file JS sinh ra, nạp lười** (cùng build, từ `src/one-editor/*.template.js`): `tools/one-editor-data-tools.js` (cây, JSONPath/XPath, lọc dòng), `tools/one-editor-fix-dictionary.js` (từ điển FIX của FIX Parser), `tools/one-editor-fix-detail.js` (Message detail FIX: extractor / validator / giải thích tag / pane của FIX Parser + CSS, nạp sau từ điển ở lần ▶ đầu; chuỗi English của FIX Parser chỉ bổ sung từ One Editor chưa dịch — `I18n.has`), `tools/one-editor-editor-extras.js` (bộ phím, aids, Outline, snippet, phiên, mật khẩu, lịch sử cục bộ).

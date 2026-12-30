@@ -47,12 +47,14 @@ function showCopyAiOffer() {
 
 function applyAutoFix() {
   if (!pendingFix || engine.id !== "mermaid") return;
-  const ta = $("src"), { code, fixes } = pendingFix;
+  const { code, fixes } = pendingFix;
   showEditorTab("code");
-  ta.focus({ preventScroll: true });
-  ta.setSelectionRange(0, ta.value.length);
-  // Use execCommand so Ctrl+Z reverts the entire autofix in one undo step.
-  if (!document.execCommand("insertText", false, code)) ta.value = code;
+  if ($("src").value !== lastErrCode) {
+    clearErrTools();
+    flash(T("Mã đã đổi sau lần báo lỗi — đang vẽ lại để tính lại chỗ cần sửa."), "warn");
+    return render();
+  }
+  replaceSourceKeepUndo(code);
   clearErrTools();
   paint(); saveDraft();
   holdFlash(T("✔ Đã sửa {n} chỗ — nhấn Ctrl+Z trong ô Mã để hoàn tác.", { n: fixes.length }), "good");
@@ -82,6 +84,7 @@ async function ensureReady(eng, seq) {
   try {
     await eng.ready();
     readyEngines.add(eng.id);
+    if (seq === renderSeq) $("src").readOnly = $("cfg").readOnly = false;
     return true;
   } catch (e) {
     if (seq === renderSeq) {
@@ -142,6 +145,7 @@ async function render() {
   if (!await ensureReady(eng, seq) || seq !== renderSeq) return;
   const t0 = performance.now();
   try {
+    if (eng.id === "dbml") SchemaCompareView.refresh(code);
     const res = await eng.render(code, cfg, seq);
     if (seq !== renderSeq) return;
     if (res.external) return drawioReport();

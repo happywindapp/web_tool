@@ -51,11 +51,12 @@ WITH meta AS (
          a.attname,
          format_type(a.atttypid, a.atttypmod),
          CASE WHEN a.attnotnull THEN '0' ELSE '1' END,
-         ${flat("pg_get_expr(ad.adbin, ad.adrelid)")},
+         CASE WHEN COALESCE(to_jsonb(a) ->> 'attgenerated', '') <> '' THEN '' ELSE ${flat("pg_get_expr(ad.adbin, ad.adrelid)")} END,
          CASE WHEN tn.nspname NOT IN ('pg_catalog', n.nspname) AND t.typtype = 'e' THEN tn.nspname ELSE '' END,
          CASE WHEN t.typtype = 'e' THEN t.typname ELSE '' END,
          '',
          CASE WHEN a.attidentity IN ('a', 'd') THEN 'auto=1;' ELSE '' END
+           || CASE WHEN COALESCE(to_jsonb(a) ->> 'attgenerated', '') <> '' THEN 'calc=1;' ELSE '' END
            || CASE WHEN col_description(c.oid, a.attnum) IS NOT NULL THEN 'note=' || ${flat("col_description(c.oid, a.attnum)")} ELSE '' END
   FROM pg_attribute a
   JOIN pg_class c ON c.oid = a.attrelid
@@ -86,19 +87,19 @@ WITH meta AS (
          c.relname,
          u.ord::int,
          ic.relname,
-         a.attname,
+         COALESCE(a.attname, ${flat("pg_get_indexdef(idx.indexrelid, u.ord::int, true)")}),
          '', '', '', '', '',
-         CASE WHEN idx.indisunique THEN 'unique=1' ELSE '' END
+         CASE WHEN idx.indisunique AND idx.indpred IS NULL THEN 'unique=1;' ELSE '' END || CASE WHEN u.attnum = 0 THEN 'expr=1' ELSE '' END
   FROM pg_index idx
   JOIN pg_class c ON c.oid = idx.indrelid
   JOIN pg_namespace n ON n.oid = c.relnamespace
   JOIN pg_class ic ON ic.oid = idx.indexrelid
   CROSS JOIN LATERAL unnest(idx.indkey) WITH ORDINALITY AS u(attnum, ord)
-  JOIN pg_attribute a ON a.attrelid = idx.indrelid AND a.attnum = u.attnum
+  LEFT JOIN pg_attribute a ON a.attrelid = idx.indrelid AND a.attnum = u.attnum AND u.attnum > 0
   WHERE c.relkind IN ('r', 'p')
-    AND u.attnum > 0
+    AND u.ord <= COALESCE((to_jsonb(idx) ->> 'indnkeyatts')::int, idx.indnatts)
     AND NOT idx.indisprimary
-    AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = idx.indexrelid)
+    AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = idx.indexrelid AND con.contype IN ('p', 'u', 'x'))
     AND ${filter}
 
   UNION ALL
@@ -128,7 +129,7 @@ WITH meta AS (
   SELECT 'enum',
          n.nspname,
          t.typname,
-         e.enumsortorder::int,
+         row_number() OVER (PARTITION BY t.oid ORDER BY e.enumsortorder)::int,
          e.enumlabel,
          '', '', '', '', '', '', ''
   FROM pg_type t
@@ -163,7 +164,7 @@ WITH meta AS (
   FROM sys.tables t
   JOIN sys.schemas s ON s.schema_id = t.schema_id
   LEFT JOIN sys.extended_properties ep
-    ON ep.major_id = t.object_id AND ep.minor_id = 0 AND ep.name = N'MS_Description'
+    ON ep.class = 1 AND ep.major_id = t.object_id AND ep.minor_id = 0 AND ep.name = N'MS_Description'
   WHERE t.is_ms_shipped = 0 AND ${filter}
 
   UNION ALL
@@ -180,6 +181,8 @@ WITH meta AS (
                  N'(' + CASE WHEN c.max_length = -1 THEN N'max' ELSE CAST(c.max_length / 2 AS nvarchar(10)) END + N')'
                WHEN tp.name IN (N'decimal', N'numeric') THEN
                  N'(' + CAST(c.precision AS nvarchar(10)) + N',' + CAST(c.scale AS nvarchar(10)) + N')'
+               WHEN tp.name IN (N'datetime2', N'time', N'datetimeoffset') AND c.scale <> 7 THEN
+                 N'(' + CAST(c.scale AS nvarchar(10)) + N')'
                ELSE N''
              END,
          CASE WHEN c.is_nullable = 1 THEN N'1' ELSE N'0' END,
@@ -194,7 +197,7 @@ WITH meta AS (
   JOIN sys.types tp ON tp.user_type_id = c.user_type_id
   LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
   LEFT JOIN sys.extended_properties ep
-    ON ep.major_id = c.object_id AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
+    ON ep.class = 1 AND ep.major_id = c.object_id AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
   WHERE t.is_ms_shipped = 0 AND ${filter}
 
   UNION ALL
@@ -205,7 +208,7 @@ WITH meta AS (
          i.name,
          c.name,
          N'', N'', N'', N'', N'',
-         CASE WHEN i.is_unique = 1 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0 THEN N'unique=1' ELSE N'' END
+         CASE WHEN i.is_unique = 1 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0 AND i.has_filter = 0 THEN N'unique=1' ELSE N'' END
   FROM sys.indexes i
   JOIN sys.tables t ON t.object_id = i.object_id
   JOIN sys.schemas s ON s.schema_id = t.schema_id
@@ -273,11 +276,13 @@ WITH meta AS (
          c.COLUMN_NAME,
          c.COLUMN_TYPE,
          CASE WHEN c.IS_NULLABLE = 'YES' THEN '1' ELSE '0' END,
-         ${flat("c.COLUMN_DEFAULT")},
+         CASE WHEN c.COLUMN_DEFAULT IS NULL THEN ''
+              WHEN c.EXTRA LIKE '%DEFAULT_GENERATED%' OR c.DATA_TYPE IN ('tinyint', 'smallint', 'mediumint', 'int', 'bigint', 'decimal', 'float', 'double', 'bit', 'year') THEN ${flat("c.COLUMN_DEFAULT")}
+              ELSE CONCAT('''', REPLACE(${flat("c.COLUMN_DEFAULT")}, '''', ''''''), '''') END,
          '', '', '',
          CONCAT(
            CASE WHEN c.EXTRA LIKE '%auto_increment%' THEN 'auto=1;' ELSE '' END,
-           CASE WHEN c.EXTRA LIKE '%GENERATED%' THEN 'calc=1;' ELSE '' END,
+           CASE WHEN c.EXTRA LIKE '%STORED GENERATED%' OR c.EXTRA LIKE '%VIRTUAL GENERATED%' THEN 'calc=1;' ELSE '' END,
            CASE WHEN c.COLUMN_COMMENT <> '' THEN CONCAT('note=', ${flat("c.COLUMN_COMMENT")}) ELSE '' END
          )
   FROM information_schema.COLUMNS c

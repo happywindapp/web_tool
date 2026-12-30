@@ -18,6 +18,7 @@ async function check(browser, width, height) {
   });
   await p.setViewport({ width, height, isMobile: mobile, hasTouch: mobile });
   await p.evaluateOnNewDocument(() => {
+    localStorage.setItem("web-tool.data-masking", "on");
     window.copies = [];
     Object.defineProperty(navigator.clipboard, "writeText", { value: async text => copies.push(text) });
   });

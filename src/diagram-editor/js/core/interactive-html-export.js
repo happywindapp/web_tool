@@ -139,7 +139,7 @@ const InteractiveHtmlExport = (() => {
 
     const viewerJs = InteractiveHtmlViewer.source();
     const hash = sha256Base64(viewerJs);
-    const csp = `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'`;
+    const csp = `default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'`;
     const L = payload.labels;
     const htmlLang = lang === "en" ? "en" : "vi";
     const jsonEsc = escHtml(JSON.stringify(payload));

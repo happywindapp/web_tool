@@ -78,7 +78,7 @@ test("interactive-html: SHA-256 matches node:crypto and CSP header is exact", ()
     views: [{ id: "v1", label: "Main", svg: '<svg viewBox="0 0 100 100"><text x="10" y="20">OK</text></svg>' }],
     lang: "vi",
   });
-  assert.ok(built.html.includes(`default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${built.hash}'`));
+  assert.ok(built.html.includes(`default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-${built.hash}'`));
   assert.ok(built.html.includes(`<script>${InteractiveHtmlViewer.source()}</script>`));
 });
 

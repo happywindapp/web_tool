@@ -53,6 +53,7 @@
     :is(header.top, .toolbar) :is(button, select, a.btn, label.btn, input:not([type=checkbox], [type=radio])) { padding:var(--btn-pad); }
   }
   @media (max-width:640px) { label.ui-size-label { display:none; } }
+  :root:not([data-masking="on"]) .mask-only { display:none !important; }
   .work { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px; min-height:0; }
   .pane { display:grid; grid-template-rows:auto 1fr; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .bar { display:flex; gap:6px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
@@ -801,6 +802,10 @@ I18n.add({
   "Tối": "Dark",
   "Cỡ": "Size",
   "Cỡ chữ và icon của giao diện — dùng chung mọi tool": "Text and icon size of the interface — shared by every tool",
+  "Tính năng che": "Masking",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
+  "⚠ Link chưa che dữ liệu.": "⚠ The link is not masked.",
+  "Tính năng che dữ liệu đang tắt — bật ô “Tính năng che” ở đầu trang để dùng.": "Data masking is off — tick “Masking” at the top of the page to use it.",
   "Nhỏ": "Small",
   "Vừa": "Medium",
   "Lớn": "Large",
@@ -1500,6 +1505,19 @@ I18n.add({
   "Tải file SVG động chứa tất cả board D2": "Download animated SVG containing all D2 boards",
   "Deployment (Live, UAT) & Dynamic": "Deployment (Live, UAT) & Dynamic",
   "Nhiều board — layers / scenarios / steps": "Multi-board — layers / scenarios / steps",
+  "SQL Server không có kiểu ENUM: cột dùng nvarchar(64), muốn chặn giá trị lạ thì thêm CHECK.": "SQL Server has no ENUM type: the column uses nvarchar(64); add a CHECK to reject other values.",
+  "MODIFY COLUMN ghi lại cả cột: ON UPDATE, COMMENT và CHARACTER SET cũ sẽ mất nếu không thêm lại vào câu đó.": "MODIFY COLUMN rewrites the whole column: the old ON UPDATE, COMMENT and CHARACTER SET are lost unless you add them back to the statement.",
+  "Chạy thử thì giữ ROLLBACK; chạy thật thì đổi dòng dưới thành COMMIT TRAN.": "Keep ROLLBACK for a trial run; to apply for real, change the line below to COMMIT TRAN.",
+  "CREATE TABLE {name} thiếu dấu ngoặc đóng": "CREATE TABLE {name} has no closing parenthesis",
+  "chuỗi, tên hoặc chú thích mở ra mà chưa đóng": "a string, name or comment is opened but never closed",
+  "bảng dán vào thiếu cột {cols}": "the pasted table lacks column {cols}",
+  "không tìm thấy câu CREATE TABLE nào": "no CREATE TABLE statement found",
+  "Mã đã đổi sau lần báo lỗi — đang vẽ lại để tính lại chỗ cần sửa.": "The code changed after the error — rendering again to find what needs fixing.",
+  "Chưa so phần này của bản cũ: {list}": "Not compared in the old version: {list}",
+  "⚠ {n} mục chưa so được": "⚠ {n} items not compared",
+  "Mã đang lỗi — sửa xong sẽ tự so lại.": "The code has an error — it will compare again once fixed.",
+  "Mã vừa đổi — đang so lại…": "The code just changed — comparing again…",
+  "✖ Mã đang mở bị lỗi, sửa xong mới so sánh được: {msg}": "✖ The open code has an error; fix it before comparing: {msg}",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -2343,6 +2361,8 @@ const MdBlocks = (() => {
               code,
               preview: preview.trim().slice(0, 80),
               indent: cur.indent,
+              fence: cur.fence,
+              fenceLen: cur.len,
               openStart: cur.openStart,
               bodyStart: cur.bodyStart,
               bodyEnd: ln.start,
@@ -2371,6 +2391,23 @@ const LinkedFilePure = (() => {
 
   const normalizeEol = s => String(s ?? "").replace(/\r\n?/g, "\n");
   const applyEol = (s, eol) => (!eol || eol === "\n") ? s : s.replace(/\n/g, eol);
+
+  // Unchanged lines keep the line ending they have in a file that mixes CRLF and LF.
+  function keepEol(oldRaw, text, eol) {
+    const found = oldRaw.match(/\r\n|\r|\n/g) || [];
+    if (new Set(found).size < 2) return applyEol(text, eol);
+    const next = text.split("\n"), ends = next.map(() => eol);
+    for (const o of SeqDiff.diff(normalizeEol(oldRaw).split("\n"), next) || []) if (o.op === "eq" && found[o.a]) ends[o.b] = found[o.a];
+    return next.map((line, i) => i < next.length - 1 ? line + ends[i] : line).join("");
+  }
+
+  // Tab that owns a file name; "" when the extension says nothing (.md, .txt, .xml, .svg).
+  function tabForName(name, engines, current) {
+    const ext = /\.[^.\\/]+$/.exec(String(name || ""))?.[0].toLowerCase();
+    if (!ext || /^\.(?:md|txt|xml|svg|png)$/.test(ext)) return "";
+    const owns = e => e.accept.split(",").includes(ext);
+    return engines[current] && owns(engines[current]) ? current : Object.keys(engines).find(id => owns(engines[id])) || "";
+  }
 
   function hasUtf8Bom(bytes) {
     return bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
@@ -2510,15 +2547,19 @@ const LinkedFilePure = (() => {
   function patchMdRaw(diskRaw, target, editorText, base, stateBlock, fallbackEol) {
     const norm = normalizeEol(editorText);
     if (norm === base) {
-      return { nextRaw: diskRaw, nextBlockRawBody: target.rawBody };
+      return { nextRaw: diskRaw, nextBlockRawBody: target.rawBody, bodyStart: target.bodyStart };
     }
     const bodyEol = target.bodyEol || stateBlock.bodyEol || fallbackEol || "\n";
     const indented = addIndent(norm, stateBlock.effectiveIndent);
-    const withEol = applyEol(indented, bodyEol);
     const trailing = target.trailingEols != null ? target.trailingEols : stateBlock.trailingEols;
+    const withEol = keepEol(target.rawBody.slice(0, target.rawBody.length - trailing.length), indented, bodyEol);
     const nextBlockRawBody = withEol + trailing;
-    const nextRaw = diskRaw.slice(0, target.bodyStart) + nextBlockRawBody + diskRaw.slice(target.bodyEnd);
-    return { nextRaw, nextBlockRawBody };
+    // A line of the diagram that looks like the closing fence would end the block early, so both fences grow.
+    const clash = norm.split("\n").map(l => l.trim()).filter(l => l.length >= target.fenceLen && l === target.fence.repeat(l.length));
+    const fence = target.fence.repeat(Math.max(target.fenceLen, ...clash.map(l => l.length + 1)));
+    const grow = s => clash.length ? s.replace(/`{3,}|~{3,}/, fence) : s;
+    const head = diskRaw.slice(0, target.openStart) + grow(diskRaw.slice(target.openStart, target.bodyStart));
+    return { nextRaw: head + nextBlockRawBody + grow(diskRaw.slice(target.bodyEnd)), nextBlockRawBody, bodyStart: head.length };
   }
 
   function planSave(state, editorText, diskBytes, mdApi, opts = {}) {
@@ -2536,7 +2577,7 @@ const LinkedFilePure = (() => {
         target = loc.match.block;
         targetIndex = loc.match.index;
       }
-      const { nextRaw, nextBlockRawBody } = patchMdRaw(disk.raw, target, norm, state.base, state.block, disk.eol);
+      const { nextRaw, nextBlockRawBody, bodyStart } = patchMdRaw(disk.raw, target, norm, state.base, state.block, disk.eol);
       const nextBytes = encodeText(nextRaw, disk.bom);
       const nextCode = norm.replace(/\n+$/, "");
       return {
@@ -2554,8 +2595,8 @@ const LinkedFilePure = (() => {
           code: nextCode,
           bodyEol: target.bodyEol || state.block.bodyEol,
           trailingEols: target.trailingEols != null ? target.trailingEols : state.block.trailingEols,
-          bodyStart: target.bodyStart,
-          bodyEnd: target.bodyStart + nextBlockRawBody.length,
+          bodyStart,
+          bodyEnd: bodyStart + nextBlockRawBody.length,
         },
       };
     }
@@ -2564,7 +2605,7 @@ const LinkedFilePure = (() => {
     if (!sameDisk && !force) {
       return { action: "conflict", disk, diskEditorText: normalizeEol(disk.raw) };
     }
-    const nextRaw = norm === state.base ? state.raw : applyEol(norm, state.eol);
+    const nextRaw = norm === state.base ? state.raw : keepEol(state.raw, norm, state.eol);
     const nextBytes = encodeText(nextRaw, state.bom);
     return {
       action: "write",
@@ -2642,6 +2683,7 @@ const LinkedFilePure = (() => {
   return {
     normalizeEol,
     applyEol,
+    tabForName,
     decodeBytes,
     encodeText,
     bytesEqual,
@@ -2731,7 +2773,6 @@ if (typeof module !== "undefined") module.exports = { PasteDetect };
 // Rule-based autofixer for common Mermaid syntax mistakes. Every change is recorded in fixes ({ line, col, msg }).
 const MermaidFix = (() => {
   const SKIP_DIRECTIVE = /^\s*(?:classDef|style|click)\b/;
-  const ARROW_RE = /<-->|<->|o--o|x--x|-->|---|-\.->|-\.-|==>|===|--o|--x|->|->>|-->>|--\)|-\)/;
   const UNICODE_DASH_RE = /[\u2013\u2014\u2212]/;
 
   function detectType(lines) {
@@ -2777,7 +2818,7 @@ const MermaidFix = (() => {
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === '"' && line[i - 1] !== "\\") {
-        if (!inQ) { out += fn(buf); buf = ""; inQ = true; out += ch; }
+        if (!inQ) { out += fn(buf, i - buf.length); buf = ""; inQ = true; out += ch; }
         else { inQ = false; out += ch; }
       } else if (inQ) {
         out += ch;
@@ -2785,8 +2826,40 @@ const MermaidFix = (() => {
         buf += ch;
       }
     }
-    if (buf) out += fn(buf);
+    if (buf) out += fn(buf, line.length - buf.length);
     return out;
+  }
+
+  // Kind of every char of a flowchart statement: 0 node text, 1 edge label, 2 link, 3 inside a node label or quotes.
+  function scanFlow(code) {
+    const kind = new Uint8Array(code.length), CLOSE = { "[": "]", "(": ")", "{": "}" };
+    let p = 0;
+    const mark = (to, k) => { kind.fill(k, p, to); p = to; };
+    const quoteEnd = from => { const e = code.indexOf('"', from + 1); return e < 0 ? code.length : e + 1; };
+    while (p < code.length) {
+      const ch = code[p], rest = code.slice(p);
+      if (ch === '"') { mark(quoteEnd(p), 3); continue; }
+      if (CLOSE[ch]) {
+        let depth = 0, j = p;
+        for (; j < code.length; j++) {
+          if (code[j] === '"') { j = quoteEnd(j) - 1; continue; }
+          if (code[j] === ch) depth++;
+          else if (code[j] === CLOSE[ch] && --depth === 0) { j++; break; }
+        }
+        mark(j, 3); continue;
+      }
+      if (ch === "|") { const e = code.indexOf("|", p + 1); if (e > 0) { mark(e + 1, 1); continue; } }
+      const link = /^(?:--+[-xo>]|==+[=xo>]|-\.+-[xo>]?|~~~+)/.exec(rest);
+      if (link) { mark(p + link[0].length, 2); continue; }
+      const open = /^(?:--|==|-\.)/.exec(rest)?.[0];
+      if (open) {
+        const text = rest.slice(2).replace(/"[^"]*"/g, m => " ".repeat(m.length));
+        const end = (open === "--" ? /--+[-xo>]/ : open === "==" ? /==+[=xo>]/ : /\.+-[xo>]?/).exec(text);
+        if (end) { mark(p + 2, 2); mark(p + end.index, 1); mark(p + end[0].length, 2); continue; }
+      }
+      p++;
+    }
+    return kind;
   }
 
   // Rule 1: Unicode dash arrows (–>, —>, –>>) -> ASCII arrows
@@ -2794,13 +2867,12 @@ const MermaidFix = (() => {
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || !UNICODE_DASH_RE.test(lines[i])) continue;
       let line = lines[i];
-      const next = mapOutsideQuotes(line, seg => {
-        return seg.replace(/(?:<|o|x)?[\u2013\u2014\u2212.]+(?:>>|>|x|o|\)|[\u2013\u2014\u2212])/g, m => {
+      const next = mapOutsideQuotes(line, (seg, at) => {
+        return seg.replace(/(?:<|o|x)?[\u2013\u2014\u2212.]+(?:>>|>|x|o|\)|[\u2013\u2014\u2212])/g, (m, off) => {
           let asc = m.replace(/[\u2013\u2014\u2212]/g, "-");
           if (type === "flowchart" && asc === "->") asc = "-->";
           if (asc !== m) {
-            const col = line.indexOf(m) + 1;
-            fixes.push({ line: i + 1, col, msg: T("Đổi mũi tên gạch dài “{old}” thành “{next}”.", { old: m, next: asc }) });
+            fixes.push({ line: i + 1, col: at + off + 1, msg: T("Đổi mũi tên gạch dài “{old}” thành “{next}”.", { old: m, next: asc }) });
           }
           return asc;
         });
@@ -2842,7 +2914,7 @@ const MermaidFix = (() => {
 
   function isValidParallelogram(inner) {
     return /^(?:\/[\s\S]*\/|\\[\s\S]*\\|\/[\s\S]*\\|\\[\s\S]*\/)$/.test(inner) &&
-      !/[()[\]{}@"]/.test(inner.slice(1, -1));
+      (/^"[^"]*"$/.test(inner.slice(1, -1)) || !/[()[\]{}@"]/.test(inner.slice(1, -1)));
   }
 
   function matchShapeClose(line, pos, close) {
@@ -2862,8 +2934,11 @@ const MermaidFix = (() => {
       }
       return -1;
     }
-    const idx = line.indexOf(close, pos + close.length);
-    return idx;
+    for (let j = pos + close.length, inQ = false; j < line.length; j++) {
+      if (line[j] === '"') inQ = !inQ;
+      else if (!inQ && line.startsWith(close, j)) return j;
+    }
+    return -1;
   }
 
   // Rule 3: flowchart labels with parens/brackets/braces/@, leading /, or <br>"..."
@@ -2871,11 +2946,13 @@ const MermaidFix = (() => {
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || /^\s*subgraph\b/.test(lines[i])) continue;
       let line = lines[i], out = "", changed = false;
+      const kind = scanFlow(line);
       for (let p = 0; p < line.length; p++) {
         const ch = line[p], prev = p > 0 ? line[p - 1] : " ";
         // Only treat delimiters as node labels when attached to an id char (avoid edge arrows/pipes).
         const attached = /[A-Za-z0-9_]/.test(prev);
-        if (!attached) { out += ch; continue; }
+        const htmlTag = ch === ">" && /<\/?\w+$/.test(line.slice(0, p));
+        if (!attached || kind[p] === 1 || htmlTag) { out += ch; continue; }
         let hit = null;
         for (const [op, cl] of SHAPE_OPENERS) {
           if (line.startsWith(op, p)) { hit = [op, cl]; break; }
@@ -2940,10 +3017,11 @@ const MermaidFix = (() => {
     }
   }
 
-  function isEndNodeToken(line) {
-    if (/^\s*end\s*$/.test(line)) return false;
-    if (/^\s*(?:style|class|click)\s+end(?=\s|,|$)/.test(line)) return true;
-    return /(?:^|[\s&;>ox\-=.])end(?=\s*(?:\[|\(|\{|:::|-->|---|-\.->|-\.-|==>|===|--o|--x|<-->|&|$|;|%%))/.test(line);
+  // Where `end` stands alone as a node id: not `front-end`, not a word of a label.
+  function endNodeSpots(line) {
+    if (/^\s*(?:class|linkStyle|direction|accTitle|accDescr)\b/.test(line)) return [];
+    const kind = scanFlow(line), bare = line.split("").map((c, k) => kind[k] === 0 ? c : kind[k] === 3 ? "\u0002" : "\u0001").join("");
+    return [...bare.matchAll(/(^|[\s&;\u0001])end(?=$|[\s&;@\u0001\u0002]|:::)/g)].map(m => m.index + m[1].length);
   }
 
   function pickEndReplacement(lines) {
@@ -2955,180 +3033,117 @@ const MermaidFix = (() => {
 
   // Rule 5: flowchart node id named `end` (outside subgraph closers)
   function fixEndNodeId(lines, skip, fixes) {
+    const DIRECTIVE = /^(\s*(?:style|class|click)\s+)end(?=\s|,|$)/;
     let depth = 0, usedAsNode = false;
     const isCloser = new Array(lines.length).fill(false);
     for (let i = 0; i < lines.length; i++) {
-      if (skip[i] && !/^\s*(?:style|class|click)\b/.test(lines[i])) continue;
+      if (DIRECTIVE.test(lines[i])) { usedAsNode = true; continue; }
+      if (skip[i]) continue;
       if (/^\s*subgraph\b/.test(lines[i])) { depth++; continue; }
-      if (/^\s*end\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; continue; }
-      const codePart = lines[i].replace(/%%.*$/, "");
-      const noLabels = codePart.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/\[[^\]]*\]/g, "[]");
-      if (isEndNodeToken(noLabels)) usedAsNode = true;
+      if (/^\s*end\s*;?\s*$/.test(lines[i])) { if (depth > 0) { depth--; isCloser[i] = true; } continue; }
+      if (endNodeSpots(lines[i]).length) usedAsNode = true;
     }
     if (!usedAsNode) return;
     const repl = pickEndReplacement(lines);
     for (let i = 0; i < lines.length; i++) {
-      if (isCloser[i] || /^\s*(?:classDef|%%|---)/.test(lines[i])) continue;
-      const line = lines[i];
-      if (/^\s*(?:style|class|click)\s+end(?=\s|,|$)/.test(line)) {
-        const next = line.replace(/^(\s*(?:style|class|click)\s+)end(?=\s|,|$)/, `$1${repl}`);
-        if (next !== line) {
-          lines[i] = next;
-          fixes.push({ line: i + 1, col: line.indexOf("end") + 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
-        }
-        continue;
-      }
-      if (skip[i]) continue;
-      let changed = false, firstCol = 0;
-      const next = mapOutsideBracketAndQuote(line, seg => {
-        return seg.replace(/(^|[\s&;>ox\-=.|])end(?=$|[\s&;\[({:<>\-=.|])/g, (m, pre, off) => {
-          changed = true;
-          if (!firstCol) firstCol = off + pre.length + 1;
-          return pre + repl;
-        });
-      });
-      if (changed) {
-        lines[i] = next;
-        fixes.push({ line: i + 1, col: firstCol || 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
-      }
+      const line = lines[i], spots = DIRECTIVE.test(line) ? [DIRECTIVE.exec(line)[1].length] : skip[i] || isCloser[i] || /^\s*subgraph\b/.test(line) ? [] : endNodeSpots(line);
+      if (!spots.length) continue;
+      lines[i] = [...spots].reverse().reduce((s, at) => s.slice(0, at) + repl + s.slice(at + 3), line);
+      fixes.push({ line: i + 1, col: spots[0] + 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
     }
   }
-
-  function mapOutsideBracketAndQuote(line, fn) {
-    let out = "", buf = "", inQ = false, bDepth = 0;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"' && line[i - 1] !== "\\") {
-        if (!inQ && bDepth === 0) { out += fn(buf); buf = ""; }
-        inQ = !inQ; out += ch; continue;
-      }
-      if (inQ) { out += ch; continue; }
-      if (ch === "[" || ch === "(" || ch === "{") {
-        if (bDepth === 0) { out += fn(buf); buf = ""; }
-        bDepth++; out += ch; continue;
-      }
-      if ((ch === "]" || ch === ")" || ch === "}") && bDepth > 0) {
-        bDepth--; out += ch; continue;
-      }
-      if (bDepth > 0) { out += ch; continue; }
-      buf += ch;
-    }
-    if (buf) out += fn(buf);
-    return out;
-  }
-
-  const FLOW_ARROW_SPLIT = /(\s*(?:<-->|o--o|x--x|-\.->|-\.-|==>|===|-->|---|--o|--x|--\s+[^-\n]+?\s+-->|-\.\s+[^.\n]+?\s+\.->|==\s+[^=\n]+?\s+==>)\s*)/;
 
   // Rule 6: flowchart bare node ids containing spaces (e.g. Order Service --> Payment API)
   function fixSpacedNodeIds(lines, skip, fixes) {
-    const map = new Map();
-    const declared = new Set();
+    const map = new Map(), declared = new Set(), taken = new Set();
+    const scans = lines.map((line, i) => skip[i] ? null : scanFlow(line));
+    lines.forEach((line, i) => { for (const m of skip[i] ? [] : line.matchAll(/\w+/g)) if (scans[i][m.index] === 0) taken.add(m[0]); });
     const slug = raw => {
       if (map.has(raw)) return map.get(raw);
-      let base = raw.trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "");
-      if (!base) base = "node";
+      let base = raw.replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "") || "node";
       if (base === "end") base = "end_";
       let id = base, n = 2;
-      while ([...map.values()].includes(id)) id = `${base}_${n++}`;
-      map.set(raw, id);
+      while (taken.has(id)) id = `${base}_${n++}`;
+      taken.add(id); map.set(raw, id);
       return id;
     };
 
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || /^\s*(?:subgraph|end|direction|linkStyle|class|accTitle|accDescr)\b/.test(lines[i])) continue;
-      if (!ARROW_RE.test(lines[i])) continue;
-      // Ignore inline %% comment when inspecting spaced node ids; fixInlineComments moves it last.
-      const lead = /^\s*/.exec(lines[i])[0], rawBody = lines[i].slice(lead.length);
-      const cIdx = findInlineComment(rawBody);
-      const body = cIdx >= 0 ? rawBody.slice(0, cIdx) : rawBody;
-      const tailComment = cIdx >= 0 ? rawBody.slice(cIdx) : "";
-      const parts = body.split(FLOW_ARROW_SPLIT);
-      if (parts.length < 3) continue;
-      let changed = false;
-      for (let k = 0; k < parts.length; k += 2) {
-        let seg = parts[k], prePipe = "";
-        if (k > 0) {
-          const pm = /^(\|[^|]*\|\s*)/.exec(seg);
-          if (pm) { prePipe = pm[1]; seg = seg.slice(prePipe.length); }
-        }
-        const subs = seg.split(/(\s*&\s*)/);
-        for (let j = 0; j < subs.length; j += 2) {
-          const s = subs[j].trim();
-          if (!s || /^%%/.test(s)) continue;
-          const m = /^([A-Za-z0-9_][^[\](){}|:;]*?)\s+([A-Za-z0-9_][^[\](){}|:;]*?)(\s*(?:[\[(>{][\s\S]*|:::[\w-]+)?)$/.exec(s);
-          if (!m) continue;
-          const rawId = `${m[1]} ${m[2]}`.trim(), suffix = m[3] || "";
-          // Ignore valid edge label fragments or keywords.
-          if (/^(?:--|\.\.|==|subgraph|end)\b/.test(rawId)) continue;
-          const id = slug(rawId);
-          const hasLabel = /^[\[(>{]/.test(suffix.trim());
-          const next = hasLabel || declared.has(id) ? `${id}${suffix}` : `${id}["${escapeQuotes(rawId)}"]${suffix}`;
-          declared.add(id);
-          subs[j] = subs[j].replace(s, next);
-          fixes.push({ line: i + 1, col: lines[i].indexOf(rawId) + 1, msg: T("Đổi id có dấu cách “{old}” thành “{next}”.", { old: rawId, next: id }) });
-          changed = true;
-        }
-        parts[k] = prePipe + subs.join("");
+      const line = lines[i], kind = scans[i];
+      if (!kind.includes(2)) continue;
+      let out = "", changed = false;
+      for (let p = 0; p < line.length;) {
+        const edge = kind[p] === 1 || kind[p] === 2;
+        let q = p;
+        while (q < line.length && (kind[q] === 1 || kind[q] === 2) === edge) q++;
+        out += edge ? line.slice(p, q) : line.slice(p, q).split(/(\s*&\s*)/).map((sub, k, all) => k % 2 ? sub : fixId(sub, p + all.slice(0, k).join("").length)).join("");
+        p = q;
       }
-      if (changed) lines[i] = lead + parts.join("") + tailComment;
+      if (changed) lines[i] = out;
+
+      function fixId(sub, at) {
+        // `e1@` before a link names the edge, it is not part of the node id.
+        const [, lead, s, tail] = /^(\s*)([\s\S]*?)((?:\s+[\w-]+@)?\s*)$/.exec(sub);
+        const m = /^([A-Za-z0-9_][^[\](){}|:;@]*?\s+[A-Za-z0-9_][^[\](){}|:;@]*?)(\s*(?:[\[(>{][\s\S]*|:::[\w-]+)?)$/.exec(s);
+        if (!m || /--|==|-\.|~~~/.test(m[1])) return sub;
+        const rawId = m[1].trim().replace(/\s+/g, " "), suffix = m[2], id = slug(rawId);
+        const next = /^[\[(>{]/.test(suffix.trim()) || declared.has(id) ? `${id}${suffix}` : `${id}["${escapeQuotes(rawId)}"]${suffix}`;
+        declared.add(id); changed = true;
+        fixes.push({ line: i + 1, col: at + lead.length + 1, msg: T("Đổi id có dấu cách “{old}” thành “{next}”.", { old: rawId, next: id }) });
+        return lead + next + tail;
+      }
     }
   }
 
   // Rule 7: sequenceDiagram participant named `end` (outside block closers)
   function fixSequenceEndParticipant(lines, skip, fixes) {
-    let depth = 0, used = false;
+    const MESSAGE = /^(\s*)(.+?)(\s*(?:<<)?--?(?:>>|>|x|\))\s*[+-]?\s*)(.+?)(\s*)$/, NOTE = /^(\s*Note\s+(?:left of|right of|over)\s+)(.*)$/i;
+    let depth = 0;
     const isCloser = new Array(lines.length).fill(false);
     for (let i = 0; i < lines.length; i++) {
       if (skip[i]) continue;
-      if (/^\s*(?:loop|alt|opt|par|critical|break|rect|box)\b/.test(lines[i])) { depth++; continue; }
-      if (/^\s*end\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; continue; }
-      if (/^\s*(?:create\s+)?(?:participant|actor)\s+end(?:\s|$)/.test(lines[i]) ||
-          /^\s*end\s*<?-{1,2}[>x)]{0,2}/.test(lines[i]) ||
-          /<?-{1,2}[>x)]{0,2}\s*[+-]?\s*end\s*:/.test(lines[i]) ||
-          /^\s*(?:activate|deactivate|destroy)\s+end\s*$/.test(lines[i]) ||
-          /^\s*Note\s+(?:left of|right of|over)\s+[^:]*\bend\b[^:]*:/i.test(lines[i])) {
-        used = true;
-      }
+      if (/^\s*(?:loop|alt|opt|par|critical|break|rect|box)\b/.test(lines[i])) depth++;
+      else if (/^\s*end\s*;?\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; }
     }
-    if (!used) return;
-    const repl = pickEndReplacement(lines);
+    const repl = pickEndReplacement(lines), swap = name => name === "end" ? repl : name;
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || isCloser[i]) continue;
       const line = lines[i];
-      let next = line;
-      next = next.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end(\s+as\s+)/, `$1${repl}$2`);
-      if (next === line) next = next.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end\s*$/, `$1${repl} as end`);
-      next = next.replace(/^(\s*(?:activate|deactivate|destroy)\s+)end(\s*)$/, `$1${repl}$2`);
+      let next = line.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end(\s+as\s+)/, `$1${repl}$2`)
+        .replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end\s*$/, `$1${repl} as end`)
+        .replace(/^(\s*(?:activate|deactivate|destroy)\s+)end(\s*)$/, `$1${repl}$2`);
       const colon = next.indexOf(":");
-      const head = colon >= 0 ? next.slice(0, colon) : next;
-      const tail = colon >= 0 ? next.slice(colon) : "";
-      let nextHead = head;
-      if (/^\s*Note\s+(?:left of|right of|over)\s+/i.test(head)) {
-        nextHead = head.replace(/(^|[\s,])end(?=$|[\s,])/g, `$1${repl}`);
-      } else if (/<?-{1,2}[>x)]{0,2}/.test(head)) {
-        nextHead = head.replace(/(^|[\s+\->x)])end(?=$|[\s\-<])/g, `$1${repl}`);
+      if (colon >= 0) {
+        const head = next.slice(0, colon), note = NOTE.exec(head), msg = note ? null : MESSAGE.exec(head);
+        if (note) next = note[1] + note[2].split(",").map(x => x.trim() === "end" ? x.replace("end", repl) : x).join(",") + next.slice(colon);
+        else if (msg) next = msg[1] + swap(msg[2]) + msg[3] + swap(msg[4]) + msg[5] + next.slice(colon);
       }
-      next = nextHead + tail;
       if (next !== line) {
         lines[i] = next;
-        fixes.push({ line: i + 1, col: line.indexOf("end") + 1, msg: T("Đổi participant “end” (từ khoá) thành “{next}”.", { next: repl }) });
+        fixes.push({ line: i + 1, col: line.search(/(?<![\w-])end(?![\w-]*\w)/) + 1, msg: T("Đổi participant “end” (từ khoá) thành “{next}”.", { next: repl }) });
       }
     }
   }
 
-  // Rule 8: sequenceDiagram semicolons (remove trailing `;`, replace mid-line `;` with `,`)
+  // Rule 8: sequenceDiagram semicolons end a statement; one inside a message becomes `,`
   function fixSequenceSemicolons(lines, skip, fixes) {
+    const STATEMENT = /^\s*(?:$|end\s*$|autonumber\b|(?:participant|actor|create|activate|deactivate|destroy)\s+\S|note\s+(?:left of|right of|over)\s|[^:]+?--?(?:>>|>|x|\))[^:]*:)/i;
     for (let i = 0; i < lines.length; i++) {
       if (skip[i]) continue;
-      const line = lines[i];
-      const colon = line.indexOf(":");
+      const line = lines[i], colon = line.indexOf(":");
       if (colon < 0) continue;
-      const head = line.slice(0, colon + 1), body = line.slice(colon + 1);
-      if (!body.includes(";")) continue;
-      const trimmedEnd = body.replace(/;\s*$/, "");
-      const fixedBody = trimmedEnd.replace(/;/g, ",");
-      lines[i] = head + fixedBody;
-      fixes.push({ line: i + 1, col: colon + body.indexOf(";") + 2, msg: T("Bỏ/đổi dấu “;” trong tin nhắn sequenceDiagram.") });
+      let at = colon + 1, out = line.slice(0, at), bad = 0;
+      // `#9829;` and `#quot;` are entities, their semicolon stays.
+      const parts = line.slice(at).split(/(?<!#\w+);/);
+      parts.forEach((part, k) => {
+        if (k && STATEMENT.test(part)) out += ";";
+        else if (k) { out += ","; bad ||= at; }
+        out += part; at += part.length + 1;
+      });
+      if (!bad) continue;
+      lines[i] = out.replace(/;\s*$/, m => /#\w+;\s*$/.test(out) ? m : "");
+      fixes.push({ line: i + 1, col: bad, msg: T("Bỏ/đổi dấu “;” trong tin nhắn sequenceDiagram.") });
     }
   }
 
@@ -3161,14 +3176,15 @@ const MermaidFix = (() => {
 
   // Rule 11: mindmap nodes with parens/brackets mixed into plain text
   function fixMindmapBrackets(lines, skip, fixes) {
-    const SHAPED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\(\([^)]*\)\)\)|\(\([^)]*\)\)|\([^)]*\)|\[\[[^\]]*\]\]|\[[^\]]*\]|\{\{[^}]*\}\}|\)[^(\n]*\()$/;
+    const SHAPED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\(\([^)]*\)\)\)|\(\([^)]*\)\)|\([^)]*\)|\[\[[^\]]*\]\]|\[[^\]]*\]|\{\{[^}]*\}\}|\)\)[^()]*\(\(|\)[^()]*\()$/;
+    const QUOTED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\("[^"]*"\)\)|\("[^"]*"\)|\["[^"]*"\]|\{\{"[^"]*"\}\}|\)\)"[^"]*"\(\(|\)"[^"]*"\()$/;
     for (let i = 0; i < lines.length; i++) {
       if (skip[i]) continue;
       const m = /^(\s*)(.+?)\s*$/.exec(lines[i]);
       if (!m) continue;
       const [, indent, body] = m;
       if (/^(?:mindmap|::icon\(|:::)/.test(body) || !/[()[\]]/.test(body)) continue;
-      if (/^\[".*"\]$/.test(body) || SHAPED.test(body)) continue;
+      if (SHAPED.test(body) || QUOTED.test(body)) continue;
       const next = `["${escapeQuotes(body)}"]`;
       lines[i] = indent + next;
       fixes.push({ line: i + 1, col: indent.length + 1, msg: T("Bọc node mindmap có ngoặc bằng [\"…\"]: {old} → {next}.", { old: body, next }) });
@@ -3198,18 +3214,20 @@ const MermaidFix = (() => {
     return -1;
   }
 
-  // Rule 13: inline %% comments moved to the line above (runs last so earlier line numbers stay exact)
-  function fixInlineComments(lines, skip, fixes) {
-    for (let i = lines.length - 1; i >= 0; i--) {
-      if (skip[i]) continue;
-      const line = lines[i], splitAt = findInlineComment(line);
-      if (splitAt < 0) continue;
-      const indent = /^\s*/.exec(line)[0];
-      const before = line.slice(0, splitAt).replace(/\s+$/, "");
-      const comment = line.slice(splitAt).trim();
-      if (!before.trim()) continue;
-      lines.splice(i, 1, indent + comment, before);
-      fixes.push({ line: i + 1, col: splitAt + 1, msg: T("Chuyển chú thích %% cuối dòng lên dòng trên.") });
+  // Rule 13: inline %% comments moved to the line above. Taken off first so the other rules see plain statements, put back last so line numbers stay exact.
+  function takeInlineComments(lines, skip) {
+    return lines.map((line, i) => {
+      const at = skip[i] ? -1 : findInlineComment(line);
+      if (at < 0) return null;
+      lines[i] = line.slice(0, at).replace(/\s+$/, "");
+      return { at, text: /^\s*/.exec(line)[0] + line.slice(at).trim() };
+    });
+  }
+  function putInlineComments(lines, taken, fixes) {
+    for (let i = taken.length - 1; i >= 0; i--) {
+      if (!taken[i]) continue;
+      lines.splice(i, 0, taken[i].text);
+      fixes.push({ line: i + 1, col: taken[i].at + 1, msg: T("Chuyển chú thích %% cuối dòng lên dòng trên.") });
     }
   }
 
@@ -3218,7 +3236,7 @@ const MermaidFix = (() => {
     const lines = raw.split("\n");
     const type = detectType(lines);
     const skip = skippableMap(lines);
-    const fixes = [];
+    const fixes = [], comments = takeInlineComments(lines, skip);
 
     fixUnicodeArrows(lines, skip, type, fixes);
     if (type === "flowchart") {
@@ -3239,7 +3257,7 @@ const MermaidFix = (() => {
     } else if (type === "timeline") {
       fixTimelineTimeColons(lines, skip, fixes);
     }
-    fixInlineComments(lines, skip, fixes);
+    putInlineComments(lines, comments, fixes);
 
     fixes.sort((a, b) => a.line - b.line || a.col - b.col);
     return { code: lines.join("\n"), fixes };
@@ -3248,6 +3266,168 @@ const MermaidFix = (() => {
   return { run, detectType };
 })();
 if (typeof module !== "undefined") module.exports = { MermaidFix };
+// SQL text (T-SQL, PostgreSQL) → tokens { t: w(ord) q(uoted name) s(tring) n(umber) p(unctuation) go label, v, u (upper-case word), a, b (offsets), d (bracket depth) } and the statements among them.
+const SqlTokens = (() => {
+  const WORD = /[@#]{0,2}[\p{L}_][\p{L}\p{N}_$#@]*/uy, NUM = /\d[\w.]*/y, TAG = /\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/uy, GO = /GO[ \t]*(?:\d+[ \t]*)?(?=\r?\n|--|$)/iy, SUB = /\[\s*[\w:]*\s*\]/y;
+  const OP = /->>|<=>|<>|!=|<=|>=|::|:=|\+=|-=|\*=|\/=|%=|\^=|&=|\|=|\|\||->|=>/y;
+  const at = (re, s, i) => { re.lastIndex = i; return re.exec(s)?.[0] || ""; };
+
+  // → tokens; .open = offset of a string / comment / quoted name / COPY data that never ends (-1 = none): what follows it was not read.
+  function tokenize(sql, { mysql = false } = {}) {
+    const s = String(sql ?? ""), n = s.length, k = [];
+    let d = 0, i = 0, first = 0;
+    k.open = -1;
+    const push = (t, v, b, more) => { k.push({ t, v, u: t === "w" ? v.toUpperCase() : "", a: i, b, d, ...more }); i = b; };
+    const closing = (from, end, slash) => {
+      for (let j = from; j < n; j++) {
+        if (slash && s[j] === "\\") { j++; continue; }
+        if (s[j] === end) { if (s[j + 1] !== end) return j + 1; j++; }
+      }
+      k.open = i;
+      return n;
+    };
+    const quoted = (t, from, end, slash) => { const b = closing(from, end, slash); push(t, s.slice(from, k.open === i ? n : b - 1).split(end + end).join(end), b); };
+    // T-SQL and PostgreSQL nest block comments.
+    const comment = () => {
+      const re = /\/\*|\*\//g;
+      let deep = 0;
+      re.lastIndex = i;
+      for (let m; (m = re.exec(s));) { deep += m[0] === "/*" ? 1 : -1; if (!deep) return re.lastIndex; }
+      k.open = i;
+      return n;
+    };
+    const lineStart = (from = i) => { let j = from - 1; while (j >= 0 && (s[j] === " " || s[j] === "\t")) j--; return j < 0 || s[j] === "\n"; };
+    while (i < n) {
+      const c = s[i];
+      if (c <= " " || c === "\u00a0" || c === "\ufeff") { i++; continue; }
+      if ((c === "-" && s[i + 1] === "-") || (mysql && c === "#")) { const e = s.indexOf("\n", i); i = e < 0 ? n : e; continue; }
+      if (c === "/" && s[i + 1] === "*") { i = comment(); continue; }
+      const pre = /[NEBX]/i.test(c) && s[i + 1] === "'" ? 1 : 0;
+      if (c === "'" || pre) { quoted("s", i + pre + 1, "'", mysql || /e/i.test(c)); continue; }
+      if (c === '"' || c === "`") { quoted("q", i + 1, c, false); continue; }
+      if (c === "$") {
+        const tag = at(TAG, s, i);
+        if (tag) { const e = s.indexOf(tag, i + tag.length), from = i + tag.length; if (e < 0) k.open = i; push("s", s.slice(from, e < 0 ? n : e), e < 0 ? n : e + tag.length, { from }); continue; }
+      }
+      if (c === "[") {
+        const p = k.at(-1), sub = p && p.b === i && (p.t === "w" || p.t === "q" || p.v === "]" || p.v === ")") ? at(SUB, s, i) : "";
+        if (sub || p?.u === "ARRAY") { push("p", "[", i + 1); continue; }
+        quoted("q", i + 1, "]", false); continue;
+      }
+      if ((c === "G" || c === "g") && lineStart()) { const go = at(GO, s, i); if (go) { d = 0; push("go", go.trim(), i + go.length); first = k.length; continue; } }
+      const word = at(WORD, s, i);
+      if (word) { push("w", word, i + word.length); continue; }
+      const num = at(NUM, s, i);
+      if (num) { push("n", num, i + num.length); continue; }
+      if (c === ")") d = Math.max(0, d - 1);
+      const l = k.at(-1);
+      if (c === ":" && !d && l?.t === "w" && l.b === i && (i + 1 === n || s[i + 1] <= " ") && lineStart(l.a)) { l.t = "label"; l.u = ""; l.b = ++i; continue; }
+      push("p", at(OP, s, i) || c, i + (at(OP, s, i).length || 1));
+      if (c === "(") d++;
+      if (c === ";") {
+        // The rows after COPY … FROM stdin; are data up to a line holding only \.
+        if (k[first]?.u === "COPY" && k.slice(first).some(x => x.u === "STDIN")) { const e = /^\\\.[ \t]*$/m.exec(s.slice(i)); if (!e && s.slice(i).trim()) k.open = i; i = e ? i + e.index + e[0].length : n; }
+        first = k.length;
+      }
+    }
+    return k;
+  }
+
+  const set = s => new Set(s.split(" "));
+  const VERBS = set("SELECT INSERT UPDATE DELETE MERGE WITH TRUNCATE DROP ALTER CREATE BEGIN START COMMIT ROLLBACK ABORT SAVE SAVEPOINT END IF ELSE WHILE SET DECLARE EXEC EXECUTE CALL PRINT RETURN RAISERROR THROW USE GRANT REVOKE DENY DO COPY OPEN CLOSE FETCH DEALLOCATE WAITFOR GOTO BREAK CONTINUE EXPLAIN ANALYZE VACUUM LOOP PREPARE DBCC CHECKPOINT RECONFIGURE KILL BACKUP RESTORE ENABLE DISABLE");
+  // A verb right after one of these belongs to the clause before it (FOR UPDATE, ON DELETE CASCADE, GRANT SELECT, WHERE open = …).
+  const JOINS = set("FOR ON OF OR AND NOT AFTER BEFORE KEY GRANT REVOKE DENY ALL UNION EXCEPT INTERSECT WHERE SET BY LIKE BETWEEN IN IS FROM JOIN INTO USING RETURNING HAVING DISTINCT TOP TABLE COLUMN CASE WHEN EXPLAIN INSTEAD DEFAULT NULLS");
+  const AFTER = { UPDATE: set("SET ON OF OR AND STATISTICS CASCADE NO NOWAIT SKIP AS"), DELETE: set("SET ON OF OR AND CASCADE AS WHEN OUTPUT OPTION NO"), MERGE: set("JOIN"), INSERT: set("ON OR AND AS") };
+  const NEST = 40, PROC = set("PROC PROCEDURE FUNCTION TRIGGER");
+
+  // Verb at token i: does a statement start here? cur = the statement being read.
+  function starts(k, i, cur) {
+    const t = k[i], p = k[i - 1], x = k[i + 1], v = cur?.verb;
+    if (t.t !== "w" || !VERBS.has(t.u)) return false;
+    // SET NOCOUNT ON / SET a = DEFAULT end a statement; every other ON / DEFAULT goes on.
+    const over = p && ((p.u === "ON" && (v === "SET" || (v === "ALTER" && k[cur.main + 1]?.u === "DATABASE"))) || (p.u === "DEFAULT" && k[i - 2]?.v === "="));
+    if (p && ((p.t === "p" && p.v !== ")" && p.v !== ";" && !(p.v === "(" && p.d < t.d)) || (p.t === "w" && JOINS.has(p.u) && !over))) return false;
+    if (x && (x.v === "." || x.v === "," || (x.t === "p" && /^[<>=!:+*/|-]/.test(x.v) && t.u !== "SELECT"))) return false;
+    if (AFTER[t.u] && (!x || AFTER[t.u].has(x.u) || x.v === "(" || x.v === ";" || x.v === ")")) return false;
+    switch (t.u) {
+      case "WITH": { if (x?.u === "RECURSIVE") return true; let j = i + 2; if (!x || (x.t !== "w" && x.t !== "q")) return false; if (k[j]?.v === "(") j = close(k, j); return k[j]?.u === "AS" && (k[j + 1]?.v === "(" || /^(?:NOT|MATERIALIZED)$/.test(k[j + 1]?.u || "")); }
+      case "SELECT": return !cur || !((v === "INSERT" && !cur.body) || (v === "CREATE" && p?.u === "AS" && !cur.proc));
+      case "SET": return !cur || !((v === "UPDATE" && !cur.set) || v === "MERGE" || (v === "ALTER" && !cur.proc) || (v === "INSERT" && p?.u === "UPDATE") || (v === "CREATE" && !cur.proc));
+      case "EXEC": case "EXECUTE": return v !== "INSERT" || !!cur.body;
+      case "DROP": case "ALTER": return v !== "ALTER" || !!cur.proc || (t.u === "ALTER" ? /^(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW|PROC|PROCEDURE|FUNCTION|TRIGGER|SEQUENCE|TYPE|ROLE|USER)$/ : /^(?:TABLE|DATABASE|SCHEMA|VIEW|PROC|PROCEDURE|FUNCTION|TRIGGER|SEQUENCE|TYPE|ROLE|USER)$/).test(x?.u || "");
+      case "TRUNCATE": case "OPEN": case "CLOSE": case "LOOP": return x?.v !== "(";
+      case "START": case "PREPARE": return x?.u === "TRANSACTION";
+      case "ENABLE": case "DISABLE": return x?.u === "TRIGGER";
+      case "BACKUP": case "RESTORE": return /^(?:DATABASE|LOG|TABLE|HEADERONLY|FILELISTONLY|VERIFYONLY)$/.test(x?.u || "");
+      case "KILL": return x?.t === "n";
+      case "DBCC": return x?.t === "w";
+      case "CHECKPOINT": case "RECONFIGURE": return p?.u !== "SELECT" && (!x || x.v === ";" || x.t === "go" || VERBS.has(x.u));
+      case "IF": return !/^(?:TABLE|VIEW|DATABASE|INDEX|SCHEMA|COLUMN|CONSTRAINT|PROC|PROCEDURE|FUNCTION|TRIGGER|SEQUENCE|TYPE|END|EXTENSION|ROLE|USER)$/.test(p?.u || "");
+      case "DO": return x?.t === "s" || x?.u === "LANGUAGE";
+      default: return true;
+    }
+  }
+
+  // Index just after the bracket closing the one at i.
+  function close(k, i) { for (let j = i + 1; j < k.length; j++) if (k[j].v === ")" && k[j].t === "p" && k[j].d === k[i].d) return j + 1; return k.length; }
+
+  // → [{ verb, a, b (token range, b excluded), main (its verb after a WITH list), d, with, proc }] in order; a statement inside brackets (data-modifying CTE) is listed too, with inner: true.
+  function statements(k) {
+    const out = [];
+    function read(from, to, d, inner) {
+      let cur = null, kase = 0;
+      const end = i => { if (cur) { cur.b = i; cur = null; } kase = 0; };
+      const open = (i, proc, known) => { end(i); cur = { verb: VERBS.has(k[i].u) && !known ? "" : k[i].u, a: i, b: to, main: i, d, with: k[i].u === "WITH", proc: !!proc, inner, set: false, body: false }; out.push(cur); };
+      for (let i = from; i < to; i++) {
+        const t = k[i];
+        if (t.t === "go" || t.t === "label") { end(i); continue; }
+        if (t.d > d) { if (t.d <= NEST && /^(?:INSERT|UPDATE|DELETE|MERGE|WITH)$/.test(t.u) && k[i - 1].v === "(" && starts(k, i, null)) { const e = Math.min(to, close(k, i - 1) - 1); read(i, e, t.d, true); i = e - 1; } continue; }
+        if (t.v === ";" && t.t === "p") { end(i); continue; }
+        if (t.t !== "w") { if (!cur && t.v !== ")") open(i); continue; }
+        if (t.u === "CASE" && cur) { kase++; continue; }
+        if (t.u === "END" && kase) { kase--; continue; }
+        if (kase) continue;
+        if (cur?.verb === "WITH" && k[i - 1].v === ")" && /^(?:SELECT|INSERT|UPDATE|DELETE|MERGE)$/.test(t.u)) { cur.verb = t.u; cur.main = i; continue; }
+        if (starts(k, i, cur)) { const proc = (t.u === "CREATE" || t.u === "ALTER") && k.slice(i + 1, i + 4).some(x => PROC.has(x.u)); open(i, proc, true); continue; }
+        if (!cur) { open(i); continue; }
+        if (t.u === "SET") cur.set = true;
+        if (cur.verb === "INSERT" && /^(?:SELECT|VALUES|EXEC|EXECUTE)$/.test(t.u)) cur.body = true;
+        // SELECT … UNION SELECT and INSERT … SELECT stay one statement.
+      }
+      end(to);
+    }
+    read(0, k.length, 0, false);
+    return out.sort((x, y) => x.a - y.a);
+  }
+
+  // LIMIT, OPTION, OUTPUT… are also column names: does token i really open its clause? (DISTINCT FROM is a comparison.)
+  function clause(k, i) {
+    const t = k[i], p = k[i - 1], x = k[i + 1];
+    if (t.u === "FROM") return p?.u !== "DISTINCT";
+    if (!/^(?:LIMIT|OPTION|OUTPUT|RETURNING|ORDER)$/.test(t.u)) return true;
+    if (p && (/^(?:AND|OR|NOT|WHERE|SET|BY|LIKE|IN|IS|BETWEEN|AS|ON|WHEN|THEN|ELSE)$/.test(p.u) || (p.t === "p" && !/^[)\]*]$/.test(p.v)))) return false;
+    if (t.u === "LIMIT") return !!x && (x.t === "n" || /^(?:ALL|NULL)$/.test(x.u) || /^[$(?:@]/.test(x.v));
+    if (t.u === "OPTION") return x?.v === "(";
+    if (t.u === "ORDER") return x?.u === "BY";
+    return !!x && !(x.t === "p" && !/^[*(]$/.test(x.v)) && !/^(?:IS|IN|LIKE|BETWEEN|AND|OR|NOT)$/.test(x.u);
+  }
+
+  // Index of the first of these words at the statement's own level, or -1.
+  function find(k, st, words, from = st.main + 1, to = st.b) {
+    const w = new Set([].concat(words));
+    let kase = 0;
+    for (let i = from; i < to; i++) {
+      const t = k[i];
+      if (t.d !== st.d || t.t !== "w") continue;
+      if (t.u === "CASE") kase++; else if (t.u === "END" && kase) kase--; else if (!kase && w.has(t.u) && k[i - 1]?.v !== "." && clause(k, i)) return i;
+    }
+    return -1;
+  }
+  const same = (x, y) => x.t === "w" || x.t === "q" ? (y.t === "w" || y.t === "q") && x.v.toLowerCase() === y.v.toLowerCase() : x.t === y.t && x.v === y.v;
+
+  return { tokenize, statements, find, clause, close, same };
+})();
+if (typeof module !== "undefined") module.exports = { SqlTokens };
 // SQL text → tokens { t: w(ord) q(uoted name) s(tring) n(umber) p(unctuation), v, u (upper-case word), a, b (offsets) } for PostgreSQL, SQL Server, MySQL, Oracle and SQLite scripts.
 const SqlDdlTokens = (() => {
   const WORD = /[\p{L}_#@][\p{L}\p{N}_$#@]*/uy, NUM = /\d[\w.]*/y, DOLLAR = /\$\w*\$/y, ARRAY = /\[\s*\d*\s*\]/y;
@@ -4170,6 +4350,81 @@ const SchemaAlter = (() => {
   return { write };
 })();
 if (typeof module !== "undefined") module.exports = { SchemaAlter };
+// Column types, defaults and enums of a diff → the ones the target database has. A column already written for that database stays as it is.
+const AlterTypeMap = (() => {
+  const TEXT = "text|ntext|tinytext|mediumtext|longtext|clob|string", BLOB = "bytea|blob|tinyblob|mediumblob|longblob|image";
+  const map = o => new Map(Object.entries(o).flatMap(([to, from]) => from.split("|").map(f => [f, to])));
+  const COMMON = { int: "integer|int4|mediumint|serial|serial4", bigint: "int8|bigserial|serial8", smallint: "int2|smallserial|serial2", "varchar(45)": "inet|cidr|macaddr", "varchar(50)": "interval" };
+  // varchar of other databases holds Unicode, on SQL Server only nvarchar does. A target with its own brackets drops the size.
+  const TYPES = {
+    tsql: map({ ...COMMON, bit: "boolean|bool", datetime2: "timestamp|timestamp without time zone", datetimeoffset: "timestamptz|timestamp with time zone", time: "timetz|time without time zone|time with time zone", uniqueidentifier: "uuid", "nvarchar(max)": TEXT + "|json|jsonb", "varbinary(max)": BLOB, float: "double|double precision|float8", real: "float4", nvarchar: "varchar|character varying", char: "character|bpchar", smallint: "int2|smallserial|serial2|year" }),
+    pg: map({ integer: "int|mediumint|serial|serial4", bigint: "bigserial|serial8", smallint: "tinyint|smallserial|serial2|year", boolean: "bit|bool", timestamp: "datetime|datetime2|smalldatetime", timestamptz: "datetimeoffset", uuid: "uniqueidentifier", text: TEXT, varchar: "nvarchar|character varying", char: "nchar", bytea: BLOB + "|varbinary|binary|rowversion", "double precision": "double|float", real: "float4" }),
+    mysql: map({ int: "integer|int4|serial|serial4", bigint: "int8|bigserial|serial8", smallint: "int2|smallserial|serial2", "varchar(45)": "inet|cidr|macaddr", "varchar(50)": "interval", "tinyint(1)": "bit|bool|boolean", timestamp: "timestamptz|timestamp with time zone|timestamp without time zone|datetimeoffset", datetime: "datetime2|smalldatetime", time: "timetz|time without time zone|time with time zone", "char(36)": "uuid|uniqueidentifier", json: "jsonb", longtext: "ntext|clob", text: "string", longblob: "bytea|image", varchar: "nvarchar|character varying", char: "nchar|character|bpchar", double: "float8|double precision", float: "float4", "decimal(19,4)": "money", "decimal(10,4)": "smallmoney", "binary(8)": "rowversion" }),
+  };
+  const SIZED = /^(?:n?varchar|n?char|(?:var)?binary|decimal|numeric|datetime2|datetimeoffset|datetime|timestamp|timestamptz|time|float|bit|varbit|tinyint|int|bigint|smallint)$/;
+  const LONG = { tsql: { varchar: "varchar(max)", nvarchar: "nvarchar(max)", varbinary: "varbinary(max)" }, pg: { varchar: "text", bytea: "bytea" }, mysql: { varchar: "longtext", varbinary: "longblob" } };
+
+  function type(raw, target, from = "dbml") {
+    let s = String(raw || "text").trim().replace(/\s+/g, " ").replace(/^(timestamp|time)\s*(\([\d ]+\)) (with(?:out)? time zone)$/i, "$1 $3$2");
+    if (/\[\s*\d*\s*\]$/.test(s)) { if (target === "pg") return type(s.replace(/\s*\[\s*\d*\s*\]$/, ""), target, from) + "[]"; return target === "mysql" ? "json" : "nvarchar(max)"; }
+    if (target !== "mysql") s = s.replace(/ unsigned$/i, "").replace(/^((?:big|small|medium|tiny)?int(?:eger)?)\s*\(\d+\)$/i, "$1");
+    const m = /^([^(]+?)\s*(?:\(([^)]*)\))?( unsigned)?$/i.exec(s);
+    if (!m) return s;
+    const base = m[1].toLowerCase(), args = (m[2] || "").replace(/\s+/g, "");
+    if (target === "pg" && from === "tsql" && /money$/.test(base)) return base === "money" ? "numeric(19,4)" : "numeric(10,4)";
+    // Outside SQL Server a timestamp is a date and time; there it is a row version.
+    const src = from === "tsql" && base === "timestamp" ? "rowversion" : base, to = target === "tsql" && src === "rowversion" ? "rowversion" : TYPES[target].get(src) || m[1];
+    const low = to.toLowerCase();
+    if (args.toLowerCase() === "max") return LONG[target][low] || to;
+    if (!args && /^n?varchar$/.test(low)) return target === "pg" ? to : to + "(255)";
+    if (low === "nvarchar" && +args > 4000) return "nvarchar(max)";
+    if (low.includes("(") || !args || !SIZED.test(low)) return low === base ? s : to + (m[3] && !low.includes("(") ? m[3] : "");
+    if (target === "pg" && low === "boolean") return to;
+    return `${to}(${/^(?:datetime|time|timestamp)/.test(low) && +args > (target === "tsql" ? 7 : 6) ? (target === "tsql" ? 7 : 6) : args})${m[3] || ""}`;
+  }
+
+  const NOW = /^(?:now|getdate|sysdatetime|getutcdate|sysutcdatetime|current_timestamp|localtimestamp)(?:\(\d*\))?$/i, UUID = /^(?:gen_random_uuid|uuid_generate_v4|newid|newsequentialid|uuid)\(\)$/i;
+  function def(d, target, colType) {
+    if (!d) return d;
+    const v = String(d.v), yes = /^(?:true|1)$/i.test(v);
+    if (/^(?:true|false)$/i.test(v) && d.kind !== "string") return target === "tsql" ? { kind: "number", v: yes ? "1" : "0" } : { kind: "word", v: v.toLowerCase() };
+    if (target === "pg" && colType === "boolean" && /^[01]$/.test(v)) return { kind: "word", v: String(yes) };
+    if (d.kind !== "expr") return d;
+    if (NOW.test(v)) return { kind: "expr", v: target === "tsql" ? "sysdatetime()" : target === "pg" ? "now()" : "CURRENT_TIMESTAMP" + (/\((\d)\)$/.exec(colType)?.[0] || "") };
+    if (UUID.test(v)) return { kind: "expr", v: target === "tsql" ? "newid()" : target === "pg" ? "gen_random_uuid()" : "uuid()" };
+    return d;
+  }
+
+  const quote = v => "'" + String(v).replace(/'/g, "''") + "'";
+  function col(c, target) {
+    if (!c || !c.from || c.from === target || c.calc) return c;
+    const t = c.enumValues ? (target === "mysql" ? `ENUM(${c.enumValues.map(v => quote(v.replace(/\\/g, "\\\\"))).join(", ")})` : target === "tsql" ? "nvarchar(64)" : c.type) : type(c.type, target, c.from);
+    return { ...c, type: t, def: def(c.def, target, t), collate: "" };
+  }
+
+  function forDialect(diff, target) {
+    const cols = new Map(), tables = new Map(), checks = [];
+    const C = c => { if (!c) return c; if (!cols.has(c)) cols.set(c, col(c, target)); return cols.get(c); };
+    const X = t => { if (!t) return t; if (!tables.has(t)) tables.set(t, { ...t, cols: t.cols.map(C) }); return tables.get(t); };
+    const out = [];
+    for (const x of diff.tables) {
+      const list = [];
+      for (const c of x.cols) {
+        const a = C(c.a), typed = c.changes?.some(y => y.what === "type"), kept = C(c.b), b = kept && a?.from === target && /^varchar/i.test(a.type) ? { ...kept, type: kept.type.replace(/^nvarchar/i, "varchar") } : kept, same = a && b && a.type.toLowerCase() === b.type.toLowerCase();
+        // Two source types can be one type of the target: nothing to change then.
+        const changes = typed && same ? c.changes.filter(y => y.what !== "type") : c.changes;
+        if (c.state === "change" && !changes.length) continue;
+        list.push({ ...c, a, b: a && b && !typed && !same ? { ...b, type: a.type, collate: a.collate } : b, changes });
+      }
+      if (target === "tsql") for (const c of x.state === "add" ? x.b.cols : x.cols.filter(y => y.state !== "drop").map(y => y.b)) if (c.enumValues) checks.push({ table: x.state === "add" ? x.b : x.a, col: x.cols.find(y => y.b === c)?.a?.name || c.name, values: c.enumValues });
+      if (x.state !== "change" || list.length || x.keys.length) out.push({ ...x, a: X(x.a), b: X(x.b), cols: list });
+    }
+    return { diff: { ...diff, tables: out, enums: target === "tsql" ? [] : diff.enums, renames: diff.renames.map(r => ({ ...r, t: X(r.t) })) }, checks };
+  }
+
+  return { type, def, forDialect };
+})();
+if (typeof module !== "undefined") module.exports = { AlterTypeMap };
 // Wraps SchemaAlter.write(diff, dialect) with draft banner, dialect transaction rules (PG/MSSQL ROLLBACK, MySQL no txn), and held comments.
 const AlterScriptWrap = (() => {
   const NAME = { pg: "PostgreSQL", tsql: "SQL Server", mysql: "MySQL" };
@@ -4178,11 +4433,15 @@ const AlterScriptWrap = (() => {
 
   function format(diff, dialect = "pg", { fromName = "", toName = "" } = {}) {
     const d = dialect === "tsql" || dialect === "mysql" ? dialect : "pg";
-    const made = SchemaAlter.write(diff, d);
+    const mapped = AlterTypeMap.forDialect(diff, d), made = SchemaAlter.write(mapped.diff, d);
+    const lit = s => "'" + String(s).replace(/'/g, "''") + "'", br = s => "[" + String(s).replace(/]/g, "]]") + "]";
+    if (mapped.checks.length) made.held.push([cmt(tr("SQL Server không có kiểu ENUM: cột dùng nvarchar(64), muốn chặn giá trị lạ thì thêm CHECK.")),
+      ...mapped.checks.map(c => cmt(`ALTER TABLE ${br(c.table.schema || "dbo")}.${br(c.table.name)} ADD CHECK (${br(c.col)} IN (${c.values.map(v => "N" + lit(v)).join(", ")}));`))].join("\n"));
     const head = [
       cmt(tr("Bản nháp, đọc lại trước khi chạy. Tool không chạy câu lệnh nào.")),
       ...(fromName || toName ? [cmt(tr("Sửa “{a}” cho giống “{b}” ({db}).", { a: fromName || "old", b: toName || "new", db: NAME[d] }))] : [cmt(NAME[d])]),
       ...(d === "mysql" ? [cmt(tr("MySQL tự commit câu DDL nên không bọc transaction. Hãy kiểm tra kỹ từng câu trước khi chạy."))] : []),
+      ...(d === "mysql" && /\bMODIFY COLUMN\b/.test(made.body + made.held.join("\n")) ? [cmt("⚠ " + tr("MODIFY COLUMN ghi lại cả cột: ON UPDATE, COMMENT và CHARACTER SET cũ sẽ mất nếu không thêm lại vào câu đó."))] : []),
       ...(made.risky ? [cmt("⚠ " + tr("{n} cột đổi kiểu có thể mất dữ liệu hoặc chạy lỗi, xem chỗ có dấu ⚠.", { n: made.risky }))] : []),
       ...(made.renames ? [cmt(tr("Có {n} gợi ý đổi tên để trong comment — xem lại trước khi chạy.", { n: made.renames }))] : []),
     ];
@@ -4190,20 +4449,19 @@ const AlterScriptWrap = (() => {
       ? "\n\n" + cmt(tr("Các mục dưới để trong comment vì có thể mất dữ liệu hoặc phải tự quyết. Bỏ dấu -- ở câu nào thì câu đó mới chạy.")) + "\n\n" + made.held.join("\n\n")
       : "";
 
-    if (!made.body) {
-      const emptyNote = made.held.length ? "" : "\n\n" + cmt(tr("Không có câu lệnh cần sinh — hai schema giống nhau."));
-      return { text: head.join("\n") + emptyNote + heldBlock + "\n", made };
-    }
+    if (!made.body && !made.held.length) return { text: head.join("\n") + "\n\n" + cmt(tr("Không có câu lệnh cần sinh — hai schema giống nhau.")) + "\n", made };
 
-    let wrapped;
-    if (d === "pg") {
-      wrapped = `BEGIN;\n\n${made.body}\n\nROLLBACK;\n-- COMMIT;`;
-    } else if (d === "tsql") {
-      wrapped = `BEGIN TRAN;\nGO\n\n${made.body}\nGO\n\nROLLBACK TRAN;\n-- COMMIT TRAN;`;
-    } else {
-      wrapped = made.body;
+    // The held statements sit before ROLLBACK, so one that gets uncommented still runs inside the transaction.
+    const work = (made.body + heldBlock).trim();
+    let wrapped = work;
+    if (d === "pg") wrapped = `BEGIN;\n\n${work}\n\nROLLBACK;\n-- COMMIT;`;
+    else if (d === "tsql") {
+      // GO starts a new batch even after an error: without this check the rest would run outside the transaction.
+      const guard = "GO\nIF @@ERROR <> 0 AND @@TRANCOUNT > 0 ROLLBACK TRAN;\nIF @@TRANCOUNT = 0 SET NOEXEC ON;\nGO";
+      const last = cmt(tr("Chạy thử thì giữ ROLLBACK; chạy thật thì đổi dòng dưới thành COMMIT TRAN."));
+      wrapped = `SET XACT_ABORT ON;\nGO\nBEGIN TRAN;\nGO\n\n${(made.body ? made.body + "\nGO" : "").replace(/^GO$/gm, guard)}${heldBlock}\n${guard}\n\n${last}\nIF @@TRANCOUNT > 0\nROLLBACK TRAN;\n-- COMMIT TRAN;\nGO\nSET NOEXEC OFF;`;
     }
-    return { text: `${head.join("\n")}\n\n${wrapped}${heldBlock}\n`, made };
+    return { text: `${head.join("\n")}\n\n${wrapped}\n`, made };
   }
 
   return { format, NAME };
@@ -4262,11 +4520,12 @@ WITH meta AS (
          a.attname,
          format_type(a.atttypid, a.atttypmod),
          CASE WHEN a.attnotnull THEN '0' ELSE '1' END,
-         ${flat("pg_get_expr(ad.adbin, ad.adrelid)")},
+         CASE WHEN COALESCE(to_jsonb(a) ->> 'attgenerated', '') <> '' THEN '' ELSE ${flat("pg_get_expr(ad.adbin, ad.adrelid)")} END,
          CASE WHEN tn.nspname NOT IN ('pg_catalog', n.nspname) AND t.typtype = 'e' THEN tn.nspname ELSE '' END,
          CASE WHEN t.typtype = 'e' THEN t.typname ELSE '' END,
          '',
          CASE WHEN a.attidentity IN ('a', 'd') THEN 'auto=1;' ELSE '' END
+           || CASE WHEN COALESCE(to_jsonb(a) ->> 'attgenerated', '') <> '' THEN 'calc=1;' ELSE '' END
            || CASE WHEN col_description(c.oid, a.attnum) IS NOT NULL THEN 'note=' || ${flat("col_description(c.oid, a.attnum)")} ELSE '' END
   FROM pg_attribute a
   JOIN pg_class c ON c.oid = a.attrelid
@@ -4297,19 +4556,19 @@ WITH meta AS (
          c.relname,
          u.ord::int,
          ic.relname,
-         a.attname,
+         COALESCE(a.attname, ${flat("pg_get_indexdef(idx.indexrelid, u.ord::int, true)")}),
          '', '', '', '', '',
-         CASE WHEN idx.indisunique THEN 'unique=1' ELSE '' END
+         CASE WHEN idx.indisunique AND idx.indpred IS NULL THEN 'unique=1;' ELSE '' END || CASE WHEN u.attnum = 0 THEN 'expr=1' ELSE '' END
   FROM pg_index idx
   JOIN pg_class c ON c.oid = idx.indrelid
   JOIN pg_namespace n ON n.oid = c.relnamespace
   JOIN pg_class ic ON ic.oid = idx.indexrelid
   CROSS JOIN LATERAL unnest(idx.indkey) WITH ORDINALITY AS u(attnum, ord)
-  JOIN pg_attribute a ON a.attrelid = idx.indrelid AND a.attnum = u.attnum
+  LEFT JOIN pg_attribute a ON a.attrelid = idx.indrelid AND a.attnum = u.attnum AND u.attnum > 0
   WHERE c.relkind IN ('r', 'p')
-    AND u.attnum > 0
+    AND u.ord <= COALESCE((to_jsonb(idx) ->> 'indnkeyatts')::int, idx.indnatts)
     AND NOT idx.indisprimary
-    AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = idx.indexrelid)
+    AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = idx.indexrelid AND con.contype IN ('p', 'u', 'x'))
     AND ${filter}
 
   UNION ALL
@@ -4339,7 +4598,7 @@ WITH meta AS (
   SELECT 'enum',
          n.nspname,
          t.typname,
-         e.enumsortorder::int,
+         row_number() OVER (PARTITION BY t.oid ORDER BY e.enumsortorder)::int,
          e.enumlabel,
          '', '', '', '', '', '', ''
   FROM pg_type t
@@ -4374,7 +4633,7 @@ WITH meta AS (
   FROM sys.tables t
   JOIN sys.schemas s ON s.schema_id = t.schema_id
   LEFT JOIN sys.extended_properties ep
-    ON ep.major_id = t.object_id AND ep.minor_id = 0 AND ep.name = N'MS_Description'
+    ON ep.class = 1 AND ep.major_id = t.object_id AND ep.minor_id = 0 AND ep.name = N'MS_Description'
   WHERE t.is_ms_shipped = 0 AND ${filter}
 
   UNION ALL
@@ -4391,6 +4650,8 @@ WITH meta AS (
                  N'(' + CASE WHEN c.max_length = -1 THEN N'max' ELSE CAST(c.max_length / 2 AS nvarchar(10)) END + N')'
                WHEN tp.name IN (N'decimal', N'numeric') THEN
                  N'(' + CAST(c.precision AS nvarchar(10)) + N',' + CAST(c.scale AS nvarchar(10)) + N')'
+               WHEN tp.name IN (N'datetime2', N'time', N'datetimeoffset') AND c.scale <> 7 THEN
+                 N'(' + CAST(c.scale AS nvarchar(10)) + N')'
                ELSE N''
              END,
          CASE WHEN c.is_nullable = 1 THEN N'1' ELSE N'0' END,
@@ -4405,7 +4666,7 @@ WITH meta AS (
   JOIN sys.types tp ON tp.user_type_id = c.user_type_id
   LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
   LEFT JOIN sys.extended_properties ep
-    ON ep.major_id = c.object_id AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
+    ON ep.class = 1 AND ep.major_id = c.object_id AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
   WHERE t.is_ms_shipped = 0 AND ${filter}
 
   UNION ALL
@@ -4416,7 +4677,7 @@ WITH meta AS (
          i.name,
          c.name,
          N'', N'', N'', N'', N'',
-         CASE WHEN i.is_unique = 1 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0 THEN N'unique=1' ELSE N'' END
+         CASE WHEN i.is_unique = 1 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0 AND i.has_filter = 0 THEN N'unique=1' ELSE N'' END
   FROM sys.indexes i
   JOIN sys.tables t ON t.object_id = i.object_id
   JOIN sys.schemas s ON s.schema_id = t.schema_id
@@ -4484,11 +4745,13 @@ WITH meta AS (
          c.COLUMN_NAME,
          c.COLUMN_TYPE,
          CASE WHEN c.IS_NULLABLE = 'YES' THEN '1' ELSE '0' END,
-         ${flat("c.COLUMN_DEFAULT")},
+         CASE WHEN c.COLUMN_DEFAULT IS NULL THEN ''
+              WHEN c.EXTRA LIKE '%DEFAULT_GENERATED%' OR c.DATA_TYPE IN ('tinyint', 'smallint', 'mediumint', 'int', 'bigint', 'decimal', 'float', 'double', 'bit', 'year') THEN ${flat("c.COLUMN_DEFAULT")}
+              ELSE CONCAT('''', REPLACE(${flat("c.COLUMN_DEFAULT")}, '''', ''''''), '''') END,
          '', '', '',
          CONCAT(
            CASE WHEN c.EXTRA LIKE '%auto_increment%' THEN 'auto=1;' ELSE '' END,
-           CASE WHEN c.EXTRA LIKE '%GENERATED%' THEN 'calc=1;' ELSE '' END,
+           CASE WHEN c.EXTRA LIKE '%STORED GENERATED%' OR c.EXTRA LIKE '%VIRTUAL GENERATED%' THEN 'calc=1;' ELSE '' END,
            CASE WHEN c.COLUMN_COMMENT <> '' THEN CONCAT('note=', ${flat("c.COLUMN_COMMENT")}) ELSE '' END
          )
   FROM information_schema.COLUMNS c
@@ -4582,6 +4845,7 @@ const DbMetaToSchema = (() => {
     if (t === "nvarchar" || t === "nchar") return `${t}(${len === -1 ? "max" : Math.floor(len / 2)})`;
     if (t === "varchar" || t === "char" || t === "varbinary" || t === "binary") return `${t}(${len === -1 ? "max" : len})`;
     if (t === "decimal" || t === "numeric") return `${t}(${Number(precision)},${Number(scale)})`;
+    if (/^(?:datetime2|time|datetimeoffset)$/.test(t) && scale !== undefined && Number(scale) !== 7) return `${t}(${Number(scale)})`;
     return t;
   }
 
@@ -4620,8 +4884,8 @@ const DbMetaToSchema = (() => {
     for (const raw of lines) {
       const t = raw.trim();
       if (!t || !t.includes("|")) continue;
-      const stripped = t.replace(/^\||\|$/g, "");
-      const cells = stripped.split("|").map(c => c.trim());
+      const stripped = t.replace(/^\||(?<!\\)\|$/g, "");
+      const cells = stripped.split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
       if (cells.every(c => /^:?-+:?$/.test(c))) continue;
       rows.push(cells);
     }
@@ -4658,7 +4922,7 @@ const DbMetaToSchema = (() => {
   }
 
   function parseExtra(extra) {
-    const out = { auto: false, calc: false, unique: false, note: "", onDelete: "", onUpdate: "" };
+    const out = { auto: false, calc: false, unique: false, expr: false, note: "", onDelete: "", onUpdate: "" };
     if (!extra) return out;
     let s = extra;
     const noteIdx = s.search(/(?:^|;)note=/i);
@@ -4675,6 +4939,7 @@ const DbMetaToSchema = (() => {
       if (k === "auto") { out.auto = v === "1" || v === "true"; recognized = true; }
       else if (k === "calc") { out.calc = v === "1" || v === "true"; recognized = true; }
       else if (k === "unique") { out.unique = v === "1" || v === "true"; recognized = true; }
+      else if (k === "expr") { out.expr = v === "1"; recognized = true; }
       else if (k === "ondelete") { out.onDelete = v.toLowerCase(); recognized = true; }
       else if (k === "onupdate") { out.onUpdate = v.toLowerCase(); recognized = true; }
     }
@@ -4702,7 +4967,7 @@ const DbMetaToSchema = (() => {
       return { def: { kind: "string", v: inner } };
     }
     if (/^-?\d+(?:\.\d+)?$/.test(s)) return { def: { kind: "number", v: s } };
-    if (/^(?:true|false|null)$/i.test(s)) return { def: { kind: "expr", v: s.toLowerCase() } };
+    if (/^(?:true|false|null)$/i.test(s)) return { def: { kind: "word", v: s.toLowerCase() } };
     return { def: { kind: "expr", v: s } };
   }
 
@@ -4715,13 +4980,13 @@ const DbMetaToSchema = (() => {
   }
 
   function normalizeTypeText(raw) {
-    const t = String(raw || "").trim();
+    const full = String(raw || "").trim(), arr = /(?:\[\d*\])+$/.exec(full)?.[0] || "", t = full.slice(0, full.length - arr.length);
     if (!t) return "text";
+    if (arr) return normalizeTypeText(t) + arr;
     if (/^character varying(?:\((\d+)\))?$/i.test(t)) return t.replace(/^character varying/i, "varchar");
     if (/^character(?:\((\d+)\))?$/i.test(t)) return t.replace(/^character/i, "char");
-    if (/^timestamp(?:\(\d+\))? with time zone$/i.test(t)) return "timestamptz";
-    if (/^timestamp(?:\(\d+\))? without time zone$/i.test(t)) return "timestamp";
-    if (/^double precision$/i.test(t)) return "double";
+    const clock = /^(timestamp|time)(\(\d+\))? with(out)? time zone$/i.exec(t);
+    if (clock) return clock[1].toLowerCase() + (clock[3] ? "" : "tz") + (clock[2] || "");
     return t;
   }
 
@@ -4744,19 +5009,23 @@ const DbMetaToSchema = (() => {
     if (!dataRows.length) throw new Error(T("Chỉ có dòng tiêu đề, chưa có dữ liệu bảng nào."));
 
     let expectedTotal = 0;
-    const records = [];
+    const records = [], seen = new Set();
     for (let i = 0; i < dataRows.length; i++) {
       const r = dataRows[i];
       if (r.length < EXPECTED_COLS.length) {
         throw new Error(T("Dòng {line} chỉ có {got}/{need} cột — có thể dán nhầm bảng hoặc bị cắt.", { line: start + i + 1, got: r.length, need: EXPECTED_COLS.length }));
       }
+      if (isHeaderRow(r)) continue;
       const get = k => cleanCell(r[colIdx[k]]);
+      const same = JSON.stringify(colIdx.slice(1).map(c => String(r[c] ?? "").trim()));
       const total = Number(String(r[colIdx[0]] ?? "").replace(/,/g, "").trim());
       if (Number.isFinite(total) && total > expectedTotal) expectedTotal = total;
       const kind = get(1).toLowerCase();
       if (!VALID_KINDS.has(kind)) {
         throw new Error(T("Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.", { line: start + i + 1, kind: get(1) }));
       }
+      if (seen.has(same)) continue;
+      seen.add(same);
       records.push({
         kind, schema: get(2), table: get(3), ordinal: Number(get(4)) || 0,
         item: get(5), typeText: get(6), nullable: get(7), defText: get(8),
@@ -4825,7 +5094,7 @@ const DbMetaToSchema = (() => {
         if (!constraintGroups.has(k)) constraintGroups.set(k, { kind: rec.kind, schema: rec.schema, table: rec.table, name: rec.item, unique: false, cols: [] });
         const g = constraintGroups.get(k);
         if (rec.kind === "index" && parseExtra(rec.extra).unique) g.unique = true;
-        g.cols.push({ ord: rec.ordinal, name: rec.typeText });
+        g.cols.push({ ord: rec.ordinal, name: rec.kind === "index" && parseExtra(rec.extra).expr ? { expr: rec.typeText } : rec.typeText });
       } else if (rec.kind === "fk") {
         const k = `${keyOf(rec.schema, rec.table)}\0${rec.item}`;
         if (!fkGroups.has(k)) {
@@ -4848,7 +5117,7 @@ const DbMetaToSchema = (() => {
         t.uks.push(colNames);
         t.uniques.push({ name: g.name, cols: colNames });
         if (colNames.length === 1) { const c = findCol(colNames[0]); if (c) c.uk = true; }
-      } else {
+      } else if (colNames.every(Boolean)) {
         t.indexes.push({ name: g.name, cols: colNames, unique: g.unique });
       }
     }
@@ -4893,7 +5162,7 @@ const FkGuess = (() => {
   }
 
   function stemWord(word) {
-    const w = String(word || "").toLowerCase();
+    const w = String(word || "").toLowerCase().replace(/_/g, "");
     const out = new Set([w]);
     if (w.endsWith("ies") && w.length > 3) out.add(w.slice(0, -3) + "y");
     if (/(?:ses|xes|zes|ches|shes)$/.test(w) && w.length > 3) out.add(w.slice(0, -2));
@@ -4904,7 +5173,7 @@ const FkGuess = (() => {
   function candidateBase(colName) {
     const m1 = /^(.+)_id$/i.exec(colName);
     if (m1) return m1[1].toLowerCase();
-    const m2 = /^([a-z0-9_]+)Id$/.exec(colName);
+    const m2 = /^(\w*[a-z0-9])I[dD]$/.exec(colName);
     if (m2) return m2[1].toLowerCase();
     return "";
   }
@@ -4989,7 +5258,23 @@ const DbmlAstToSchema = (() => {
     return String(v || "").trim();
   }
 
-  function fromDbml(db) {
+  const typeText = raw => String(raw || "text").replace(/^((?:big|small|medium)?int(?:eger)?)\s*\(\d+\)/i, "$1");
+
+  // Many-to-many has no foreign key of its own: the same junction table as the SQL export (DbmlSql).
+  function junction(r, tables, fks) {
+    const [a, b] = r.endpoints, base = `${a.tableName}_${b.tableName}`, used = new Set(tables.map(t => t.name.toLowerCase()));
+    let name = base; for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base}_${i}`;
+    const schema = a.schemaName || "", cols = [];
+    [a, b].forEach((e, i) => {
+      const t = tables.find(x => x.name === e.tableName && (x.schema || "public") === (e.schemaName || "public"));
+      const own = e.fieldNames.map(n => `${e.tableName}_${n}${i && a.tableName === b.tableName ? "_2" : ""}`);
+      e.fieldNames.forEach((n, k) => { const src = t?.cols.find(c => c.name === n); cols.push({ name: own[k], exact: true, type: (src?.type || "int").replace(/^(big|small)?serial\d?$/i, (m, size) => (size || "") + "int"), ...(src?.typeExact && { typeExact: true }), notNull: true, pk: true, uk: false, fk: true, auto: false }); });
+      fks.push({ name: "", fromTable: name, fromSchema: schema, fromCol: own[0], fromCols: own, toTable: e.tableName, toSchema: e.schemaName || "", toCol: e.fieldNames[0], toCols: [...e.fieldNames], onDelete: normAction(r.onDelete), onUpdate: normAction(r.onUpdate) });
+    });
+    tables.push({ name, schema, exact: true, at: 0, cols, pk: { name: "", cols: cols.map(c => c.name) }, uks: [], uniques: [], indexes: [] });
+  }
+
+  function fromDbml(db, { junctions = false } = {}) {
     const tables = [], fks = [], enums = [], skipped = [];
     const byKey = new Map();
     const keyOf = (s, n) => `${String(s || "").toLowerCase()}\0${String(n || "").toLowerCase()}`;
@@ -4997,24 +5282,28 @@ const DbmlAstToSchema = (() => {
     for (const e of db.enums || []) {
       enums.push({
         name: e.name,
+        exact: true,
         schema: e.schemaName || "",
         values: (e.values || []).map(v => v.name),
       });
     }
 
+    const enumNames = new Set(enums.map(e => e.name));
     for (const t of db.tables || []) {
       const cols = (t.fields || []).map(f => {
         const def = convertDefault(f.dbdefault);
         const note = noteOf(f);
         const col = {
           name: f.name,
-          type: f.type?.type_name || "text",
+          exact: true,
+          type: typeText(f.type?.type_name),
+          ...(enumNames.has(f.type?.type_name) ? { typeExact: true } : {}),
           ...(f.type?.schemaName ? { typeSchema: f.type.schemaName } : {}),
           notNull: !!(f.not_null || f.pk),
           pk: !!f.pk,
           uk: !!f.unique && !f.pk,
           fk: false,
-          auto: !!f.increment,
+          auto: !!f.increment || /^(?:big|small)?serial\d?$/i.test(f.type?.type_name || ""),
           ...(def ? { def } : {}),
           ...(note ? { note } : {}),
         };
@@ -5039,12 +5328,14 @@ const DbmlAstToSchema = (() => {
       }
 
       const note = noteOf(t);
-      const tbl = { name: t.name, schema: t.schemaName || "", exact: false, at: 0, cols, pk, uks, uniques, indexes, ...(note ? { note } : {}) };
+      const tbl = { name: t.name, schema: t.schemaName || "", exact: true, at: 0, cols, pk, uks, uniques, indexes, ...(note ? { note } : {}) };
       tables.push(tbl);
       byKey.set(keyOf(tbl.schema, tbl.name), tbl);
     }
 
+    const many = [];
     for (const r of db.refs || []) {
+      if (junctions && r.endpoints.every(e => e.relation === "*")) { many.push(r); continue; }
       const fi = fkEnd(r), a = r.endpoints[fi], b = r.endpoints[1 - fi];
       const fromT = byKey.get(keyOf(a.schemaName, a.tableName)) || byKey.get(keyOf("", a.tableName));
       const toT = byKey.get(keyOf(b.schemaName, b.tableName)) || byKey.get(keyOf("", b.tableName));
@@ -5065,22 +5356,58 @@ const DbmlAstToSchema = (() => {
       });
     }
 
+    many.forEach(r => junction(r, tables, fks));
     return { tables, fks, enums, skipped };
   }
 
-  function detectDialect(sql) {
-    if (/(?:^|\n)\s*GO\s*(?:\n|$)|\[[^\]]+\]|\b(?:NVARCHAR|IDENTITY|DATETIME2|UNIQUEIDENTIFIER|BIT|GETDATE)\b/i.test(sql)) return "tsql";
-    if (/::|\b(?:SERIAL|BIGSERIAL|JSONB|TIMESTAMPTZ|BYTEA|BOOLEAN|UUID|NEXTVAL)\b/i.test(sql)) return "pg";
-    return "pg";
+  const lineAt = (text, at) => text.slice(0, at).split("\n").length;
+  const readError = (e, text) => {
+    if (!e?.code) return e;
+    const msg = e.code === "paren" ? T("CREATE TABLE {name} thiếu dấu ngoặc đóng", { name: e.detail || "" }) : e.code === "open" ? T("chuỗi, tên hoặc chú thích mở ra mà chưa đóng")
+      : e.code === "nocols" ? T("bảng dán vào thiếu cột {cols}", { cols: e.detail }) : T("không tìm thấy câu CREATE TABLE nào");
+    return Object.assign(new Error(msg), { line: e.line || (e.code === "empty" ? 0 : lineAt(text, e.at || 0)) });
+  };
+
+  // SchemaRead.scan() does not know the \\' and # of MySQL; the offsets stay the same.
+  const scannable = (sql, dialect) => dialect === "mysql" || /`|\bAUTO_INCREMENT\b|\bENGINE\s*=/i.test(sql) ? sql.replace(/\\[\\']/g, m => m === "\\'" ? "''" : "  ").replace(/^[ \t]*#.*$/gm, m => " ".repeat(m.length)) : sql;
+  // IDENTITY of standard SQL and array brackets say PostgreSQL, not SQL Server.
+  const dialectOf = sql => SchemaRead.scan(scannable(sql).replace(/\bGENERATED\s+(?:ALWAYS|BY\s+DEFAULT)\s+AS\s+IDENTITY\b/gi, m => "GENERATED".padEnd(m.length)).replace(/\[\s*\d*\s*\]/g, m => " ".repeat(m.length))).dialect || "pg";
+  function detectDialect(sql) { try { return dialectOf(sql); } catch (e) { if (e.code) return "pg"; throw e; } }
+
+  // The columns remember who wrote their types, so that a script for another database can translate them.
+  function sign(model, from) {
+    const enums = new Map(model.enums.map(e => [e.name.toLowerCase(), e.values]));
+    for (const t of model.tables) for (const c of t.cols) { c.from = from; const v = enums.get(c.norm.base); if (v) c.enumValues = v; }
+    return model;
   }
 
-  function toModel(db, dialect = "pg", cross = false) {
-    return SchemaRead.model({ source: "raw", raw: fromDbml(db) }, dialect, cross);
+  // MySQL writes an enum on the column, so against MySQL enums compare by their values and not by name.
+  function inlineEnums(model) {
+    for (const t of model.tables) for (const c of t.cols) if (c.enumValues) c.norm = { ...c.norm, base: "enum", args: [], key: "enum:" + c.enumValues.join("\n") };
+    model.enums = [];
+    return model;
+  }
+
+  function toModel(db, dialect = "pg", cross = false, against = "") {
+    const model = sign(SchemaRead.model({ source: "raw", raw: fromDbml(db, { junctions: true }) }, dialect, cross), "dbml");
+    return against === "mysql" ? inlineEnums(model) : model;
   }
 
   function sqlToModel(sql, dialect = "auto", cross = false) {
-    const d = dialect === "auto" ? detectDialect(sql) : dialect;
-    return SchemaRead.model({ source: "raw", raw: SqlDdlScript.parse(sql) }, d, cross);
+    try {
+      const d = dialect === "auto" ? dialectOf(sql) : dialect, scan = SchemaRead.scan(scannable(sql, d));
+      if (scan.source === "csv") return sign(SchemaRead.model(scan, d === "mysql" ? "pg" : d, cross), d);
+      const raw = SqlDdlScript.parse(sql);
+      for (const t of raw.tables) for (const c of t.cols) c.type = typeText(c.type);
+      // MySQL keeps the case of a name that has no quotes.
+      if (d === "mysql") for (const x of [...raw.tables, ...raw.tables.flatMap(t => t.cols), ...raw.enums]) x.exact = true;
+      raw.skipped.push(...(scan.lost || []));
+      const model = sign(SchemaRead.model({ source: "raw", raw }, d === "mysql" ? "pg" : d, cross), d);
+      model.dialect = d;
+      if (d !== "mysql") return model;
+      raw.tables.forEach((t, i) => t.cols.forEach((c, k) => { if (c.enum) model.tables[i].cols[k].enumValues = c.enum; }));
+      return inlineEnums(model);
+    } catch (e) { throw readError(e, sql); }
   }
 
   return { fromDbml, toModel, sqlToModel, detectDialect };
@@ -5271,7 +5598,8 @@ const DataDict = (() => {
 
   function filterSchema(schema, filterKeys) {
     if (!filterKeys) return schema;
-    const match = (s, n) => filterKeys.has(`${String(s || "public").toLowerCase()}.${String(n || "").toLowerCase()}`);
+    const keys = new Set([...filterKeys].map(k => k.toLowerCase()));
+    const match = (s, n) => keys.has(`${String(s || "public").toLowerCase()}.${String(n || "").toLowerCase()}`);
     const tables = (schema.tables || []).filter(t => match(t.schema, t.name));
     const names = new Set(tables.map(t => `${plainSchema(t.schema)}\0${t.name.toLowerCase()}`));
     const fks = (schema.fks || []).filter(f =>
@@ -6128,6 +6456,8 @@ const InteractiveHtmlViewer = (() => {
       viewEl.setPointerCapture(e.pointerId);
       viewEl.classList.add("grab");
     });
+    // Pointer capture makes #view the target of clicks, so the element is looked up under the pointer.
+    const under = (e, sel) => document.elementsFromPoint(e.clientX, e.clientY).map(n => stage.contains(n) && n.closest(sel)).find(n => n && stage.contains(n)) || null;
     viewEl.addEventListener("pointermove", e => {
       if (touches.has(e.pointerId)) {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -6143,10 +6473,10 @@ const InteractiveHtmlViewer = (() => {
         tip.hidden = true;
         return;
       }
-      const el = e.target.closest?.("[xlink\\:title], [title], g.node, a");
+      const el = under(e, "[xlink\\:title], [title], g.node, a");
       const rawTip = el && (el.getAttribute("xlink:title") || el.getAttribute("data-tip") || el.getAttribute("title") || el.querySelector?.(":scope > title")?.textContent);
       const txt = String(rawTip || "").trim();
-      if (!txt || !stage.contains(el)) { tip.hidden = true; return; }
+      if (!txt) { tip.hidden = true; return; }
       tip.textContent = txt;
       tip.hidden = false;
       const vr = viewEl.getBoundingClientRect();
@@ -6163,7 +6493,7 @@ const InteractiveHtmlViewer = (() => {
     viewEl.addEventListener("click", e => {
       if (sBar.contains(e.target)) return;
       if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-      const nodeG = e.target.closest?.("g.node");
+      const nodeG = under(e, "g.node");
       if (e.ctrlKey && nodeG && /^sz_/.test(nodeG.id) && drillInto(nodeG.id.slice(3))) return;
       if (focusMode || e.altKey) {
         if (!nodeG || !isolateNode(nodeG)) clearFocus();
@@ -6171,7 +6501,7 @@ const InteractiveHtmlViewer = (() => {
     });
     viewEl.addEventListener("dblclick", e => {
       if (sBar.contains(e.target)) return;
-      const sz = e.target.closest?.("g.drillable");
+      const sz = under(e, "g.drillable");
       if (sz && drillInto(sz.id.slice(3))) e.preventDefault();
     });
 
@@ -6377,7 +6707,7 @@ const InteractiveHtmlExport = (() => {
 
     const viewerJs = InteractiveHtmlViewer.source();
     const hash = sha256Base64(viewerJs);
-    const csp = `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'`;
+    const csp = `default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'`;
     const L = payload.labels;
     const htmlLang = lang === "en" ? "en" : "vi";
     const jsonEsc = escHtml(JSON.stringify(payload));
@@ -6430,7 +6760,7 @@ const InteractiveHtmlExport = (() => {
 if (typeof module !== "undefined") module.exports = { InteractiveHtmlExport };
 // Approximate colouring for the overlay <pre> (no grammar): comments, strings, arrows, keywords of the active engine.
 const Highlight = (() => {
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const ARROW = String.raw`(?:<\|?|[ox*](?=[-=.]))?[-=.~]{2,}(?:\|?>{1,2}|[x)o*](?!\w))?|<?-+>{1,2}`;
   const cache = new Map();
 
@@ -13455,22 +13785,24 @@ const DotToDrawio = (() => {
   const escXml = s => stripCtrl(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const hexColor = (c, d) => /^#[0-9a-f]{3,8}$/i.test(String(c || "").trim()) ? String(c).trim() : d;
 
-  const X11_COLOR = {
-    white: "#ffffff", black: "#000000", red: "#dc2626", green: "#16a34a", blue: "#2563eb",
-    yellow: "#facc15", orange: "#f97316", purple: "#7c3aed", pink: "#ec4899", cyan: "#06b6d4",
-    gray: "#6b7280", grey: "#6b7280", lightgray: "#e5e7eb", lightgrey: "#e5e7eb",
-    darkgray: "#4b5563", darkgrey: "#4b5563", brown: "#92400e", navy: "#1e3a8a", teal: "#0f766e",
-    lightblue: "#dbeafe", lightgreen: "#dcfce7", lightyellow: "#fef9c3", gold: "#eab308",
-    none: "none", transparent: "none",
-  };
-  function parseColor(raw, dflt) {
-    if (!raw) return dflt;
-    const s = String(raw).split(":")[0].trim();
-    if (/^#[0-9a-f]{3,8}$/i.test(s)) return s.length === 9 ? s.slice(0, 7) : s;
-    const lo = s.toLowerCase();
-    if (Object.hasOwn(X11_COLOR, lo)) return X11_COLOR[lo];
-    return dflt;
+  // Graphviz has already resolved the X11/HSV names and the HTML labels in its draw operations.
+  function drawnColor(o, layer, op, dflt) {
+    const d = (o?.[layer] || []).find(x => x.op === op), c = d?.color || d?.stops?.[0]?.color || "";
+    if (!/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(c)) return dflt;
+    return c.length === 9 && c.endsWith("00") ? "none" : c.slice(0, 7);
   }
+  function drawnText(o) {
+    const lines = [];
+    for (const d of o?._ldraw_ || []) if (d.op === "T") {
+      const [x, y] = d.pt, w = d.width || 0, from = d.align === "c" ? x - w / 2 : d.align === "r" ? x - w : x;
+      let line = lines.find(l => Math.abs(l.y - y) < 0.5);
+      if (!line) lines.push(line = { y, parts: [] });
+      line.parts.push({ from, to: from + w, text: d.text });
+    }
+    return lines.sort((p, q) => q.y - p.y).map(l => l.parts.sort((p, q) => p.from - q.from)
+      .reduce((out, p, i, all) => out + (i && p.from - all[i - 1].to > 1 ? " " : "") + p.text, "")).join("\n");
+  }
+  const isCluster = o => !!o?.bb && (/^cluster/.test(o.name || "") || o.cluster === "true");
 
   const GV_SHAPES = {
     box: "rounded=0;",
@@ -13508,6 +13840,7 @@ const DotToDrawio = (() => {
     folder: "shape=folder;tabWidth=40;tabHeight=14;tabPosition=left;",
     component: "shape=component;align=center;",
   };
+  const DEPLOY_NODES = { deploymentNode: ["Deployment Node", "#ffffff", "#94a3b8"], infrastructureNode: ["Infrastructure Node", "#f1f5f9", "#64748b"] };
   const C4_DEFAULTS = {
     person: ["#08427b", "#ffffff"],
     softwareSystem: ["#1168bd", "#ffffff"],
@@ -13603,13 +13936,13 @@ const DotToDrawio = (() => {
       byGvid.set(o._gvid, o);
       if (o.name) byName.set(o.name, o);
       if (o.pos) nodes.push(o);
-      else if (o.bb && /^cluster_/.test(o.name || "")) clusters.push(o);
+      else if (isCluster(o)) clusters.push(o);
     }
     for (const c of clusters) {
       for (const ng of c.nodes || []) parentCluster.set(ng, c);
       for (const sg of c.subgraphs || []) {
         const sub = byGvid.get(sg);
-        if (sub && sub.bb && /^cluster_/.test(sub.name || "")) parentCluster.set(sub._gvid, c);
+        if (isCluster(sub)) parentCluster.set(sub._gvid, c);
       }
     }
     return { byGvid, byName, parentCluster, clusters, nodes };
@@ -13807,10 +14140,10 @@ const DotToDrawio = (() => {
         const addLbl = escHtml(tr("Thêm")), delLbl = escHtml(tr("Xoá")), chgLbl = escHtml(tr("Đổi"));
         const legHtml = `<font color="#15803d"><b>+ ${addLbl}</b></font> · <font color="#b91c1c"><b>− ${delLbl}</b></font> · <font color="#b45309"><b>~ ${chgLbl}</b></font>`;
         cells.push(cellVertex(lid, legHtml, "rounded=1;fillColor=#ffffff;strokeColor=#cbd5e1;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
-      } else if (/^tdrop\d+$/.test(n.name || "")) {
-        const tid = alloc(n.name);
+      } else if (/^tghost\d+$/.test(n.name || "")) {
+        const tid = alloc(n.name), dt = diff?.tables?.[+n.name.slice(6)], add = dt?.state === "add";
         nodeCellIds.set(n._gvid, tid);
-        cells.push(cellVertex(tid, escHtml(n.name), "rounded=0;fillColor=#fff5f5;strokeColor=#b91c1c;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
+        cells.push(cellVertex(tid, `<b>${add ? "+" : "−"} ${escHtml(dt?.name || "")}</b>`, add ? "rounded=0;fillColor=#f0fdf4;strokeColor=#15803d;html=1;" : "rounded=0;fillColor=#fff5f5;strokeColor=#b91c1c;html=1;", parent, box.x - ox, box.y - oy, box.w, box.h));
       }
     }
 
@@ -13850,10 +14183,13 @@ const DotToDrawio = (() => {
     return out;
   }
 
+  const c4Text = (name, kind, el) => `<b>${escHtml(name)}</b><br><font style="font-size:10px">${escHtml(`[${kind}${el.technology ? `: ${el.technology}` : ""}]`)}</font>${el.description ? `<br><br>${escHtml(el.description)}` : ""}`;
+
   function buildStructurizrPage(json, items, pageId) {
     const ws = items.ws || { elements: [], relationships: [], styles: { element: {}, relationship: {} } };
     const view = items.view || { label: items.name || "View", kind: "systemLandscape", scope: null };
-    const elByUid = new Map((ws.elements || []).map(e => [e.uid, e]));
+    const elByUid = new Map([...(ws.elements || []), ...(ws.deploymentElements || [])].map(e => [e.uid, e]));
+    const titled = el => el.instances ? `${el.name} ×${el.instances}` : el.name;
     const idx = indexObjects(json);
     const bb = parseBb(json);
     const coords = makeCoords(bb, 1, 1);
@@ -13877,7 +14213,8 @@ const DotToDrawio = (() => {
       if (c.name === "cluster_legend") {
         cells.push(cellVertex(cid, `<b>${escHtml("Legend")}</b>`, "rounded=1;fillColor=#f8fafc;strokeColor=#cbd5e1;verticalAlign=top;align=left;spacingLeft=8;html=1;container=1;collapsible=0;", parent, box.x - ox, box.y - oy, box.w, box.h));
       } else {
-        const scName = view.scope ? `${view.scope.name} [${C4_KIND_LABEL[view.scope.kind] || view.scope.kind}]` : c.name.replace(/^cluster_/, "");
+        const box3d = elByUid.get(c.name.replace(/^cluster_/, ""));
+        const scName = box3d ? `${titled(box3d)}${box3d.technology ? ` [${box3d.technology}]` : ""}` : view.scope ? `${view.scope.name} [${C4_KIND_LABEL[view.scope.kind] || view.scope.kind}]` : c.name.replace(/^cluster_/, "");
         cells.push(cellVertex(cid, `<b>${escHtml(scName)}</b>`, FRAME_CSS(), parent, box.x - ox, box.y - oy, box.w, box.h));
       }
     }
@@ -13900,15 +14237,21 @@ const DotToDrawio = (() => {
         cells.push(cellVertex(nid, escHtml(n.label || n.name), "rounded=1;whiteSpace=wrap;html=1;fillColor=#1168bd;strokeColor=#1168bd;fontColor=#ffffff;", parent, box.x - ox, box.y - oy, box.w, box.h));
         continue;
       }
-      const st = c4StyleOf(el.tags, ws.styles?.element);
-      const [defBg, defFg] = C4_DEFAULTS[el.kind] || ["#1168bd", "#ffffff"];
+      const plate = DEPLOY_NODES[el.kind];
+      if (plate) {
+        const st = c4StyleOf(el.tags, ws.styles?.element);
+        const css = `shape=cube;size=8;whiteSpace=wrap;html=1;fillColor=${hexColor(st.background, plate[1])};strokeColor=${hexColor(st.stroke, plate[2])};fontColor=${hexColor(st.color, "#0f172a")};`;
+        cells.push(cellVertex(nid, c4Text(titled(el), plate[0], el), css, parent, box.x - ox, box.y - oy, box.w, box.h));
+        continue;
+      }
+      const kind = el.instanceOf?.kind || el.kind;
+      const st = c4StyleOf([...(el.instanceOf?.tags || []), ...el.tags], ws.styles?.element);
+      const [defBg, defFg] = C4_DEFAULTS[kind] || ["#1168bd", "#ffffff"];
       const fill = hexColor(st.background, defBg), ink = hexColor(st.color, defFg);
       const shapeKey = (st.shape || "").toLowerCase();
-      const shapeCss = C4_SHAPES[shapeKey] || (el.kind === "person" ? C4_SHAPES.person : "rounded=1;arcSize=8;");
+      const shapeCss = C4_SHAPES[shapeKey] || (kind === "person" ? C4_SHAPES.person : "rounded=1;arcSize=8;");
       const css = `${shapeCss}whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${fill};fontColor=${ink};`;
-      const kindCap = `[${C4_KIND_LABEL[el.kind] || el.kind}${el.technology ? `: ${el.technology}` : ""}]`;
-      const val = `<b>${escHtml(el.name)}</b><br><font style="font-size:10px">${escHtml(kindCap)}</font>${el.description ? `<br><br>${escHtml(el.description)}` : ""}`;
-      cells.push(cellVertex(nid, val, css, parent, box.x - ox, box.y - oy, box.w, box.h));
+      cells.push(cellVertex(nid, c4Text(el.name, C4_KIND_LABEL[kind] || kind, el), css, parent, box.x - ox, box.y - oy, box.w, box.h));
     }
 
     // Match JSON edges to model relationships (first lifted relationship matching pair wins, mirroring StructurizrViews).
@@ -13923,18 +14266,27 @@ const DotToDrawio = (() => {
       if (!relMap.has(k)) relMap.set(k, r);
     }
 
+    // Two edges may join the same pair in these views, so the DOT carries the index of each one.
+    const ownRel = e => {
+      if (!e.szrel) return null;
+      if (view.kind === "deployment") return ws.deploymentRelationships?.[+e.szrel];
+      const s = view.steps?.[+e.szrel];
+      return s && { description: s.description ? `${s.order}: ${s.description}` : s.order, technology: s.technology, tags: s.rel?.tags };
+    };
+    const clusterCell = name => name && clusterIds.get(idx.byName.get(name)?._gvid);
+
     let eSeq = 0;
     for (const e of json.edges || []) {
       const tn = idx.byGvid.get(e.tail), hn = idx.byGvid.get(e.head);
-      const src = nodeCellIds.get(e.tail), dst = nodeCellIds.get(e.head);
+      const src = clusterCell(e.ltail) || nodeCellIds.get(e.tail), dst = clusterCell(e.lhead) || nodeCellIds.get(e.head);
       if (!src || !dst) continue;
-      const r = relMap.get(`${tn?.name}>${hn?.name}`);
+      const r = ownRel(e) || relMap.get(`${tn?.name}>${hn?.name}`);
       const st = r ? c4StyleOf(r.tags, ws.styles?.relationship) : {};
       const col = hexColor(st.color || e.color, "#707070");
       const dashed = String(st.dashed ?? (styleHas(e, "dashed") ? "true" : "false")).toLowerCase() !== "false";
       const val = r
         ? `${escHtml(r.description || "")}${r.technology ? `${r.description ? "<br>" : ""}[${escHtml(r.technology)}]` : ""}`
-        : escHtml(String(e.label || "").replace(/^<|>$/g, ""));
+        : escHtml(drawnText(e)).replace(/\n/g, "<br>");
       const css = `${EDGE_CSS()}strokeColor=${col};fontColor=${col};${dashed ? "dashed=1;" : ""}endArrow=blockThin;endFill=1;`;
       cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, val, css));
     }
@@ -13951,12 +14303,6 @@ const DotToDrawio = (() => {
     if (s === "diamond" || s === "ediamond") return "diamond";
     if (s === "dot" || s === "odot") return "oval";
     return "classic";
-  }
-
-  function stripHtmlLabel(raw) {
-    const s = String(raw ?? "");
-    if (!s) return "";
-    return s.replace(/\\n|\\l|\\r/g, "\n");
   }
 
   function buildGraphvizPage(json, items, pageId, warnings) {
@@ -13982,10 +14328,11 @@ const DotToDrawio = (() => {
       clusterIds.set(c._gvid, cid);
       const { parent, ox, oy } = resolveClusterParentRect(c, idx.parentCluster, clusterBoxes, clusterIds);
       const box = clusterBoxes.get(c._gvid);
-      const stroke = parseColor(c.color, "#64748b"), fg = parseColor(c.fontcolor, stroke);
+      const stroke = c.color || c.pencolor ? drawnColor(c, "_draw_", "c", "#64748b") : "#64748b", fill = drawnColor(c, "_draw_", "C", "none");
+      const fg = c.fontcolor ? drawnColor(c, "_ldraw_", "c", stroke) : fill === "none" ? stroke : "#0f172a";
       const dashed = styleHas(c, "dashed"), dotted = styleHas(c, "dotted"), rounded = styleHas(c, "rounded");
-      const css = `rounded=${rounded ? 1 : 0};${dashed || dotted ? "dashed=1;" : ""}${dotted ? "dashPattern=1 2;" : ""}fillColor=none;strokeColor=${stroke};fontColor=${fg};verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;html=1;container=1;collapsible=0;`;
-      const rawLbl = c.label && c.label !== "\\N" ? stripHtmlLabel(c.label) : c.name.replace(/^cluster_/, "");
+      const css = `rounded=${rounded ? 1 : 0};${dashed || dotted ? "dashed=1;" : ""}${dotted ? "dashPattern=1 2;" : ""}fillColor=${fill};strokeColor=${stroke};fontColor=${fg};verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;html=1;container=1;collapsible=0;`;
+      const rawLbl = drawnText(c) || c.name.replace(/^cluster_?/, "");
       cells.push(cellVertex(cid, escHtml(rawLbl).replace(/\n/g, "<br>"), css, parent, box.x - ox, box.y - oy, box.w, box.h));
     }
 
@@ -14005,17 +14352,16 @@ const DotToDrawio = (() => {
       }
       const rounded = styleHas(n, "rounded") && rawShape === "box";
       if (rounded) shapeCss = "rounded=1;arcSize=14;";
-      const isFilled = styleHas(n, "filled");
       const fill = rawShape === "plaintext" || rawShape === "plain" || rawShape === "none" ? "none"
-        : isFilled ? parseColor(n.fillcolor || n.color, "#f8fafc") : "#ffffff";
+        : drawnColor(n, "_draw_", "C", "#ffffff");
       const stroke = rawShape === "plaintext" || rawShape === "plain" || rawShape === "none" ? "none"
-        : parseColor(n.color, "#334155");
-      const fg = parseColor(n.fontcolor, "#0f172a");
+        : n.color ? drawnColor(n, "_draw_", "c", "#334155") : "#334155";
+      const fg = n.fontcolor ? drawnColor(n, "_ldraw_", "c", "#0f172a") : "#0f172a";
       const dashed = styleHas(n, "dashed") ? "dashed=1;" : styleHas(n, "dotted") ? "dashed=1;dashPattern=1 2;" : "";
       const bold = styleHas(n, "bold") ? "strokeWidth=2;" : "";
       const w = rawShape === "point" ? Math.max(10, box.w) : box.w;
       const h = rawShape === "point" ? Math.max(10, box.h) : box.h;
-      const rawLbl = rawShape === "point" ? "" : (n.label === undefined || n.label === "\\N" ? n.name : stripHtmlLabel(n.label));
+      const rawLbl = rawShape === "point" ? "" : drawnText(n);
       const css = `${shapeCss}${dashed}${bold}whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${stroke};fontColor=${fg};`;
       cells.push(cellVertex(nid, escHtml(rawLbl).replace(/\n/g, "<br>"), css, parent, box.x - ox, box.y - oy, w, h));
     }
@@ -14024,16 +14370,15 @@ const DotToDrawio = (() => {
     for (const e of json.edges || []) {
       const src = nodeCellIds.get(e.tail), dst = nodeCellIds.get(e.head);
       if (!src || !dst) continue;
-      const col = parseColor(e.color, "#475569"), fg = parseColor(e.fontcolor, col);
+      const col = e.color ? drawnColor(e, "_draw_", "c", "#475569") : "#475569", fg = e.fontcolor ? drawnColor(e, "_ldraw_", "c", col) : col;
       const dashed = styleHas(e, "dashed") ? "dashed=1;" : styleHas(e, "dotted") ? "dashed=1;dashPattern=1 2;" : "";
       const bold = styleHas(e, "bold") ? "strokeWidth=2;" : "";
       const endArr = mapGvArrow(e.arrowhead, directed);
       const startArr = e.dir === "both" || e.dir === "back" ? mapGvArrow(e.arrowtail || "normal", true) : "none";
       const endFill = endArr === "open" || endArr === "none" ? 0 : 1;
       const startFill = startArr === "open" || startArr === "none" ? 0 : 1;
-      const rawLbl = e.label ? stripHtmlLabel(e.label) : "";
       const css = `${EDGE_CSS()}${dashed}${bold}strokeColor=${col};fontColor=${fg};startArrow=${startArr};startFill=${startFill};endArrow=${endArr};endFill=${endFill};`;
-      cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, escHtml(rawLbl).replace(/\n/g, "<br>"), css));
+      cells.push(cellEdge(alloc(`e_${eSeq++}`), src, dst, escHtml(drawnText(e)).replace(/\n/g, "<br>"), css));
     }
 
     return wrapDiagram(items.name || json.name || "Graphviz", pageId, cells, coords.width, coords.height);
@@ -15015,10 +15360,12 @@ const DbmlToDot = (() => {
       const dc = colDiff.get(f.name.toLowerCase());
       return fieldRow(f, i, flags, dc, dc ? DIFF_ROW[dc.state] : tblBg);
     });
+    // Columns the drawn schema does not have: dropped ones, or added ones when the comparison is turned round.
     if (dTable?.state === "change") {
-      (dTable.cols || []).filter(c => c.state === "drop").forEach((c, idx) => {
-        const fake = { name: c.name, pk: false, unique: false, not_null: !!c.a?.notNull, type: { type_name: c.a?.type || "" } };
-        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW.drop));
+      const own = new Set(t.fields.map(f => f.name.toLowerCase()));
+      (dTable.cols || []).filter(c => c.state !== "change" && !own.has(c.name.toLowerCase())).forEach((c, idx) => {
+        const side = c.a || c.b, fake = { name: c.name, pk: false, unique: false, not_null: !!side?.notNull, type: { type_name: side?.type || "" } };
+        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW[c.state]));
       });
     }
     const body = rows.join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
@@ -15030,15 +15377,15 @@ const DbmlToDot = (() => {
     return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${body}</TABLE>>${tip}];`;
   }
 
-  function droppedTableNode(dt, id) {
-    const t = dt.a;
+  function ghostTableNode(dt, id) {
+    const t = dt.a || dt.b, line = DIFF_HEAD[dt.state], bg = dt.state === "add" ? "#f0fdf4" : "#fff5f5";
     const rows = (t.cols || []).map((c, i) => {
       const fake = { name: c.name, pk: false, unique: false, not_null: !!c.notNull, type: { type_name: c.type || "" } };
-      return fieldRow(fake, i, new Set(), { state: "drop" }, DIFF_ROW.drop);
+      return fieldRow(fake, i, new Set(), { state: dt.state }, DIFF_ROW[dt.state]);
     }).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const name = plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
-    const head = `<TR><TD COLSPAN="3" BGCOLOR="${DIFF_HEAD.drop}"><FONT COLOR="#ffffff"><B>− ${esc(name)}</B></FONT></TD></TR>`;
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c" BGCOLOR="#fff5f5">${head}${rows}</TABLE>>];`;
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${line}"><FONT COLOR="#ffffff"><B>${DIFF_PREFIX[dt.state]}${esc(name)}</B></FONT></TD></TR>`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="${line}" BGCOLOR="${bg}">${head}${rows}</TABLE>>];`;
   }
 
   function diffLegend() {
@@ -15081,26 +15428,21 @@ const DbmlToDot = (() => {
   };
 
   function diffGraphExtras(db, diff) {
-    const droppedKeys = new Set();
-    const extraEdges = [];
-    if (!diff) return { droppedKeys, extraEdges };
+    const ghosts = new Map(), extraEdges = [];
+    if (!diff) return { ghosts, extraEdges };
     const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
     const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
-    for (const dt of diff.tables || []) {
-      if (dt.state === "drop" && dt.a) {
-        const k = toKey(dt.a.schema, dt.a.name);
-        droppedKeys.add(k);
-        for (const f of dt.a.fks || []) extraEdges.push([k, toKey(f.toSchema, f.toTable)]);
-      } else if (dt.state === "change" && dt.a) {
-        const k = toKey(dt.a.schema, dt.a.name);
-        for (const dk of dt.keys || []) {
-          if (dk.kind === "fk" && dk.state === "drop" && dk.a) {
-            extraEdges.push([k, toKey(dk.a.toSchema, dk.a.toTable)]);
-          }
-        }
-      }
-    }
-    return { droppedKeys, extraEdges };
+    const drawn = new Set((db.refs || []).flatMap(r => { const [a, b] = r.endpoints.map(e => keyOf(e.schemaName, e.tableName)); return [`${a}>${b}`, `${b}>${a}`]; }));
+    const link = (k, f) => { const to = toKey(f.toSchema, f.toTable); if (!drawn.has(`${k}>${to}`)) extraEdges.push([k, to]); };
+    (diff.tables || []).forEach((dt, i) => {
+      const side = dt.a || dt.b, k = toKey(side.schema, side.name);
+      if (dt.state !== "change") {
+        if (canon.has(diffKey(side.schema, side.name))) return;
+        ghosts.set(k, { dt, i });
+        (side.fks || []).forEach(f => link(k, f));
+      } else for (const dk of dt.keys || []) if (dk.kind === "fk" && dk.state !== "change") link(k, dk.a || dk.b);
+    });
+    return { ghosts, extraEdges };
   }
 
   function parseNear(group) {
@@ -15133,7 +15475,7 @@ const DbmlToDot = (() => {
     const extras = diffGraphExtras(db, diff);
     const near = parseNear(group);
     if (near) {
-      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.droppedKeys.has(near.tableKey);
+      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.ghosts.has(near.tableKey);
       if (!exists) return null;
       const adj = new Map();
       const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
@@ -15195,17 +15537,7 @@ const DbmlToDot = (() => {
     });
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
 
-    if (diff) {
-      let di = 0;
-      const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
-      const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
-      for (const dt of diff.tables || []) {
-        if (dt.state !== "drop" || !dt.a) continue;
-        const dk = toKey(dt.a.schema, dt.a.name);
-        if (allowed && !allowed.has(dk)) continue;
-        lines.push(droppedTableNode(dt, `tdrop${di++}`));
-      }
-    }
+    for (const [k, { dt, i }] of diffGraphExtras(db, diff).ghosts) if (!allowed || allowed.has(k)) lines.push(ghostTableNode(dt, `tghost${i}`));
 
     const enumIds = new Map();
     if (enums !== "hide") {
@@ -15743,11 +16075,12 @@ const StructurizrDeployment = (() => {
         if (view.isStar) env.elements.forEach(e => set.add(e));
         else {
           for (const e of env.elements) if (isInstanceOfScope(e, view.scope)) set.add(e);
-          const seed = new Set(set);
+          const seed = new Set(set), near = e => { if (e.kind !== "containerInstance") set.add(e); };
           for (const r of envRels) {
-            if (seed.has(r.from)) set.add(r.to);
-            if (seed.has(r.to)) set.add(r.from);
+            if (seed.has(r.from)) near(r.to);
+            if (seed.has(r.to)) near(r.from);
           }
+          for (const e of env.elements) if (e.kind === "infrastructureNode") set.add(e);
           for (const e of [...set]) addAncestors(set, e);
         }
       } else {
@@ -15846,7 +16179,7 @@ const StructurizrDeployment = (() => {
       const label = [...h.wrap(r.description, 28), ...(r.technology ? [`[${r.technology}]`] : [])].map(h.esc).join("<BR/>");
       const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
       const extra = `${fc ? `, ltail="cluster_${r.from.uid}"` : ""}${tc ? `, lhead="cluster_${r.to.uid}"` : ""}`;
-      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}];`);
+      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}, szrel="${ws.deploymentRelationships.indexOf(r)}"];`);
     }
     if (h.legend === "show") body.push(h.legendBlock());
     const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");
@@ -15869,16 +16202,16 @@ const StructurizrDynamic = (() => {
       explicitOrder = w[0].slice(0, -1);
       w = w.slice(1);
     }
-    const arrow = w.indexOf("->");
-    if (arrow < 1 || !w[arrow + 1]) {
+    const arrow = w.indexOf("->"), byRel = arrow < 0;
+    if (byRel ? !w[0] : arrow < 1 || !w[arrow + 1]) {
       ctx.warnOnce("Bỏ qua “{kw}”", { kw: words[0] }, s.line);
       return ctx.skip(s);
     }
     const order = explicitOrder ?? String(++seqRef.n);
     if (explicitOrder && /^\d+$/.test(explicitOrder)) seqRef.n = Math.max(seqRef.n, Number(explicitOrder));
     view.steps.push({
-      line: s.line, order, fromRef: w[arrow - 1], toRef: w[arrow + 1],
-      description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "",
+      line: s.line, order, ...(byRel ? { relRef: w[0] } : { fromRef: w[arrow - 1], toRef: w[arrow + 1] }),
+      description: w[byRel ? 1 : arrow + 2] ?? "", technology: byRel ? "" : w[arrow + 3] ?? "",
       from: null, to: null, rel: null,
     });
     if (ctx.opens(s)) {
@@ -15886,6 +16219,12 @@ const StructurizrDynamic = (() => {
       ctx.block(x => parseEntry(x, view, seqRef, ctx), s.line);
     }
   }
+
+  // "r1", "r1 \"text\"" or "3: r1": a step written with the identifier of the relationship.
+  const isRelStep = (s, w, ctx) => {
+    const at = /^\d+(?:\.\d+)*:$/.test(w[0]) ? 1 : 0;
+    return !ctx.opens(s) && !s.toks[at]?.q && /^\w[\w.-]*$/.test(w[at] || "") && w.length <= at + 2 && !/^(?:default|properties|animation)$/i.test(w[at]);
+  };
 
   function parseEntry(s, view, seqRef, ctx) {
     // Handle standalone or single-line parallel block `{ ... }` inside a dynamic view.
@@ -15900,7 +16239,7 @@ const StructurizrDynamic = (() => {
     if (k === "autolayout") view.direction = (w[1] || "tb").toLowerCase();
     else if (k === "title") view.title = w[1] ?? "";
     else if (k === "description") view.description = w[1] ?? "";
-    else if (w.includes("->")) parseStepLine(s, w, view, seqRef, ctx);
+    else if (w.includes("->") || isRelStep(s, w, ctx)) parseStepLine(s, w, view, seqRef, ctx);
     else { ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); ctx.skip(s); }
   }
 
@@ -15935,19 +16274,25 @@ const StructurizrDynamic = (() => {
         if (!v.scope) { ctx.errors.push({ line: v.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: v.scopeRef } }); continue; }
       }
       for (const st of v.steps) {
+        if (st.relRef) {
+          const own = ws.relationships.find(r => r.id === st.relRef);
+          if (!own) { ctx.errors.push({ line: st.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: st.relRef } }); continue; }
+          Object.assign(st, { from: own.from, to: own.to, rel: own, description: st.description || own.description, technology: own.technology });
+          continue;
+        }
         const a = ctx.findElement(st.fromRef, v.scope || null);
         const b = ctx.findElement(st.toRef, v.scope || null);
         if (!a || !b) {
           ctx.errors.push({ line: st.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? st.toRef : st.fromRef } });
           continue;
         }
-        const rel = findRelationship(ws, a, b);
+        const direct = findRelationship(ws, a, b), rel = direct || findRelationship(ws, b, a);
         if (!rel) {
           ctx.errors.push({ line: st.line, msg: "Không có quan hệ từ “{from}” tới “{to}” trong model", args: { from: st.fromRef, to: st.toRef } });
           continue;
         }
         st.from = a; st.to = b; st.rel = rel;
-        if (!st.description) st.description = rel.description;
+        if (!st.description && direct) st.description = rel.description;
         if (!st.technology) st.technology = rel.technology;
       }
     }
@@ -15964,7 +16309,7 @@ const StructurizrDynamic = (() => {
       const head = s.description ? `${s.order}: ${s.description}` : `${s.order}`;
       const label = [...h.wrap(head, 30), ...(s.technology ? [`[${s.technology}]`] : [])].map(h.esc).join("<BR/>");
       const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
-      body.push(`  ${s.from.uid} -> ${s.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}, label=<${label}>];`);
+      body.push(`  ${s.from.uid} -> ${s.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}, szrel="${view.steps.indexOf(s)}", label=<${label}>];`);
     }
     if (h.legend === "show") body.push(h.legendBlock());
     const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");
@@ -16060,8 +16405,9 @@ const StructurizrParser = (() => {
       else modelStatement(s, el);
     }
 
-    function addRel(s, w, arrow, parent) {
+    function addRel(s, w, arrow, parent, id) {
       const rel = { line: s.line, from: arrow ? w[arrow - 1] : "this", to: w[arrow + 1], description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "", tags: ["Relationship", ...tagList(w[arrow + 4])], scope: parent };
+      if (id) rel.id = id;
       pendingRels.push(rel);
       if (opens(s)) block(x => {
         const y = words(x), k = y[0].toLowerCase();
@@ -16077,7 +16423,7 @@ const StructurizrParser = (() => {
       if (w[1] === "=" && !s.toks[0].q) { id = w[0]; w = w.slice(2); }
       const kw = (w[0] || "").toLowerCase(), arrow = w.indexOf("->");
       if (w.includes("-/>")) { warnOnce("Bỏ qua cú pháp -/> (xoá quan hệ)", {}, s.line); return skip(s); }
-      if (arrow >= 0) return addRel(s, w, arrow, parent);
+      if (arrow >= 0) return addRel(s, w, arrow, parent, id);
       if (kw === "group") return opens(s) ? block(x => modelStatement(x, parent), s.line) : undefined;
       const kind = LEVELS[kw];
       if (kind) {
@@ -16167,7 +16513,7 @@ const StructurizrParser = (() => {
     for (const r of pendingRels) {
       const a = findElement(r.from, r.scope), b = findElement(r.to, r.scope);
       if (!a || !b) { errors.push({ line: r.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? r.to : r.from } }); continue; }
-      ws.relationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags });
+      ws.relationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags, ...(r.id && { id: r.id }) });
     }
     for (const v of ws.views) if (v.scopeRef) {
       v.scope = findElement(v.scopeRef, null);
@@ -16666,8 +17012,20 @@ function setState({ code, config }, name = "", opts = {}) {
   if (!opts.keepLink && typeof LinkedFile !== "undefined") LinkedFile.unlink(engine.id, false);
   $("src").value = code; $("cfg").value = config || engine.defaultConfig;
   fileName = name; $("fname").textContent = T(name);
+  if (opts.keepLink && typeof LinkedFile !== "undefined") LinkedFile.syncUi();
   syncControls(); paint(); saveDraft(); fitNext = true; render();
   PhoneLayout.show(1);
+}
+
+// Replaces the whole source as one undo step. insertText goes to whatever has the focus, which is not #src while its tab is hidden or a dialog is open.
+function replaceSourceKeepUndo(text) {
+  const ta = $("src");
+  ta.focus({ preventScroll: true });
+  if (document.activeElement === ta) {
+    ta.setSelectionRange(0, ta.value.length);
+    document.execCommand("insertText", false, text);
+  }
+  if (ta.value !== text) ta.value = text;
 }
 
 function patchConfig(ctl, val) {
@@ -16726,12 +17084,14 @@ function showCopyAiOffer() {
 
 function applyAutoFix() {
   if (!pendingFix || engine.id !== "mermaid") return;
-  const ta = $("src"), { code, fixes } = pendingFix;
+  const { code, fixes } = pendingFix;
   showEditorTab("code");
-  ta.focus({ preventScroll: true });
-  ta.setSelectionRange(0, ta.value.length);
-  // Use execCommand so Ctrl+Z reverts the entire autofix in one undo step.
-  if (!document.execCommand("insertText", false, code)) ta.value = code;
+  if ($("src").value !== lastErrCode) {
+    clearErrTools();
+    flash(T("Mã đã đổi sau lần báo lỗi — đang vẽ lại để tính lại chỗ cần sửa."), "warn");
+    return render();
+  }
+  replaceSourceKeepUndo(code);
   clearErrTools();
   paint(); saveDraft();
   holdFlash(T("✔ Đã sửa {n} chỗ — nhấn Ctrl+Z trong ô Mã để hoàn tác.", { n: fixes.length }), "good");
@@ -16761,6 +17121,7 @@ async function ensureReady(eng, seq) {
   try {
     await eng.ready();
     readyEngines.add(eng.id);
+    if (seq === renderSeq) $("src").readOnly = $("cfg").readOnly = false;
     return true;
   } catch (e) {
     if (seq === renderSeq) {
@@ -16821,6 +17182,7 @@ async function render() {
   if (!await ensureReady(eng, seq) || seq !== renderSeq) return;
   const t0 = performance.now();
   try {
+    if (eng.id === "dbml") SchemaCompareView.refresh(code);
     const res = await eng.render(code, cfg, seq);
     if (seq !== renderSeq) return;
     if (res.external) return drawioReport();
@@ -17063,7 +17425,8 @@ function bindHistoryDialog() {
     if (!b || !v) return;
     if (b.dataset.act === "del") { VersionHistory.remove(store, t); return showHistory(); }
     if (b.dataset.act === "diff") { renderHistoryDiff(v.code, $("src").value, new Date(v.t).toLocaleString(I18n.lang)); return; }
-    setState({ code: v.code, config: v.config }, "");
+    const keepLink = LinkedFile.hasHandle();
+    setState({ code: v.code, config: v.config }, keepLink ? fileName : "", { keepLink });
     $("hist").close(); flash(T("Đã khôi phục bản {at} (bản đang sửa trước đó đã được lưu vào lịch sử).", { at: new Date(v.t).toLocaleString(I18n.lang) }));
   };
 }
@@ -17183,7 +17546,7 @@ const DbImportDialog = (() => {
 // diff against #src via shared SchemaDiff, and render color+symbol overlay without modifying #src/draft/share links.
 const SchemaCompareView = (() => {
   const dlg = () => $("diffDlg"), bar = () => $("diffBar"), panel = () => $("diffPanel"), alterBox = () => $("diffAlterBox");
-  let srcTab = "paste", activeDiff = null, oldModel = null, newModel = null, flipped = false, oldRawText = "", oldKind = "auto", lastSummary = null;
+  let srcTab = "paste", activeDiff = null, oldModel = null, newModel = null, flipped = false, isCross = false, comparedCode = "", stale = "", staleTimer = 0, lastSummary = null;
 
   function showErr(msg) {
     const el = $("diffErr");
@@ -17202,18 +17565,20 @@ const SchemaCompareView = (() => {
     if (tab === "history") fillHistoryList();
   }
 
+  const when = t => t ? new Date(t).toLocaleString(I18n.lang) : "";
+
   function fillSavedList() {
     const list = $("diffPickList"), items = store.get("saved", []);
     if (!items.length) {
       list.innerHTML = `<li class="muted">${Highlight.esc(T("Chưa có bản lưu nào ở tab DBML."))}</li>`;
       return;
     }
-    list.innerHTML = items.map((it, i) => `<li><button type="button" data-saved-idx="${i}"><b>${Highlight.esc(it.name || T("Bản lưu"))}</b> · ${Highlight.esc(it.at || "")}</button></li>`).join("");
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-saved-idx="${i}"><b>${Highlight.esc(it.name || T("Bản lưu"))}</b> · ${Highlight.esc(when(it.t))}</button></li>`).join("");
     list.onclick = e => {
       const btn = e.target.closest("button[data-saved-idx]");
       if (!btn) return;
       const it = items[+btn.dataset.savedIdx];
-      if (it?.data?.text) { $("diffPaste").value = it.data.text; showSrcTab("paste"); }
+      if (it?.payload?.text) { $("diffPaste").value = it.payload.text; showSrcTab("paste"); }
     };
   }
 
@@ -17223,7 +17588,7 @@ const SchemaCompareView = (() => {
       list.innerHTML = `<li class="muted">${Highlight.esc(T("Chưa có lịch sử phiên bản nào."))}</li>`;
       return;
     }
-    list.innerHTML = items.map((it, i) => `<li><button type="button" data-hist-idx="${i}"><b>${Highlight.esc(it.at || "")}</b> <code>${Highlight.esc(String(it.code || "").slice(0, 60))}</code></button></li>`).join("");
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-hist-idx="${i}"><b>${Highlight.esc(when(it.t))}</b> <code>${Highlight.esc(String(it.code || "").slice(0, 60))}</code></button></li>`).join("");
     list.onclick = e => {
       const btn = e.target.closest("button[data-hist-idx]");
       if (!btn) return;
@@ -17239,7 +17604,7 @@ const SchemaCompareView = (() => {
   async function parseSide(text, fmt, cross) {
     const isSql = fmt === "sql-pg" || fmt === "sql-mssql" || fmt === "sql-mysql" || (fmt === "auto" && looksLikeSql(text));
     if (isSql) {
-      const d = fmt === "sql-mssql" ? "tsql" : fmt === "sql-mysql" ? "pg" : fmt === "sql-pg" ? "pg" : "auto";
+      const d = fmt === "sql-mssql" ? "tsql" : fmt === "sql-mysql" ? "mysql" : fmt === "sql-pg" ? "pg" : "auto";
       const model = DbmlAstToSchema.sqlToModel(text, d, cross);
       return { model, dialect: model.dialect, isSql: true };
     }
@@ -17281,6 +17646,8 @@ const SchemaCompareView = (() => {
         rows.push(`<li class="muted">${esc(T("Gợi ý đổi tên ({kind}): {from} → {to}", { kind: r.kind, from: where + r.from, to: where + r.to }))}</li>`);
       }
     }
+    const lost = [...new Set([...(oldModel?.skipped || []), ...(newModel?.skipped || [])])];
+    if (lost.length) rows.push(`<li class="muted">⚠ ${esc(T("Chưa so phần này của bản cũ: {list}", { list: lost.join(" · ") }))}</li>`);
     p.innerHTML = rows.length ? `<ol>${rows.join("")}</ol>` : `<div class="muted">${esc(T("Hai schema giống hệt nhau — không có khác biệt."))}</div>`;
     p.onclick = e => {
       const btn = e.target.closest("button[data-tbl]");
@@ -17290,6 +17657,7 @@ const SchemaCompareView = (() => {
 
   function refreshAlter() {
     if (!activeDiff || alterBox().hidden) return;
+    if (stale) { $("diffAlterOut").value = ""; $("diffAlterMeta").textContent = stale; return; }
     const d = $("diffAlterDialect").value;
     const fromName = flipped ? T("bản mới") : T("bản cũ");
     const toName = flipped ? T("bản cũ") : T("bản mới");
@@ -17303,13 +17671,15 @@ const SchemaCompareView = (() => {
     const b = bar();
     if (!activeDiff) { b.hidden = true; return; }
     const st = activeDiff.stats;
-    $("diffSummary").textContent = (flipped ? T("(Đảo chiều) ") : "") + T("+{a} bảng · −{d} bảng · ~{c} bảng", { a: st.add, d: st.drop, c: st.change });
+    const lost = oldModel?.skipped?.length || 0;
+    $("diffSummary").textContent = stale || (flipped ? T("(Đảo chiều) ") : "") + T("+{a} bảng · −{d} bảng · ~{c} bảng", { a: st.add, d: st.drop, c: st.change }) + (lost ? " · " + T("⚠ {n} mục chưa so được", { n: lost }) : "");
     $("diffCountBtn").textContent = T("Danh sách ({n})", { n: activeDiff.tables.length });
     b.hidden = false;
   }
 
-  async function applyCompareModels(mOld, mNew) {
-    oldModel = mOld; newModel = mNew;
+  // Picture, list and script all come from this one diff.
+  function applyModels(mOld, mNew) {
+    oldModel = mOld; newModel = mNew; stale = "";
     const [a, b] = flipped ? [newModel, oldModel] : [oldModel, newModel];
     activeDiff = SchemaDiff.compare(a, b);
     lastSummary = activeDiff.stats;
@@ -17317,26 +17687,49 @@ const SchemaCompareView = (() => {
     renderBar();
     renderPanel();
     refreshAlter();
+  }
+
+  async function applyCompareModels(mOld, mNew) {
+    applyModels(mOld, mNew);
     fitNext = true;
     await render();
+  }
+
+  // Compares again when the source is not the compared one any more; a source that does not parse leaves no script to copy.
+  function refresh(code = $("src").value) {
+    clearTimeout(staleTimer);
+    if (!activeDiff || (code === comparedCode && !stale)) return;
+    try {
+      const mNew = DbmlAstToSchema.toModel(DbmlEngine.parse(code), "pg", isCross, oldModel.dialect);
+      comparedCode = code;
+      applyModels(oldModel, mNew);
+    } catch { markStale(T("Mã đang lỗi — sửa xong sẽ tự so lại.")); }
+  }
+  function markStale(msg) { stale = msg; renderBar(); refreshAlter(); }
+  function sourceTyped() {
+    if (!activeDiff || ($("src").value === comparedCode && !stale)) return;
+    markStale(T("Mã vừa đổi — đang so lại…"));
+    clearTimeout(staleTimer);
+    staleTimer = setTimeout(refresh, 600);
   }
 
   async function runCompare(oldText, fmt = "auto", crossOpt = false) {
     if (!String(oldText || "").trim()) { showErr(T("Chưa có nội dung bản cũ để so sánh.")); return false; }
     try {
-      const isCross = crossOpt || (fmt === "sql-mssql" || (fmt === "auto" && looksLikeSql(oldText) && DbmlAstToSchema.detectDialect(oldText) === "tsql"));
-      const oldRes = await parseSide(oldText, fmt, isCross);
-      const newRes = await parseSide($("src").value, "dbml", isCross);
-      flipped = false;
-      oldRawText = oldText; oldKind = fmt;
+      const crossed = crossOpt || (fmt === "sql-mssql" || (fmt === "auto" && looksLikeSql(oldText) && DbmlAstToSchema.detectDialect(oldText) === "tsql"));
+      const oldRes = await parseSide(oldText, fmt, crossed), code = $("src").value;
+      let mNew;
+      try { await DbmlEngine.ready(); mNew = DbmlAstToSchema.toModel(DbmlEngine.parse(code), "pg", crossed, oldRes.model.dialect); }
+      catch (e) { showErr(T("✖ Mã đang mở bị lỗi, sửa xong mới so sánh được: {msg}", { msg: String(e?.message || e) })); return false; }
+      flipped = false; isCross = crossed; comparedCode = code;
       panel().hidden = true;
       $("diffCountBtn").setAttribute("aria-expanded", "false");
       alterBox().hidden = true;
       $("diffAlterBtn").setAttribute("aria-expanded", "false");
       if (oldRes.dialect === "tsql") $("diffAlterDialect").value = "tsql";
-      else if (fmt === "sql-mysql") $("diffAlterDialect").value = "mysql";
+      else if (oldRes.dialect === "mysql") $("diffAlterDialect").value = "mysql";
       else $("diffAlterDialect").value = "pg";
-      await applyCompareModels(oldRes.model, newRes.model);
+      await applyCompareModels(oldRes.model, mNew);
       return true;
     } catch (e) {
       const line = e.line ? T(" (dòng {line})", { line: e.line }) : "";
@@ -17346,7 +17739,8 @@ const SchemaCompareView = (() => {
   }
 
   function exit(rerender = true) {
-    activeDiff = null; oldModel = null; newModel = null; flipped = false; oldRawText = ""; lastSummary = null;
+    clearTimeout(staleTimer);
+    activeDiff = null; oldModel = null; newModel = null; flipped = isCross = false; comparedCode = stale = ""; lastSummary = null;
     DbmlEngine.setDiff(null, false);
     if (bar()) bar().hidden = true;
     if (panel()) { panel().hidden = true; panel().replaceChildren(); }
@@ -17371,6 +17765,7 @@ const SchemaCompareView = (() => {
 
   function bind() {
     $("btnCompare").onclick = open;
+    $("src").addEventListener("input", sourceTyped);
     $("diffClose").onclick = () => dlg().close();
     dlg().querySelectorAll("[data-diffsrc]").forEach(b => { b.onclick = () => showSrcTab(b.dataset.diffsrc); });
     $("diffFile").onchange = e => {
@@ -17406,7 +17801,8 @@ const SchemaCompareView = (() => {
     $("diffFlipBtn").onclick = () => {
       if (!oldModel || !newModel) return;
       flipped = !flipped;
-      applyCompareModels(oldModel, newModel);
+      refresh();
+      if (!stale) applyCompareModels(oldModel, newModel);
     };
     $("diffAlterCopy").onclick = () => $("diffAlterOut").value && copy($("diffAlterOut").value, T("Đã chép script ALTER nháp — đọc lại trước khi chạy."));
     $("diffAlterDl").onclick = () => $("diffAlterOut").value && download(`${baseName()}-alter-${$("diffAlterDialect").value}.sql`, new Blob([$("diffAlterOut").value], { type: "text/sql;charset=utf-8" }));
@@ -17414,7 +17810,7 @@ const SchemaCompareView = (() => {
     I18n.onChange(() => { if (activeDiff) { renderBar(); renderPanel(); refreshAlter(); } });
   }
 
-  return { bind, open, exit, runCompare, maybeOpenSample, isActive: () => !!activeDiff, getSummary: () => lastSummary };
+  return { bind, open, exit, runCompare, refresh, maybeOpenSample, isActive: () => !!activeDiff, getSummary: () => lastSummary };
 })();
 // Read-only schema lint panel + data dictionary exporter (Markdown & Excel .xlsx via shared XlsxWrite) for the DBML tab.
 const SchemaCheckPanel = (() => {
@@ -18246,8 +18642,10 @@ const CodeEditor = (() => {
       if (det.kind === "many") {
         DiagramTools.pickMarkdownBlock(det.blocks, T("nội dung dán"));
       } else {
+        const from = engine.id;
         if (det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) switchEngine(det.tab, false);
-        setState({ code: det.code, config: $("cfg").value }, "");
+        const keepLink = det.tab === from && LinkedFile.hasHandle();
+        setState({ code: det.code, config: $("cfg").value }, keepLink ? fileName : "", { keepLink });
         flash(T("✔ Đã nhận sơ đồ {tab} từ nội dung dán.", { tab: ENGINES[det.tab]?.label || det.tab }), "good");
       }
     } else if (det.kind === "one" && det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) {
@@ -18533,8 +18931,16 @@ const LinkedFile = (() => {
   const warnings = new Map();
   const POLL_MS = 2000;
   let pollTimer = null;
-  let busy = false;
+  let busy = null;
   let conflictCtx = null;
+
+  // One disk operation at a time; the next one waits instead of being dropped.
+  async function exclusive(fn) {
+    while (busy) await busy;
+    let done;
+    busy = new Promise(r => { done = r; });
+    try { return await fn(); } finally { busy = null; done(); }
+  }
 
   const isAborted = e => !!e && e.name === "AbortError";
   const current = () => states.get(engine.id) || null;
@@ -18660,9 +19066,7 @@ const LinkedFile = (() => {
     const prevEl = document.activeElement;
     const scrollTop = ta.scrollTop, scrollLeft = ta.scrollLeft;
     const s = ta.selectionStart, e = ta.selectionEnd;
-    ta.focus({ preventScroll: true });
-    ta.setSelectionRange(0, ta.value.length);
-    if (!document.execCommand("insertText", false, text)) ta.value = text;
+    replaceSourceKeepUndo(text);
     ta.setSelectionRange(Math.min(s, text.length), Math.min(e, text.length));
     ta.scrollTop = scrollTop; ta.scrollLeft = scrollLeft;
     if (prevEl && prevEl !== ta && typeof prevEl.focus === "function") prevEl.focus({ preventScroll: true });
@@ -18714,6 +19118,8 @@ const LinkedFile = (() => {
         return true;
       }
       const st = LinkedFilePure.createState({ name: file.name, handle, mtime: file.lastModified, size: file.size, bytes });
+      const tab = LinkedFilePure.tabForName(file.name, ENGINES, engine.id);
+      if (tab && tab !== engine.id) switchEngine(tab, false);
       const id = engine.id;
       setState({ code: st.base, config: $("cfg").value }, file.name, { keepLink: true });
       attach(id, st);
@@ -18830,17 +19236,19 @@ const LinkedFile = (() => {
     return { mtime: confirmFile.lastModified, size: confirmFile.size };
   }
 
-  async function save(opts = {}) {
-    const id = opts.id || engine.id;
+  function save(opts = {}) {
+    const id = opts.id || engine.id, typed = $("src").value, own = id === engine.id;
+    return exclusive(() => saveNow(opts, id, own && id !== engine.id ? typed : null));
+  }
+
+  async function saveNow(opts, id, typed) {
     const st = states.get(id);
     if (!st || st.detached || !st.handle) {
       $("btnDl").click();
       return false;
     }
-    if (busy) return false;
-    busy = true;
     try {
-      const editorText = id === engine.id ? $("src").value : st.base;
+      const editorText = id === engine.id ? $("src").value : typed ?? st.base;
       const { bytes: diskBytes } = await readHandleBytes(st.handle);
       const plan = LinkedFilePure.planSave(st, editorText, diskBytes, MdBlocks, opts);
       if (plan.action === "conflict") {
@@ -18867,8 +19275,6 @@ const LinkedFile = (() => {
       flash(T("✖ Không lưu được “{name}”: {msg} — file vẫn ở trạng thái chưa lưu.", { name: st.name, msg: e?.message || T("lỗi không rõ") }), true);
       if (id === engine.id) syncUi();
       return false;
-    } finally {
-      busy = false;
     }
   }
 
@@ -18904,11 +19310,11 @@ const LinkedFile = (() => {
     }
   }
 
-  async function reloadFromDisk(id = engine.id) {
+  const reloadFromDisk = (id = engine.id) => exclusive(() => reloadNow(id));
+
+  async function reloadNow(id) {
     const st = states.get(id);
     if (!st || st.detached || !st.handle) return false;
-    if (busy) return false;
-    busy = true;
     try {
       const { file, bytes } = await readHandleBytes(st.handle);
       if (st.block) {
@@ -18938,22 +19344,26 @@ const LinkedFile = (() => {
     } catch (e) {
       flash(T("✖ Không đọc lại được file: {msg}", { msg: e?.message || T("lỗi không rõ") }), true);
       return false;
-    } finally {
-      busy = false;
     }
   }
 
   async function pollOnce() {
-    if (busy || document.hidden || engine.external) return;
+    if (!busy && !document.hidden && !engine.external) await exclusive(pollNow);
+  }
+
+  async function pollNow() {
     const id = engine.id;
     const st = states.get(id);
     if (!st || st.detached || !st.handle) return;
-    busy = true;
     try {
       const file = await st.handle.getFile();
       const stat = { mtime: file.lastModified, size: file.size };
       if (!LinkedFilePure.shouldReadDisk(st, stat)) return;
+      // The same version on disk is reported once; undoing the edits asks again.
+      const seen = () => `${stat.mtime}:${stat.size}:${LinkedFilePure.isDirty(st, $("src").value)}`;
+      if (warnings.get(id)?.seen === seen()) return;
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (engine.id !== id || states.get(id) !== st) return;
       const plan = LinkedFilePure.planReload(st, $("src").value, stat, bytes, MdBlocks);
       if (plan.action === "touch") {
         st.mtime = plan.mtime; st.size = plan.size;
@@ -18985,6 +19395,7 @@ const LinkedFile = (() => {
           msg: T("File đã đổi trên đĩa (bạn đang sửa dở, chưa ghi đè)."),
           reason: plan.reason,
           diskEditorText: plan.diskEditorText,
+          seen: seen(),
         });
         syncUi();
         holdFlash(T("⚠ “{name}” đã đổi trên đĩa — đang giữ bản sửa của bạn.", { name: st.name }), "warn");
@@ -18997,13 +19408,12 @@ const LinkedFile = (() => {
             : T("Khối gốc trong file đã bị sửa hoặc xoá ở ngoài."),
           reason: plan.reason,
           diskEditorText: LinkedFilePure.normalizeEol(plan.disk.raw),
+          seen: seen(),
         });
         syncUi();
       }
     } catch {
       /* file moved, deleted, or permission revoked — save() surfaces the exact error when clicked */
-    } finally {
-      busy = false;
     }
   }
 
@@ -19106,6 +19516,8 @@ function readFile(f) {
         return setState({ code: b.code, config: $("cfg").value }, f.name);
       }
     }
+    const tab = LinkedFilePure.tabForName(f.name, ENGINES, engine.id);
+    if (tab && tab !== engine.id) switchEngine(tab, false);
     const m = engine.fence && t.match(new RegExp("```" + engine.fence + "\\s*\\n([\\s\\S]*?)```"));
     setState({ code: m ? m[1].replace(/\n$/, "") : t, config: $("cfg").value }, f.name);
   };

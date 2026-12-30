@@ -39,14 +39,15 @@ const SqlPlanText = (() => {
   // A fence longer than any run of backticks inside.
   const fence = (lang, body) => { const f = "`".repeat(Math.max(3, ...(body.match(/`+/g) || []).map(x => x.length + 1))); return f + lang + "\n" + body.replace(/\s+$/, "") + "\n" + f; };
   function markdown(plan) {
-    const out = ["# Execution plan · " + ENGINE[plan.engine], "", T("Đã bỏ giá trị tham số, chuỗi và số trong câu SQL. Tên bảng, cột, index vẫn còn: xem lại trước khi gửi."), ...(plan.left ? ["", leftNote(plan)] : [])];
+    const safe = typeof DataMasking === "undefined" || DataMasking.on();
+    const out = ["# Execution plan · " + ENGINE[plan.engine], ...(safe ? ["", T("Đã bỏ giá trị tham số, chuỗi và số trong câu SQL. Tên bảng, cột, index vẫn còn: xem lại trước khi gửi.")] : []), ...(plan.left ? ["", leftNote(plan)] : [])];
     for (const st of plan.statements) {
       out.push("", "## " + stName(st), "", facts(st).join(" · "));
       if (st.cut) out.push("", "⚠ " + cutNote());
       if (st.noEnd) out.push("", noEndNote());
-      if (st.sql.trim()) out.push("", fence("sql", SqlPlan.mask(st.sql, { dq: plan.engine === "mssql" })));
+      if (st.sql.trim()) out.push("", fence("sql", safe ? SqlPlan.mask(st.sql, { dq: plan.engine === "mssql" }) : st.sql.trim()));
       out.push("", "### " + T("Điểm đáng chú ý"), "");
-      out.push(...(st.flags.length ? st.flags.map(f => "- " + (f.level === "bad" ? "✖ " : "⚠ ") + (f.node === null ? "" : cell(title(st.nodes[f.node])) + ": ") + cell(flag(f, true))) : [T("Không có cờ nào.")]));
+      out.push(...(st.flags.length ? st.flags.map(f => "- " + (f.level === "bad" ? "✖ " : "⚠ ") + (f.node === null ? "" : cell(title(st.nodes[f.node])) + ": ") + cell(flag(f, safe))) : [T("Không có cờ nào.")]));
       if (st.top.length) out.push("", "### " + T("Node tốn nhất"), "", `| % | ${T("Node")} | ${T("Số dòng dữ liệu")} | ${T("Riêng node")} |`, "|--:|---|---|--:|", ...st.top.map(x => `| ${pct(x.pct)} | ${cell(title(x))} | ${cell(rows(x))} | ${st.by === "time" ? ms(x.self) : "—"} |`));
       out.push("", "### " + T("Cây plan"), "", fence("text", st.nodes.map(x => pct(x.pct).padStart(6) + "  " + "  ".repeat(x.depth) + title(x) + " — " + rows(x)).join("\n")));
       if (st.missing.length) out.push("", "### " + T("Index SQL Server gợi ý"), "", fence("sql", indexes(st)));

@@ -11,7 +11,7 @@
     <button id="csv-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
     <button id="csv-clean-toggle" title="Xoá dòng trùng, cắt khoảng trắng, chuyển vị, tìm &amp; thay thế">Công cụ bảng</button>
     <button id="csv-pivot-toggle" title="Nhóm theo cột / Pivot trên các hàng đang lọc (không ghi đè bảng gốc)">Tổng hợp</button>
-    <button id="csv-redact-toggle" title="Che dữ liệu nhạy cảm theo cột (bí danh nhất quán hoặc ***)">Che cột</button>
+    <button id="csv-redact-toggle" class="mask-only" title="Che dữ liệu nhạy cảm theo cột (bí danh nhất quán hoặc ***)">Che cột</button>
     <button id="csv-paste-toggle">Dán dữ liệu…</button>
     <span class="sep"></span>
     <button id="csv-save" class="main">Tải CSV</button>
@@ -36,7 +36,7 @@
     <button id="csv-fr-go">Thay thế</button>
     <button id="csv-tools-close">✕</button>
   </div>
-  <div id="csv-redact-bar" class="subbar subbar-col" hidden>
+  <div id="csv-redact-bar" class="subbar subbar-col mask-only" hidden>
     <div class="subbar-row">
       <b>Che theo cột</b>
       <select id="csv-red-mode" title="Chọn kiểu che dữ liệu">

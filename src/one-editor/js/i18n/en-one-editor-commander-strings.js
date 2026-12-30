@@ -1,5 +1,18 @@
 // English strings for the Explorer commander features (phase 11): results tab, ⚙ Settings tab and its entries, keyed by the Vietnamese source text.
 I18n.add({
+  "Che dữ liệu nhạy cảm": "Mask sensitive data",
+  "Token, cookie, giá trị .env, dữ liệu trong plan… ở pane kết quả, báo cáo và link — dùng chung mọi tool. Tắt ⇒ hiện và chia sẻ nguyên dữ liệu": "Tokens, cookies, .env values, plan data… in result panes, reports and links — shared by every tool. Off ⇒ shown and shared as they are",
+  "Tính năng che dữ liệu đang tắt — bật “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt để dùng.": "Data masking is off — turn on “Mask sensitive data” in ⚙ Settings to use it.",
+  "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same}.": "{keys} keys × {files} files: {diff} different · {missing} missing · {same} same.",
+  "🔗 Đã chép link ({n} ký tự).": "🔗 Link copied ({n} characters).",
+  "Tải bảng so sánh (Markdown)": "Download the comparison (Markdown)",
+  "⚠ Bỏ khỏi link {n} kết quả tạo lúc tắt che dữ liệu — chạy lại trên tab nguồn.": "⚠ {n} results made while masking was off are left out of the link — run them again on the source tab.",
+  "Chép link chia sẻ": "Copy a share link",
+  "Tải báo cáo Markdown": "Download the Markdown report",
+  "Báo cáo giữ nguyên câu SQL và giá trị trong plan": "The report keeps the SQL and the plan values as they are",
+  "Mở báo cáo thành tab để xem trước": "Open the report as a tab to preview it",
+  "kèm dòng lỗi": "with error lines",
+  "Đã mở báo cáo để xem trước — bấm 💾 Lưu để xuất file.": "Report opened for preview — press 💾 Save to export it.",
   "Phím tắt": "Keyboard shortcuts",
   "Preview & dịch": "Preview & translate",
   "Dữ liệu đã lưu": "Saved data",

@@ -80,9 +80,11 @@ const TraceOp = (() => {
     return OutputLink.run(doc, "sql-inline-params");
   }
   async function report(d, kind, raw, gi) {
-    const r = await ask(d.owner, "report", { raw, top: 20 });
-    Views.open(Docs.create({ kind: "temp", name: "trace-report." + (kind === "html" ? "html" : "md"), lang: kind === "html" ? "HTML" : "Markdown", text: TraceReport[kind](r) }), gi, true);
-    StatusBar.msg(T("Đã mở báo cáo để xem trước — ID đã thay bằng bí danh, bấm 💾 Lưu để xuất file.") + (raw ? " " + T("Có dòng lỗi gốc đã che tự động — đọc lại trước khi gửi.") : ""), raw ? "warn" : "good");
+    const hide = DataMasking.on(), r = await ask(d.owner, "report", { raw, top: 20, bare: !hide });
+    const doc = Docs.create({ kind: "temp", name: "trace-report." + (kind === "html" ? "html" : "md"), lang: kind === "html" ? "HTML" : "Markdown", text: TraceReport[kind](r) });
+    if (!hide && d.sources.map(s => Docs.get(s.id)).some(s => HotExit.hidden(s) || HotExit.fromSecret(s))) doc.noKeep = "secret";
+    Views.open(doc, gi, true);
+    StatusBar.msg(T(hide ? "Đã mở báo cáo để xem trước — ID đã thay bằng bí danh, bấm 💾 Lưu để xuất file." : "Đã mở báo cáo để xem trước — bấm 💾 Lưu để xuất file.") + (raw && hide ? " " + T("Có dòng lỗi gốc đã che tự động — đọc lại trước khi gửi.") : ""), raw ? "warn" : "good");
   }
   async function share(srcId) {
     const src = Docs.get(srcId);

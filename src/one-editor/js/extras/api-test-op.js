@@ -52,7 +52,7 @@ const ApiStudio = (() => {
     if (!doc) return { gone: true };
     if (!isHarTab(doc)) { const t = Docs.text(doc); return t.length > MAX ? { gone: true } : { resp: E.parseResponse(t) }; }
     const h = harOf(doc), hits = E.match(req.method, M.fill(req.url, vals).text, req.query.filter(q => !q[2]).map(([k, v]) => [k, M.fill(v, vals).text]), h.rows), entry = h.rows[ref.entry] ? ref.entry : hits[0]?.i;
-    return entry === undefined ? { none: true } : { resp: E.fromHar(h.o, entry), entry, hits: hits.map(r => ({ i: r.i, label: "#" + (r.i + 1) + " " + (r.status || "—") + " " + HarModel.maskUrl(r.path || r.url).slice(0, 60) })) };
+    return entry === undefined ? { none: true } : { resp: E.fromHar(h.o, entry), entry, hits: hits.map(r => ({ i: r.i, label: "#" + (r.i + 1) + " " + (r.status || "—") + " " + (DataMasking.on() ? HarModel.maskUrl(r.path || r.url) : r.path || r.url).slice(0, 60) })) };
   }
 
   // One environment of one request: its response and every expectation.
@@ -99,7 +99,8 @@ const ApiStudio = (() => {
     if (literal) notes.push(T("Tab đang chứa {n} giá trị bí mật — bấm “Chuyển thành biến” ở pane.", { n: n(literal) }));
     if (p.lost.length) notes.push(T("Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.", { list: p.lost.slice(0, 5).join(", ") }));
     if (p.cut) notes.push(T("Tab vượt giới hạn ({n} request, 200 dòng mỗi bảng) — chỉ đọc phần đầu, sửa ở pane bị khoá.", { n: n(M.MAX.requests) }));
-    return { text, notes, tone: sum.fail || literal || p.lost.length || p.cut ? "warn" : "good", view: { kind: "api", mode: "studio", srcId: c.id, coll, o, res, sum, literal, lost: p.lost, text } };
+    // An unmasked report may hold values kept in RAM only: never stored with the session.
+    return { text, notes, noKeep: DataMasking.on() ? undefined : "secret", tone: sum.fail || literal || p.lost.length || p.cut ? "warn" : "good", view: { kind: "api", mode: "studio", srcId: c.id, coll, o, res, sum, literal, lost: p.lost, text } };
   }
 
   // ---- masked report ----

@@ -33,6 +33,8 @@ function readFile(f) {
         return setState({ code: b.code, config: $("cfg").value }, f.name);
       }
     }
+    const tab = LinkedFilePure.tabForName(f.name, ENGINES, engine.id);
+    if (tab && tab !== engine.id) switchEngine(tab, false);
     const m = engine.fence && t.match(new RegExp("```" + engine.fence + "\\s*\\n([\\s\\S]*?)```"));
     setState({ code: m ? m[1].replace(/\n$/, "") : t, config: $("cfg").value }, f.name);
   };

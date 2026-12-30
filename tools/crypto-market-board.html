@@ -53,6 +53,7 @@
     :is(header.top, .toolbar) :is(button, select, a.btn, label.btn, input:not([type=checkbox], [type=radio])) { padding:var(--btn-pad); }
   }
   @media (max-width:640px) { label.ui-size-label { display:none; } }
+  :root:not([data-masking="on"]) .mask-only { display:none !important; }
   .work { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px; min-height:0; }
   .pane { display:grid; grid-template-rows:auto 1fr; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .bar { display:flex; gap:6px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
@@ -2479,6 +2480,10 @@ I18n.add({
   "Tối": "Dark",
   "Cỡ": "Size",
   "Cỡ chữ và icon của giao diện — dùng chung mọi tool": "Text and icon size of the interface — shared by every tool",
+  "Tính năng che": "Masking",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
+  "⚠ Link chưa che dữ liệu.": "⚠ The link is not masked.",
+  "Tính năng che dữ liệu đang tắt — bật ô “Tính năng che” ở đầu trang để dùng.": "Data masking is off — tick “Masking” at the top of the page to use it.",
   "Nhỏ": "Small",
   "Vừa": "Medium",
   "Lớn": "Large",

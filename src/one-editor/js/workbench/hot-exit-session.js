@@ -18,7 +18,7 @@ const HotExit = (() => {
   const dropped = d => d.noKeep === "big" ? !d.edited && !d.dirty && (d.kind === "temp" || d.kind === "output") : !!d.noKeep;
   const serialize = (d, sealed) => ({
     id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || fromSecret(d) ? "" : dropped(d) ? d.noKeep === "big" ? T("Kết quả lấy từ file lớn, quá 5 MB nên không giữ qua tải lại trang — mở lại file rồi chạy lại.") : d.noKeep === "secret" ? T("Tab này lấy từ ghi chú có mật khẩu — nội dung không giữ qua tải lại trang.") : T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d) || !!d.stale && d.bigStart != null, sealed: sealed || d.sealed || undefined,
-    bigStart: !d.handle ? null : d.big ? d.big.start : d.bigStart, handle: d.handle || null, dirty: d.dirty, edited: d.edited,
+    bigStart: !d.handle ? null : d.big ? d.big.start : d.bigStart, handle: d.handle || null, dirty: d.dirty, edited: d.edited, bare: d.bare,
     readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link && fromSecret(d) ? { src: d.link.src, op: d.link.op } : d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, refs: secret(d) ? undefined : d.refs || undefined, daily: d.daily || undefined, disk: d.disk, diskGuess: d.diskGuess || undefined, remote: d.remote, marks: Bookmarks.linesOf(d),
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,

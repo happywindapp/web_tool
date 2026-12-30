@@ -4,7 +4,7 @@ const FinExplainMenu = (() => {
   let prevTitle = null;
 
   function safeDoc(msg, tab, analyseFn) {
-    const isMask = $("maskShare").checked;
+    const isMask = FinLink.masked();
     const raw = isMask ? FinLink.maskText(msg.raw) : FinLink.scrub(msg.raw);
     if (FinBlocks.parse(raw).messages.length !== 1) return { error: T("✖ Không che an toàn được điện này.") };
     const a = analyseFn(raw, tab);

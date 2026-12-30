@@ -117,8 +117,20 @@ function setState({ code, config }, name = "", opts = {}) {
   if (!opts.keepLink && typeof LinkedFile !== "undefined") LinkedFile.unlink(engine.id, false);
   $("src").value = code; $("cfg").value = config || engine.defaultConfig;
   fileName = name; $("fname").textContent = T(name);
+  if (opts.keepLink && typeof LinkedFile !== "undefined") LinkedFile.syncUi();
   syncControls(); paint(); saveDraft(); fitNext = true; render();
   PhoneLayout.show(1);
+}
+
+// Replaces the whole source as one undo step. insertText goes to whatever has the focus, which is not #src while its tab is hidden or a dialog is open.
+function replaceSourceKeepUndo(text) {
+  const ta = $("src");
+  ta.focus({ preventScroll: true });
+  if (document.activeElement === ta) {
+    ta.setSelectionRange(0, ta.value.length);
+    document.execCommand("insertText", false, text);
+  }
+  if (ta.value !== text) ta.value = text;
 }
 
 function patchConfig(ctl, val) {

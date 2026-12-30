@@ -16,7 +16,7 @@ const FinReconcileMode = (() => {
   function exportCsv() {
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
     if (!msgs.length) return FinApp.note(T("Không có điện nào để xuất."), "bad");
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     let srcMsgs = msgs, srcChks = st.chks, srcChains = st.chains;
     if (isMasked) {
       const a = FinRows.analyse(FinLink.maskText(st.text), st.tab, { fix: FinInput.dropDividers, member: "", fmt: I18n.num, lang: I18n.lang, t: T });
@@ -62,13 +62,13 @@ const FinReconcileMode = (() => {
     const selIdx = selectedKey ? shown.findIndex(g => g.key === selectedKey) : -1;
     if (selectedKey && selIdx < 0) selectedKey = "";
     const targetGroups = selIdx >= 0 ? [shown[selIdx]] : shown;
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     const selectedLabel = selIdx >= 0 ? (isMasked ? T("Nhóm #{n}", { n: selIdx + 1 }) : FinLink.scrub(selectedKey)) : "";
 
     tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)", { n: num(msgs.length), g: num(sum.total) }))}</span>`
       + ` <input type="text" id="rcSearch" class="search-q rc-q" value="${esc(q)}" placeholder="${esc(T("Lọc nhóm (khoá, MT, mã NAK…)"))}" autocomplete="off" spellcheck="false">`
       + DiagramHandoff.controlsHtml({ hasGroups: targetGroups.length > 0, selectedLabel })
-      + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
+      + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
       + ` <button type="button" id="rcBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
     const back = $("rcBack"), csvBtn = $("rcCsv"), sr = $("rcSearch");
     if (back) back.onclick = () => FinApp.setMode("read");

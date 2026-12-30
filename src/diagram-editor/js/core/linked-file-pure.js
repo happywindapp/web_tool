@@ -6,6 +6,23 @@ const LinkedFilePure = (() => {
   const normalizeEol = s => String(s ?? "").replace(/\r\n?/g, "\n");
   const applyEol = (s, eol) => (!eol || eol === "\n") ? s : s.replace(/\n/g, eol);
 
+  // Unchanged lines keep the line ending they have in a file that mixes CRLF and LF.
+  function keepEol(oldRaw, text, eol) {
+    const found = oldRaw.match(/\r\n|\r|\n/g) || [];
+    if (new Set(found).size < 2) return applyEol(text, eol);
+    const next = text.split("\n"), ends = next.map(() => eol);
+    for (const o of SeqDiff.diff(normalizeEol(oldRaw).split("\n"), next) || []) if (o.op === "eq" && found[o.a]) ends[o.b] = found[o.a];
+    return next.map((line, i) => i < next.length - 1 ? line + ends[i] : line).join("");
+  }
+
+  // Tab that owns a file name; "" when the extension says nothing (.md, .txt, .xml, .svg).
+  function tabForName(name, engines, current) {
+    const ext = /\.[^.\\/]+$/.exec(String(name || ""))?.[0].toLowerCase();
+    if (!ext || /^\.(?:md|txt|xml|svg|png)$/.test(ext)) return "";
+    const owns = e => e.accept.split(",").includes(ext);
+    return engines[current] && owns(engines[current]) ? current : Object.keys(engines).find(id => owns(engines[id])) || "";
+  }
+
   function hasUtf8Bom(bytes) {
     return bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
   }
@@ -144,15 +161,19 @@ const LinkedFilePure = (() => {
   function patchMdRaw(diskRaw, target, editorText, base, stateBlock, fallbackEol) {
     const norm = normalizeEol(editorText);
     if (norm === base) {
-      return { nextRaw: diskRaw, nextBlockRawBody: target.rawBody };
+      return { nextRaw: diskRaw, nextBlockRawBody: target.rawBody, bodyStart: target.bodyStart };
     }
     const bodyEol = target.bodyEol || stateBlock.bodyEol || fallbackEol || "\n";
     const indented = addIndent(norm, stateBlock.effectiveIndent);
-    const withEol = applyEol(indented, bodyEol);
     const trailing = target.trailingEols != null ? target.trailingEols : stateBlock.trailingEols;
+    const withEol = keepEol(target.rawBody.slice(0, target.rawBody.length - trailing.length), indented, bodyEol);
     const nextBlockRawBody = withEol + trailing;
-    const nextRaw = diskRaw.slice(0, target.bodyStart) + nextBlockRawBody + diskRaw.slice(target.bodyEnd);
-    return { nextRaw, nextBlockRawBody };
+    // A line of the diagram that looks like the closing fence would end the block early, so both fences grow.
+    const clash = norm.split("\n").map(l => l.trim()).filter(l => l.length >= target.fenceLen && l === target.fence.repeat(l.length));
+    const fence = target.fence.repeat(Math.max(target.fenceLen, ...clash.map(l => l.length + 1)));
+    const grow = s => clash.length ? s.replace(/`{3,}|~{3,}/, fence) : s;
+    const head = diskRaw.slice(0, target.openStart) + grow(diskRaw.slice(target.openStart, target.bodyStart));
+    return { nextRaw: head + nextBlockRawBody + grow(diskRaw.slice(target.bodyEnd)), nextBlockRawBody, bodyStart: head.length };
   }
 
   function planSave(state, editorText, diskBytes, mdApi, opts = {}) {
@@ -170,7 +191,7 @@ const LinkedFilePure = (() => {
         target = loc.match.block;
         targetIndex = loc.match.index;
       }
-      const { nextRaw, nextBlockRawBody } = patchMdRaw(disk.raw, target, norm, state.base, state.block, disk.eol);
+      const { nextRaw, nextBlockRawBody, bodyStart } = patchMdRaw(disk.raw, target, norm, state.base, state.block, disk.eol);
       const nextBytes = encodeText(nextRaw, disk.bom);
       const nextCode = norm.replace(/\n+$/, "");
       return {
@@ -188,8 +209,8 @@ const LinkedFilePure = (() => {
           code: nextCode,
           bodyEol: target.bodyEol || state.block.bodyEol,
           trailingEols: target.trailingEols != null ? target.trailingEols : state.block.trailingEols,
-          bodyStart: target.bodyStart,
-          bodyEnd: target.bodyStart + nextBlockRawBody.length,
+          bodyStart,
+          bodyEnd: bodyStart + nextBlockRawBody.length,
         },
       };
     }
@@ -198,7 +219,7 @@ const LinkedFilePure = (() => {
     if (!sameDisk && !force) {
       return { action: "conflict", disk, diskEditorText: normalizeEol(disk.raw) };
     }
-    const nextRaw = norm === state.base ? state.raw : applyEol(norm, state.eol);
+    const nextRaw = norm === state.base ? state.raw : keepEol(state.raw, norm, state.eol);
     const nextBytes = encodeText(nextRaw, state.bom);
     return {
       action: "write",
@@ -276,6 +297,7 @@ const LinkedFilePure = (() => {
   return {
     normalizeEol,
     applyEol,
+    tabForName,
     decodeBytes,
     encodeText,
     bytesEqual,

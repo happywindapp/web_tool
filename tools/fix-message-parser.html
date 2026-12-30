@@ -53,6 +53,7 @@
     :is(header.top, .toolbar) :is(button, select, a.btn, label.btn, input:not([type=checkbox], [type=radio])) { padding:var(--btn-pad); }
   }
   @media (max-width:640px) { label.ui-size-label { display:none; } }
+  :root:not([data-masking="on"]) .mask-only { display:none !important; }
   .work { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px; min-height:0; }
   .pane { display:grid; grid-template-rows:auto 1fr; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .bar { display:flex; gap:6px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
@@ -423,6 +424,7 @@
   <button id="saveBtn" title="Lưu dữ liệu + bộ lọc + ghi chú + chuỗi lệnh + bố cục cột vào trình duyệt này">💾 Lưu</button>
   <select id="saved" title="Mở lại một phân tích đã lưu trong trình duyệt này"></select>
   <button id="delSaved" title="Xoá phân tích đang mở khỏi trình duyệt" hidden>🗑</button>
+  <label class="chk masking-label" title="Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu"><input type="checkbox" class="masking-pick" autocomplete="off">Tính năng che</label>
   <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
   <span id="note" class="muted"></span>
   <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
@@ -442,7 +444,7 @@
   <button id="mergeTime" title="Gộp mọi dòng theo giờ log hoặc SendingTime (52)">⇅ Gộp giờ</button>
   <button id="fixAll910" title="Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu">🔧 Sửa 9/10</button>
   <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
-  <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
+  <button id="mask" class="mask-only" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
   <button id="clear" data-pane-go="0">Xoá</button>
 </div>
 <div id="logStorageWarning" class="bad" role="alert" hidden>Không thể lưu tạm log trong tab này vì bộ nhớ đầy hoặc bị chặn. Hãy sao chép dữ liệu trước khi tải lại trang.</div>
@@ -1086,6 +1088,10 @@ I18n.add({
   "Tối": "Dark",
   "Cỡ": "Size",
   "Cỡ chữ và icon của giao diện — dùng chung mọi tool": "Text and icon size of the interface — shared by every tool",
+  "Tính năng che": "Masking",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
+  "⚠ Link chưa che dữ liệu.": "⚠ The link is not masked.",
+  "Tính năng che dữ liệu đang tắt — bật ô “Tính năng che” ở đầu trang để dùng.": "Data masking is off — tick “Masking” at the top of the page to use it.",
   "Nhỏ": "Small",
   "Vừa": "Medium",
   "Lớn": "Large",
@@ -1257,6 +1263,29 @@ const UiSize = (() => {
   picks().forEach(s => s.addEventListener("change", () => set(s.value)));
   addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
   return { SIZES, get, set, onChange };
+})();
+// Data masking on / off, off until switched on: one localStorage key shared by every tool; html[data-masking] shows or hides .mask-only controls, every input.masking-pick is bound.
+const DataMasking = (() => {
+  const KEY = "web-tool.data-masking", listeners = [];
+  let now = false;
+  const saved = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return now; } };
+  const picks = () => document.querySelectorAll("input.masking-pick");
+  function apply(v) {
+    const changed = v !== now;
+    now = v;
+    document.documentElement.dataset.masking = v ? "on" : "off";
+    picks().forEach(c => { c.checked = v; });
+    if (changed) listeners.forEach(fn => fn(v));
+  }
+  function set(v) {
+    try { localStorage.setItem(KEY, v ? "on" : "off"); } catch { /* private mode: the choice lasts this page only */ }
+    apply(!!v);
+  }
+  const sync = () => apply(saved());
+  sync();
+  picks().forEach(c => c.addEventListener("change", () => set(c.checked)));
+  addEventListener("storage", e => { if (e.key === KEY || e.key === null) sync(); });
+  return { on: () => now, set, sync, onChange: fn => listeners.push(fn) };
 })();
 // Named saves in localStorage (newest first, ≤ SavedSessions.MAX, asks before the oldest one goes): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
 const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot, open, suggestName = () => "", isEmpty = p => !String(p.text || "").trim(), note, keep = () => {} }) => {
@@ -8794,8 +8823,10 @@ const ShareSafety = (() => {
     });
   }
 
+  const exposed = payload => !DataMasking.on() && !DEMOS.isSample(payload.text) && scan(payload).values.size > 0;
+
   async function encode(payload, live) {
-    if (DEMOS.isSample(payload.text)) return ShareCodec.encode(payload);
+    if (!DataMasking.on() || DEMOS.isSample(payload.text)) return ShareCodec.encode(payload);
     const result = scan(payload);
     if (!result.values.size) return ShareCodec.encode(payload);
     const choice = await choose(result, Object.keys(payload.notes).length);
@@ -8827,7 +8858,7 @@ const ShareSafety = (() => {
     const save = saveBtn.onclick;
     saveBtn.onclick = async () => {
       const payload = snapshot(), result = scan(payload);
-      const choice = result.passwords.size ? await choose(result, 0, true) : "plain";
+      const choice = DataMasking.on() && result.passwords.size ? await choose(result, 0, true) : "plain";
       if (choice !== "mask" && choice !== "plain") return;
       pending = choice === "mask" ? masked(payload, result, live(), true) : payload;
       try { save(); } finally { pending = null; }
@@ -8835,7 +8866,7 @@ const ShareSafety = (() => {
     return saved;
   }
 
-  return { encode, unlock, initSaved, masked };
+  return { encode, exposed, unlock, initSaved, masked };
 })();
 // Share links (#pako: / ?data=), ?demo= and the sample picker; whatever replaces the input keeps the previous work for ↶ restore.
 const LinkIO = (() => {
@@ -8927,8 +8958,9 @@ const LinkIO = (() => {
       u.search = ""; u.hash = hash;
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
+    const raw = ShareSafety.exposed(s);
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
-    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + local, "good");
+    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (raw ? " " + T("⚠ Link chưa che dữ liệu.") : "") + local, raw ? "warn" : "good");
     else prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link);
   }
 

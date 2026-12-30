@@ -53,6 +53,7 @@
     :is(header.top, .toolbar) :is(button, select, a.btn, label.btn, input:not([type=checkbox], [type=radio])) { padding:var(--btn-pad); }
   }
   @media (max-width:640px) { label.ui-size-label { display:none; } }
+  :root:not([data-masking="on"]) .mask-only { display:none !important; }
   .work { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px; min-height:0; }
   .pane { display:grid; grid-template-rows:auto 1fr; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .bar { display:flex; gap:6px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
@@ -2539,6 +2540,10 @@ I18n.add({
   "Tối": "Dark",
   "Cỡ": "Size",
   "Cỡ chữ và icon của giao diện — dùng chung mọi tool": "Text and icon size of the interface — shared by every tool",
+  "Tính năng che": "Masking",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
+  "⚠ Link chưa che dữ liệu.": "⚠ The link is not masked.",
+  "Tính năng che dữ liệu đang tắt — bật ô “Tính năng che” ở đầu trang để dùng.": "Data masking is off — tick “Masking” at the top of the page to use it.",
   "Nhỏ": "Small",
   "Vừa": "Medium",
   "Lớn": "Large",
@@ -3659,6 +3664,19 @@ I18n.add({
 });
 // English strings for the Explorer commander features (phase 11): results tab, ⚙ Settings tab and its entries, keyed by the Vietnamese source text.
 I18n.add({
+  "Che dữ liệu nhạy cảm": "Mask sensitive data",
+  "Token, cookie, giá trị .env, dữ liệu trong plan… ở pane kết quả, báo cáo và link — dùng chung mọi tool. Tắt ⇒ hiện và chia sẻ nguyên dữ liệu": "Tokens, cookies, .env values, plan data… in result panes, reports and links — shared by every tool. Off ⇒ shown and shared as they are",
+  "Tính năng che dữ liệu đang tắt — bật “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt để dùng.": "Data masking is off — turn on “Mask sensitive data” in ⚙ Settings to use it.",
+  "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same}.": "{keys} keys × {files} files: {diff} different · {missing} missing · {same} same.",
+  "🔗 Đã chép link ({n} ký tự).": "🔗 Link copied ({n} characters).",
+  "Tải bảng so sánh (Markdown)": "Download the comparison (Markdown)",
+  "⚠ Bỏ khỏi link {n} kết quả tạo lúc tắt che dữ liệu — chạy lại trên tab nguồn.": "⚠ {n} results made while masking was off are left out of the link — run them again on the source tab.",
+  "Chép link chia sẻ": "Copy a share link",
+  "Tải báo cáo Markdown": "Download the Markdown report",
+  "Báo cáo giữ nguyên câu SQL và giá trị trong plan": "The report keeps the SQL and the plan values as they are",
+  "Mở báo cáo thành tab để xem trước": "Open the report as a tab to preview it",
+  "kèm dòng lỗi": "with error lines",
+  "Đã mở báo cáo để xem trước — bấm 💾 Lưu để xuất file.": "Report opened for preview — press 💾 Save to export it.",
   "Phím tắt": "Keyboard shortcuts",
   "Preview & dịch": "Preview & translate",
   "Dữ liệu đã lưu": "Saved data",
@@ -4159,7 +4177,7 @@ I18n.add({
   "cURL ⇄ code (fetch · axios · Go · C# · Python · PowerShell · .http)": "cURL ⇄ code (fetch · axios · Go · C# · Python · PowerShell · .http)",
   "Chứng chỉ X.509 (PEM / DER) → chi tiết": "X.509 certificate (PEM / DER) → details", "Protobuf thô (hex / base64) → cây field": "Raw protobuf (hex / base64) → field tree",
   "OpenAPI / Swagger → Tài liệu API": "OpenAPI / Swagger → API docs",
-  "cURL → Python requests (che token / cookie)": "cURL → Python requests (token / cookie masked)", "Chứng chỉ X.509: chuỗi 2 cert + 1 cert hết hạn + khoá riêng": "X.509 certificates: a 2-cert chain + 1 expired cert + a private key",
+  "cURL → Python requests": "cURL → Python requests", "Chứng chỉ X.509: chuỗi 2 cert + 1 cert hết hạn + khoá riêng": "X.509 certificates: a 2-cert chain + 1 expired cert + a private key",
   "Protobuf thô (hex) → cây field": "Raw protobuf (hex) → field tree", "OpenAPI Pet Store → Tài liệu API (lọc, $ref vòng)": "OpenAPI Pet Store → API docs (filter, circular $ref)",
 });
 // English strings for phase 14e (main page): Git conflict scan / commands / status bar, patch op label and demos — keyed by the Vietnamese source.
@@ -4256,11 +4274,11 @@ I18n.add({
   "So sánh 2 bảng theo khoá: orders vs payments (khoá trùng, Match & Fill)": "Compare 2 tables by key: orders vs payments (duplicate keys, Match & Fill)",
   "Phép bảng: pivot khối lượng theo desk × mã": "Table ops: pivot quantity by desk × symbol",
   "JSONL: format từng dòng (1 dòng lỗi)": "JSONL: format each line (1 broken line)",
-  "So sánh .env: dev · staging · production (che giá trị)": "Compare .env: dev · staging · production (values masked)",
+  "So sánh .env: dev · staging · production": "Compare .env: dev · staging · production",
   "So sánh 2 bảng theo khoá + Match & Fill": "Compare 2 tables by key + Match & Fill",
   "Phép bảng: chuyển vị · pivot · unpivot · bỏ trùng": "Table ops: transpose · pivot · unpivot · dedupe",
   "JSONL / NDJSON: từng dòng ⇄ JSON array → bảng": "JSONL / NDJSON: per line ⇄ JSON array → table",
-  "So sánh .env (key × file, che giá trị)": "Compare .env (key × file, values masked)",
+  "So sánh .env (key × file)": "Compare .env (key × file)",
   "biến môi trường .env": ".env variables",
   "Phép bảng… (chuyển vị · pivot · unpivot · bỏ trùng)": "Table ops… (transpose · pivot · unpivot · dedupe)",
 });
@@ -4269,7 +4287,7 @@ I18n.add({
   "Xem HAR (request · waterfall · cURL)": "HAR viewer (requests · waterfall · cURL)",
   "Kiểm JSON theo JSON Schema": "Validate JSON against a JSON Schema",
   "Xem email .eml": "View .eml e-mail",
-  "HAR: request · waterfall · Copy as cURL (che token)": "HAR: requests · waterfall · Copy as cURL (tokens masked)",
+  "HAR: request · waterfall · Copy as cURL": "HAR: requests · waterfall · Copy as cURL",
   "Kiểm JSON theo JSON Schema (có lỗi)": "Validate JSON against JSON Schema (with errors)",
   "Email .eml: HTML + ảnh cid + đính kèm": "E-mail .eml: HTML + cid image + attachments",
   "HAR (log mạng DevTools)": "HAR (DevTools network log)",
@@ -5192,6 +5210,29 @@ const UiSize = (() => {
   picks().forEach(s => s.addEventListener("change", () => set(s.value)));
   addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
   return { SIZES, get, set, onChange };
+})();
+// Data masking on / off, off until switched on: one localStorage key shared by every tool; html[data-masking] shows or hides .mask-only controls, every input.masking-pick is bound.
+const DataMasking = (() => {
+  const KEY = "web-tool.data-masking", listeners = [];
+  let now = false;
+  const saved = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return now; } };
+  const picks = () => document.querySelectorAll("input.masking-pick");
+  function apply(v) {
+    const changed = v !== now;
+    now = v;
+    document.documentElement.dataset.masking = v ? "on" : "off";
+    picks().forEach(c => { c.checked = v; });
+    if (changed) listeners.forEach(fn => fn(v));
+  }
+  function set(v) {
+    try { localStorage.setItem(KEY, v ? "on" : "off"); } catch { /* private mode: the choice lasts this page only */ }
+    apply(!!v);
+  }
+  const sync = () => apply(saved());
+  sync();
+  picks().forEach(c => c.addEventListener("change", () => set(c.checked)));
+  addEventListener("storage", e => { if (e.key === KEY || e.key === null) sync(); });
+  return { on: () => now, set, sync, onChange: fn => listeners.push(fn) };
 })();
 // Phone portrait (phone-portrait-layout.css): .pane-switch buttons scroll the .pane-scroller right after them; data-pane-go jumps to a pane; ⋯ opens the header actions.
 const PhoneLayout = (() => {
@@ -7564,12 +7605,12 @@ const OutputOps = (() => {
     "table-ops": { label: "Phép bảng: chuyển vị · pivot · unpivot · bỏ trùng", group: "Dữ liệu", lang: c => c.lang === "TSV" ? "TSV" : "CSV", live: true, run: tool("table-ops") },
     "jsonl": { label: "JSONL / NDJSON: từng dòng ⇄ JSON array → bảng", group: "Dữ liệu", lang: c => ({ array: "JSON", csv: "CSV" })[PowerTools.state(c.id, "jsonl").mode] || "Plain Text", live: true, run: tool("jsonl") },
     "toml-json": { label: "TOML ⇄ JSON", group: "Chuyển đổi", lang: c => c.lang === "JSON" ? "TOML" : "JSON", live: true, run: tool("toml-json") },
-    "env-compare": { label: "So sánh .env (key × file, che giá trị)", group: "Dữ liệu", lang: "Markdown", live: true, pane: true, run: power("envCompare") },
+    "env-compare": { label: "So sánh .env (key × file)", group: "Dữ liệu", lang: "Markdown", live: true, pane: true, run: power("envCompare") },
     "har": { label: "Xem HAR (request · waterfall · cURL)", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("har") },
     "schema-validate": { label: "Kiểm JSON theo JSON Schema", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("schemaValidate") },
     "openapi-diff": { label: "OpenAPI diff: breaking / non-breaking", group: "Công cụ dev", lang: "Markdown", live: true, pane: true, run: power("openapiDiff") },
     "eml": { label: "Xem email .eml", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("eml") },
-    "anonymize": { label: "🛡 Ẩn danh dữ liệu nhất quán", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("anonymize") },
+    "anonymize": { label: "🛡 Ẩn danh dữ liệu nhất quán", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, when: () => DataMasking.on(), run: power("anonymize") },
     "sql-erd": { label: "SQL DDL → ERD / Struct", group: "Chuyển đổi", lang: c => PowerTools.state(c.id, "sql-erd").target ? ({ mermaid: "Mermaid", dbml: "DBML", ts: "TypeScript", go: "Go", cs: "C#", java: "Java" }[PowerTools.state(c.id, "sql-erd").target] || "Mermaid") : "Mermaid", live: true, pane: true, run: power("sqlErd") },
     "slides": { label: "🎞 Trình chiếu Markdown (Slide Deck)", group: "Preview", lang: "Markdown", live: true, preview: true, pane: true, run: power("slides") },
     "syntax-check": { label: "Kiểm cú pháp (không chạy code)", group: "Chạy code", lang: "Plain Text", live: d => { const s = Docs.get(d.link.src) || d; return (s.state ? s.state.doc.length : s.text.length) <= CodeLint.LIVE_MAX; }, pane: true, run: power("syntaxCheck") },
@@ -8809,7 +8850,7 @@ ${body(40)}
 })();
 // Phase 14d demo labels; content: PowerDemos in tools/one-editor-extras.js (js/devtools/curl-x509-protobuf-openapi-demos.js).
 (() => {
-  const LIST = { "curl-convert": "cURL → Python requests (che token / cookie)", "x509-pem": "Chứng chỉ X.509: chuỗi 2 cert + 1 cert hết hạn + khoá riêng", "protobuf-raw": "Protobuf thô (hex) → cây field", "openapi-petstore": "OpenAPI Pet Store → Tài liệu API (lọc, $ref vòng)" };
+  const LIST = { "curl-convert": "cURL → Python requests", "x509-pem": "Chứng chỉ X.509: chuỗi 2 cert + 1 cert hết hạn + khoá riêng", "protobuf-raw": "Protobuf thô (hex) → cây field", "openapi-petstore": "OpenAPI Pet Store → Tài liệu API (lọc, $ref vòng)" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
 // Phase 14e demo labels; content: PowerDemos in tools/one-editor-extras.js (js/editor/git-conflict-patch-demos.js).
@@ -8835,8 +8876,8 @@ ${body(40)}
     "table-pivot": "Phép bảng: pivot khối lượng theo desk × mã",
     "jsonl-lines": "JSONL: format từng dòng (1 dòng lỗi)",
     "toml-json": "TOML → JSON",
-    "env-compare": "So sánh .env: dev · staging · production (che giá trị)",
-    "har-viewer": "HAR: request · waterfall · Copy as cURL (che token)",
+    "env-compare": "So sánh .env: dev · staging · production",
+    "har-viewer": "HAR: request · waterfall · Copy as cURL",
     "json-schema-validate": "Kiểm JSON theo JSON Schema (có lỗi)",
     "openapi-diff": "OpenAPI diff v1 → v2: breaking / non-breaking",
     "eml-viewer": "Email .eml: HTML + ảnh cid + đính kèm",
@@ -10681,7 +10722,7 @@ const Docs = (() => {
       name: typeof init.name === "string" && init.name ? init.name : T("Chưa đặt tên"), lang: LangDetect.ids.includes(init.lang) ? init.lang : "",
       text, state: null, handle: init.handle || null, dirty: !!init.dirty, edited: !!init.edited, readOnly: !!init.readOnly, stale: !!init.stale && !!init.handle,
       eol: init.eol === "\r\n" || init.eol === "\r" ? init.eol : "\n", eolMixed: !!init.eolMixed, eolList: typeof init.eolList === "string" ? init.eolList : null, bom: !!init.bom,
-      bigStart: Number.isFinite(init.bigStart) ? init.bigStart : null,
+      bigStart: Number.isFinite(init.bigStart) ? init.bigStart : null, bare: init.bare === true || undefined,
       disk: init.disk && Number.isFinite(init.disk.size) && Number.isFinite(init.disk.mod) ? { size: init.disk.size, mod: init.disk.mod } : null, diskGuess: !!init.diskGuess,
       enc: [...Encoding.WRITABLE, ...Encoding.READ_ONLY].includes(init.enc) ? init.enc : "utf-8", link: init.link && typeof init.link.src === "string" ? { src: init.link.src, op: init.link.op, ...(init.link.opts && typeof init.link.opts === "object" ? { opts: init.link.opts } : {}) } : null,
       updated: +init.updated || Date.now(), pending: init.pending ?? true, scrollTop: 0, langApplied: null, pinned: !!init.pinned, hex: !!init.hex,
@@ -17790,6 +17831,9 @@ const SelectionSync = (() => {
 // OutputLink: running an operation on a tab writes a linked output tab ("name ⇢ op") in the OTHER view; re-running updates that same tab, live ops follow edits, user and hand-edited tabs are never silently overwritten.
 const OutputLink = (() => {
   const LIVE_MAX = 2000000;
+  // Results whose text carries raw values when made with data masking off (doc.bare).
+  const MASKED = new Set(["env-compare", "har", "sql-plan", "api-studio"]);
+  async function remask() { for (const out of Docs.list().filter(d => d.bare)) { const src = Docs.get(out.link?.src); if (src) await run(src, out.link.op, true); } }
   const timers = new Map(), runs = new Map();
   const find = (srcId, op) => Docs.list().find(d => d.kind === "output" && d.link && d.link.src === srcId && d.link.op === op);
 
@@ -17847,6 +17891,7 @@ const OutputLink = (() => {
       if (at < 0) Views.open(out, target, false); else if (!quiet) Views.activate(at, out.id, false);
     }
     out.noKeep = r.noKeep || undefined;
+    out.bare = MASKED.has(opId) && !DataMasking.on() || undefined;
     if (r.error) fail(src, r.error); else if (!quiet) report(src, op, out, r);
     return true;
   }
@@ -17878,7 +17923,7 @@ const OutputLink = (() => {
     }
   }
 
-  return { run, sourceEdited };
+  return { run, remask, sourceEdited };
 })();
 // Myers O(ND) diff over two arrays (=== compare) → ops [{op:"eq"|"del"|"ins", a?, b?}]; null when edit distance > limit.
 const SeqDiff = (() => {
@@ -28145,7 +28190,7 @@ const HotExit = (() => {
   const dropped = d => d.noKeep === "big" ? !d.edited && !d.dirty && (d.kind === "temp" || d.kind === "output") : !!d.noKeep;
   const serialize = (d, sealed) => ({
     id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || fromSecret(d) ? "" : dropped(d) ? d.noKeep === "big" ? T("Kết quả lấy từ file lớn, quá 5 MB nên không giữ qua tải lại trang — mở lại file rồi chạy lại.") : d.noKeep === "secret" ? T("Tab này lấy từ ghi chú có mật khẩu — nội dung không giữ qua tải lại trang.") : T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d) || !!d.stale && d.bigStart != null, sealed: sealed || d.sealed || undefined,
-    bigStart: !d.handle ? null : d.big ? d.big.start : d.bigStart, handle: d.handle || null, dirty: d.dirty, edited: d.edited,
+    bigStart: !d.handle ? null : d.big ? d.big.start : d.bigStart, handle: d.handle || null, dirty: d.dirty, edited: d.edited, bare: d.bare,
     readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link && fromSecret(d) ? { src: d.link.src, op: d.link.op } : d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, refs: secret(d) ? undefined : d.refs || undefined, daily: d.daily || undefined, disk: d.disk, diskGuess: d.diskGuess || undefined, remote: d.remote, marks: Bookmarks.linesOf(d),
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,
@@ -29523,7 +29568,7 @@ function registerGroupsAbcCommands(C, doc, hasDoc) {
   C("anonymize", "🛡 Ẩn danh dữ liệu nhất quán (trước khi hỏi AI)…", null, () => {
     const d = doc();
     if (d) OutputLink.run(d, "anonymize");
-  }, hasDoc);
+  }, () => DataMasking.on() && hasDoc());
   C("gitLog", "Git: lịch sử commit + so 2 nhánh / tag…", null, () => GitHistoryTab.open(GitStatus.list()[0]?.node));
   C("gitBlame", "Git: xem Blame từng dòng của tab đang mở…", null, () => PowerTools.use(() => GitLogBlame.blameActive()), hasDoc);
   C("imageAnnotate", "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…", null, () => PowerTools.use(() => {
@@ -29658,26 +29703,29 @@ const ShareLoader = (() => {
 
   // → { url, masked } of the open tabs, null when there is none; pw: encrypt the payload into a "#enc:" link (Crypt).
   async function link(pw = "") {
+    if (DataMasking.on()) await OutputLink.remask();
+    const left = d => d.bare && DataMasking.on();
     // A preview tab has no text and a ▶ Format result is made again: the source tab is marked and the link re-runs the op on it (format with its options).
     const docs = Views.groups.slice(0, Views.count).map(g => g.tabs.map(Docs.get).filter(d => d && d.kind !== "clone" && !Docs.isList(d))), all = docs.flat();
     let ran = all.filter(PreviewPane.isPreview), run = ran.length ? "preview" : "";
     if (!run) { ran = all.filter(d => d.kind === "output" && d.link?.op === "format" && all.some(s => s.id === d.link.src)); run = ran.length ? "format" : ""; }
     const shown = new Set(ran.map(d => d.link.src));
-    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: BigFile.shared(d) ?? Docs.text(d), preview: shown.has(d.id), doc: d })));
+    const views = docs.map(list => list.filter(d => !ran.includes(d) && !left(d)).map(d => ({ name: d.name, lang: d.lang, text: BigFile.shared(d) ?? Docs.text(d), preview: shown.has(d.id), doc: d })));
     if (!views.some(v => v.length)) return null;
     // An open .env compare keeps the values masked in this link too.
     const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har"), apiMask = all.some(d => d.link?.op === "api-studio") || views.flat().some(x => /^\uFEFF?\s*\{\s*"oneEditorApi"/.test(x.text.slice(0, 200)));
     // The source of an open plan pane is masked whatever its text looks like.
     const plans = new Set(all.filter(d => d.link?.op === "sql-plan").map(d => d.link.src)), isPlan = x => x.doc.link?.op !== "sql-plan" && (plans.has(x.doc.id) || PasteDetect.hasPlan(x.text)), planMask = views.flat().some(isPlan);
     // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
-    if (envMask || harMask || apiMask || planMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
-    if (envMask) EnvCmpOp.maskViews(views);
-    if (harMask) HarOp.maskViews(views);
-    if (apiMask) ApiStudio.maskViews(views);
-    if (planMask) SqlPlanOp.maskViews(views.flat().filter(isPlan));
+    const found = envMask || harMask || apiMask || planMask, hide = found && DataMasking.on();
+    if (hide) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (hide && envMask) EnvCmpOp.maskViews(views);
+    if (hide && harMask) HarOp.maskViews(views);
+    if (hide && apiMask) ApiStudio.maskViews(views);
+    if (hide && planMask) SqlPlanOp.maskViews(views.flat().filter(isPlan));
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask || apiMask || planMask, plan: planMask };
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: hide, plan: hide && planMask, raw: found && !hide, left: all.filter(left).length };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
   // PDF / picture tabs are binary: never put in a link.
@@ -29693,6 +29741,8 @@ const ShareLoader = (() => {
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
+    if (r.raw && !pw) notes.push(T("⚠ Link chưa che dữ liệu."));
+    if (r.left) notes.push(T("⚠ Bỏ khỏi link {n} kết quả tạo lúc tắt che dữ liệu — chạy lại trên tab nguồn.", { n: I18n.num(r.left) }));
     if (r.plan) notes.push(T("Tab execution plan được thay bằng báo cáo đã bỏ dữ liệu."));
     if (binary()) notes.push(T(BIN));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));
@@ -30677,6 +30727,7 @@ const Sessions = (() => {
       const base = { kind: d.kind, name: d.name, lang: d.lang, id: d.id };
       if (d.kind === "file" && d.handle && !d.dirty && !d.big && !d.hex) return { ...base, handle: d.handle };
       if (d.crypt || d.sealed) return { ...base, kind: "note" };
+      if (HotExit.hidden(d)) return null;
       if (HotExit.secret(d.link && Docs.get(d.link.src))) return null;
       return { ...base, text: Docs.text(d) };
     };
@@ -31342,6 +31393,14 @@ const LibraryPanel = (() => {
     get: () => $("uiTheme").value, set: v => { $("uiTheme").value = v; $("uiTheme").dispatchEvent(new Event("change")); }, def: "auto" });
   S({ id: "uiSize", group: "editor", type: "choice", label: "Cỡ giao diện", hint: "Cỡ chữ và icon của menu, thanh công cụ, Explorer, panel (không đổi chữ editor) — dùng chung mọi tool, chỉ áp trên màn rộng", choices: choose([["small", "Nhỏ"], ["medium", "Vừa"], ["large", "Lớn"]]),
     get: UiSize.get, set: UiSize.set, def: "medium" });
+  S({ id: "dataMasking", group: "editor", label: "Che dữ liệu nhạy cảm", hint: "Token, cookie, giá trị .env, dữ liệu trong plan… ở pane kết quả, báo cáo và link — dùng chung mọi tool. Tắt ⇒ hiện và chia sẻ nguyên dữ liệu",
+    get: DataMasking.on, set: DataMasking.set, def: false });
+  const MASKED_OPS = new Set(["env-compare", "har", "curl-convert", "sql-plan", "api-studio", "trace-latency", "anonymize"]);
+  DataMasking.onChange(() => {
+    Toolbar.fill();
+    for (const out of Docs.list().filter(d => d.kind === "output" && MASKED_OPS.has(d.link?.op))) { const src = Docs.get(out.link.src); if (src) OutputLink.run(src, out.link.op, true); }
+    Settings.changed();
+  });
   const font = () => (Prefs.get("font", 13) | 0) || 13;
   S({ id: "font", group: "editor", type: "number", label: "Cỡ chữ editor (px)", hint: "9–28 — Ctrl+= / Ctrl+- / Ctrl+0 cũng đổi", min: 9, max: 28,
     get: font, set: v => { if (v !== font()) Actions.zoom(v === 13 ? 0 : v - font()); }, def: 13 });

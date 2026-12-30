@@ -79,7 +79,7 @@ const FinAppEvents = (() => {
           closeReplyMenus();
           FinExplainMenu.printMessage(m, a.S.tab, a.analyse, a.note);
         } else if (act.dataset.act === "download-one" && m) {
-          const isMask = $("maskShare").checked;
+          const isMask = FinLink.masked();
           const out = isMask ? FinLink.maskText(m.raw) : m.raw;
           if (isMask && FinBlocks.parse(out).messages.length !== 1) return a.note(T("✖ Không che an toàn được điện này."), "bad");
           const idr = a.S.a.chks[a.S.sel]?.identity;

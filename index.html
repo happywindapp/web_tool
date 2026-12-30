@@ -125,6 +125,7 @@ dialog p { margin:0 0 12px; color:var(--body); overflow-wrap:anywhere; }
 #backup-say { margin:0 20px; } #backup-say:not(:empty) { margin-bottom:20px; }
 .backup-say.good { color:#15803d; } .backup-say.bad { color:#b91c1c; }
 :root[data-theme=dark] .backup-say.good { color:#86efac; } :root[data-theme=dark] .backup-say.bad { color:#fca5a5; }
+footer .masking { grid-column:1/-1; justify-self:start; display:inline-flex; gap:6px; align-items:center; margin-bottom:6px; cursor:pointer; }
 footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margin-bottom:6px; }
 @media (pointer:coarse) { .backup-line { min-height:44px; } }
 @media (pointer:coarse) { .give-main, .give-other, .give-samples .give-other { min-height:44px; padding:10px 16px; } }
@@ -393,6 +394,7 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
 <footer>
   <div class="wrap">
     <button type="button" class="give-other" data-backup>💾 Sao lưu, nhập lại dữ liệu</button>
+    <label class="masking" title="Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu"><input type="checkbox" class="masking-pick" autocomplete="off"> Che dữ liệu nhạy cảm trong các công cụ</label>
     <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
     <span>Email:</span><a href="mailto:quan.phanngocminh.111@gmail.com">quan.phanngocminh.111@gmail.com</a>
     <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
@@ -675,10 +677,35 @@ const HOME_EN = {
   "✔ Đã hoàn tác.": "✔ Undone.",
   "{n} mục đã được công cụ khác sửa sau khi nhập nên giữ nguyên.": "{n} items were changed by a tool after the restore and were left alone.",
   "Đổi máy? Sao lưu dữ liệu…": "New computer? Back up your data…",
+  "Che dữ liệu nhạy cảm trong các công cụ": "Mask sensitive data in the tools",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
   "💾 Sao lưu, nhập lại dữ liệu": "💾 Back up or restore data",
   "Không có công cụ phù hợp.": "No matching tools.", "Ghim / bỏ ghim": "Pin / unpin",
 };
 I18n.add(HOME_EN);
+// Data masking on / off, off until switched on: one localStorage key shared by every tool; html[data-masking] shows or hides .mask-only controls, every input.masking-pick is bound.
+const DataMasking = (() => {
+  const KEY = "web-tool.data-masking", listeners = [];
+  let now = false;
+  const saved = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return now; } };
+  const picks = () => document.querySelectorAll("input.masking-pick");
+  function apply(v) {
+    const changed = v !== now;
+    now = v;
+    document.documentElement.dataset.masking = v ? "on" : "off";
+    picks().forEach(c => { c.checked = v; });
+    if (changed) listeners.forEach(fn => fn(v));
+  }
+  function set(v) {
+    try { localStorage.setItem(KEY, v ? "on" : "off"); } catch { /* private mode: the choice lasts this page only */ }
+    apply(!!v);
+  }
+  const sync = () => apply(saved());
+  sync();
+  picks().forEach(c => c.addEventListener("change", () => set(c.checked)));
+  addEventListener("storage", e => { if (e.key === KEY || e.key === null) sync(); });
+  return { on: () => now, set, sync, onChange: fn => listeners.push(fn) };
+})();
 // One entry per card: group, network label, extra search words (no accents), sample key, launch date of a new tool.
 const TOOL_CARDS = {
   "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose upcom etf co phieu stock trai phieu chung quyen phai sinh gia", demo: "banks" },
@@ -2136,7 +2163,7 @@ const STORAGE_GROUPS = [
   { id: "data-workbench", prefixes: ["web_tool.data-workbench."], own: true },
   { id: "diagram-editor", prefixes: ["mermaid-editor:", "diagram-editor:"] },
   { id: "study", name: "Ôn thi chứng chỉ", prefixes: ["study."] },
-  { id: "home", name: "Trang chủ, giao diện chung", prefixes: ["web_tool.home", "web_tool.theme", "web_tool.lang", "web-tool.ui-size"] },
+  { id: "home", name: "Trang chủ, giao diện chung", prefixes: ["web_tool.home", "web_tool.theme", "web_tool.lang", "web-tool.ui-size", "web-tool.data-masking"] },
   { id: "other", name: "Khác", prefixes: ["web_tool."] },
 ];
 // Pure: one backup file for every tool. Values stay the exact strings found in localStorage; they are never parsed here.
@@ -3322,6 +3349,7 @@ const HomeApp = (() => {
   // Storage changed under the page (import or undo of a backup).
   function refresh() {
     dispatchEvent(new Event("home-reload"));
+    DataMasking.sync();
     let lang = null;
     try { lang = localStorage.getItem("web_tool.lang"); } catch { /* storage blocked */ }
     if ((lang === "vi" || lang === "en") && lang !== I18n.lang) I18n.set(lang);

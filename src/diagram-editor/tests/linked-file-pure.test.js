@@ -12,7 +12,7 @@ const load = (...files) => vm.runInContext(
   "\n;Object.assign(globalThis, { MdBlocks, LinkedFilePure });",
   ctx
 );
-load("js/core/markdown-fence-extractor.js", "js/core/linked-file-pure.js");
+load("../data-workbench/js/diff/myers-sequence-diff.js", "js/core/markdown-fence-extractor.js", "js/core/linked-file-pure.js");
 const { MdBlocks, LinkedFilePure } = ctx;
 
 const enc = s => new TextEncoder().encode(s);
@@ -230,4 +230,30 @@ test("applySaveResult resets dirty and updates block rawBody for subsequent save
   const p2 = LinkedFilePure.planSave(st, edit2, p1.nextBytes, MdBlocks);
   assert.equal(p2.action, "write");
   assert.equal(new TextDecoder().decode(p2.nextBytes), "# Doc\n```dbml\nTable t {\n  id uuid\n}\n```\n");
+});
+
+test("mixed EOL: only the edited line changes on disk", () => {
+  const bytes = enc("flowchart LR\r\n  A --> B\n  B --> C\r\n  C --> D\r\n");
+  const st = LinkedFilePure.createState({ name: "x.mmd", mtime: 1, bytes });
+  const plan = LinkedFilePure.planSave(st, st.base.replace("C --> D", "C --> E"), bytes, MdBlocks);
+  assert.equal(new TextDecoder().decode(plan.nextBytes), "flowchart LR\r\n  A --> B\n  B --> C\r\n  C --> E\r\n");
+});
+
+test("markdown: a line that looks like the closing fence makes both fences longer", () => {
+  const F = "`".repeat(3), raw = ["# T", "", F + "mermaid", "flowchart LR", "  A --> B", F, "", "tail", F + "js", "x", F, ""].join("\n"), bytes = enc(raw);
+  const block = MdBlocks.extract(raw)[0], st = LinkedFilePure.createState({ name: "a.md", mtime: 1, bytes, block });
+  const edited = st.base + "\n%% note\n" + F + "\n  B --> C";
+  const plan = LinkedFilePure.planSave(st, edited, bytes, MdBlocks), out = new TextDecoder().decode(plan.nextBytes);
+  const again = MdBlocks.extract(out);
+  assert.equal(again[0].code, edited);
+  assert.ok(out.includes("\n" + F + "`mermaid\n") && out.endsWith("tail\n" + F + "js\nx\n" + F + "\n"), out);
+  assert.equal(out.slice(plan.nextBlock.bodyStart, plan.nextBlock.bodyEnd), plan.nextBlock.rawBody);
+  const next = LinkedFilePure.applySaveResult(st, plan, { mtime: 2, size: plan.nextBytes.length });
+  assert.equal(LinkedFilePure.planSave(next, edited + "\n  C --> D", plan.nextBytes, MdBlocks).action, "write");
+});
+
+test("the tab follows the file extension", () => {
+  const E = { mermaid: { accept: ".mmd,.md,.txt" }, plantuml: { accept: ".puml,.txt" }, dbml: { accept: ".dbml,.sql,.txt" } };
+  const tab = (n, cur = "mermaid") => LinkedFilePure.tabForName(n, E, cur);
+  assert.deepEqual([tab("a.DBML"), tab("b.puml"), tab("c.mmd"), tab("d.txt", "dbml"), tab("e.md"), tab("noext"), tab("f.zip")], ["dbml", "plantuml", "mermaid", "", "", "", ""]);
 });

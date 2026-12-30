@@ -94,7 +94,7 @@ const ApiEval = (() => {
     const bad = hits.find(h => !ok(h.node));
     const at = bad || hits[0];
     const path = JsonPath.pathText(at.path);
-    return res(!bad, "value", secretPath(path) ? HIDE : hideBody(show(at.node), values).slice(0, 200), path);
+    return res(!bad, "value", on() && secretPath(path) ? HIDE : hideBody(show(at.node), values).slice(0, 200), path);
   }
 
   // Two responses → { status, time, headers: [{ k, a, b, noisy }] (differences only), body: { kind, diffs?, same?, more? } }; null = one side does not have it.
@@ -107,19 +107,21 @@ const ApiEval = (() => {
   }
 
   // Text for the screen, reports and links: the values typed for this session, token shapes and secret fields replaced.
+  const on = () => typeof DataMasking === "undefined" || DataMasking.on();
   const secretPath = p => HarModel.isSecret(/([\w-]+)["'\]]*(?:\[\d+\])*$/.exec(p)?.[1] || "");
   function hide(s, values = [], path = "") {
+    if (!on()) return s;
     if (path && secretPath(path)) return HIDE;
     let out = s;
     for (const v of values) if (v && v.length >= 4) out = out.split(v).join(HIDE);
     return out.replace(JWT, HIDE);
   }
   const put = (k, v) => /^\s*(?:\w+\s+)?\{\{[^{}]+\}\}\s*$/.test(v) ? v : HIDE;
-  const hideBody = (s, values) => hide(SecretText.scan(s, HarModel.isSecret, put), values);
-  const hideHeader = (k, v, values) => HarModel.isSecret(k) ? HIDE : hide(SecretText.url(v, HarModel.isSecret, put), values);
+  const hideBody = (s, values) => !on() ? s : hide(SecretText.scan(s, HarModel.isSecret, put), values);
+  const hideHeader = (k, v, values) => !on() ? v : HarModel.isSecret(k) ? HIDE : hide(SecretText.url(v, HarModel.isSecret, put), values);
 
   // Any text tab used as a response: header lines and body.
-  const hideRaw = (s, values) => { const cut = /^\s*HTTP\/[\d.]+ /.test(s) ? s.search(/\r?\n\r?\n/) : 0, head = cut < 0 ? s : s.slice(0, cut), body = cut < 0 ? "" : s.slice(cut); return head.split("\n").map(l => { const m = /^([^:\s]+)(\s*:\s*)(.*?)(\r?)$/.exec(l); return m ? m[1] + m[2] + hideHeader(m[1], m[3], values) + m[4] : l; }).join("\n") + hideBody(body, values); };
+  const hideRaw = (s, values) => { if (!on()) return s; const cut = /^\s*HTTP\/[\d.]+ /.test(s) ? s.search(/\r?\n\r?\n/) : 0, head = cut < 0 ? s : s.slice(0, cut), body = cut < 0 ? "" : s.slice(cut); return head.split("\n").map(l => { const m = /^([^:\s]+)(\s*:\s*)(.*?)(\r?)$/.exec(l); return m ? m[1] + m[2] + hideHeader(m[1], m[3], values) + m[4] : l; }).join("\n") + hideBody(body, values); };
 
   return { OPS, HIDE, HITS, hideRaw, parseResponse, fromHar, match, evaluate, compare, hide, hideBody, hideHeader, secretPath, json };
 })();

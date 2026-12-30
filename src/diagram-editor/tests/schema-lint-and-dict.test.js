@@ -169,3 +169,8 @@ test("data-dict: Markdown escapes pipes/newlines and .xlsx roundtrips every cell
   assert.equal(aoa[2][8], "Có dấu | pipe & tiếng Việt\n@SUM(A1:A2)");
   assert.equal(aoa[6][8], "+cmd|-1");
 });
+
+test("data-dict: the filter ignores the case of table names", () => {
+  const schema = parseDbml("Table Orders { id int [pk] }\nTable users { id int [pk] }");
+  assert.deepEqual([...DataDict.filterSchema(schema, new Set(["public.Orders"])).tables.map(t => t.name)], ["Orders"]);
+});

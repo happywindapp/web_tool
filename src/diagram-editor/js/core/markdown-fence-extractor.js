@@ -79,6 +79,8 @@ const MdBlocks = (() => {
               code,
               preview: preview.trim().slice(0, 80),
               indent: cur.indent,
+              fence: cur.fence,
+              fenceLen: cur.len,
               openStart: cur.openStart,
               bodyStart: cur.bodyStart,
               bodyEnd: ln.start,

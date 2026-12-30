@@ -3,7 +3,7 @@ I18n.add({
   "Xem HAR (request · waterfall · cURL)": "HAR viewer (requests · waterfall · cURL)",
   "Kiểm JSON theo JSON Schema": "Validate JSON against a JSON Schema",
   "Xem email .eml": "View .eml e-mail",
-  "HAR: request · waterfall · Copy as cURL (che token)": "HAR: requests · waterfall · Copy as cURL (tokens masked)",
+  "HAR: request · waterfall · Copy as cURL": "HAR: requests · waterfall · Copy as cURL",
   "Kiểm JSON theo JSON Schema (có lỗi)": "Validate JSON against JSON Schema (with errors)",
   "Email .eml: HTML + ảnh cid + đính kèm": "E-mail .eml: HTML + cid image + attachments",
   "HAR (log mạng DevTools)": "HAR (DevTools network log)",

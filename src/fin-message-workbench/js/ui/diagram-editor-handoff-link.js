@@ -34,8 +34,8 @@ const DiagramHandoff = (() => {
     const selChip = opts.selectedLabel
       ? ` <span class="rc-sel-chip" title="${esc(T("Đang chọn 1 nhóm cho sơ đồ luồng"))}"><span>${esc(opts.selectedLabel)}</span><button type="button" id="rcClearSel" title="${esc(T("Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc"))}" aria-label="${esc(T("Bỏ chọn nhóm"))}">×</button></span>`
       : "";
-    return ` <a class="btn${hasGroups ? "" : " is-disabled"}" id="rcDiagOpen" data-diagram-handoff target="_blank" rel="noopener"${hasGroups ? "" : ' aria-disabled="true"'} title="${esc(T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)"))}">🗺 ${esc(T("Sơ đồ luồng"))}</a>`
-      + ` <button type="button" id="rcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)"))}"${hasGroups ? "" : " disabled"}>${esc(T("Chép Mermaid"))}</button>`
+    return ` <a class="btn${hasGroups ? "" : " is-disabled"}" id="rcDiagOpen" data-diagram-handoff target="_blank" rel="noopener"${hasGroups ? "" : ' aria-disabled="true"'} title="${esc(T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới)"))}">🗺 ${esc(T("Sơ đồ luồng"))}</a>`
+      + ` <button type="button" id="rcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram vào clipboard"))}"${hasGroups ? "" : " disabled"}>${esc(T("Chép Mermaid"))}</button>`
       + selChip;
   }
 
@@ -60,7 +60,7 @@ const DiagramHandoff = (() => {
     });
 
     const num = I18n.num;
-    const openTip = T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)");
+    const openTip = T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới)");
     let blockedReason = "";
 
     copyBtn.onclick = async () => {

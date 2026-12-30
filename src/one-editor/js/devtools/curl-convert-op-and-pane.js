@@ -26,7 +26,7 @@ const CurlOp = (() => {
     try { req = http ? CurlConv.parseHttp(t) : CurlConv.parse(t); } catch (e) { throw Object.assign(new Error(T(ERR[e.code] || e.message)), { warn: true }); }
     const o = opts(c.id), target = http ? "curl" : o.target;
     PowerTools.state(c.id, OP).lang = CurlConv.LANG[target];
-    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: maskUser(req.base), target: NAMES[target] }), ...req.notes.map(noteText)];
+    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: DataMasking.on() ? maskUser(req.base) : req.base, target: NAMES[target] }), ...req.notes.map(noteText)];
     return { text: CurlGen.gen(req, target).replace(/\n?$/, "\n"), notes, view: { kind: "curl", srcId: c.id, req, http, target, o } };
   }
 
@@ -48,12 +48,12 @@ const CurlOp = (() => {
 
 const PvCurl = {
   create(p) {
-    const { mk, button } = PowerUi;
+    const { mk, button } = PowerUi, bare = () => v.reveal || !DataMasking.on();
     const target = mk("select", "cu-target"), eye = button("", () => { v.reveal = !v.reveal; if (v.last) render(); });
     const link = button("", () => v.last && CurlOp.share(v.last.srcId, CurlOp.hasSecret(v.last.req)));
     const v = { el: mk("div", "pv-curl"), tools: [target, eye, link], last: null, reveal: false };
     target.onchange = () => v.last && CurlOp.set(v.last.srcId, { target: target.value });
-    const masked = (k, val) => CurlConv.SECRET.test(k) && !v.reveal;
+    const masked = (k, val) => CurlConv.SECRET.test(k) && !bare();
     const cell = (k, val) => mk("td", masked(k, val) ? "cu-mask" : "", masked(k, val) ? "••••" : val);
 
     function table(title, rows) {
@@ -68,11 +68,11 @@ const PvCurl = {
     function render() {
       const d = v.last, r = d.req, secret = CurlOp.hasSecret(r);
       p.type.textContent = d.http ? T(".http → curl") : T("cURL → {target}", { target: CurlOp.NAMES[d.target] });
-      eye.hidden = !secret;
+      eye.hidden = !secret || !DataMasking.on();
       eye.textContent = v.reveal ? T("🙈 Ẩn secret") : T("👁 Hiện secret");
       target.disabled = d.http;
       target.title = d.http ? T("Tab .http luôn đổi sang curl") : T("Ngôn ngữ / thư viện của code sinh ra");
-      const url = (v.reveal ? r.base : CurlOp.maskUser(r.base)) + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
+      const url = (bare() ? r.base : CurlOp.maskUser(r.base)) + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
       const parts = [mk("div", "cu-line", null)];
       parts[0].append(mk("span", "cu-method cu-m-" + r.method.toLowerCase(), r.method), mk("span", "cu-url", url));
       if (r.notes.length) { const ul = mk("ul", "cu-notes"); r.notes.forEach(n => ul.append(mk("li", "", "⚠ " + CurlOp.noteText(n)))); parts.push(ul); }

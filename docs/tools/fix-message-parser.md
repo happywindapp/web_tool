@@ -1,5 +1,7 @@
 # Tool: FIX Parser
 
+> **Công tắc che dữ liệu (ADR #50):** mặc định **tắt**. Ô `Tính năng che` ở header; tắt ⇒ ẩn nút `🕶 Che dữ liệu…`, chia sẻ / lưu không hỏi, link mang nguyên dữ liệu (lựa chọn đặt mật khẩu cho link nằm trong hộp hỏi nên cũng chỉ có khi bật). Các mục về che và chia sẻ an toàn bên dưới mô tả lúc **bật**.
+
 > File: [`tools/fix-message-parser.html`](../../tools/fix-message-parser.html) — **file sinh ra** từ
 > [`src/fix-message-parser/`](../../src/fix-message-parser/) bằng `pwsh scripts/build-single-file-tool.ps1 -Tool fix-message-parser` (ADR #7).
 > Luật chung mọi tool: `docs/architecture/`, `docs/security/`, `docs/decisions/`.

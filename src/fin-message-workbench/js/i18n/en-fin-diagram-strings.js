@@ -2,8 +2,8 @@
 I18n.add({
   "Sơ đồ luồng": "Flow diagram",
   "Chép Mermaid": "Copy Mermaid",
-  "Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)": "Open Mermaid flow diagram in Diagram Editor (new tab; respects Mask data and ⚙ BIC)",
-  "Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)": "Copy Mermaid sequenceDiagram code to clipboard (respects Mask data and ⚙ BIC)",
+  "Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới)": "Open Mermaid flow diagram in Diagram Editor (new tab)",
+  "Chép mã Mermaid sequenceDiagram vào clipboard": "Copy Mermaid sequenceDiagram code to clipboard",
   "Đang chọn 1 nhóm cho sơ đồ luồng": "1 group selected for flow diagram",
   "Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc": "Clear group selection to export all filtered groups",
   "Bỏ chọn nhóm": "Clear group selection",

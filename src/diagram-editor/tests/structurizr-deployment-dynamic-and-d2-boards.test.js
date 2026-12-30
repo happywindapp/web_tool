@@ -210,3 +210,69 @@ test("samples: deployment and boards keys exist", () => {
   assert.ok(STRUCTURIZR_SAMPLES.deployment);
   assert.ok(D2_SAMPLES.boards);
 });
+
+const dyn = steps => P.parse(`workspace {
+  model {
+    a = softwareSystem "A"
+    b = softwareSystem "B"
+    r1 = a -> b "Calls" "HTTPS"
+  }
+  views {
+    dynamic * "d" {
+      ${steps}
+    }
+  }
+}`);
+
+test("structurizr dynamic: a reply runs against the relationship and does not take its description", () => {
+  const ws = dyn('a -> b "Ask"\n      b -> a\n      b -> a "Answer"');
+  assert.deepEqual([...ws.errors], []);
+  assert.deepEqual([...ws.views[0].steps.map(s => [s.from.id, s.to.id, s.description, s.technology].join("|"))], ["a|b|Ask|HTTPS", "b|a||HTTPS", "b|a|Answer|HTTPS"]);
+});
+
+test("structurizr dynamic: a step may name the relationship by its identifier", () => {
+  const ws = dyn('r1\n      r1 "Again"\n      5: r1 "Fifth"');
+  assert.deepEqual([...ws.errors], []);
+  assert.deepEqual([...ws.views[0].steps.map(s => s.order + "|" + s.description)], ["1|Calls", "2|Again", "5|Fifth"]);
+  const bad = dyn("nope");
+  assert.equal(bad.errors.length, 1);
+  assert.equal(bad.errors[0].args.id, "nope");
+});
+
+test("structurizr deployment: a scoped include * keeps every infrastructure node and leaves other systems out", () => {
+  const ws = P.parse(`workspace {
+    model {
+      s = softwareSystem "S" {
+        api = container "API"
+      }
+      o = softwareSystem "Other" {
+        job = container "Job"
+      }
+      m = softwareSystem "Mail"
+      api -> job "Feeds"
+      api -> m "Sends"
+      deploymentEnvironment "Live" {
+        deploymentNode "Edge" {
+          infrastructureNode "Firewall"
+        }
+        deploymentNode "App" {
+          containerInstance api
+        }
+        deploymentNode "Far" {
+          containerInstance job
+        }
+        deploymentNode "Cloud" {
+          softwareSystemInstance m
+        }
+      }
+    }
+    views {
+      deployment s "Live" "dep" {
+        include *
+      }
+    }
+  }`);
+  const text = V.dot(ws, V.list(ws)[0]).text;
+  for (const name of ["Firewall", "Edge", "API", "Mail", "Cloud"]) assert.ok(text.includes(name), name);
+  for (const name of ["Job", "Far"]) assert.ok(!text.includes(name), name);
+});

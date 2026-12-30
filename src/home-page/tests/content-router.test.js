@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, included, load, plain } = require("./load-home-modules.js");
 
-const upTo = included.slice(0, included.indexOf("js/model/content-router.js") + 1).filter(f => !/feature-list|home-state|feature-search/.test(f));
+const upTo = included.slice(0, included.indexOf("js/model/content-router.js") + 1).filter(f => !/feature-list|home-state|feature-search|data-masking-switch/.test(f));
 const { ContentRouter: R, I18n, FileHandoff } = load([...upTo, "js/model/one-editor-file-handoff.js"], ["ContentRouter", "I18n", "FileHandoff"], { document: undefined });
 const S = "\x01", FIX = `8=FIX.4.4${S}9=5${S}35=D${S}55=ABC${S}10=001${S}`, FIN = "{1:F01DEMOVNVXXXXX0000000000}{2:I598VSDSVN03XXXXN}{4:\r\n:20:DEMO1\r\n-}";
 const go = (text, name) => { const t = R.route(text, name).targets[0]; return t.tool + " " + (t.payload.tab || t.payload.run || ""); };

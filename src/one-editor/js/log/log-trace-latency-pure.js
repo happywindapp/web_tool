@@ -164,13 +164,13 @@ function logTraceFactory(P, LP) {
     t = t.replace(/(@\w+|\$\d+)(\s*=\s*)(?:N?'(?:[^']|'')*(?:'|$)|[^\s,;)\]]+)/g, "$1$2?");
     return sql ? t.replace(/N?'(?:[^']|'')*(?:'|$)/g, "?").replace(/([=<>(,]\s*)-?\d[\d.]*/g, "$1?") : t.replace(/(\)=\()[^)]*(\)|$)/g, "$1?$2");
   }
-  // Report data: every id gets an alias, the same id the same alias; log text only when asked for (d.raw), with its ids replaced.
+  // Report data: every id gets an alias, the same id the same alias; log text only when asked for (d.raw), with its ids replaced. d.bare = as it is in the log.
   function report(st, d) {
-    const map = new Map(), n = {}, alias = (kind, v) => { const k = kind + ":" + v; let a = map.get(k); if (!a) { n[kind] = (n[kind] || 0) + 1; map.set(k, a = kind + "_" + String(n[kind]).padStart(3, "0")); } return a; };
+    const map = new Map(), n = {}, alias = (kind, v) => { if (d.bare) return v; const k = kind + ":" + v; let a = map.get(k); if (!a) { n[kind] = (n[kind] || 0) + 1; map.set(k, a = kind + "_" + String(n[kind]).padStart(3, "0")); } return a; };
     const list = traces(st, { filter: "all", sort: "problem", n: d.top || 20 }).rows.map(r => {
       const x = trace(st, r.i, 60), id = alias(x.kind.toUpperCase(), x.id);
       const hide = (t, e) => { for (const [k, v] of [[x.kind.toUpperCase(), x.id], ["REQUEST", e.req], ["ORDER", st.order[e.g]]]) if (v) t = t.split(v).join(alias(k, v)); return t; };
-      return { ...r, id, t1: x.t1, callN: x.callN, calls: x.calls.map(c => ({ svc: c.svc, req: c.req ? alias("REQUEST", c.req) : "", att: c.att, st: c.st, t0: c.t0, t1: c.t1, d: c.d })), lines: d.raw ? x.evs.filter(e => e.lvl === 2).slice(0, 5).map(e => ({ svc: e.svc, text: noValues(hide(e.text, e), e.sql) })) : [] };
+      return { ...r, id, t1: x.t1, callN: x.callN, calls: x.calls.map(c => ({ svc: c.svc, req: c.req ? alias("REQUEST", c.req) : "", att: c.att, st: c.st, t0: c.t0, t1: c.t1, d: c.d })), lines: d.raw ? x.evs.filter(e => e.lvl === 2).slice(0, 5).map(e => ({ svc: e.svc, text: d.bare ? e.text : noValues(hide(e.text, e), e.sql) })) : [] };
     });
     return { sum: summary(st), list };
   }

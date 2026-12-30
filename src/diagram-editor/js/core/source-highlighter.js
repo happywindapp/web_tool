@@ -1,6 +1,6 @@
 // Approximate colouring for the overlay <pre> (no grammar): comments, strings, arrows, keywords of the active engine.
 const Highlight = (() => {
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const ARROW = String.raw`(?:<\|?|[ox*](?=[-=.]))?[-=.~]{2,}(?:\|?>{1,2}|[x)o*](?!\w))?|<?-+>{1,2}`;
   const cache = new Map();
 

@@ -7972,9 +7972,9 @@ const RecipeOps = (() => {
     json: { label: "JSON format", group: "Dữ liệu", run: (v, a, env) => json(v, "  ", env) },
     jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: (v, a, env) => json(v, "", env) },
     jsonPick: { label: "JSON: chỉ giữ trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường (a, b.c)", type: "text", def: "" }], run: (v, a, env) => pick(v, a.fields, env) },
-    jsonMask: { label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
+    jsonMask: { masking: true, label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
     csv: { label: "JSON → CSV", group: "Dữ liệu", args: [{ k: "guard", label: "Chặn công thức bảng tính", type: "check", def: true }], run: csv },
-    anon: { label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
+    anon: { masking: true, label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
     jsonEsc: { label: "JSON escape", group: "Dữ liệu", run: v => StrTools.jsonEscape(text(v)) },
     jsonUnesc: { label: "JSON unescape", group: "Dữ liệu", run: v => StrTools.jsonUnescape(text(v)) },
     jwt: { label: "JWT decode (không kiểm chữ ký)", group: "Dữ liệu", run: v => DevReport.jwt(text(v)).text },
@@ -8340,7 +8340,7 @@ const PvRecipe = {
 
     function fillAdd() {
       const groups = {};
-      for (const [id, o] of Object.entries(RecipeOps.OPS)) if (id !== "my-op") (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
+      for (const [id, o] of Object.entries(RecipeOps.OPS)) if (id !== "my-op" && (!o.masking || DataMasking.on())) (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
       if (MyOps.list().length) { groups.mine = mk("optgroup", "", null, { label: T(MyOps.GROUP) }); MyOps.list().forEach(o => groups.mine.append(mk("option", "", o.name, { value: o.id }))); }
       add.replaceChildren(mk("option", "", T("+ Thêm bước…"), { value: "" }), ...Object.values(groups));
     }
@@ -8425,6 +8425,7 @@ const PvRecipe = {
       if (v.last) { v.key = ""; rows(); states(); }
     };
     v.destroy = MyOps.onChange(() => v.labels());
+    add.addEventListener("focus", fillAdd);
     // Typing in an arg keeps its box: rows are rebuilt only when the step list itself changed.
     v.show = d => {
       v.last = d;
@@ -12413,7 +12414,7 @@ const CurlOp = (() => {
     try { req = http ? CurlConv.parseHttp(t) : CurlConv.parse(t); } catch (e) { throw Object.assign(new Error(T(ERR[e.code] || e.message)), { warn: true }); }
     const o = opts(c.id), target = http ? "curl" : o.target;
     PowerTools.state(c.id, OP).lang = CurlConv.LANG[target];
-    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: maskUser(req.base), target: NAMES[target] }), ...req.notes.map(noteText)];
+    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: DataMasking.on() ? maskUser(req.base) : req.base, target: NAMES[target] }), ...req.notes.map(noteText)];
     return { text: CurlGen.gen(req, target).replace(/\n?$/, "\n"), notes, view: { kind: "curl", srcId: c.id, req, http, target, o } };
   }
 
@@ -12435,12 +12436,12 @@ const CurlOp = (() => {
 
 const PvCurl = {
   create(p) {
-    const { mk, button } = PowerUi;
+    const { mk, button } = PowerUi, bare = () => v.reveal || !DataMasking.on();
     const target = mk("select", "cu-target"), eye = button("", () => { v.reveal = !v.reveal; if (v.last) render(); });
     const link = button("", () => v.last && CurlOp.share(v.last.srcId, CurlOp.hasSecret(v.last.req)));
     const v = { el: mk("div", "pv-curl"), tools: [target, eye, link], last: null, reveal: false };
     target.onchange = () => v.last && CurlOp.set(v.last.srcId, { target: target.value });
-    const masked = (k, val) => CurlConv.SECRET.test(k) && !v.reveal;
+    const masked = (k, val) => CurlConv.SECRET.test(k) && !bare();
     const cell = (k, val) => mk("td", masked(k, val) ? "cu-mask" : "", masked(k, val) ? "••••" : val);
 
     function table(title, rows) {
@@ -12455,11 +12456,11 @@ const PvCurl = {
     function render() {
       const d = v.last, r = d.req, secret = CurlOp.hasSecret(r);
       p.type.textContent = d.http ? T(".http → curl") : T("cURL → {target}", { target: CurlOp.NAMES[d.target] });
-      eye.hidden = !secret;
+      eye.hidden = !secret || !DataMasking.on();
       eye.textContent = v.reveal ? T("🙈 Ẩn secret") : T("👁 Hiện secret");
       target.disabled = d.http;
       target.title = d.http ? T("Tab .http luôn đổi sang curl") : T("Ngôn ngữ / thư viện của code sinh ra");
-      const url = (v.reveal ? r.base : CurlOp.maskUser(r.base)) + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
+      const url = (bare() ? r.base : CurlOp.maskUser(r.base)) + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
       const parts = [mk("div", "cu-line", null)];
       parts[0].append(mk("span", "cu-method cu-m-" + r.method.toLowerCase(), r.method), mk("span", "cu-url", url));
       if (r.notes.length) { const ul = mk("ul", "cu-notes"); r.notes.forEach(n => ul.append(mk("li", "", "⚠ " + CurlOp.noteText(n)))); parts.push(ul); }
@@ -16461,11 +16462,11 @@ const EnvCmpOp = (() => {
 
   function run(t, c) {
     const src = Docs.get(c.id), o = opts(c.id), list = files(src, o, t), m = J.envMatrix(list), s = m.stats, n = I18n.num;
-    const notes = [T("{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same} — giá trị đang che.", { keys: n(m.keys.length), files: n(list.length), diff: n(s.diff), missing: n(s.missing), same: n(s.same) })];
+    const notes = [T(DataMasking.on() ? "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same} — giá trị đang che." : "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same}.", { keys: n(m.keys.length), files: n(list.length), diff: n(s.diff), missing: n(s.missing), same: n(s.same) })];
     if (list.length < 2) notes.push(T("Mở thêm tab .env khác (vd .env.production) để so."));
     if (m.dup.length) notes.push(T("Key lặp: {list} — lấy giá trị cuối (như dotenv).", { list: m.dup.slice(0, 5).map(d => d.key + " (" + d.file + ":" + d.line + ")").join(", ") }));
     if (m.bad.length) notes.push(T("{n} dòng không đọc được (không phải KEY=giá trị), bỏ qua: {list}", { n: n(m.bad.length), list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") + (m.bad.length > 5 ? "…" : "") }));
-    return { text: J.envMarkdown(m, false, labels(), o.only), view: { kind: "envcmp", srcId: c.id, m, all: tabs(src).map(d => d.name), o }, notes, tone: s.diff || s.missing || m.bad.length ? "warn" : "good" };
+    return { text: J.envMarkdown(m, !DataMasking.on(), labels(), o.only), noKeep: !DataMasking.on() && tabs(src).some(d => HotExit.hidden(d) || HotExit.fromSecret(d)) ? "secret" : undefined, view: { kind: "envcmp", srcId: c.id, m, all: tabs(src).map(d => d.name), o }, notes, tone: s.diff || s.missing || m.bad.length ? "warn" : "good" };
   }
   function set(srcId, o) {
     PowerUi.saveOpts(srcId, OP, clean(o));
@@ -16485,8 +16486,8 @@ const EnvCmpOp = (() => {
   async function share(srcId) {
     const src = Docs.get(srcId);
     if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
-    const o = opts(srcId), list = J.maskEnvTexts(files(src, o));
-    await PowerUi.shareLink({ v: 1, views: [list.map(f => ({ n: f.name, l: "Properties files", t: f.text })), []], run: OP, opts: o }, n => T("🔗 Đã chép link ({n} ký tự) — giá trị đã thay bằng nhãn <value-1>, <value-2>…: link không chứa giá trị thật.", { n }));
+    const o = opts(srcId), hide = DataMasking.on(), list = hide ? J.maskEnvTexts(files(src, o)) : files(src, o);
+    await PowerUi.shareLink({ v: 1, views: [list.map(f => ({ n: f.name, l: "Properties files", t: f.text })), []], run: OP, opts: o }, n => !hide ? T("🔗 Đã chép link ({n} ký tự).", { n }) + " " + T("⚠ Link chưa che dữ liệu.") : T("🔗 Đã chép link ({n} ký tự) — giá trị đã thay bằng nhãn <value-1>, <value-2>…: link không chứa giá trị thật.", { n }));
   }
 
   return { run, set, opts, markdown, maskViews, share };
@@ -16495,7 +16496,7 @@ const EnvCmpOp = (() => {
 // Pane: tabs in the matrix · 👁 show values (this pane only, never saved) · only changed keys · ⬇ Markdown · 🔗 masked link. Text nodes only.
 const PvEnvCmp = {
   create(p) {
-    const { mk, button } = PowerUi;
+    const { mk, button } = PowerUi, bare = () => v.reveal || !DataMasking.on();
     const v = { el: mk("div", "pv-tc pv-env"), tools: [], last: null, reveal: false };
     const tabsBox = mk("div", "tc-cols"), only = mk("input", "", null, { type: "checkbox" }), onlyL = mk("label", "chk");
     const eyeB = button("", () => { v.reveal = !v.reveal; render(); }), mdB = button("", () => save()), linkB = button("", () => v.last && EnvCmpOp.share(v.last.srcId));
@@ -16507,8 +16508,8 @@ const PvEnvCmp = {
     only.onchange = send;
 
     function save() {
-      if (v.reveal && !confirm(T("Đang hiện giá trị — file Markdown sẽ chứa giá trị thật (mật khẩu, khoá API…). Vẫn tải?"))) return;
-      Dom.download(EnvCmpOp.markdown(v.last.m, v.reveal, v.last.o.only), "env-compare.md", "text/markdown");
+      if (v.reveal && DataMasking.on() && !confirm(T("Đang hiện giá trị — file Markdown sẽ chứa giá trị thật (mật khẩu, khoá API…). Vẫn tải?"))) return;
+      Dom.download(EnvCmpOp.markdown(v.last.m, bare(), v.last.o.only), "env-compare.md", "text/markdown");
     }
 
     function render() {
@@ -16524,6 +16525,9 @@ const PvEnvCmp = {
       only.checked = d.o.only === "changed";
       eyeB.textContent = v.reveal ? T("🙈 Che giá trị") : T("👁 Hiện giá trị");
       eyeB.setAttribute("aria-pressed", v.reveal);
+      eyeB.hidden = !DataMasking.on();
+      mdB.title = DataMasking.on() ? T("Tải bảng so sánh (Markdown, giá trị che trừ khi đang hiện)") : T("Tải bảng so sánh (Markdown)");
+      linkB.title = DataMasking.on() ? T("Chép link chia sẻ — giá trị thay bằng nhãn, không lộ") : T("Chép link chia sẻ");
       const tb = mk("table", "rx-tab sql-tab tc-tab"), head = mk("tr");
       [T("Key"), ...m.files, T("Trạng thái")].forEach(h => head.append(mk("th", "", h)));
       tb.append(head);
@@ -16534,7 +16538,7 @@ const PvEnvCmp = {
         tr.append(mk("td", "tc-key", k.key));
         k.cells.forEach((c, i) => {
           const td = mk("td", !c ? "rx-none" : k.distinct > 1 ? "tc-chg" : "");
-          td.textContent = !c ? T("— thiếu") : c.value === "" ? T("(rỗng)") : v.reveal ? c.value : "••••" + (k.distinct > 1 ? " " + JsonlTomlEnv.letter(k.group[i]) : "");
+          td.textContent = !c ? T("— thiếu") : c.value === "" ? T("(rỗng)") : bare() ? c.value : "••••" + (k.distinct > 1 ? " " + JsonlTomlEnv.letter(k.group[i]) : "");
           if (c) td.title = m.files[i] + ":" + c.line;
           tr.append(td);
         });
@@ -16542,13 +16546,13 @@ const PvEnvCmp = {
         tb.append(tr);
       }
       grid.replaceChildren(tb);
-      info.textContent = (v.reveal ? T("Đang hiện giá trị (chỉ trên pane này, không lưu).") : T("Giá trị đang che — cùng chữ cái = cùng giá trị.")) + (m.bad.length ? " " + T("Dòng không đọc được: {list}", { list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") }) : "");
+      info.textContent = (!DataMasking.on() ? "" : v.reveal ? T("Đang hiện giá trị (chỉ trên pane này, không lưu).") : T("Giá trị đang che — cùng chữ cái = cùng giá trị.")) + (m.bad.length ? " " + T("Dòng không đọc được: {list}", { list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") }) : "");
     }
 
     v.labels = () => {
       onlyL.replaceChildren(only, T("Chỉ hiện key khác / thiếu"));
-      mdB.textContent = T("⬇ Markdown"); mdB.title = T("Tải bảng so sánh (Markdown, giá trị che trừ khi đang hiện)");
-      linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ — giá trị thay bằng nhãn, không lộ");
+      mdB.textContent = T("⬇ Markdown");
+      linkB.textContent = T("🔗 Link");
       eyeB.title = T("Hiện / che giá trị trên pane này (không lưu, không vào link)");
       if (v.last) render();
     };
@@ -16969,10 +16973,10 @@ function harModelFactory(SECRET) {
 
   const size = n => n < 0 ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB";
   const ms = n => n < 1000 ? Math.round(n) + " ms" : (n / 1000).toFixed(2) + " s";
-  // Plain text table of the rows (URL query secrets masked): the text of the result tab.
-  function table(list) {
+  // Plain text table of the rows (URL query secrets masked unless hide is false): the text of the result tab.
+  function table(list, hide = true) {
     const head = ["#", "Method", "Status", "Type", "Size", "Time", "URL"].join("\t");
-    return [head, ...list.map(r => [r.i + 1, r.method, r.status || "—", r.type, size(r.size), ms(r.time), maskUrl(r.url)].join("\t"))].join("\n") + "\n";
+    return [head, ...list.map(r => [r.i + 1, r.method, r.status || "—", r.type, size(r.size), ms(r.time), hide ? maskUrl(r.url) : r.url].join("\t"))].join("\n") + "\n";
   }
 
   return { TYPES, MASK, parse, rows, filter, detail, request, masked, table, size, ms, maskBody, maskUrl, isSecret, b64bytes };
@@ -17027,7 +17031,7 @@ const HarOp = (() => {
     const notes = [T("{n} request · {size} · {time} · lỗi {bad}", { n: n(r.rows.length), size: HarModel.size(bytes), time: HarModel.ms(r.total), bad: n(fails) })];
     if (r.notes.includes("noBodies")) notes.push(T("HAR không lưu body response — DevTools: chọn “Save all as HAR with content”."));
     if (eng.big) notes.push(T("HAR lớn — đọc trong Worker."));
-    return { text: HarModel.table(r.rows), notes, tone: fails ? "warn" : "good", view: { kind: "har", srcId: c.id, ...r, o } };
+    return { text: HarModel.table(r.rows, DataMasking.on()), notes, tone: fails ? "warn" : "good", view: { kind: "har", srcId: c.id, ...r, o } };
   }
 
   const call = (srcId, type, d) => { const e = engines.get(srcId); if (!e) throw new Error(T("Tab nguồn của kết quả này đã đóng.")); return e.call(type, d); };
@@ -17037,9 +17041,10 @@ const HarOp = (() => {
   async function share(srcId) {
     const src = Docs.get(srcId);
     if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
-    await call(srcId, "load", { text: Docs.text(src) });
-    const text = await call(srcId, "masked", {});
-    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: "JSON", t: text }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link HAR ({n} ký tự) — token, cookie, khoá API đã thay bằng <hidden>.", { n }));
+    const hide = DataMasking.on();
+    if (hide) await call(srcId, "load", { text: Docs.text(src) });
+    const text = hide ? await call(srcId, "masked", {}) : Docs.text(src);
+    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: "JSON", t: text }], []], run: OP, opts: opts(srcId) }, n => !hide ? T("🔗 Đã chép link ({n} ký tự).", { n }) + " " + T("⚠ Link chưa che dữ liệu.") : T("🔗 Đã chép link HAR ({n} ký tự) — token, cookie, khoá API đã thay bằng <hidden>.", { n }));
   }
   // App 🔗 with a HAR viewer open: every HAR tab of the payload gets the masked copy.
   function maskViews(views) {
@@ -17058,7 +17063,7 @@ const HarOp = (() => {
 
 const PvHar = {
   create(p) {
-    const { mk, button } = PowerUi, H = HarModel, PRE = 200000;
+    const { mk, button } = PowerUi, H = HarModel, PRE = 200000, bare = () => v.reveal || !DataMasking.on();
     const q = mk("input", "dq-input har-q", null, { type: "search", spellcheck: false, autocomplete: "off" }), st = mk("select", "har-sel"), ty = mk("select", "har-sel");
     const eye = button("", () => { v.reveal = !v.reveal; render(); if (v.sel != null) open(v.sel); }), link = button("", () => v.last && HarOp.share(v.last.srcId));
     const v = { el: mk("div", "pv-har"), tools: [q, st, ty, eye, link], last: null, reveal: false, sel: null };
@@ -17068,13 +17073,15 @@ const PvHar = {
     const change = () => { if (!v.last) return; v.last.o = read(); HarOp.save(v.last.srcId, v.last.o); render(); };
     q.oninput = Dom.debounce(change, 200);
     st.onchange = ty.onchange = change;
-    const hide = (k, val) => !v.reveal && H.isSecret(k) ? "••••" : val;
+    const hide = (k, val) => !bare() && H.isSecret(k) ? "••••" : val;
 
     function render() {
       const d = v.last, rows = H.filter(d.rows, d.o), span = Math.max(1, d.total);
       p.type.textContent = T("HAR · {n} request", { n: I18n.num(d.rows.length) }) + (rows.length !== d.rows.length ? " · " + T("lọc còn {n}", { n: I18n.num(rows.length) }) : "");
-      eye.textContent = v.reveal ? T("🙈 Che") : T("👁 Hiện");
-      eye.setAttribute("aria-pressed", v.reveal);
+      eye.textContent = bare() ? T("🙈 Che") : T("👁 Hiện");
+      eye.setAttribute("aria-pressed", bare());
+      eye.hidden = !DataMasking.on();
+      link.title = DataMasking.on() ? T("Chép link chia sẻ: HAR đã che token / cookie + bộ lọc") : T("Chép link chia sẻ");
       info.textContent = (d.creator ? d.creator + " · " : "") + T("Bấm 1 dòng để xem chi tiết. Chỉ xem — không gửi lại request.");
       const tb = mk("table", "rx-tab sql-tab har-tab"), head = mk("tr");
       ["#", "Method", T("Trạng thái"), T("Kiểu"), T("Cỡ"), T("Thời gian"), "URL", "Waterfall"].forEach(h => head.append(mk("th", "", h)));
@@ -17083,7 +17090,7 @@ const PvHar = {
         const tr = mk("tr", "har-row" + (!r.status || r.status >= 400 ? " har-bad" : "") + (v.sel === r.i ? " on" : ""), null, { tabIndex: 0 });
         tr.append(mk("td", "", String(r.i + 1)), mk("td", "har-m", r.method), mk("td", "", r.status ? String(r.status) : r.error || "—"), mk("td", "", r.type), mk("td", "har-num", H.size(r.size)), mk("td", "har-num", H.ms(r.time)));
         const u = mk("td", "har-url", r.path || r.url);
-        u.title = v.reveal ? r.url : H.maskUrl(r.url);
+        u.title = bare() ? r.url : H.maskUrl(r.url);
         const w = mk("td", "har-wf"), bar = mk("span", "har-bar");
         bar.style.left = (r.start / span * 100).toFixed(2) + "%";
         bar.style.width = Math.max(0.5, r.time / span * 100).toFixed(2) + "%";
@@ -17097,7 +17104,7 @@ const PvHar = {
       grid.replaceChildren(rows.length ? tb : mk("div", "rp-none", T("Không có request nào khớp bộ lọc.")));
     }
 
-    const table = list => { const tb = mk("table", "rx-tab har-kv"); for (const [k, val] of list) { const tr = mk("tr"); tr.append(mk("th", "", k), mk("td", H.isSecret(k) && !v.reveal ? "cu-mask" : "", hide(k, val))); tb.append(tr); } return tb; };
+    const table = list => { const tb = mk("table", "rx-tab har-kv"); for (const [k, val] of list) { const tr = mk("tr"); tr.append(mk("th", "", k), mk("td", H.isSecret(k) && !bare() ? "cu-mask" : "", hide(k, val))); tb.append(tr); } return tb; };
     const sec = (title, ...kids) => { const s = mk("details", "har-sec"); s.open = true; s.append(mk("summary", "", title), ...kids); return s; };
 
     async function open(i) {
@@ -17106,14 +17113,14 @@ const PvHar = {
       grid.querySelectorAll("tr.har-row")[H.filter(v.last.rows, v.last.o).findIndex(r => r.i === i)]?.classList.add("on");
       let d;
       try { d = await HarOp.detail(v.last.srcId, i); } catch (e) { box.replaceChildren(mk("div", "x5-warn", e.message)); return; }
-      const parts = [mk("div", "har-line", d.method + " " + (v.reveal ? d.url : H.maskUrl(d.url)) + "  →  " + (d.status > 0 ? d.status + " " + d.statusText : "—"))];
+      const parts = [mk("div", "har-line", d.method + " " + (bare() ? d.url : H.maskUrl(d.url)) + "  →  " + (d.status > 0 ? d.status + " " + d.statusText : "—"))];
       const acts = mk("div", "sql-actions");
       acts.append(button(T("⧉ Copy as cURL"), () => copyCurl(d)), button(T("⇢ cURL ⇄ code"), () => toTab(d, "curl")), ...(d.body.text != null ? [button(T("⇢ Mở body thành tab"), () => toTab(d, "body"))] : []),
         ...(d.body.b64 ? [button(T("⬇ Tải body"), () => { try { Dom.download(H.b64bytes(d.body.b64), name(d), d.body.mime || "application/octet-stream"); } catch (e) { StatusBar.msg(T("Body base64 hỏng — không tải được: {msg}", { msg: e.message }), "bad"); } })] : []));
       parts.push(acts, sec(T("Request headers ({n})", { n: d.reqHeaders.length }), table(d.reqHeaders)));
       if (d.query.length) parts.push(sec(T("Query ({n})", { n: d.query.length }), table(d.query)));
-      if (d.reqCookies.length) parts.push(sec(T("Cookie gửi ({n})", { n: d.reqCookies.length }), table(d.reqCookies.map(([k, x]) => [k, v.reveal ? x : "••••"]))));
-      if (d.post) parts.push(sec(T("Post data · {mime}", { mime: d.post.mime || "?" }), d.post.params.length ? table(d.post.params) : mk("pre", "har-pre", (v.reveal ? d.post.text || "" : H.maskBody(d.post.text || "", d.post.mime)).slice(0, PRE))));
+      if (d.reqCookies.length) parts.push(sec(T("Cookie gửi ({n})", { n: d.reqCookies.length }), table(d.reqCookies.map(([k, x]) => [k, bare() ? x : "••••"]))));
+      if (d.post) parts.push(sec(T("Post data · {mime}", { mime: d.post.mime || "?" }), d.post.params.length ? table(d.post.params) : mk("pre", "har-pre", (bare() ? d.post.text || "" : H.maskBody(d.post.text || "", d.post.mime)).slice(0, PRE))));
       parts.push(sec(T("Response headers ({n})", { n: d.resHeaders.length }), table(d.resHeaders)));
       parts.push(sec(T("Response body · {mime} · {size}", { mime: d.body.mime || "?", size: H.size(d.body.size) }), bodyView(d.body)));
       if (Object.keys(d.timings).length) parts.push(sec(T("Thời gian"), table(Object.entries(d.timings).map(([k, x]) => [k, H.ms(x)]))));
@@ -17123,7 +17130,7 @@ const PvHar = {
       if (b.missing) return mk("div", "rp-none", T("HAR không lưu body này."));
       if (b.image && b.size <= 5 * 1048576) { const img = mk("img", "har-img", null, { alt: b.mime }); img.src = "data:" + b.mime + ";base64," + (b.b64 || btoa(unescape(encodeURIComponent(b.text || "")))); return img; }
       if (b.binary || b.text == null) return mk("div", "rp-none", T("Body nhị phân ({mime}) — bấm ⬇ Tải body.", { mime: b.mime || "?" }));
-      const text = v.reveal ? b.text : H.maskBody(b.text, b.json ? "application/json" : b.mime);
+      const text = bare() ? b.text : H.maskBody(b.text, b.json ? "application/json" : b.mime);
       const pre = mk("pre", "har-pre", text.length > PRE ? text.slice(0, PRE) + "\n…" : text);
       if (!b.charset) return pre;
       const box = mk("div");
@@ -17131,16 +17138,18 @@ const PvHar = {
       return box;
     }
     const name = d => { const last = (d.url.split(/[?#]/)[0].split("/").pop() || "body").replace(/[\\/:*?"<>|]+/g, "_"); return /\.\w+$/.test(last) ? last : last + (d.body.json ? ".json" : ""); };
-    const curlOf = d => CurlGen.gen(H.request(d, !v.reveal), "curl");
+    const curlOf = d => CurlGen.gen(H.request(d, !bare()), "curl");
     async function copyCurl(d) {
       const ok = await Dom.copy(curlOf(d));
-      StatusBar.msg(ok ? (v.reveal ? T("⧉ Đã chép lệnh cURL (có giá trị thật).") : T("⧉ Đã chép lệnh cURL — token / cookie là <hidden>; bấm 👁 rồi chép lại nếu cần giá trị thật.")) : T("Không chép được vào clipboard."), ok ? "good" : "warn");
+      StatusBar.msg(ok ? (bare() ? T("⧉ Đã chép lệnh cURL (có giá trị thật).") : T("⧉ Đã chép lệnh cURL — token / cookie là <hidden>; bấm 👁 rồi chép lại nếu cần giá trị thật.")) : T("Không chép được vào clipboard."), ok ? "good" : "warn");
     }
     function toTab(d, what) {
-      const gi = Views.other(Views.where(p.doc));
-      if (what === "curl") { const doc = Docs.create({ kind: "temp", name: "request-" + (d.i + 1) + ".sh", lang: "Shell", text: curlOf(d) }); Views.open(doc, gi, true); OutputLink.run(doc, "curl-convert"); return; }
-      const text = v.reveal ? d.body.text : H.maskBody(d.body.text, d.body.json ? "application/json" : d.body.mime);
-      Views.open(Docs.create({ kind: "temp", name: name(d), lang: d.body.json ? "JSON" : "", text }), gi, true);
+      const gi = Views.other(Views.where(p.doc)), noKeep = bare() && HotExit.fromSecret(p.doc) ? "secret" : undefined;
+      if (what === "curl") { const doc = Docs.create({ kind: "temp", name: "request-" + (d.i + 1) + ".sh", lang: "Shell", text: curlOf(d) }); doc.noKeep = noKeep; Views.open(doc, gi, true); OutputLink.run(doc, "curl-convert"); return; }
+      const text = bare() ? d.body.text : H.maskBody(d.body.text, d.body.json ? "application/json" : d.body.mime);
+      const doc = Docs.create({ kind: "temp", name: name(d), lang: d.body.json ? "JSON" : "", text });
+      doc.noKeep = noKeep;
+      Views.open(doc, gi, true);
     }
 
     v.labels = () => {
@@ -17149,7 +17158,7 @@ const PvHar = {
       ty.replaceChildren(mk("option", "", T("Mọi loại"), { value: "" }), ...HarModel.TYPES.map(t => mk("option", "", t, { value: t })));
       st.title = T("Lọc theo status"); ty.title = T("Lọc theo loại tài nguyên");
       eye.title = T("Hiện / che token, cookie, khoá API trên pane này (không lưu, không vào link)");
-      link.textContent = T("🔗 Link"); link.title = T("Chép link chia sẻ: HAR đã che token / cookie + bộ lọc");
+      link.textContent = T("🔗 Link");
       if (v.last) { st.value = v.last.o.status; ty.value = v.last.o.type; render(); if (v.sel != null) open(v.sel); }
     };
     v.show = d => {
@@ -25895,6 +25904,7 @@ const AnonOp = (() => {
     return sessions.get(srcId);
   };
   function run(text, c) {
+    if (!DataMasking.on()) throw Object.assign(new Error(T("Tính năng che dữ liệu đang tắt — bật “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt để dùng.")), { warn: true });
     const opts = getOpts(c.id), sess = sessionOf(c.id);
     sess.clear();
     const r = SmartAnonPure.anonymize(text, opts, sess);
@@ -31132,13 +31142,13 @@ function logTraceFactory(P, LP) {
     t = t.replace(/(@\w+|\$\d+)(\s*=\s*)(?:N?'(?:[^']|'')*(?:'|$)|[^\s,;)\]]+)/g, "$1$2?");
     return sql ? t.replace(/N?'(?:[^']|'')*(?:'|$)/g, "?").replace(/([=<>(,]\s*)-?\d[\d.]*/g, "$1?") : t.replace(/(\)=\()[^)]*(\)|$)/g, "$1?$2");
   }
-  // Report data: every id gets an alias, the same id the same alias; log text only when asked for (d.raw), with its ids replaced.
+  // Report data: every id gets an alias, the same id the same alias; log text only when asked for (d.raw), with its ids replaced. d.bare = as it is in the log.
   function report(st, d) {
-    const map = new Map(), n = {}, alias = (kind, v) => { const k = kind + ":" + v; let a = map.get(k); if (!a) { n[kind] = (n[kind] || 0) + 1; map.set(k, a = kind + "_" + String(n[kind]).padStart(3, "0")); } return a; };
+    const map = new Map(), n = {}, alias = (kind, v) => { if (d.bare) return v; const k = kind + ":" + v; let a = map.get(k); if (!a) { n[kind] = (n[kind] || 0) + 1; map.set(k, a = kind + "_" + String(n[kind]).padStart(3, "0")); } return a; };
     const list = traces(st, { filter: "all", sort: "problem", n: d.top || 20 }).rows.map(r => {
       const x = trace(st, r.i, 60), id = alias(x.kind.toUpperCase(), x.id);
       const hide = (t, e) => { for (const [k, v] of [[x.kind.toUpperCase(), x.id], ["REQUEST", e.req], ["ORDER", st.order[e.g]]]) if (v) t = t.split(v).join(alias(k, v)); return t; };
-      return { ...r, id, t1: x.t1, callN: x.callN, calls: x.calls.map(c => ({ svc: c.svc, req: c.req ? alias("REQUEST", c.req) : "", att: c.att, st: c.st, t0: c.t0, t1: c.t1, d: c.d })), lines: d.raw ? x.evs.filter(e => e.lvl === 2).slice(0, 5).map(e => ({ svc: e.svc, text: noValues(hide(e.text, e), e.sql) })) : [] };
+      return { ...r, id, t1: x.t1, callN: x.callN, calls: x.calls.map(c => ({ svc: c.svc, req: c.req ? alias("REQUEST", c.req) : "", att: c.att, st: c.st, t0: c.t0, t1: c.t1, d: c.d })), lines: d.raw ? x.evs.filter(e => e.lvl === 2).slice(0, 5).map(e => ({ svc: e.svc, text: d.bare ? e.text : noValues(hide(e.text, e), e.sql) })) : [] };
     });
     return { sum: summary(st), list };
   }
@@ -31163,6 +31173,7 @@ const TraceReport = (() => {
 
   // Service names and log lines pass the anonymizer (one session, so the same value keeps its alias).
   function masked(rep) {
+    if (typeof DataMasking !== "undefined" && !DataMasking.on()) return rep;
     const s = SmartAnonPure.createSession(), hide = t => SmartAnonPure.anonymize(t, {}, s).text;
     return { sum: { ...rep.sum, stats: { ...rep.sum.stats, rows: rep.sum.stats.rows.map(r => ({ ...r, service: hide(r.service) })) } }, list: rep.list.map(x => ({ ...x, calls: x.calls.map(c => ({ ...c, svc: hide(c.svc) })), lines: x.lines.map(l => ({ svc: hide(l.svc), text: hide(l.text) })) })) };
   }
@@ -31282,9 +31293,11 @@ const TraceOp = (() => {
     return OutputLink.run(doc, "sql-inline-params");
   }
   async function report(d, kind, raw, gi) {
-    const r = await ask(d.owner, "report", { raw, top: 20 });
-    Views.open(Docs.create({ kind: "temp", name: "trace-report." + (kind === "html" ? "html" : "md"), lang: kind === "html" ? "HTML" : "Markdown", text: TraceReport[kind](r) }), gi, true);
-    StatusBar.msg(T("Đã mở báo cáo để xem trước — ID đã thay bằng bí danh, bấm 💾 Lưu để xuất file.") + (raw ? " " + T("Có dòng lỗi gốc đã che tự động — đọc lại trước khi gửi.") : ""), raw ? "warn" : "good");
+    const hide = DataMasking.on(), r = await ask(d.owner, "report", { raw, top: 20, bare: !hide });
+    const doc = Docs.create({ kind: "temp", name: "trace-report." + (kind === "html" ? "html" : "md"), lang: kind === "html" ? "HTML" : "Markdown", text: TraceReport[kind](r) });
+    if (!hide && d.sources.map(s => Docs.get(s.id)).some(s => HotExit.hidden(s) || HotExit.fromSecret(s))) doc.noKeep = "secret";
+    Views.open(doc, gi, true);
+    StatusBar.msg(T(hide ? "Đã mở báo cáo để xem trước — ID đã thay bằng bí danh, bấm 💾 Lưu để xuất file." : "Đã mở báo cáo để xem trước — bấm 💾 Lưu để xuất file.") + (raw && hide ? " " + T("Có dòng lỗi gốc đã che tự động — đọc lại trước khi gửi.") : ""), raw ? "warn" : "good");
   }
   async function share(srcId) {
     const src = Docs.get(srcId);
@@ -31433,7 +31446,7 @@ const PvTrace = {
       const L = { trace: T("Trường trace"), request: T("Trường ID lần gọi"), order: T("Trường ID lệnh"), service: T("Trường service"), start: T("Bắt đầu (regex)"), end: T("Kết thúc (regex)"), timeout: "Timeout (regex)", retry: "Retry (regex)" };
       for (const k of Object.keys(L)) labels[k].replaceChildren(L[k] + " ", input[k]);
       go.textContent = T("▶ Phân tích"); stop.textContent = T("■ Dừng"); pats.textContent = T("Gom mẫu log"); pats.title = T("Xem các mẫu dòng log, tần suất và dòng gốc của tab nguồn"); link.textContent = T("🔗 Link"); reset.textContent = T("↺ Tên trường mặc định");
-      md.title = html.title = T("Mở báo cáo thành tab để xem trước: ID đổi thành bí danh, mặc định không kèm nội dung log"); rawT.textContent = T("kèm dòng lỗi (đã che)");
+      md.title = html.title = T(DataMasking.on() ? "Mở báo cáo thành tab để xem trước: ID đổi thành bí danh, mặc định không kèm nội dung log" : "Mở báo cáo thành tab để xem trước"); rawT.textContent = T(DataMasking.on() ? "kèm dòng lỗi (đã che)" : "kèm dòng lỗi");
       q.placeholder = T("tìm ID…"); q.setAttribute("aria-label", q.placeholder);
       sortL.replaceChildren(T("Sắp theo") + " ", sort);
       sort.replaceChildren(new Option(T("có vấn đề trước"), "problem"), new Option(T("thời gian"), "time"), new Option(T("dài nhất"), "long"));
@@ -33139,14 +33152,15 @@ const SqlPlanText = (() => {
   // A fence longer than any run of backticks inside.
   const fence = (lang, body) => { const f = "`".repeat(Math.max(3, ...(body.match(/`+/g) || []).map(x => x.length + 1))); return f + lang + "\n" + body.replace(/\s+$/, "") + "\n" + f; };
   function markdown(plan) {
-    const out = ["# Execution plan · " + ENGINE[plan.engine], "", T("Đã bỏ giá trị tham số, chuỗi và số trong câu SQL. Tên bảng, cột, index vẫn còn: xem lại trước khi gửi."), ...(plan.left ? ["", leftNote(plan)] : [])];
+    const safe = typeof DataMasking === "undefined" || DataMasking.on();
+    const out = ["# Execution plan · " + ENGINE[plan.engine], ...(safe ? ["", T("Đã bỏ giá trị tham số, chuỗi và số trong câu SQL. Tên bảng, cột, index vẫn còn: xem lại trước khi gửi.")] : []), ...(plan.left ? ["", leftNote(plan)] : [])];
     for (const st of plan.statements) {
       out.push("", "## " + stName(st), "", facts(st).join(" · "));
       if (st.cut) out.push("", "⚠ " + cutNote());
       if (st.noEnd) out.push("", noEndNote());
-      if (st.sql.trim()) out.push("", fence("sql", SqlPlan.mask(st.sql, { dq: plan.engine === "mssql" })));
+      if (st.sql.trim()) out.push("", fence("sql", safe ? SqlPlan.mask(st.sql, { dq: plan.engine === "mssql" }) : st.sql.trim()));
       out.push("", "### " + T("Điểm đáng chú ý"), "");
-      out.push(...(st.flags.length ? st.flags.map(f => "- " + (f.level === "bad" ? "✖ " : "⚠ ") + (f.node === null ? "" : cell(title(st.nodes[f.node])) + ": ") + cell(flag(f, true))) : [T("Không có cờ nào.")]));
+      out.push(...(st.flags.length ? st.flags.map(f => "- " + (f.level === "bad" ? "✖ " : "⚠ ") + (f.node === null ? "" : cell(title(st.nodes[f.node])) + ": ") + cell(flag(f, safe))) : [T("Không có cờ nào.")]));
       if (st.top.length) out.push("", "### " + T("Node tốn nhất"), "", `| % | ${T("Node")} | ${T("Số dòng dữ liệu")} | ${T("Riêng node")} |`, "|--:|---|---|--:|", ...st.top.map(x => `| ${pct(x.pct)} | ${cell(title(x))} | ${cell(rows(x))} | ${st.by === "time" ? ms(x.self) : "—"} |`));
       out.push("", "### " + T("Cây plan"), "", fence("text", st.nodes.map(x => pct(x.pct).padStart(6) + "  " + "  ".repeat(x.depth) + title(x) + " — " + rows(x)).join("\n")));
       if (st.missing.length) out.push("", "### " + T("Index SQL Server gợi ý"), "", fence("sql", indexes(st)));
@@ -33268,6 +33282,7 @@ const PvSqlPlan = {
     }
 
     function render() {
+      copyB.title = saveB.title = T(DataMasking.on() ? "Báo cáo đã bỏ giá trị tham số, chuỗi và số trong câu SQL" : "Báo cáo giữ nguyên câu SQL và giá trị trong plan");
       const s = st(), list = v.last.plan.statements;
       sel.replaceChildren(...list.map((x, i) => new Option(X.stName(x), i)));
       sel.value = at; sel.hidden = list.length < 2; sel.setAttribute("aria-label", T("Câu lệnh"));
@@ -33294,7 +33309,6 @@ const PvSqlPlan = {
     v.labels = () => {
       p.type.textContent = "Execution plan";
       copyB.textContent = T("⧉ Chép báo cáo"); saveB.textContent = "⬇ Markdown"; idxB.textContent = T("Mở script index gợi ý");
-      copyB.title = saveB.title = T("Báo cáo đã bỏ giá trị tham số, chuỗi và số trong câu SQL");
       if (v.last) render();
     };
     // Folds and the chosen statement belong to one plan: another plan in the same tab starts afresh.
@@ -35330,6 +35344,7 @@ const GuideView = (() => {
 
   // Said where a row would have no button at all.
   function reason(t) {
+    if (t.ops.includes("anonymize") && !DataMasking.on()) return T("Tính năng che dữ liệu đang tắt — bật “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt để dùng.");
     if (t.ops.length && !t.ops.some(usableOp)) return T("Trình duyệt này chưa có AI trên máy.");
     if (t.on?.[0] === "@image") return T("Mở một tab ảnh trước.");
     if (t.on?.[0] === "@folder") return T("Mở một tab folder trước.");
@@ -36781,7 +36796,7 @@ const ApiEval = (() => {
     const bad = hits.find(h => !ok(h.node));
     const at = bad || hits[0];
     const path = JsonPath.pathText(at.path);
-    return res(!bad, "value", secretPath(path) ? HIDE : hideBody(show(at.node), values).slice(0, 200), path);
+    return res(!bad, "value", on() && secretPath(path) ? HIDE : hideBody(show(at.node), values).slice(0, 200), path);
   }
 
   // Two responses → { status, time, headers: [{ k, a, b, noisy }] (differences only), body: { kind, diffs?, same?, more? } }; null = one side does not have it.
@@ -36794,19 +36809,21 @@ const ApiEval = (() => {
   }
 
   // Text for the screen, reports and links: the values typed for this session, token shapes and secret fields replaced.
+  const on = () => typeof DataMasking === "undefined" || DataMasking.on();
   const secretPath = p => HarModel.isSecret(/([\w-]+)["'\]]*(?:\[\d+\])*$/.exec(p)?.[1] || "");
   function hide(s, values = [], path = "") {
+    if (!on()) return s;
     if (path && secretPath(path)) return HIDE;
     let out = s;
     for (const v of values) if (v && v.length >= 4) out = out.split(v).join(HIDE);
     return out.replace(JWT, HIDE);
   }
   const put = (k, v) => /^\s*(?:\w+\s+)?\{\{[^{}]+\}\}\s*$/.test(v) ? v : HIDE;
-  const hideBody = (s, values) => hide(SecretText.scan(s, HarModel.isSecret, put), values);
-  const hideHeader = (k, v, values) => HarModel.isSecret(k) ? HIDE : hide(SecretText.url(v, HarModel.isSecret, put), values);
+  const hideBody = (s, values) => !on() ? s : hide(SecretText.scan(s, HarModel.isSecret, put), values);
+  const hideHeader = (k, v, values) => !on() ? v : HarModel.isSecret(k) ? HIDE : hide(SecretText.url(v, HarModel.isSecret, put), values);
 
   // Any text tab used as a response: header lines and body.
-  const hideRaw = (s, values) => { const cut = /^\s*HTTP\/[\d.]+ /.test(s) ? s.search(/\r?\n\r?\n/) : 0, head = cut < 0 ? s : s.slice(0, cut), body = cut < 0 ? "" : s.slice(cut); return head.split("\n").map(l => { const m = /^([^:\s]+)(\s*:\s*)(.*?)(\r?)$/.exec(l); return m ? m[1] + m[2] + hideHeader(m[1], m[3], values) + m[4] : l; }).join("\n") + hideBody(body, values); };
+  const hideRaw = (s, values) => { if (!on()) return s; const cut = /^\s*HTTP\/[\d.]+ /.test(s) ? s.search(/\r?\n\r?\n/) : 0, head = cut < 0 ? s : s.slice(0, cut), body = cut < 0 ? "" : s.slice(cut); return head.split("\n").map(l => { const m = /^([^:\s]+)(\s*:\s*)(.*?)(\r?)$/.exec(l); return m ? m[1] + m[2] + hideHeader(m[1], m[3], values) + m[4] : l; }).join("\n") + hideBody(body, values); };
 
   return { OPS, HIDE, HITS, hideRaw, parseResponse, fromHar, match, evaluate, compare, hide, hideBody, hideHeader, secretPath, json };
 })();
@@ -37294,7 +37311,7 @@ const ApiStudio = (() => {
     if (!doc) return { gone: true };
     if (!isHarTab(doc)) { const t = Docs.text(doc); return t.length > MAX ? { gone: true } : { resp: E.parseResponse(t) }; }
     const h = harOf(doc), hits = E.match(req.method, M.fill(req.url, vals).text, req.query.filter(q => !q[2]).map(([k, v]) => [k, M.fill(v, vals).text]), h.rows), entry = h.rows[ref.entry] ? ref.entry : hits[0]?.i;
-    return entry === undefined ? { none: true } : { resp: E.fromHar(h.o, entry), entry, hits: hits.map(r => ({ i: r.i, label: "#" + (r.i + 1) + " " + (r.status || "—") + " " + HarModel.maskUrl(r.path || r.url).slice(0, 60) })) };
+    return entry === undefined ? { none: true } : { resp: E.fromHar(h.o, entry), entry, hits: hits.map(r => ({ i: r.i, label: "#" + (r.i + 1) + " " + (r.status || "—") + " " + (DataMasking.on() ? HarModel.maskUrl(r.path || r.url) : r.path || r.url).slice(0, 60) })) };
   }
 
   // One environment of one request: its response and every expectation.
@@ -37341,7 +37358,8 @@ const ApiStudio = (() => {
     if (literal) notes.push(T("Tab đang chứa {n} giá trị bí mật — bấm “Chuyển thành biến” ở pane.", { n: n(literal) }));
     if (p.lost.length) notes.push(T("Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.", { list: p.lost.slice(0, 5).join(", ") }));
     if (p.cut) notes.push(T("Tab vượt giới hạn ({n} request, 200 dòng mỗi bảng) — chỉ đọc phần đầu, sửa ở pane bị khoá.", { n: n(M.MAX.requests) }));
-    return { text, notes, tone: sum.fail || literal || p.lost.length || p.cut ? "warn" : "good", view: { kind: "api", mode: "studio", srcId: c.id, coll, o, res, sum, literal, lost: p.lost, text } };
+    // An unmasked report may hold values kept in RAM only: never stored with the session.
+    return { text, notes, noKeep: DataMasking.on() ? undefined : "secret", tone: sum.fail || literal || p.lost.length || p.cut ? "warn" : "good", view: { kind: "api", mode: "studio", srcId: c.id, coll, o, res, sum, literal, lost: p.lost, text } };
   }
 
   // ---- masked report ----
@@ -37640,7 +37658,7 @@ const PvApi = {
       const hars = S.tabs(id()).filter(S.isHarTab), har = F.pick([["", T("Ghép response từ HAR…")], ...hars.flatMap(x => [d.o.a, d.o.b].filter(Boolean).map(e => [x.id + " " + e, x.name + " → " + e]))], "", T("Ghép response cho mọi request theo method + đường dẫn"), guard(x => { const k = x.indexOf(" "), doc = hars.find(y => String(y.id) === x.slice(0, k)); if (doc) return S.attachHar(id(), x.slice(k + 1), doc.id); }));
       har.disabled = !hars.length;
       el.append(lab(T("Môi trường"), F.pick(envs, d.o.a, T("Môi trường"), x => S.choose(id(), { a: x }))), lab(T("So với"), F.pick([["", T("(không so)")], ...envs.filter(([k]) => k !== d.o.a)], d.o.b, T("So với"), x => S.choose(id(), { b: x }))), har,
-        button(T("↻ Đọc lại"), () => S.choose(id(), {}), T("Đọc lại response từ các tab đã ghép")), button(T("⬇ Kết quả"), () => Dom.download(d.text, "api-test-report.md", "text/markdown"), T("Tải báo cáo Markdown đã che giá trị bí mật")), button(T("🔗 Link"), () => S.share(id()), T("Chép link: bộ kiểm thử, không kèm giá trị bí mật và response")));
+        button(T("↻ Đọc lại"), () => S.choose(id(), {}), T("Đọc lại response từ các tab đã ghép")), button(T("⬇ Kết quả"), () => Dom.download(d.text, "api-test-report.md", "text/markdown"), T(DataMasking.on() ? "Tải báo cáo Markdown đã che giá trị bí mật" : "Tải báo cáo Markdown")), button(T("🔗 Link"), () => S.share(id()), T("Chép link: bộ kiểm thử, không kèm giá trị bí mật và response")));
       return el;
     }
 
@@ -37708,12 +37726,12 @@ const PvApi = {
       bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => { ApiSender.clear(id(), r.id, who); return S.attach(id(), r.id, who, null); }))] : []));
       if (x.hits?.length > 1) bar.append(F.pick(x.hits.map(y => [String(y.i), y.label]), String(x.entry), T("Mục HAR khớp"), guard(i => S.attach(id(), r.id, who, { ...x.ref, entry: +i }))));
       box.append(bar);
-      if (q?.sent) box.append(mk("div", "api-note", T("Đã gửi: {to}", { to: q.sent })), ...q.notes.map(t => mk("div", "api-note", "• " + t)));
+      if (q?.sent) box.append(mk("div", "api-note", T("Đã gửi: {to}", { to: ApiEval.hideHeader("url", q.sent, vals) })), ...q.notes.map(t => mk("div", "api-note", "• " + t)));
       if (st.paste === key) box.append(F.area("", T("Dán body, hoặc cả status + header như kết quả curl -i. Chỉ giữ trong RAM."), guard(t => { if (!t.trim()) return; st.paste = ""; return S.attach(id(), r.id, who, { text: t }); }), 5));
       r.expect.forEach((e, i) => box.append(mk("div", "api-res api-" + x.list[i].state, S.MARK[x.list[i].state] + " " + S.ruleText(e) + " — " + S.resultText(x.list[i]))));
       if (q?.headers || q?.body) {
         const pre = mk("pre", "api-pre", (q.headers || []).map(([k, val]) => k + ": " + ApiEval.hideHeader(k, val, vals)).join("\n") + (q.headers?.length && q.body ? "\n\n" : "") + (q.body ? ApiEval.hideBody(q.body.slice(0, 30000), vals).slice(0, 20000) + (q.body.length > 20000 ? "\n…" : "") : ""));
-        box.append(F.sec("pre" + (who === d.o.b), T("Nội dung (đã che bí mật)"), pre));
+        box.append(F.sec("pre" + (who === d.o.b), T(DataMasking.on() ? "Nội dung (đã che bí mật)" : "Nội dung"), pre));
       }
       return box;
     }
@@ -37832,7 +37850,7 @@ const RecipeBatch = (() => {
   // Quoted from the first mark to the last one of a line; an opening mark with no partner hides the rest.
   const quoted = s => s.replace(/["“”].*["“”]|(?<![\p{L}])'.*'/gu, "“…”").replace(/(?:["“]|(?<![\p{L}])')[^…\n]{2,}$/gmu, "“…”");
   // Reasons go into a report people share: quoted pieces of the data are cut, known sensitive shapes masked.
-  const reason = s => SmartAnonPure.anonymize(quoted(String(s))).text.replace(/\s+/g, " ").slice(0, 300);
+  const reason = s => (typeof DataMasking === "undefined" || DataMasking.on() ? SmartAnonPure.anonymize(quoted(String(s))).text : String(s)).replace(/\s+/g, " ").slice(0, 300);
 
   // items: [{ path, size }], results: [{ ok, bytes, step, error } | undefined] → { parts: [[{ index, name }]], report: csv text, ok, failed }. The report is a file of every part's ZIP.
   function pack(items, results, ext) {
@@ -39221,9 +39239,9 @@ const RecipeOps = (() => {
     json: { label: "JSON format", group: "Dữ liệu", run: (v, a, env) => json(v, "  ", env) },
     jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: (v, a, env) => json(v, "", env) },
     jsonPick: { label: "JSON: chỉ giữ trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường (a, b.c)", type: "text", def: "" }], run: (v, a, env) => pick(v, a.fields, env) },
-    jsonMask: { label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
+    jsonMask: { masking: true, label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
     csv: { label: "JSON → CSV", group: "Dữ liệu", args: [{ k: "guard", label: "Chặn công thức bảng tính", type: "check", def: true }], run: csv },
-    anon: { label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
+    anon: { masking: true, label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
     jsonEsc: { label: "JSON escape", group: "Dữ liệu", run: v => StrTools.jsonEscape(text(v)) },
     jsonUnesc: { label: "JSON unescape", group: "Dữ liệu", run: v => StrTools.jsonUnescape(text(v)) },
     jwt: { label: "JWT decode (không kiểm chữ ký)", group: "Dữ liệu", run: v => DevReport.jwt(text(v)).text },

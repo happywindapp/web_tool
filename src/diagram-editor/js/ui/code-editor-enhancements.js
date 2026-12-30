@@ -146,8 +146,10 @@ const CodeEditor = (() => {
       if (det.kind === "many") {
         DiagramTools.pickMarkdownBlock(det.blocks, T("nội dung dán"));
       } else {
+        const from = engine.id;
         if (det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) switchEngine(det.tab, false);
-        setState({ code: det.code, config: $("cfg").value }, "");
+        const keepLink = det.tab === from && LinkedFile.hasHandle();
+        setState({ code: det.code, config: $("cfg").value }, keepLink ? fileName : "", { keepLink });
         flash(T("✔ Đã nhận sơ đồ {tab} từ nội dung dán.", { tab: ENGINES[det.tab]?.label || det.tab }), "good");
       }
     } else if (det.kind === "one" && det.tab !== engine.id && Object.hasOwn(ENGINES, det.tab)) {

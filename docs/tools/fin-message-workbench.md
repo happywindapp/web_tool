@@ -1,5 +1,7 @@
 # Tool: Điện MT (.fin) — MT .fin Message Workbench
 
+> **Công tắc che dữ liệu (ADR #50):** mặc định **tắt**. Ô `Tính năng che` ở header; tắt ⇒ ẩn ô “Che dữ liệu” và “Chép đã che”, link / CSV / JSON giữ nguyên dữ liệu kể cả BIC thành viên có trong điện (riêng form Tạo điện luôn ghi BIC ⚙ thành chỗ trống `VSDDEMXX`, người nhận điền BIC của họ); danh sách ⚙ vẫn không đi theo link. Mọi nơi đọc `FinLink.masked()`. Các mục về che bên dưới mô tả lúc **bật**.
+
 > File: [`tools/fin-message-workbench.html`](../../tools/fin-message-workbench.html) — **file sinh ra** từ
 > [`src/fin-message-workbench/`](../../src/fin-message-workbench/) bằng `pwsh scripts/build-single-file-tool.ps1 -Tool fin-message-workbench` (ADR #7) + `-Check`.
 > Test: `node --test src/fin-message-workbench/tests/*.test.js` · kiểm kho điện thật (chỉ đọc, chỉ thống kê): `node scripts/fin-corpus-smoke-check.js <thư mục>…`.

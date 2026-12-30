@@ -70,6 +70,7 @@ const GuideView = (() => {
 
   // Said where a row would have no button at all.
   function reason(t) {
+    if (t.ops.includes("anonymize") && !DataMasking.on()) return T("Tính năng che dữ liệu đang tắt — bật “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt để dùng.");
     if (t.ops.length && !t.ops.some(usableOp)) return T("Trình duyệt này chưa có AI trên máy.");
     if (t.on?.[0] === "@image") return T("Mở một tab ảnh trước.");
     if (t.on?.[0] === "@folder") return T("Mở một tab folder trước.");

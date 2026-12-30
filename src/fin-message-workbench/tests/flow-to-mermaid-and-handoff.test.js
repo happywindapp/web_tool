@@ -16,7 +16,7 @@ const ctx = vm.createContext({
   T: k => k,
   I18n: { lang: "vi", num: n => String(n) },
   Dom: { esc: s => s, copy: async () => true },
-  FinLink: { scrub: s => s },
+  FinLink: { masked: () => false, scrub: s => s },
 });
 const files = [
   ...ORDER,

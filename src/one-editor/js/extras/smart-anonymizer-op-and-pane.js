@@ -11,6 +11,7 @@ const AnonOp = (() => {
     return sessions.get(srcId);
   };
   function run(text, c) {
+    if (!DataMasking.on()) throw Object.assign(new Error(T("Tính năng che dữ liệu đang tắt — bật “Che dữ liệu nhạy cảm” ở ⚙ Cài đặt để dùng.")), { warn: true });
     const opts = getOpts(c.id), sess = sessionOf(c.id);
     sess.clear();
     const r = SmartAnonPure.anonymize(text, opts, sess);

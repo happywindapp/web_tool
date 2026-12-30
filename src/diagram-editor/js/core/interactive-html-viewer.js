@@ -244,6 +244,8 @@ const InteractiveHtmlViewer = (() => {
       viewEl.setPointerCapture(e.pointerId);
       viewEl.classList.add("grab");
     });
+    // Pointer capture makes #view the target of clicks, so the element is looked up under the pointer.
+    const under = (e, sel) => document.elementsFromPoint(e.clientX, e.clientY).map(n => stage.contains(n) && n.closest(sel)).find(n => n && stage.contains(n)) || null;
     viewEl.addEventListener("pointermove", e => {
       if (touches.has(e.pointerId)) {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -259,10 +261,10 @@ const InteractiveHtmlViewer = (() => {
         tip.hidden = true;
         return;
       }
-      const el = e.target.closest?.("[xlink\\:title], [title], g.node, a");
+      const el = under(e, "[xlink\\:title], [title], g.node, a");
       const rawTip = el && (el.getAttribute("xlink:title") || el.getAttribute("data-tip") || el.getAttribute("title") || el.querySelector?.(":scope > title")?.textContent);
       const txt = String(rawTip || "").trim();
-      if (!txt || !stage.contains(el)) { tip.hidden = true; return; }
+      if (!txt) { tip.hidden = true; return; }
       tip.textContent = txt;
       tip.hidden = false;
       const vr = viewEl.getBoundingClientRect();
@@ -279,7 +281,7 @@ const InteractiveHtmlViewer = (() => {
     viewEl.addEventListener("click", e => {
       if (sBar.contains(e.target)) return;
       if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-      const nodeG = e.target.closest?.("g.node");
+      const nodeG = under(e, "g.node");
       if (e.ctrlKey && nodeG && /^sz_/.test(nodeG.id) && drillInto(nodeG.id.slice(3))) return;
       if (focusMode || e.altKey) {
         if (!nodeG || !isolateNode(nodeG)) clearFocus();
@@ -287,7 +289,7 @@ const InteractiveHtmlViewer = (() => {
     });
     viewEl.addEventListener("dblclick", e => {
       if (sBar.contains(e.target)) return;
-      const sz = e.target.closest?.("g.drillable");
+      const sz = under(e, "g.drillable");
       if (sz && drillInto(sz.id.slice(3))) e.preventDefault();
     });
 

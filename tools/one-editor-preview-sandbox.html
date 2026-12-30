@@ -744,6 +744,19 @@ I18n.add({
   "Tải file SVG động chứa tất cả board D2": "Download animated SVG containing all D2 boards",
   "Deployment (Live, UAT) & Dynamic": "Deployment (Live, UAT) & Dynamic",
   "Nhiều board — layers / scenarios / steps": "Multi-board — layers / scenarios / steps",
+  "SQL Server không có kiểu ENUM: cột dùng nvarchar(64), muốn chặn giá trị lạ thì thêm CHECK.": "SQL Server has no ENUM type: the column uses nvarchar(64); add a CHECK to reject other values.",
+  "MODIFY COLUMN ghi lại cả cột: ON UPDATE, COMMENT và CHARACTER SET cũ sẽ mất nếu không thêm lại vào câu đó.": "MODIFY COLUMN rewrites the whole column: the old ON UPDATE, COMMENT and CHARACTER SET are lost unless you add them back to the statement.",
+  "Chạy thử thì giữ ROLLBACK; chạy thật thì đổi dòng dưới thành COMMIT TRAN.": "Keep ROLLBACK for a trial run; to apply for real, change the line below to COMMIT TRAN.",
+  "CREATE TABLE {name} thiếu dấu ngoặc đóng": "CREATE TABLE {name} has no closing parenthesis",
+  "chuỗi, tên hoặc chú thích mở ra mà chưa đóng": "a string, name or comment is opened but never closed",
+  "bảng dán vào thiếu cột {cols}": "the pasted table lacks column {cols}",
+  "không tìm thấy câu CREATE TABLE nào": "no CREATE TABLE statement found",
+  "Mã đã đổi sau lần báo lỗi — đang vẽ lại để tính lại chỗ cần sửa.": "The code changed after the error — rendering again to find what needs fixing.",
+  "Chưa so phần này của bản cũ: {list}": "Not compared in the old version: {list}",
+  "⚠ {n} mục chưa so được": "⚠ {n} items not compared",
+  "Mã đang lỗi — sửa xong sẽ tự so lại.": "The code has an error — it will compare again once fixed.",
+  "Mã vừa đổi — đang so lại…": "The code just changed — comparing again…",
+  "✖ Mã đang mở bị lỗi, sửa xong mới so sánh được: {msg}": "✖ The open code has an error; fix it before comparing: {msg}",
 });
 // Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A dropped download is retried twice, then the next call starts over.
 const VendorScripts = (() => {
@@ -967,10 +980,12 @@ const DbmlToDot = (() => {
       const dc = colDiff.get(f.name.toLowerCase());
       return fieldRow(f, i, flags, dc, dc ? DIFF_ROW[dc.state] : tblBg);
     });
+    // Columns the drawn schema does not have: dropped ones, or added ones when the comparison is turned round.
     if (dTable?.state === "change") {
-      (dTable.cols || []).filter(c => c.state === "drop").forEach((c, idx) => {
-        const fake = { name: c.name, pk: false, unique: false, not_null: !!c.a?.notNull, type: { type_name: c.a?.type || "" } };
-        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW.drop));
+      const own = new Set(t.fields.map(f => f.name.toLowerCase()));
+      (dTable.cols || []).filter(c => c.state !== "change" && !own.has(c.name.toLowerCase())).forEach((c, idx) => {
+        const side = c.a || c.b, fake = { name: c.name, pk: false, unique: false, not_null: !!side?.notNull, type: { type_name: side?.type || "" } };
+        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW[c.state]));
       });
     }
     const body = rows.join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
@@ -982,15 +997,15 @@ const DbmlToDot = (() => {
     return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${body}</TABLE>>${tip}];`;
   }
 
-  function droppedTableNode(dt, id) {
-    const t = dt.a;
+  function ghostTableNode(dt, id) {
+    const t = dt.a || dt.b, line = DIFF_HEAD[dt.state], bg = dt.state === "add" ? "#f0fdf4" : "#fff5f5";
     const rows = (t.cols || []).map((c, i) => {
       const fake = { name: c.name, pk: false, unique: false, not_null: !!c.notNull, type: { type_name: c.type || "" } };
-      return fieldRow(fake, i, new Set(), { state: "drop" }, DIFF_ROW.drop);
+      return fieldRow(fake, i, new Set(), { state: dt.state }, DIFF_ROW[dt.state]);
     }).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const name = plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
-    const head = `<TR><TD COLSPAN="3" BGCOLOR="${DIFF_HEAD.drop}"><FONT COLOR="#ffffff"><B>− ${esc(name)}</B></FONT></TD></TR>`;
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c" BGCOLOR="#fff5f5">${head}${rows}</TABLE>>];`;
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${line}"><FONT COLOR="#ffffff"><B>${DIFF_PREFIX[dt.state]}${esc(name)}</B></FONT></TD></TR>`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="${line}" BGCOLOR="${bg}">${head}${rows}</TABLE>>];`;
   }
 
   function diffLegend() {
@@ -1033,26 +1048,21 @@ const DbmlToDot = (() => {
   };
 
   function diffGraphExtras(db, diff) {
-    const droppedKeys = new Set();
-    const extraEdges = [];
-    if (!diff) return { droppedKeys, extraEdges };
+    const ghosts = new Map(), extraEdges = [];
+    if (!diff) return { ghosts, extraEdges };
     const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
     const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
-    for (const dt of diff.tables || []) {
-      if (dt.state === "drop" && dt.a) {
-        const k = toKey(dt.a.schema, dt.a.name);
-        droppedKeys.add(k);
-        for (const f of dt.a.fks || []) extraEdges.push([k, toKey(f.toSchema, f.toTable)]);
-      } else if (dt.state === "change" && dt.a) {
-        const k = toKey(dt.a.schema, dt.a.name);
-        for (const dk of dt.keys || []) {
-          if (dk.kind === "fk" && dk.state === "drop" && dk.a) {
-            extraEdges.push([k, toKey(dk.a.toSchema, dk.a.toTable)]);
-          }
-        }
-      }
-    }
-    return { droppedKeys, extraEdges };
+    const drawn = new Set((db.refs || []).flatMap(r => { const [a, b] = r.endpoints.map(e => keyOf(e.schemaName, e.tableName)); return [`${a}>${b}`, `${b}>${a}`]; }));
+    const link = (k, f) => { const to = toKey(f.toSchema, f.toTable); if (!drawn.has(`${k}>${to}`)) extraEdges.push([k, to]); };
+    (diff.tables || []).forEach((dt, i) => {
+      const side = dt.a || dt.b, k = toKey(side.schema, side.name);
+      if (dt.state !== "change") {
+        if (canon.has(diffKey(side.schema, side.name))) return;
+        ghosts.set(k, { dt, i });
+        (side.fks || []).forEach(f => link(k, f));
+      } else for (const dk of dt.keys || []) if (dk.kind === "fk" && dk.state !== "change") link(k, dk.a || dk.b);
+    });
+    return { ghosts, extraEdges };
   }
 
   function parseNear(group) {
@@ -1085,7 +1095,7 @@ const DbmlToDot = (() => {
     const extras = diffGraphExtras(db, diff);
     const near = parseNear(group);
     if (near) {
-      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.droppedKeys.has(near.tableKey);
+      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.ghosts.has(near.tableKey);
       if (!exists) return null;
       const adj = new Map();
       const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
@@ -1147,17 +1157,7 @@ const DbmlToDot = (() => {
     });
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
 
-    if (diff) {
-      let di = 0;
-      const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
-      const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
-      for (const dt of diff.tables || []) {
-        if (dt.state !== "drop" || !dt.a) continue;
-        const dk = toKey(dt.a.schema, dt.a.name);
-        if (allowed && !allowed.has(dk)) continue;
-        lines.push(droppedTableNode(dt, `tdrop${di++}`));
-      }
-    }
+    for (const [k, { dt, i }] of diffGraphExtras(db, diff).ghosts) if (!allowed || allowed.has(k)) lines.push(ghostTableNode(dt, `tghost${i}`));
 
     const enumIds = new Map();
     if (enums !== "hide") {
@@ -1695,11 +1695,12 @@ const StructurizrDeployment = (() => {
         if (view.isStar) env.elements.forEach(e => set.add(e));
         else {
           for (const e of env.elements) if (isInstanceOfScope(e, view.scope)) set.add(e);
-          const seed = new Set(set);
+          const seed = new Set(set), near = e => { if (e.kind !== "containerInstance") set.add(e); };
           for (const r of envRels) {
-            if (seed.has(r.from)) set.add(r.to);
-            if (seed.has(r.to)) set.add(r.from);
+            if (seed.has(r.from)) near(r.to);
+            if (seed.has(r.to)) near(r.from);
           }
+          for (const e of env.elements) if (e.kind === "infrastructureNode") set.add(e);
           for (const e of [...set]) addAncestors(set, e);
         }
       } else {
@@ -1798,7 +1799,7 @@ const StructurizrDeployment = (() => {
       const label = [...h.wrap(r.description, 28), ...(r.technology ? [`[${r.technology}]`] : [])].map(h.esc).join("<BR/>");
       const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
       const extra = `${fc ? `, ltail="cluster_${r.from.uid}"` : ""}${tc ? `, lhead="cluster_${r.to.uid}"` : ""}`;
-      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}];`);
+      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}, szrel="${ws.deploymentRelationships.indexOf(r)}"];`);
     }
     if (h.legend === "show") body.push(h.legendBlock());
     const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");
@@ -1821,16 +1822,16 @@ const StructurizrDynamic = (() => {
       explicitOrder = w[0].slice(0, -1);
       w = w.slice(1);
     }
-    const arrow = w.indexOf("->");
-    if (arrow < 1 || !w[arrow + 1]) {
+    const arrow = w.indexOf("->"), byRel = arrow < 0;
+    if (byRel ? !w[0] : arrow < 1 || !w[arrow + 1]) {
       ctx.warnOnce("Bỏ qua “{kw}”", { kw: words[0] }, s.line);
       return ctx.skip(s);
     }
     const order = explicitOrder ?? String(++seqRef.n);
     if (explicitOrder && /^\d+$/.test(explicitOrder)) seqRef.n = Math.max(seqRef.n, Number(explicitOrder));
     view.steps.push({
-      line: s.line, order, fromRef: w[arrow - 1], toRef: w[arrow + 1],
-      description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "",
+      line: s.line, order, ...(byRel ? { relRef: w[0] } : { fromRef: w[arrow - 1], toRef: w[arrow + 1] }),
+      description: w[byRel ? 1 : arrow + 2] ?? "", technology: byRel ? "" : w[arrow + 3] ?? "",
       from: null, to: null, rel: null,
     });
     if (ctx.opens(s)) {
@@ -1838,6 +1839,12 @@ const StructurizrDynamic = (() => {
       ctx.block(x => parseEntry(x, view, seqRef, ctx), s.line);
     }
   }
+
+  // "r1", "r1 \"text\"" or "3: r1": a step written with the identifier of the relationship.
+  const isRelStep = (s, w, ctx) => {
+    const at = /^\d+(?:\.\d+)*:$/.test(w[0]) ? 1 : 0;
+    return !ctx.opens(s) && !s.toks[at]?.q && /^\w[\w.-]*$/.test(w[at] || "") && w.length <= at + 2 && !/^(?:default|properties|animation)$/i.test(w[at]);
+  };
 
   function parseEntry(s, view, seqRef, ctx) {
     // Handle standalone or single-line parallel block `{ ... }` inside a dynamic view.
@@ -1852,7 +1859,7 @@ const StructurizrDynamic = (() => {
     if (k === "autolayout") view.direction = (w[1] || "tb").toLowerCase();
     else if (k === "title") view.title = w[1] ?? "";
     else if (k === "description") view.description = w[1] ?? "";
-    else if (w.includes("->")) parseStepLine(s, w, view, seqRef, ctx);
+    else if (w.includes("->") || isRelStep(s, w, ctx)) parseStepLine(s, w, view, seqRef, ctx);
     else { ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); ctx.skip(s); }
   }
 
@@ -1887,19 +1894,25 @@ const StructurizrDynamic = (() => {
         if (!v.scope) { ctx.errors.push({ line: v.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: v.scopeRef } }); continue; }
       }
       for (const st of v.steps) {
+        if (st.relRef) {
+          const own = ws.relationships.find(r => r.id === st.relRef);
+          if (!own) { ctx.errors.push({ line: st.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: st.relRef } }); continue; }
+          Object.assign(st, { from: own.from, to: own.to, rel: own, description: st.description || own.description, technology: own.technology });
+          continue;
+        }
         const a = ctx.findElement(st.fromRef, v.scope || null);
         const b = ctx.findElement(st.toRef, v.scope || null);
         if (!a || !b) {
           ctx.errors.push({ line: st.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? st.toRef : st.fromRef } });
           continue;
         }
-        const rel = findRelationship(ws, a, b);
+        const direct = findRelationship(ws, a, b), rel = direct || findRelationship(ws, b, a);
         if (!rel) {
           ctx.errors.push({ line: st.line, msg: "Không có quan hệ từ “{from}” tới “{to}” trong model", args: { from: st.fromRef, to: st.toRef } });
           continue;
         }
         st.from = a; st.to = b; st.rel = rel;
-        if (!st.description) st.description = rel.description;
+        if (!st.description && direct) st.description = rel.description;
         if (!st.technology) st.technology = rel.technology;
       }
     }
@@ -1916,7 +1929,7 @@ const StructurizrDynamic = (() => {
       const head = s.description ? `${s.order}: ${s.description}` : `${s.order}`;
       const label = [...h.wrap(head, 30), ...(s.technology ? [`[${s.technology}]`] : [])].map(h.esc).join("<BR/>");
       const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
-      body.push(`  ${s.from.uid} -> ${s.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}, label=<${label}>];`);
+      body.push(`  ${s.from.uid} -> ${s.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}, szrel="${view.steps.indexOf(s)}", label=<${label}>];`);
     }
     if (h.legend === "show") body.push(h.legendBlock());
     const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");
@@ -2012,8 +2025,9 @@ const StructurizrParser = (() => {
       else modelStatement(s, el);
     }
 
-    function addRel(s, w, arrow, parent) {
+    function addRel(s, w, arrow, parent, id) {
       const rel = { line: s.line, from: arrow ? w[arrow - 1] : "this", to: w[arrow + 1], description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "", tags: ["Relationship", ...tagList(w[arrow + 4])], scope: parent };
+      if (id) rel.id = id;
       pendingRels.push(rel);
       if (opens(s)) block(x => {
         const y = words(x), k = y[0].toLowerCase();
@@ -2029,7 +2043,7 @@ const StructurizrParser = (() => {
       if (w[1] === "=" && !s.toks[0].q) { id = w[0]; w = w.slice(2); }
       const kw = (w[0] || "").toLowerCase(), arrow = w.indexOf("->");
       if (w.includes("-/>")) { warnOnce("Bỏ qua cú pháp -/> (xoá quan hệ)", {}, s.line); return skip(s); }
-      if (arrow >= 0) return addRel(s, w, arrow, parent);
+      if (arrow >= 0) return addRel(s, w, arrow, parent, id);
       if (kw === "group") return opens(s) ? block(x => modelStatement(x, parent), s.line) : undefined;
       const kind = LEVELS[kw];
       if (kind) {
@@ -2119,7 +2133,7 @@ const StructurizrParser = (() => {
     for (const r of pendingRels) {
       const a = findElement(r.from, r.scope), b = findElement(r.to, r.scope);
       if (!a || !b) { errors.push({ line: r.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? r.to : r.from } }); continue; }
-      ws.relationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags });
+      ws.relationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags, ...(r.id && { id: r.id }) });
     }
     for (const v of ws.views) if (v.scopeRef) {
       v.scope = findElement(v.scopeRef, null);

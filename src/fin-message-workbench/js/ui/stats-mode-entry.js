@@ -29,7 +29,7 @@ const FinStatsMode = (() => {
   function exportReport(kind) {
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
     if (!st.rows.length) return FinApp.note(T("Không có điện nào để xuất."), "bad");
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     const data = FinQuery.summarize(st.rows, st.chks, msgs, st.result), s = data.summary;
     const sc = v => FinLink.scrub(String(v ?? ""));
     if (kind === "csv") {

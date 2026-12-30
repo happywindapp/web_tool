@@ -2,7 +2,7 @@
 I18n.add({
   "🔁 Đối soát": "🔁 Reconcile",
   "Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)": "Data from Read mode ({n} messages · {g} groups)",
-  "Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)": "Download reconciliation report as CSV (respects Mask data and ⚙ BIC)",
+  "Tải báo cáo đối soát thành CSV": "Download reconciliation report as CSV",
   "Tổng nhóm": "Total groups",
   "Đủ": "Complete",
   "Chưa đủ": "Incomplete",

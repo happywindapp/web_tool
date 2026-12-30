@@ -9,12 +9,14 @@ const { ORDER } = require("./load-fin-workbench-modules.js");
 
 const JS = path.join(__dirname, "..", "js");
 const MEMBER = "QZXWVNVX";
+let masking = true;
 const extra = ["samples/bond-samples.js", "samples/carbon-samples.js", "samples/ccp-samples.js", "samples/demo-sample-registry.js",
   "ui/message-row-model.js", "ui/share-link-demo-and-export.js"];
 const ctx = vm.createContext({
   T: (k, p = {}) => k.replace(/\{(\w+)\}/g, (_, x) => p[x]),
   FinFilter: { get: () => ({ types: ["bond.ack"], onlyBad: true, chain: null, memberBic: MEMBER }) },
   FinMember: { all: () => [MEMBER] },
+  DataMasking: { on: () => masking },
 });
 vm.runInContext(ORDER.concat(extra).map(f => fs.readFileSync(path.join(JS, f), "utf8")).join("\n;\n") + "\n;globalThis.M = { FinRows, FinLink, FinDemos, FinBlocks };", ctx);
 const { FinRows, FinLink, FinDemos } = ctx.M;
@@ -97,6 +99,17 @@ test("share payload: masked text, member BIC never in opts/extras, reserved keys
     assert.equal(p.values[0], "VSDDEMXX");
   }
   assert.equal(FinBlocksCount(masked.text), FinBlocksCount(text));
+});
+
+test("masking switched off: the link carries the data as it is, the ⚙ list itself still stays out", () => {
+  masking = false;
+  try {
+    const p = FinLink.payload({ tab: "carbon", mode: "compose", text: MEMBER, sel: 0, extra: { values: [MEMBER], memberBic: MEMBER } }, FinLink.masked());
+    assert.equal(FinLink.masked(), false);
+    assert.equal(p.text, MEMBER);
+    assert.equal(p.values[0], MEMBER);
+    assert.ok(!("memberBic" in p));
+  } finally { masking = true; }
 });
 
 test("mask: text outside the messages (FIX, notes, file dividers) is dropped, messages and their order kept", () => {

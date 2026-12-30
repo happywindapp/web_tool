@@ -116,6 +116,7 @@ dialog p { margin:0 0 12px; color:var(--body); overflow-wrap:anywhere; }
 #backup-say { margin:0 20px; } #backup-say:not(:empty) { margin-bottom:20px; }
 .backup-say.good { color:#15803d; } .backup-say.bad { color:#b91c1c; }
 :root[data-theme=dark] .backup-say.good { color:#86efac; } :root[data-theme=dark] .backup-say.bad { color:#fca5a5; }
+footer .masking { grid-column:1/-1; justify-self:start; display:inline-flex; gap:6px; align-items:center; margin-bottom:6px; cursor:pointer; }
 footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margin-bottom:6px; }
 @media (pointer:coarse) { .backup-line { min-height:44px; } }
 @media (pointer:coarse) { .give-main, .give-other, .give-samples .give-other { min-height:44px; padding:10px 16px; } }

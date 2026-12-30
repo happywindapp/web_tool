@@ -12,6 +12,6 @@ const STORAGE_GROUPS = [
   { id: "data-workbench", prefixes: ["web_tool.data-workbench."], own: true },
   { id: "diagram-editor", prefixes: ["mermaid-editor:", "diagram-editor:"] },
   { id: "study", name: "Ôn thi chứng chỉ", prefixes: ["study."] },
-  { id: "home", name: "Trang chủ, giao diện chung", prefixes: ["web_tool.home", "web_tool.theme", "web_tool.lang", "web-tool.ui-size"] },
+  { id: "home", name: "Trang chủ, giao diện chung", prefixes: ["web_tool.home", "web_tool.theme", "web_tool.lang", "web-tool.ui-size", "web-tool.data-masking"] },
   { id: "other", name: "Khác", prefixes: ["web_tool."] },
 ];

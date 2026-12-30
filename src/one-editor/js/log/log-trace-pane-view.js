@@ -136,7 +136,7 @@ const PvTrace = {
       const L = { trace: T("Trường trace"), request: T("Trường ID lần gọi"), order: T("Trường ID lệnh"), service: T("Trường service"), start: T("Bắt đầu (regex)"), end: T("Kết thúc (regex)"), timeout: "Timeout (regex)", retry: "Retry (regex)" };
       for (const k of Object.keys(L)) labels[k].replaceChildren(L[k] + " ", input[k]);
       go.textContent = T("▶ Phân tích"); stop.textContent = T("■ Dừng"); pats.textContent = T("Gom mẫu log"); pats.title = T("Xem các mẫu dòng log, tần suất và dòng gốc của tab nguồn"); link.textContent = T("🔗 Link"); reset.textContent = T("↺ Tên trường mặc định");
-      md.title = html.title = T("Mở báo cáo thành tab để xem trước: ID đổi thành bí danh, mặc định không kèm nội dung log"); rawT.textContent = T("kèm dòng lỗi (đã che)");
+      md.title = html.title = T(DataMasking.on() ? "Mở báo cáo thành tab để xem trước: ID đổi thành bí danh, mặc định không kèm nội dung log" : "Mở báo cáo thành tab để xem trước"); rawT.textContent = T(DataMasking.on() ? "kèm dòng lỗi (đã che)" : "kèm dòng lỗi");
       q.placeholder = T("tìm ID…"); q.setAttribute("aria-label", q.placeholder);
       sortL.replaceChildren(T("Sắp theo") + " ", sort);
       sort.replaceChildren(new Option(T("có vấn đề trước"), "problem"), new Option(T("thời gian"), "time"), new Option(T("dài nhất"), "long"));

@@ -1,5 +1,7 @@
 # Tool: Data Workbench (Format · Chuyển đổi · Bảng CSV · So sánh · Format CSS·JS·SQL)
 
+> **Công tắc che dữ liệu (ADR #50):** mặc định **tắt**. Ô `Tính năng che` ở header; tắt ⇒ ẩn nút “Che nhạy cảm” và “Che cột”.
+
 > File chạy: [`tools/data-workbench.html`](../../tools/data-workbench.html) — **FILE SINH RA** từ
 > [`src/data-workbench/`](../../src/data-workbench/) bằng `pwsh scripts/build-data-workbench-single-file.ps1` (ADR #7).
 > Thay tool cũ `tools/format-json-xml-html.html` (đã xoá 2026-10-28 — link cũ trả 404, dùng `data-workbench.html?tab=format`).

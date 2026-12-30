@@ -109,6 +109,7 @@ const PvSqlPlan = {
     }
 
     function render() {
+      copyB.title = saveB.title = T(DataMasking.on() ? "Báo cáo đã bỏ giá trị tham số, chuỗi và số trong câu SQL" : "Báo cáo giữ nguyên câu SQL và giá trị trong plan");
       const s = st(), list = v.last.plan.statements;
       sel.replaceChildren(...list.map((x, i) => new Option(X.stName(x), i)));
       sel.value = at; sel.hidden = list.length < 2; sel.setAttribute("aria-label", T("Câu lệnh"));
@@ -135,7 +136,6 @@ const PvSqlPlan = {
     v.labels = () => {
       p.type.textContent = "Execution plan";
       copyB.textContent = T("⧉ Chép báo cáo"); saveB.textContent = "⬇ Markdown"; idxB.textContent = T("Mở script index gợi ý");
-      copyB.title = saveB.title = T("Báo cáo đã bỏ giá trị tham số, chuỗi và số trong câu SQL");
       if (v.last) render();
     };
     // Folds and the chosen statement belong to one plan: another plan in the same tab starts afresh.

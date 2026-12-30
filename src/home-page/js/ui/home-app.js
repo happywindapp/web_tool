@@ -96,6 +96,7 @@ const HomeApp = (() => {
   // Storage changed under the page (import or undo of a backup).
   function refresh() {
     dispatchEvent(new Event("home-reload"));
+    DataMasking.sync();
     let lang = null;
     try { lang = localStorage.getItem("web_tool.lang"); } catch { /* storage blocked */ }
     if ((lang === "vi" || lang === "en") && lang !== I18n.lang) I18n.set(lang);

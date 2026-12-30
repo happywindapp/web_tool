@@ -111,6 +111,59 @@ test("db-meta: parses TSV (no header), CSV, Markdown table, and JSON array ident
   }
 });
 
+const meta = rows => DbMetaToSchema.parse(toTsv(rows.map(r => [rows.length, ...r.slice(1)])));
+const cols1 = (type, def = "", extra = "") => meta([row(0, "table", "s", "t", 0), row(0, "column", "s", "t", 1, "c", type, "1", def, "", "", "", extra)]).tables[0].cols[0];
+
+test("db-meta: types keep their size and arrays, booleans are not expressions", () => {
+  const types = [["double precision", "double precision"], ["timestamp(3) without time zone", "timestamp(3)"], ["timestamp with time zone", "timestamptz"], ["time(6) with time zone", "timetz(6)"], ["timestamp without time zone[]", "timestamp[]"], ["character varying(20)[]", "varchar(20)[]"], ["datetime2(3)", "datetime2(3)"]];
+  for (const [raw, want] of types) assert.equal(cols1(raw).type, want);
+  assert.deepEqual({ ...cols1("boolean", "true").def }, { kind: "word", v: "true" });
+  assert.deepEqual({ ...cols1("varchar(20)", "''").def }, { kind: "string", v: "" });
+  assert.equal(DbMetaToSchema.normalizeMssqlType("datetime2", 7, 23, 3), "datetime2(3)");
+  assert.equal(DbMetaToSchema.normalizeMssqlType("datetime2", 8, 27, 7), "datetime2");
+});
+
+test("db-meta: a result pasted twice counts once, and a half pasted twice is still short", () => {
+  const text = toTsv(buildSampleRows()), once = DbMetaToSchema.parse(text), twice = DbMetaToSchema.parse(text + "\n" + text);
+  assert.equal(JSON.stringify(twice), JSON.stringify(once));
+  const half = buildSampleRows().slice(0, 9);
+  assert.throws(() => DbMetaToSchema.parse(toTsv([...half, ...half])), /9\/17/);
+});
+
+test("db-meta: Markdown cells may hold an escaped pipe", () => {
+  const rows = [row(2, "table", "s", "t", 0), row(2, "column", "s", "t", 1, "c", "int", "1", "", "", "", "", "note=a \\| b")];
+  assert.equal(DbMetaToSchema.parse(toMd(rows)).tables[0].cols[0].note, "a | b");
+});
+
+test("db-meta: expression indexes stay expressions, an index without a column name is left out", () => {
+  const s = meta([row(0, "table", "s", "t", 0), row(0, "column", "s", "t", 1, "email", "text", "1"),
+    row(0, "index", "s", "t", 1, "ix_low", "lower(email)", "", "", "", "", "", "unique=1;expr=1"), row(0, "index", "s", "t", 1, "ix_none", "")]);
+  assert.equal(s.tables[0].indexes.length, 1);
+  assert.equal(s.tables[0].indexes[0].unique, true);
+  assert.match(SqlDdlToDbml.write(s).text, /`lower\(email\)`/);
+});
+
+test("db-meta-queries: catalog traps of each database", () => {
+  const pg = DbMetaQueries.build("postgres"), ms = DbMetaQueries.build("mssql"), my = DbMetaQueries.build("mysql");
+  assert.match(pg, /indisunique AND idx\.indpred IS NULL THEN 'unique=1;'/);
+  assert.match(pg, /u\.ord <= COALESCE\(\(to_jsonb\(idx\) ->> 'indnkeyatts'\)::int, idx\.indnatts\)/);
+  assert.match(pg, /conindid = idx\.indexrelid AND con\.contype IN \('p', 'u', 'x'\)/);
+  assert.match(pg, /row_number\(\) OVER \(PARTITION BY t\.oid ORDER BY e\.enumsortorder\)/);
+  assert.match(pg, /'attgenerated', ''\) <> '' THEN 'calc=1;'/);
+  assert.equal(ms.match(/ON ep\.class = 1 AND/g).length, 2);
+  assert.match(ms, /i\.has_filter = 0 THEN N'unique=1'/);
+  assert.match(ms, /datetimeoffset'\) AND c\.scale <> 7/);
+  assert.ok(!my.includes("LIKE '%GENERATED%'"));
+  assert.match(my, /LIKE '%STORED GENERATED%' OR c\.EXTRA LIKE '%VIRTUAL GENERATED%' THEN 'calc=1;'/);
+  assert.match(my, /ELSE CONCAT\('''', REPLACE\(.+, '''', ''''''\), ''''\) END,/);
+  for (const sql of [pg, ms, my]) assert.ok(!/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE)\s+(?:INTO|TABLE|FROM|INDEX)\b/i.test(sql));
+});
+
+test("fk-guess: PascalCase and snake_case names meet", () => {
+  const s = SqlDdlScript.parse("CREATE TABLE Customers (Id int PRIMARY KEY); CREATE TABLE suppliers (id int PRIMARY KEY); CREATE TABLE order_items (id int PRIMARY KEY); CREATE TABLE x (id int PRIMARY KEY, CustomerId int, orderItemId int, SupplierID int, VALID int, PAID int);");
+  assert.deepEqual([...FkGuess.suggest(s).map(x => x.fromCol + ">" + x.toTable)], ["CustomerId>Customers", "orderItemId>order_items", "SupplierID>suppliers"]);
+});
+
 test("db-meta: rejects truncated rows, missing columns, and wrong pasted table", () => {
   const rows = buildSampleRows();
   assert.throws(() => DbMetaToSchema.parse(toTsv(rows.slice(0, 5), true)), /5\/17/);

@@ -1,7 +1,6 @@
 // Rule-based autofixer for common Mermaid syntax mistakes. Every change is recorded in fixes ({ line, col, msg }).
 const MermaidFix = (() => {
   const SKIP_DIRECTIVE = /^\s*(?:classDef|style|click)\b/;
-  const ARROW_RE = /<-->|<->|o--o|x--x|-->|---|-\.->|-\.-|==>|===|--o|--x|->|->>|-->>|--\)|-\)/;
   const UNICODE_DASH_RE = /[\u2013\u2014\u2212]/;
 
   function detectType(lines) {
@@ -47,7 +46,7 @@ const MermaidFix = (() => {
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === '"' && line[i - 1] !== "\\") {
-        if (!inQ) { out += fn(buf); buf = ""; inQ = true; out += ch; }
+        if (!inQ) { out += fn(buf, i - buf.length); buf = ""; inQ = true; out += ch; }
         else { inQ = false; out += ch; }
       } else if (inQ) {
         out += ch;
@@ -55,8 +54,40 @@ const MermaidFix = (() => {
         buf += ch;
       }
     }
-    if (buf) out += fn(buf);
+    if (buf) out += fn(buf, line.length - buf.length);
     return out;
+  }
+
+  // Kind of every char of a flowchart statement: 0 node text, 1 edge label, 2 link, 3 inside a node label or quotes.
+  function scanFlow(code) {
+    const kind = new Uint8Array(code.length), CLOSE = { "[": "]", "(": ")", "{": "}" };
+    let p = 0;
+    const mark = (to, k) => { kind.fill(k, p, to); p = to; };
+    const quoteEnd = from => { const e = code.indexOf('"', from + 1); return e < 0 ? code.length : e + 1; };
+    while (p < code.length) {
+      const ch = code[p], rest = code.slice(p);
+      if (ch === '"') { mark(quoteEnd(p), 3); continue; }
+      if (CLOSE[ch]) {
+        let depth = 0, j = p;
+        for (; j < code.length; j++) {
+          if (code[j] === '"') { j = quoteEnd(j) - 1; continue; }
+          if (code[j] === ch) depth++;
+          else if (code[j] === CLOSE[ch] && --depth === 0) { j++; break; }
+        }
+        mark(j, 3); continue;
+      }
+      if (ch === "|") { const e = code.indexOf("|", p + 1); if (e > 0) { mark(e + 1, 1); continue; } }
+      const link = /^(?:--+[-xo>]|==+[=xo>]|-\.+-[xo>]?|~~~+)/.exec(rest);
+      if (link) { mark(p + link[0].length, 2); continue; }
+      const open = /^(?:--|==|-\.)/.exec(rest)?.[0];
+      if (open) {
+        const text = rest.slice(2).replace(/"[^"]*"/g, m => " ".repeat(m.length));
+        const end = (open === "--" ? /--+[-xo>]/ : open === "==" ? /==+[=xo>]/ : /\.+-[xo>]?/).exec(text);
+        if (end) { mark(p + 2, 2); mark(p + end.index, 1); mark(p + end[0].length, 2); continue; }
+      }
+      p++;
+    }
+    return kind;
   }
 
   // Rule 1: Unicode dash arrows (–>, —>, –>>) -> ASCII arrows
@@ -64,13 +95,12 @@ const MermaidFix = (() => {
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || !UNICODE_DASH_RE.test(lines[i])) continue;
       let line = lines[i];
-      const next = mapOutsideQuotes(line, seg => {
-        return seg.replace(/(?:<|o|x)?[\u2013\u2014\u2212.]+(?:>>|>|x|o|\)|[\u2013\u2014\u2212])/g, m => {
+      const next = mapOutsideQuotes(line, (seg, at) => {
+        return seg.replace(/(?:<|o|x)?[\u2013\u2014\u2212.]+(?:>>|>|x|o|\)|[\u2013\u2014\u2212])/g, (m, off) => {
           let asc = m.replace(/[\u2013\u2014\u2212]/g, "-");
           if (type === "flowchart" && asc === "->") asc = "-->";
           if (asc !== m) {
-            const col = line.indexOf(m) + 1;
-            fixes.push({ line: i + 1, col, msg: T("Đổi mũi tên gạch dài “{old}” thành “{next}”.", { old: m, next: asc }) });
+            fixes.push({ line: i + 1, col: at + off + 1, msg: T("Đổi mũi tên gạch dài “{old}” thành “{next}”.", { old: m, next: asc }) });
           }
           return asc;
         });
@@ -112,7 +142,7 @@ const MermaidFix = (() => {
 
   function isValidParallelogram(inner) {
     return /^(?:\/[\s\S]*\/|\\[\s\S]*\\|\/[\s\S]*\\|\\[\s\S]*\/)$/.test(inner) &&
-      !/[()[\]{}@"]/.test(inner.slice(1, -1));
+      (/^"[^"]*"$/.test(inner.slice(1, -1)) || !/[()[\]{}@"]/.test(inner.slice(1, -1)));
   }
 
   function matchShapeClose(line, pos, close) {
@@ -132,8 +162,11 @@ const MermaidFix = (() => {
       }
       return -1;
     }
-    const idx = line.indexOf(close, pos + close.length);
-    return idx;
+    for (let j = pos + close.length, inQ = false; j < line.length; j++) {
+      if (line[j] === '"') inQ = !inQ;
+      else if (!inQ && line.startsWith(close, j)) return j;
+    }
+    return -1;
   }
 
   // Rule 3: flowchart labels with parens/brackets/braces/@, leading /, or <br>"..."
@@ -141,11 +174,13 @@ const MermaidFix = (() => {
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || /^\s*subgraph\b/.test(lines[i])) continue;
       let line = lines[i], out = "", changed = false;
+      const kind = scanFlow(line);
       for (let p = 0; p < line.length; p++) {
         const ch = line[p], prev = p > 0 ? line[p - 1] : " ";
         // Only treat delimiters as node labels when attached to an id char (avoid edge arrows/pipes).
         const attached = /[A-Za-z0-9_]/.test(prev);
-        if (!attached) { out += ch; continue; }
+        const htmlTag = ch === ">" && /<\/?\w+$/.test(line.slice(0, p));
+        if (!attached || kind[p] === 1 || htmlTag) { out += ch; continue; }
         let hit = null;
         for (const [op, cl] of SHAPE_OPENERS) {
           if (line.startsWith(op, p)) { hit = [op, cl]; break; }
@@ -210,10 +245,11 @@ const MermaidFix = (() => {
     }
   }
 
-  function isEndNodeToken(line) {
-    if (/^\s*end\s*$/.test(line)) return false;
-    if (/^\s*(?:style|class|click)\s+end(?=\s|,|$)/.test(line)) return true;
-    return /(?:^|[\s&;>ox\-=.])end(?=\s*(?:\[|\(|\{|:::|-->|---|-\.->|-\.-|==>|===|--o|--x|<-->|&|$|;|%%))/.test(line);
+  // Where `end` stands alone as a node id: not `front-end`, not a word of a label.
+  function endNodeSpots(line) {
+    if (/^\s*(?:class|linkStyle|direction|accTitle|accDescr)\b/.test(line)) return [];
+    const kind = scanFlow(line), bare = line.split("").map((c, k) => kind[k] === 0 ? c : kind[k] === 3 ? "\u0002" : "\u0001").join("");
+    return [...bare.matchAll(/(^|[\s&;\u0001])end(?=$|[\s&;@\u0001\u0002]|:::)/g)].map(m => m.index + m[1].length);
   }
 
   function pickEndReplacement(lines) {
@@ -225,180 +261,117 @@ const MermaidFix = (() => {
 
   // Rule 5: flowchart node id named `end` (outside subgraph closers)
   function fixEndNodeId(lines, skip, fixes) {
+    const DIRECTIVE = /^(\s*(?:style|class|click)\s+)end(?=\s|,|$)/;
     let depth = 0, usedAsNode = false;
     const isCloser = new Array(lines.length).fill(false);
     for (let i = 0; i < lines.length; i++) {
-      if (skip[i] && !/^\s*(?:style|class|click)\b/.test(lines[i])) continue;
+      if (DIRECTIVE.test(lines[i])) { usedAsNode = true; continue; }
+      if (skip[i]) continue;
       if (/^\s*subgraph\b/.test(lines[i])) { depth++; continue; }
-      if (/^\s*end\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; continue; }
-      const codePart = lines[i].replace(/%%.*$/, "");
-      const noLabels = codePart.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/\[[^\]]*\]/g, "[]");
-      if (isEndNodeToken(noLabels)) usedAsNode = true;
+      if (/^\s*end\s*;?\s*$/.test(lines[i])) { if (depth > 0) { depth--; isCloser[i] = true; } continue; }
+      if (endNodeSpots(lines[i]).length) usedAsNode = true;
     }
     if (!usedAsNode) return;
     const repl = pickEndReplacement(lines);
     for (let i = 0; i < lines.length; i++) {
-      if (isCloser[i] || /^\s*(?:classDef|%%|---)/.test(lines[i])) continue;
-      const line = lines[i];
-      if (/^\s*(?:style|class|click)\s+end(?=\s|,|$)/.test(line)) {
-        const next = line.replace(/^(\s*(?:style|class|click)\s+)end(?=\s|,|$)/, `$1${repl}`);
-        if (next !== line) {
-          lines[i] = next;
-          fixes.push({ line: i + 1, col: line.indexOf("end") + 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
-        }
-        continue;
-      }
-      if (skip[i]) continue;
-      let changed = false, firstCol = 0;
-      const next = mapOutsideBracketAndQuote(line, seg => {
-        return seg.replace(/(^|[\s&;>ox\-=.|])end(?=$|[\s&;\[({:<>\-=.|])/g, (m, pre, off) => {
-          changed = true;
-          if (!firstCol) firstCol = off + pre.length + 1;
-          return pre + repl;
-        });
-      });
-      if (changed) {
-        lines[i] = next;
-        fixes.push({ line: i + 1, col: firstCol || 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
-      }
+      const line = lines[i], spots = DIRECTIVE.test(line) ? [DIRECTIVE.exec(line)[1].length] : skip[i] || isCloser[i] || /^\s*subgraph\b/.test(line) ? [] : endNodeSpots(line);
+      if (!spots.length) continue;
+      lines[i] = [...spots].reverse().reduce((s, at) => s.slice(0, at) + repl + s.slice(at + 3), line);
+      fixes.push({ line: i + 1, col: spots[0] + 1, msg: T("Đổi id “end” (từ khoá) thành “{next}”.", { next: repl }) });
     }
   }
-
-  function mapOutsideBracketAndQuote(line, fn) {
-    let out = "", buf = "", inQ = false, bDepth = 0;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"' && line[i - 1] !== "\\") {
-        if (!inQ && bDepth === 0) { out += fn(buf); buf = ""; }
-        inQ = !inQ; out += ch; continue;
-      }
-      if (inQ) { out += ch; continue; }
-      if (ch === "[" || ch === "(" || ch === "{") {
-        if (bDepth === 0) { out += fn(buf); buf = ""; }
-        bDepth++; out += ch; continue;
-      }
-      if ((ch === "]" || ch === ")" || ch === "}") && bDepth > 0) {
-        bDepth--; out += ch; continue;
-      }
-      if (bDepth > 0) { out += ch; continue; }
-      buf += ch;
-    }
-    if (buf) out += fn(buf);
-    return out;
-  }
-
-  const FLOW_ARROW_SPLIT = /(\s*(?:<-->|o--o|x--x|-\.->|-\.-|==>|===|-->|---|--o|--x|--\s+[^-\n]+?\s+-->|-\.\s+[^.\n]+?\s+\.->|==\s+[^=\n]+?\s+==>)\s*)/;
 
   // Rule 6: flowchart bare node ids containing spaces (e.g. Order Service --> Payment API)
   function fixSpacedNodeIds(lines, skip, fixes) {
-    const map = new Map();
-    const declared = new Set();
+    const map = new Map(), declared = new Set(), taken = new Set();
+    const scans = lines.map((line, i) => skip[i] ? null : scanFlow(line));
+    lines.forEach((line, i) => { for (const m of skip[i] ? [] : line.matchAll(/\w+/g)) if (scans[i][m.index] === 0) taken.add(m[0]); });
     const slug = raw => {
       if (map.has(raw)) return map.get(raw);
-      let base = raw.trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "");
-      if (!base) base = "node";
+      let base = raw.replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "") || "node";
       if (base === "end") base = "end_";
       let id = base, n = 2;
-      while ([...map.values()].includes(id)) id = `${base}_${n++}`;
-      map.set(raw, id);
+      while (taken.has(id)) id = `${base}_${n++}`;
+      taken.add(id); map.set(raw, id);
       return id;
     };
 
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || /^\s*(?:subgraph|end|direction|linkStyle|class|accTitle|accDescr)\b/.test(lines[i])) continue;
-      if (!ARROW_RE.test(lines[i])) continue;
-      // Ignore inline %% comment when inspecting spaced node ids; fixInlineComments moves it last.
-      const lead = /^\s*/.exec(lines[i])[0], rawBody = lines[i].slice(lead.length);
-      const cIdx = findInlineComment(rawBody);
-      const body = cIdx >= 0 ? rawBody.slice(0, cIdx) : rawBody;
-      const tailComment = cIdx >= 0 ? rawBody.slice(cIdx) : "";
-      const parts = body.split(FLOW_ARROW_SPLIT);
-      if (parts.length < 3) continue;
-      let changed = false;
-      for (let k = 0; k < parts.length; k += 2) {
-        let seg = parts[k], prePipe = "";
-        if (k > 0) {
-          const pm = /^(\|[^|]*\|\s*)/.exec(seg);
-          if (pm) { prePipe = pm[1]; seg = seg.slice(prePipe.length); }
-        }
-        const subs = seg.split(/(\s*&\s*)/);
-        for (let j = 0; j < subs.length; j += 2) {
-          const s = subs[j].trim();
-          if (!s || /^%%/.test(s)) continue;
-          const m = /^([A-Za-z0-9_][^[\](){}|:;]*?)\s+([A-Za-z0-9_][^[\](){}|:;]*?)(\s*(?:[\[(>{][\s\S]*|:::[\w-]+)?)$/.exec(s);
-          if (!m) continue;
-          const rawId = `${m[1]} ${m[2]}`.trim(), suffix = m[3] || "";
-          // Ignore valid edge label fragments or keywords.
-          if (/^(?:--|\.\.|==|subgraph|end)\b/.test(rawId)) continue;
-          const id = slug(rawId);
-          const hasLabel = /^[\[(>{]/.test(suffix.trim());
-          const next = hasLabel || declared.has(id) ? `${id}${suffix}` : `${id}["${escapeQuotes(rawId)}"]${suffix}`;
-          declared.add(id);
-          subs[j] = subs[j].replace(s, next);
-          fixes.push({ line: i + 1, col: lines[i].indexOf(rawId) + 1, msg: T("Đổi id có dấu cách “{old}” thành “{next}”.", { old: rawId, next: id }) });
-          changed = true;
-        }
-        parts[k] = prePipe + subs.join("");
+      const line = lines[i], kind = scans[i];
+      if (!kind.includes(2)) continue;
+      let out = "", changed = false;
+      for (let p = 0; p < line.length;) {
+        const edge = kind[p] === 1 || kind[p] === 2;
+        let q = p;
+        while (q < line.length && (kind[q] === 1 || kind[q] === 2) === edge) q++;
+        out += edge ? line.slice(p, q) : line.slice(p, q).split(/(\s*&\s*)/).map((sub, k, all) => k % 2 ? sub : fixId(sub, p + all.slice(0, k).join("").length)).join("");
+        p = q;
       }
-      if (changed) lines[i] = lead + parts.join("") + tailComment;
+      if (changed) lines[i] = out;
+
+      function fixId(sub, at) {
+        // `e1@` before a link names the edge, it is not part of the node id.
+        const [, lead, s, tail] = /^(\s*)([\s\S]*?)((?:\s+[\w-]+@)?\s*)$/.exec(sub);
+        const m = /^([A-Za-z0-9_][^[\](){}|:;@]*?\s+[A-Za-z0-9_][^[\](){}|:;@]*?)(\s*(?:[\[(>{][\s\S]*|:::[\w-]+)?)$/.exec(s);
+        if (!m || /--|==|-\.|~~~/.test(m[1])) return sub;
+        const rawId = m[1].trim().replace(/\s+/g, " "), suffix = m[2], id = slug(rawId);
+        const next = /^[\[(>{]/.test(suffix.trim()) || declared.has(id) ? `${id}${suffix}` : `${id}["${escapeQuotes(rawId)}"]${suffix}`;
+        declared.add(id); changed = true;
+        fixes.push({ line: i + 1, col: at + lead.length + 1, msg: T("Đổi id có dấu cách “{old}” thành “{next}”.", { old: rawId, next: id }) });
+        return lead + next + tail;
+      }
     }
   }
 
   // Rule 7: sequenceDiagram participant named `end` (outside block closers)
   function fixSequenceEndParticipant(lines, skip, fixes) {
-    let depth = 0, used = false;
+    const MESSAGE = /^(\s*)(.+?)(\s*(?:<<)?--?(?:>>|>|x|\))\s*[+-]?\s*)(.+?)(\s*)$/, NOTE = /^(\s*Note\s+(?:left of|right of|over)\s+)(.*)$/i;
+    let depth = 0;
     const isCloser = new Array(lines.length).fill(false);
     for (let i = 0; i < lines.length; i++) {
       if (skip[i]) continue;
-      if (/^\s*(?:loop|alt|opt|par|critical|break|rect|box)\b/.test(lines[i])) { depth++; continue; }
-      if (/^\s*end\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; continue; }
-      if (/^\s*(?:create\s+)?(?:participant|actor)\s+end(?:\s|$)/.test(lines[i]) ||
-          /^\s*end\s*<?-{1,2}[>x)]{0,2}/.test(lines[i]) ||
-          /<?-{1,2}[>x)]{0,2}\s*[+-]?\s*end\s*:/.test(lines[i]) ||
-          /^\s*(?:activate|deactivate|destroy)\s+end\s*$/.test(lines[i]) ||
-          /^\s*Note\s+(?:left of|right of|over)\s+[^:]*\bend\b[^:]*:/i.test(lines[i])) {
-        used = true;
-      }
+      if (/^\s*(?:loop|alt|opt|par|critical|break|rect|box)\b/.test(lines[i])) depth++;
+      else if (/^\s*end\s*;?\s*$/.test(lines[i]) && depth > 0) { depth--; isCloser[i] = true; }
     }
-    if (!used) return;
-    const repl = pickEndReplacement(lines);
+    const repl = pickEndReplacement(lines), swap = name => name === "end" ? repl : name;
     for (let i = 0; i < lines.length; i++) {
       if (skip[i] || isCloser[i]) continue;
       const line = lines[i];
-      let next = line;
-      next = next.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end(\s+as\s+)/, `$1${repl}$2`);
-      if (next === line) next = next.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end\s*$/, `$1${repl} as end`);
-      next = next.replace(/^(\s*(?:activate|deactivate|destroy)\s+)end(\s*)$/, `$1${repl}$2`);
+      let next = line.replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end(\s+as\s+)/, `$1${repl}$2`)
+        .replace(/^(\s*(?:create\s+)?(?:participant|actor)\s+)end\s*$/, `$1${repl} as end`)
+        .replace(/^(\s*(?:activate|deactivate|destroy)\s+)end(\s*)$/, `$1${repl}$2`);
       const colon = next.indexOf(":");
-      const head = colon >= 0 ? next.slice(0, colon) : next;
-      const tail = colon >= 0 ? next.slice(colon) : "";
-      let nextHead = head;
-      if (/^\s*Note\s+(?:left of|right of|over)\s+/i.test(head)) {
-        nextHead = head.replace(/(^|[\s,])end(?=$|[\s,])/g, `$1${repl}`);
-      } else if (/<?-{1,2}[>x)]{0,2}/.test(head)) {
-        nextHead = head.replace(/(^|[\s+\->x)])end(?=$|[\s\-<])/g, `$1${repl}`);
+      if (colon >= 0) {
+        const head = next.slice(0, colon), note = NOTE.exec(head), msg = note ? null : MESSAGE.exec(head);
+        if (note) next = note[1] + note[2].split(",").map(x => x.trim() === "end" ? x.replace("end", repl) : x).join(",") + next.slice(colon);
+        else if (msg) next = msg[1] + swap(msg[2]) + msg[3] + swap(msg[4]) + msg[5] + next.slice(colon);
       }
-      next = nextHead + tail;
       if (next !== line) {
         lines[i] = next;
-        fixes.push({ line: i + 1, col: line.indexOf("end") + 1, msg: T("Đổi participant “end” (từ khoá) thành “{next}”.", { next: repl }) });
+        fixes.push({ line: i + 1, col: line.search(/(?<![\w-])end(?![\w-]*\w)/) + 1, msg: T("Đổi participant “end” (từ khoá) thành “{next}”.", { next: repl }) });
       }
     }
   }
 
-  // Rule 8: sequenceDiagram semicolons (remove trailing `;`, replace mid-line `;` with `,`)
+  // Rule 8: sequenceDiagram semicolons end a statement; one inside a message becomes `,`
   function fixSequenceSemicolons(lines, skip, fixes) {
+    const STATEMENT = /^\s*(?:$|end\s*$|autonumber\b|(?:participant|actor|create|activate|deactivate|destroy)\s+\S|note\s+(?:left of|right of|over)\s|[^:]+?--?(?:>>|>|x|\))[^:]*:)/i;
     for (let i = 0; i < lines.length; i++) {
       if (skip[i]) continue;
-      const line = lines[i];
-      const colon = line.indexOf(":");
+      const line = lines[i], colon = line.indexOf(":");
       if (colon < 0) continue;
-      const head = line.slice(0, colon + 1), body = line.slice(colon + 1);
-      if (!body.includes(";")) continue;
-      const trimmedEnd = body.replace(/;\s*$/, "");
-      const fixedBody = trimmedEnd.replace(/;/g, ",");
-      lines[i] = head + fixedBody;
-      fixes.push({ line: i + 1, col: colon + body.indexOf(";") + 2, msg: T("Bỏ/đổi dấu “;” trong tin nhắn sequenceDiagram.") });
+      let at = colon + 1, out = line.slice(0, at), bad = 0;
+      // `#9829;` and `#quot;` are entities, their semicolon stays.
+      const parts = line.slice(at).split(/(?<!#\w+);/);
+      parts.forEach((part, k) => {
+        if (k && STATEMENT.test(part)) out += ";";
+        else if (k) { out += ","; bad ||= at; }
+        out += part; at += part.length + 1;
+      });
+      if (!bad) continue;
+      lines[i] = out.replace(/;\s*$/, m => /#\w+;\s*$/.test(out) ? m : "");
+      fixes.push({ line: i + 1, col: bad, msg: T("Bỏ/đổi dấu “;” trong tin nhắn sequenceDiagram.") });
     }
   }
 
@@ -431,14 +404,15 @@ const MermaidFix = (() => {
 
   // Rule 11: mindmap nodes with parens/brackets mixed into plain text
   function fixMindmapBrackets(lines, skip, fixes) {
-    const SHAPED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\(\([^)]*\)\)\)|\(\([^)]*\)\)|\([^)]*\)|\[\[[^\]]*\]\]|\[[^\]]*\]|\{\{[^}]*\}\}|\)[^(\n]*\()$/;
+    const SHAPED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\(\([^)]*\)\)\)|\(\([^)]*\)\)|\([^)]*\)|\[\[[^\]]*\]\]|\[[^\]]*\]|\{\{[^}]*\}\}|\)\)[^()]*\(\(|\)[^()]*\()$/;
+    const QUOTED = /^(?:[A-Za-z0-9_.-]+)?(?:\(\("[^"]*"\)\)|\("[^"]*"\)|\["[^"]*"\]|\{\{"[^"]*"\}\}|\)\)"[^"]*"\(\(|\)"[^"]*"\()$/;
     for (let i = 0; i < lines.length; i++) {
       if (skip[i]) continue;
       const m = /^(\s*)(.+?)\s*$/.exec(lines[i]);
       if (!m) continue;
       const [, indent, body] = m;
       if (/^(?:mindmap|::icon\(|:::)/.test(body) || !/[()[\]]/.test(body)) continue;
-      if (/^\[".*"\]$/.test(body) || SHAPED.test(body)) continue;
+      if (SHAPED.test(body) || QUOTED.test(body)) continue;
       const next = `["${escapeQuotes(body)}"]`;
       lines[i] = indent + next;
       fixes.push({ line: i + 1, col: indent.length + 1, msg: T("Bọc node mindmap có ngoặc bằng [\"…\"]: {old} → {next}.", { old: body, next }) });
@@ -468,18 +442,20 @@ const MermaidFix = (() => {
     return -1;
   }
 
-  // Rule 13: inline %% comments moved to the line above (runs last so earlier line numbers stay exact)
-  function fixInlineComments(lines, skip, fixes) {
-    for (let i = lines.length - 1; i >= 0; i--) {
-      if (skip[i]) continue;
-      const line = lines[i], splitAt = findInlineComment(line);
-      if (splitAt < 0) continue;
-      const indent = /^\s*/.exec(line)[0];
-      const before = line.slice(0, splitAt).replace(/\s+$/, "");
-      const comment = line.slice(splitAt).trim();
-      if (!before.trim()) continue;
-      lines.splice(i, 1, indent + comment, before);
-      fixes.push({ line: i + 1, col: splitAt + 1, msg: T("Chuyển chú thích %% cuối dòng lên dòng trên.") });
+  // Rule 13: inline %% comments moved to the line above. Taken off first so the other rules see plain statements, put back last so line numbers stay exact.
+  function takeInlineComments(lines, skip) {
+    return lines.map((line, i) => {
+      const at = skip[i] ? -1 : findInlineComment(line);
+      if (at < 0) return null;
+      lines[i] = line.slice(0, at).replace(/\s+$/, "");
+      return { at, text: /^\s*/.exec(line)[0] + line.slice(at).trim() };
+    });
+  }
+  function putInlineComments(lines, taken, fixes) {
+    for (let i = taken.length - 1; i >= 0; i--) {
+      if (!taken[i]) continue;
+      lines.splice(i, 0, taken[i].text);
+      fixes.push({ line: i + 1, col: taken[i].at + 1, msg: T("Chuyển chú thích %% cuối dòng lên dòng trên.") });
     }
   }
 
@@ -488,7 +464,7 @@ const MermaidFix = (() => {
     const lines = raw.split("\n");
     const type = detectType(lines);
     const skip = skippableMap(lines);
-    const fixes = [];
+    const fixes = [], comments = takeInlineComments(lines, skip);
 
     fixUnicodeArrows(lines, skip, type, fixes);
     if (type === "flowchart") {
@@ -509,7 +485,7 @@ const MermaidFix = (() => {
     } else if (type === "timeline") {
       fixTimelineTimeColons(lines, skip, fixes);
     }
-    fixInlineComments(lines, skip, fixes);
+    putInlineComments(lines, comments, fixes);
 
     fixes.sort((a, b) => a.line - b.line || a.col - b.col);
     return { code: lines.join("\n"), fixes };

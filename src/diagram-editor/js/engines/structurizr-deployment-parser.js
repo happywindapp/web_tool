@@ -228,11 +228,12 @@ const StructurizrDeployment = (() => {
         if (view.isStar) env.elements.forEach(e => set.add(e));
         else {
           for (const e of env.elements) if (isInstanceOfScope(e, view.scope)) set.add(e);
-          const seed = new Set(set);
+          const seed = new Set(set), near = e => { if (e.kind !== "containerInstance") set.add(e); };
           for (const r of envRels) {
-            if (seed.has(r.from)) set.add(r.to);
-            if (seed.has(r.to)) set.add(r.from);
+            if (seed.has(r.from)) near(r.to);
+            if (seed.has(r.to)) near(r.from);
           }
+          for (const e of env.elements) if (e.kind === "infrastructureNode") set.add(e);
           for (const e of [...set]) addAncestors(set, e);
         }
       } else {
@@ -331,7 +332,7 @@ const StructurizrDeployment = (() => {
       const label = [...h.wrap(r.description, 28), ...(r.technology ? [`[${r.technology}]`] : [])].map(h.esc).join("<BR/>");
       const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
       const extra = `${fc ? `, ltail="cluster_${r.from.uid}"` : ""}${tc ? `, lhead="cluster_${r.to.uid}"` : ""}`;
-      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}];`);
+      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}, szrel="${ws.deploymentRelationships.indexOf(r)}"];`);
     }
     if (h.legend === "show") body.push(h.legendBlock());
     const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");

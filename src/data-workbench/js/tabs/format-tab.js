@@ -146,6 +146,7 @@
       $("fmt-sc-text").value = d.text;
     }
     run("pretty", "force");
+    if (name === "pii" && !DataMasking.on()) report.show(T("Tính năng che dữ liệu đang tắt — bật ô “Tính năng che” ở đầu trang để dùng."), "warn");
   }
 
   const clear = () => load("", "");

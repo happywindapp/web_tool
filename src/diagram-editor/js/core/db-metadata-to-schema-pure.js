@@ -15,6 +15,7 @@ const DbMetaToSchema = (() => {
     if (t === "nvarchar" || t === "nchar") return `${t}(${len === -1 ? "max" : Math.floor(len / 2)})`;
     if (t === "varchar" || t === "char" || t === "varbinary" || t === "binary") return `${t}(${len === -1 ? "max" : len})`;
     if (t === "decimal" || t === "numeric") return `${t}(${Number(precision)},${Number(scale)})`;
+    if (/^(?:datetime2|time|datetimeoffset)$/.test(t) && scale !== undefined && Number(scale) !== 7) return `${t}(${Number(scale)})`;
     return t;
   }
 
@@ -53,8 +54,8 @@ const DbMetaToSchema = (() => {
     for (const raw of lines) {
       const t = raw.trim();
       if (!t || !t.includes("|")) continue;
-      const stripped = t.replace(/^\||\|$/g, "");
-      const cells = stripped.split("|").map(c => c.trim());
+      const stripped = t.replace(/^\||(?<!\\)\|$/g, "");
+      const cells = stripped.split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
       if (cells.every(c => /^:?-+:?$/.test(c))) continue;
       rows.push(cells);
     }
@@ -91,7 +92,7 @@ const DbMetaToSchema = (() => {
   }
 
   function parseExtra(extra) {
-    const out = { auto: false, calc: false, unique: false, note: "", onDelete: "", onUpdate: "" };
+    const out = { auto: false, calc: false, unique: false, expr: false, note: "", onDelete: "", onUpdate: "" };
     if (!extra) return out;
     let s = extra;
     const noteIdx = s.search(/(?:^|;)note=/i);
@@ -108,6 +109,7 @@ const DbMetaToSchema = (() => {
       if (k === "auto") { out.auto = v === "1" || v === "true"; recognized = true; }
       else if (k === "calc") { out.calc = v === "1" || v === "true"; recognized = true; }
       else if (k === "unique") { out.unique = v === "1" || v === "true"; recognized = true; }
+      else if (k === "expr") { out.expr = v === "1"; recognized = true; }
       else if (k === "ondelete") { out.onDelete = v.toLowerCase(); recognized = true; }
       else if (k === "onupdate") { out.onUpdate = v.toLowerCase(); recognized = true; }
     }
@@ -135,7 +137,7 @@ const DbMetaToSchema = (() => {
       return { def: { kind: "string", v: inner } };
     }
     if (/^-?\d+(?:\.\d+)?$/.test(s)) return { def: { kind: "number", v: s } };
-    if (/^(?:true|false|null)$/i.test(s)) return { def: { kind: "expr", v: s.toLowerCase() } };
+    if (/^(?:true|false|null)$/i.test(s)) return { def: { kind: "word", v: s.toLowerCase() } };
     return { def: { kind: "expr", v: s } };
   }
 
@@ -148,13 +150,13 @@ const DbMetaToSchema = (() => {
   }
 
   function normalizeTypeText(raw) {
-    const t = String(raw || "").trim();
+    const full = String(raw || "").trim(), arr = /(?:\[\d*\])+$/.exec(full)?.[0] || "", t = full.slice(0, full.length - arr.length);
     if (!t) return "text";
+    if (arr) return normalizeTypeText(t) + arr;
     if (/^character varying(?:\((\d+)\))?$/i.test(t)) return t.replace(/^character varying/i, "varchar");
     if (/^character(?:\((\d+)\))?$/i.test(t)) return t.replace(/^character/i, "char");
-    if (/^timestamp(?:\(\d+\))? with time zone$/i.test(t)) return "timestamptz";
-    if (/^timestamp(?:\(\d+\))? without time zone$/i.test(t)) return "timestamp";
-    if (/^double precision$/i.test(t)) return "double";
+    const clock = /^(timestamp|time)(\(\d+\))? with(out)? time zone$/i.exec(t);
+    if (clock) return clock[1].toLowerCase() + (clock[3] ? "" : "tz") + (clock[2] || "");
     return t;
   }
 
@@ -177,19 +179,23 @@ const DbMetaToSchema = (() => {
     if (!dataRows.length) throw new Error(T("Chỉ có dòng tiêu đề, chưa có dữ liệu bảng nào."));
 
     let expectedTotal = 0;
-    const records = [];
+    const records = [], seen = new Set();
     for (let i = 0; i < dataRows.length; i++) {
       const r = dataRows[i];
       if (r.length < EXPECTED_COLS.length) {
         throw new Error(T("Dòng {line} chỉ có {got}/{need} cột — có thể dán nhầm bảng hoặc bị cắt.", { line: start + i + 1, got: r.length, need: EXPECTED_COLS.length }));
       }
+      if (isHeaderRow(r)) continue;
       const get = k => cleanCell(r[colIdx[k]]);
+      const same = JSON.stringify(colIdx.slice(1).map(c => String(r[c] ?? "").trim()));
       const total = Number(String(r[colIdx[0]] ?? "").replace(/,/g, "").trim());
       if (Number.isFinite(total) && total > expectedTotal) expectedTotal = total;
       const kind = get(1).toLowerCase();
       if (!VALID_KINDS.has(kind)) {
         throw new Error(T("Dòng {line} có kind không hợp lệ (“{kind}”) — hãy kiểm tra xem bạn có dán nhầm bảng khác không.", { line: start + i + 1, kind: get(1) }));
       }
+      if (seen.has(same)) continue;
+      seen.add(same);
       records.push({
         kind, schema: get(2), table: get(3), ordinal: Number(get(4)) || 0,
         item: get(5), typeText: get(6), nullable: get(7), defText: get(8),
@@ -258,7 +264,7 @@ const DbMetaToSchema = (() => {
         if (!constraintGroups.has(k)) constraintGroups.set(k, { kind: rec.kind, schema: rec.schema, table: rec.table, name: rec.item, unique: false, cols: [] });
         const g = constraintGroups.get(k);
         if (rec.kind === "index" && parseExtra(rec.extra).unique) g.unique = true;
-        g.cols.push({ ord: rec.ordinal, name: rec.typeText });
+        g.cols.push({ ord: rec.ordinal, name: rec.kind === "index" && parseExtra(rec.extra).expr ? { expr: rec.typeText } : rec.typeText });
       } else if (rec.kind === "fk") {
         const k = `${keyOf(rec.schema, rec.table)}\0${rec.item}`;
         if (!fkGroups.has(k)) {
@@ -281,7 +287,7 @@ const DbMetaToSchema = (() => {
         t.uks.push(colNames);
         t.uniques.push({ name: g.name, cols: colNames });
         if (colNames.length === 1) { const c = findCol(colNames[0]); if (c) c.uk = true; }
-      } else {
+      } else if (colNames.every(Boolean)) {
         t.indexes.push({ name: g.name, cols: colNames, unique: g.unique });
       }
     }

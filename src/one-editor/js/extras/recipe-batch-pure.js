@@ -26,7 +26,7 @@ const RecipeBatch = (() => {
   // Quoted from the first mark to the last one of a line; an opening mark with no partner hides the rest.
   const quoted = s => s.replace(/["“”].*["“”]|(?<![\p{L}])'.*'/gu, "“…”").replace(/(?:["“]|(?<![\p{L}])')[^…\n]{2,}$/gmu, "“…”");
   // Reasons go into a report people share: quoted pieces of the data are cut, known sensitive shapes masked.
-  const reason = s => SmartAnonPure.anonymize(quoted(String(s))).text.replace(/\s+/g, " ").slice(0, 300);
+  const reason = s => (typeof DataMasking === "undefined" || DataMasking.on() ? SmartAnonPure.anonymize(quoted(String(s))).text : String(s)).replace(/\s+/g, " ").slice(0, 300);
 
   // items: [{ path, size }], results: [{ ok, bytes, step, error } | undefined] → { parts: [[{ index, name }]], report: csv text, ok, failed }. The report is a file of every part's ZIP.
   function pack(items, results, ext) {

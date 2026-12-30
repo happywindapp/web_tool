@@ -15,11 +15,11 @@ const EnvCmpOp = (() => {
 
   function run(t, c) {
     const src = Docs.get(c.id), o = opts(c.id), list = files(src, o, t), m = J.envMatrix(list), s = m.stats, n = I18n.num;
-    const notes = [T("{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same} — giá trị đang che.", { keys: n(m.keys.length), files: n(list.length), diff: n(s.diff), missing: n(s.missing), same: n(s.same) })];
+    const notes = [T(DataMasking.on() ? "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same} — giá trị đang che." : "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same}.", { keys: n(m.keys.length), files: n(list.length), diff: n(s.diff), missing: n(s.missing), same: n(s.same) })];
     if (list.length < 2) notes.push(T("Mở thêm tab .env khác (vd .env.production) để so."));
     if (m.dup.length) notes.push(T("Key lặp: {list} — lấy giá trị cuối (như dotenv).", { list: m.dup.slice(0, 5).map(d => d.key + " (" + d.file + ":" + d.line + ")").join(", ") }));
     if (m.bad.length) notes.push(T("{n} dòng không đọc được (không phải KEY=giá trị), bỏ qua: {list}", { n: n(m.bad.length), list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") + (m.bad.length > 5 ? "…" : "") }));
-    return { text: J.envMarkdown(m, false, labels(), o.only), view: { kind: "envcmp", srcId: c.id, m, all: tabs(src).map(d => d.name), o }, notes, tone: s.diff || s.missing || m.bad.length ? "warn" : "good" };
+    return { text: J.envMarkdown(m, !DataMasking.on(), labels(), o.only), noKeep: !DataMasking.on() && tabs(src).some(d => HotExit.hidden(d) || HotExit.fromSecret(d)) ? "secret" : undefined, view: { kind: "envcmp", srcId: c.id, m, all: tabs(src).map(d => d.name), o }, notes, tone: s.diff || s.missing || m.bad.length ? "warn" : "good" };
   }
   function set(srcId, o) {
     PowerUi.saveOpts(srcId, OP, clean(o));
@@ -39,8 +39,8 @@ const EnvCmpOp = (() => {
   async function share(srcId) {
     const src = Docs.get(srcId);
     if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
-    const o = opts(srcId), list = J.maskEnvTexts(files(src, o));
-    await PowerUi.shareLink({ v: 1, views: [list.map(f => ({ n: f.name, l: "Properties files", t: f.text })), []], run: OP, opts: o }, n => T("🔗 Đã chép link ({n} ký tự) — giá trị đã thay bằng nhãn <value-1>, <value-2>…: link không chứa giá trị thật.", { n }));
+    const o = opts(srcId), hide = DataMasking.on(), list = hide ? J.maskEnvTexts(files(src, o)) : files(src, o);
+    await PowerUi.shareLink({ v: 1, views: [list.map(f => ({ n: f.name, l: "Properties files", t: f.text })), []], run: OP, opts: o }, n => !hide ? T("🔗 Đã chép link ({n} ký tự).", { n }) + " " + T("⚠ Link chưa che dữ liệu.") : T("🔗 Đã chép link ({n} ký tự) — giá trị đã thay bằng nhãn <value-1>, <value-2>…: link không chứa giá trị thật.", { n }));
   }
 
   return { run, set, opts, markdown, maskViews, share };
@@ -49,7 +49,7 @@ const EnvCmpOp = (() => {
 // Pane: tabs in the matrix · 👁 show values (this pane only, never saved) · only changed keys · ⬇ Markdown · 🔗 masked link. Text nodes only.
 const PvEnvCmp = {
   create(p) {
-    const { mk, button } = PowerUi;
+    const { mk, button } = PowerUi, bare = () => v.reveal || !DataMasking.on();
     const v = { el: mk("div", "pv-tc pv-env"), tools: [], last: null, reveal: false };
     const tabsBox = mk("div", "tc-cols"), only = mk("input", "", null, { type: "checkbox" }), onlyL = mk("label", "chk");
     const eyeB = button("", () => { v.reveal = !v.reveal; render(); }), mdB = button("", () => save()), linkB = button("", () => v.last && EnvCmpOp.share(v.last.srcId));
@@ -61,8 +61,8 @@ const PvEnvCmp = {
     only.onchange = send;
 
     function save() {
-      if (v.reveal && !confirm(T("Đang hiện giá trị — file Markdown sẽ chứa giá trị thật (mật khẩu, khoá API…). Vẫn tải?"))) return;
-      Dom.download(EnvCmpOp.markdown(v.last.m, v.reveal, v.last.o.only), "env-compare.md", "text/markdown");
+      if (v.reveal && DataMasking.on() && !confirm(T("Đang hiện giá trị — file Markdown sẽ chứa giá trị thật (mật khẩu, khoá API…). Vẫn tải?"))) return;
+      Dom.download(EnvCmpOp.markdown(v.last.m, bare(), v.last.o.only), "env-compare.md", "text/markdown");
     }
 
     function render() {
@@ -78,6 +78,9 @@ const PvEnvCmp = {
       only.checked = d.o.only === "changed";
       eyeB.textContent = v.reveal ? T("🙈 Che giá trị") : T("👁 Hiện giá trị");
       eyeB.setAttribute("aria-pressed", v.reveal);
+      eyeB.hidden = !DataMasking.on();
+      mdB.title = DataMasking.on() ? T("Tải bảng so sánh (Markdown, giá trị che trừ khi đang hiện)") : T("Tải bảng so sánh (Markdown)");
+      linkB.title = DataMasking.on() ? T("Chép link chia sẻ — giá trị thay bằng nhãn, không lộ") : T("Chép link chia sẻ");
       const tb = mk("table", "rx-tab sql-tab tc-tab"), head = mk("tr");
       [T("Key"), ...m.files, T("Trạng thái")].forEach(h => head.append(mk("th", "", h)));
       tb.append(head);
@@ -88,7 +91,7 @@ const PvEnvCmp = {
         tr.append(mk("td", "tc-key", k.key));
         k.cells.forEach((c, i) => {
           const td = mk("td", !c ? "rx-none" : k.distinct > 1 ? "tc-chg" : "");
-          td.textContent = !c ? T("— thiếu") : c.value === "" ? T("(rỗng)") : v.reveal ? c.value : "••••" + (k.distinct > 1 ? " " + JsonlTomlEnv.letter(k.group[i]) : "");
+          td.textContent = !c ? T("— thiếu") : c.value === "" ? T("(rỗng)") : bare() ? c.value : "••••" + (k.distinct > 1 ? " " + JsonlTomlEnv.letter(k.group[i]) : "");
           if (c) td.title = m.files[i] + ":" + c.line;
           tr.append(td);
         });
@@ -96,13 +99,13 @@ const PvEnvCmp = {
         tb.append(tr);
       }
       grid.replaceChildren(tb);
-      info.textContent = (v.reveal ? T("Đang hiện giá trị (chỉ trên pane này, không lưu).") : T("Giá trị đang che — cùng chữ cái = cùng giá trị.")) + (m.bad.length ? " " + T("Dòng không đọc được: {list}", { list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") }) : "");
+      info.textContent = (!DataMasking.on() ? "" : v.reveal ? T("Đang hiện giá trị (chỉ trên pane này, không lưu).") : T("Giá trị đang che — cùng chữ cái = cùng giá trị.")) + (m.bad.length ? " " + T("Dòng không đọc được: {list}", { list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") }) : "");
     }
 
     v.labels = () => {
       onlyL.replaceChildren(only, T("Chỉ hiện key khác / thiếu"));
-      mdB.textContent = T("⬇ Markdown"); mdB.title = T("Tải bảng so sánh (Markdown, giá trị che trừ khi đang hiện)");
-      linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ — giá trị thay bằng nhãn, không lộ");
+      mdB.textContent = T("⬇ Markdown");
+      linkB.textContent = T("🔗 Link");
       eyeB.title = T("Hiện / che giá trị trên pane này (không lưu, không vào link)");
       if (v.last) render();
     };

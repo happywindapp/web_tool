@@ -51,10 +51,12 @@ const DbmlToDot = (() => {
       const dc = colDiff.get(f.name.toLowerCase());
       return fieldRow(f, i, flags, dc, dc ? DIFF_ROW[dc.state] : tblBg);
     });
+    // Columns the drawn schema does not have: dropped ones, or added ones when the comparison is turned round.
     if (dTable?.state === "change") {
-      (dTable.cols || []).filter(c => c.state === "drop").forEach((c, idx) => {
-        const fake = { name: c.name, pk: false, unique: false, not_null: !!c.a?.notNull, type: { type_name: c.a?.type || "" } };
-        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW.drop));
+      const own = new Set(t.fields.map(f => f.name.toLowerCase()));
+      (dTable.cols || []).filter(c => c.state !== "change" && !own.has(c.name.toLowerCase())).forEach((c, idx) => {
+        const side = c.a || c.b, fake = { name: c.name, pk: false, unique: false, not_null: !!side?.notNull, type: { type_name: side?.type || "" } };
+        rows.push(fieldRow(fake, `d${idx}`, new Set(), c, DIFF_ROW[c.state]));
       });
     }
     const body = rows.join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
@@ -66,15 +68,15 @@ const DbmlToDot = (() => {
     return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${body}</TABLE>>${tip}];`;
   }
 
-  function droppedTableNode(dt, id) {
-    const t = dt.a;
+  function ghostTableNode(dt, id) {
+    const t = dt.a || dt.b, line = DIFF_HEAD[dt.state], bg = dt.state === "add" ? "#f0fdf4" : "#fff5f5";
     const rows = (t.cols || []).map((c, i) => {
       const fake = { name: c.name, pk: false, unique: false, not_null: !!c.notNull, type: { type_name: c.type || "" } };
-      return fieldRow(fake, i, new Set(), { state: "drop" }, DIFF_ROW.drop);
+      return fieldRow(fake, i, new Set(), { state: dt.state }, DIFF_ROW[dt.state]);
     }).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const name = plainSchema(t.schema) ? `${t.schema}.${t.name}` : t.name;
-    const head = `<TR><TD COLSPAN="3" BGCOLOR="${DIFF_HEAD.drop}"><FONT COLOR="#ffffff"><B>− ${esc(name)}</B></FONT></TD></TR>`;
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c" BGCOLOR="#fff5f5">${head}${rows}</TABLE>>];`;
+    const head = `<TR><TD COLSPAN="3" BGCOLOR="${line}"><FONT COLOR="#ffffff"><B>${DIFF_PREFIX[dt.state]}${esc(name)}</B></FONT></TD></TR>`;
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="${line}" BGCOLOR="${bg}">${head}${rows}</TABLE>>];`;
   }
 
   function diffLegend() {
@@ -117,26 +119,21 @@ const DbmlToDot = (() => {
   };
 
   function diffGraphExtras(db, diff) {
-    const droppedKeys = new Set();
-    const extraEdges = [];
-    if (!diff) return { droppedKeys, extraEdges };
+    const ghosts = new Map(), extraEdges = [];
+    if (!diff) return { ghosts, extraEdges };
     const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
     const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
-    for (const dt of diff.tables || []) {
-      if (dt.state === "drop" && dt.a) {
-        const k = toKey(dt.a.schema, dt.a.name);
-        droppedKeys.add(k);
-        for (const f of dt.a.fks || []) extraEdges.push([k, toKey(f.toSchema, f.toTable)]);
-      } else if (dt.state === "change" && dt.a) {
-        const k = toKey(dt.a.schema, dt.a.name);
-        for (const dk of dt.keys || []) {
-          if (dk.kind === "fk" && dk.state === "drop" && dk.a) {
-            extraEdges.push([k, toKey(dk.a.toSchema, dk.a.toTable)]);
-          }
-        }
-      }
-    }
-    return { droppedKeys, extraEdges };
+    const drawn = new Set((db.refs || []).flatMap(r => { const [a, b] = r.endpoints.map(e => keyOf(e.schemaName, e.tableName)); return [`${a}>${b}`, `${b}>${a}`]; }));
+    const link = (k, f) => { const to = toKey(f.toSchema, f.toTable); if (!drawn.has(`${k}>${to}`)) extraEdges.push([k, to]); };
+    (diff.tables || []).forEach((dt, i) => {
+      const side = dt.a || dt.b, k = toKey(side.schema, side.name);
+      if (dt.state !== "change") {
+        if (canon.has(diffKey(side.schema, side.name))) return;
+        ghosts.set(k, { dt, i });
+        (side.fks || []).forEach(f => link(k, f));
+      } else for (const dk of dt.keys || []) if (dk.kind === "fk" && dk.state !== "change") link(k, dk.a || dk.b);
+    });
+    return { ghosts, extraEdges };
   }
 
   function parseNear(group) {
@@ -169,7 +166,7 @@ const DbmlToDot = (() => {
     const extras = diffGraphExtras(db, diff);
     const near = parseNear(group);
     if (near) {
-      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.droppedKeys.has(near.tableKey);
+      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.ghosts.has(near.tableKey);
       if (!exists) return null;
       const adj = new Map();
       const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
@@ -231,17 +228,7 @@ const DbmlToDot = (() => {
     });
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
 
-    if (diff) {
-      let di = 0;
-      const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
-      const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
-      for (const dt of diff.tables || []) {
-        if (dt.state !== "drop" || !dt.a) continue;
-        const dk = toKey(dt.a.schema, dt.a.name);
-        if (allowed && !allowed.has(dk)) continue;
-        lines.push(droppedTableNode(dt, `tdrop${di++}`));
-      }
-    }
+    for (const [k, { dt, i }] of diffGraphExtras(db, diff).ghosts) if (!allowed || allowed.has(k)) lines.push(ghostTableNode(dt, `tghost${i}`));
 
     const enumIds = new Map();
     if (enums !== "hide") {

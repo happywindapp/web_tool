@@ -1,5 +1,7 @@
 # Trang chủ
 
+> **Công tắc che dữ liệu (ADR #50):** mặc định **tắt**. Ô “Che dữ liệu nhạy cảm trong các công cụ” ở chân trang, khoá `web-tool.data-masking` nằm trong nhóm “Trang chủ” của file sao lưu.
+
 `index.html` ở root, **file sinh ra** từ `src/home-page/` (ADR #42). Ngoài danh sách tool, trang chủ tìm được từng tính năng, nhận nội dung dán hoặc thả rồi mở đúng tool, hiện thông tin trong ngày và sao lưu dữ liệu của mọi tool.
 
 ```powershell

@@ -88,7 +88,7 @@ function loadDiffHarness() {
     FinSetDiff: { compare: () => ({ pairs: [], onlyA: [], onlyB: [], summary: { pairs: 0, same: 0, diff: 0, onlyA: 0, onlyB: 0, totalA: 0, totalB: 0 } }) },
     FinDiffTable: { render() {}, openPicker() {} },
     FinDemos: { pair: () => null, isDiffSample: () => false, name: () => "" },
-    FinLink: { SAMPLE: Symbol("sample"), scrub: s => s, maskPair: (a, b) => ({ a, b }) },
+    FinLink: { SAMPLE: Symbol("sample"), masked: () => false, scrub: s => s, maskPair: (a, b) => ({ a, b }) },
     FinFolderReader: { makeGuard: () => ({}), walkHandle: async () => {}, readBatched: async () => ({ files: [] }), matchFile: () => true },
     FinApp: {
       note() {},

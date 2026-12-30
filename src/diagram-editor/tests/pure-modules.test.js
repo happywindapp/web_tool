@@ -218,5 +218,5 @@ test("highlight: comments, strings and keywords follow the engine", () => {
   const html = Highlight.html('Table users { // hi\n  note: "x<y"\n}', { comment: "//.*$", keywords: new Set(["Table"]) });
   assert.ok(html.includes('<span class="k">Table</span>'));
   assert.ok(html.includes('<span class="c">// hi</span>'));
-  assert.ok(html.includes('<span class="s">"x&lt;y"</span>'));
+  assert.ok(html.includes('<span class="s">&quot;x&lt;y&quot;</span>'));
 });

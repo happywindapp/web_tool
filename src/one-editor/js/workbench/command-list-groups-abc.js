@@ -13,7 +13,7 @@ function registerGroupsAbcCommands(C, doc, hasDoc) {
   C("anonymize", "🛡 Ẩn danh dữ liệu nhất quán (trước khi hỏi AI)…", null, () => {
     const d = doc();
     if (d) OutputLink.run(d, "anonymize");
-  }, hasDoc);
+  }, () => DataMasking.on() && hasDoc());
   C("gitLog", "Git: lịch sử commit + so 2 nhánh / tag…", null, () => GitHistoryTab.open(GitStatus.list()[0]?.node));
   C("gitBlame", "Git: xem Blame từng dòng của tab đang mở…", null, () => PowerTools.use(() => GitLogBlame.blameActive()), hasDoc);
   C("imageAnnotate", "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…", null, () => PowerTools.use(() => {

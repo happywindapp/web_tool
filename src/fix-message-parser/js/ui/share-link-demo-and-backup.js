@@ -88,8 +88,9 @@ const LinkIO = (() => {
       u.search = ""; u.hash = hash;
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
+    const raw = ShareSafety.exposed(s);
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
-    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + local, "good");
+    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (raw ? " " + T("⚠ Link chưa che dữ liệu.") : "") + local, raw ? "warn" : "good");
     else prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link);
   }
 

@@ -212,6 +212,8 @@ const HOME_EN = {
   "✔ Đã hoàn tác.": "✔ Undone.",
   "{n} mục đã được công cụ khác sửa sau khi nhập nên giữ nguyên.": "{n} items were changed by a tool after the restore and were left alone.",
   "Đổi máy? Sao lưu dữ liệu…": "New computer? Back up your data…",
+  "Che dữ liệu nhạy cảm trong các công cụ": "Mask sensitive data in the tools",
+  "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
   "💾 Sao lưu, nhập lại dữ liệu": "💾 Back up or restore data",
   "Không có công cụ phù hợp.": "No matching tools.", "Ghim / bỏ ghim": "Pin / unpin",
 };

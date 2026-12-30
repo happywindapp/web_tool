@@ -6,11 +6,11 @@ const FinLink = (() => {
   const SAMPLE = Symbol("sample-only");
   let app = null, asked = false, dropped = 0;
   const note = (msg, cls) => app.note(msg, cls);
-  const masked = () => $("maskShare").checked;
+  const masked = () => DataMasking.on() && $("maskShare").checked;
 
   // Tool state that is not user data (opts, mode extras): ⚙ values are replaced, keys named like the setting dropped — on every write path.
   function scrub(v) {
-    const bics = FinMember.all();
+    const bics = DataMasking.on() ? FinMember.all() : [];
     if (typeof v === "string") return bics.reduce((s, b) => s.split(b).join("VSDDEMXX").split(b.slice(0, 8)).join("VSDDEMXX"), v);
     if (Array.isArray(v)) return v.map(scrub);
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => !/member/i.test(k)).map(([k, x]) => [k, scrub(x)]));
@@ -70,12 +70,12 @@ const FinLink = (() => {
 
   const hasMemberBic = text => FinMember.all().some(b => text.includes(b.slice(0, 8)));
   // Unmasked real data (read text that is not a sample, or a mode extra not tagged SAMPLE): ask once per page, again when it holds a ⚙ BIC.
+  const userData = s => (s.text.trim() && !FinDemos.isSample(s.text) ? s.text : "") + (s.extra && !s.extra[SAMPLE] && Object.keys(s.extra).length ? JSON.stringify(s.extra) : "");
   function okToShare(s) {
-    const extra = s.extra && !s.extra[SAMPLE] && Object.keys(s.extra).length ? JSON.stringify(s.extra) : "";
-    const text = s.text.trim() && !FinDemos.isSample(s.text) ? s.text : "";
-    if (masked() || !(text || extra)) return true;
+    const data = userData(s);
+    if (!DataMasking.on() || masked() || !data) return true;
     const q = FinFilter.get().q || "";
-    const own = hasMemberBic(text + extra + q);
+    const own = hasMemberBic(data + q);
     if (asked && !own) return true;
     const ok = confirm(own ? T("Dữ liệu chưa che và có BIC thành viên của bạn. Vẫn tạo link? (Tick “Che dữ liệu” để che tài khoản, tên, BIC.)")
       : T("Dữ liệu chưa che — link sẽ mang nguyên tài khoản, tên, BIC trong điện. Vẫn tạo link? (Tick “Che dữ liệu” để che.)"));
@@ -102,8 +102,9 @@ const FinLink = (() => {
     const csvNote = csvCount ? " " + T("{n} file CSV không đi theo link.", { n: I18n.num(csvCount) }) : "";
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
     const long = link.length > LONG ? " " + T("⚠ Link dài — ứng dụng chat/email có thể cắt mất; nên gửi file .fin hoặc bớt điện.") : "";
+    const raw = !DataMasking.on() && userData(s) ? " " + T("⚠ Link chưa che dữ liệu.") : "";
     const cut = masked() && totalDropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(totalDropped) }) : "";
-    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + csvNote + cut + long + local, long || cut || csvCount ? "warn" : "good");
+    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + raw + csvNote + cut + long + local, raw || long || cut || csvCount ? "warn" : "good");
     else { note(T("✖ Trình duyệt chặn sao chép."), "warn"); prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link); }
   }
 
@@ -164,6 +165,7 @@ const FinLink = (() => {
   function init(deps) {
     app = deps;
     $("share").onclick = share;
+    DataMasking.onChange(() => $("maskShare").dispatchEvent(new Event("change")));
     $("csv").onclick = () => exportAs("csv");
     $("json").onclick = () => exportAs("json");
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) app.demo(k); };
@@ -178,5 +180,5 @@ const FinLink = (() => {
     if (raw || key) cleanUrl();
   }
 
-  return { init, fillDemos, payload, scrub, maskText, maskPair, SAMPLE };
+  return { init, fillDemos, payload, masked, scrub, maskText, maskPair, SAMPLE };
 })();

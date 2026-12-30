@@ -124,7 +124,7 @@ const FinFolderDiffPanel = (() => {
     if (!res || (!res.pairs.length && !res.onlyA.length && !res.onlyB.length)) {
       return FinApp.note(T("Không có kết quả để xuất."), "bad");
     }
-    const isMasked = $("maskShare").checked;
+    const isMasked = FinLink.masked();
     // File names often carry accounts or references, so a masked export only gives the file's position in its side.
     const pathOf = (key, rel) => (isMasked ? `${key} #${s["files" + key].findIndex(f => f.rel === rel) + 1}` : FinLink.scrub(rel));
     const head = [T("Trạng thái"), T("Cách ghép"), "MT", T("File A"), T("File B"), T("Field khác")];

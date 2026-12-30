@@ -43,8 +43,10 @@ const ShareSafety = (() => {
     });
   }
 
+  const exposed = payload => !DataMasking.on() && !DEMOS.isSample(payload.text) && scan(payload).values.size > 0;
+
   async function encode(payload, live) {
-    if (DEMOS.isSample(payload.text)) return ShareCodec.encode(payload);
+    if (!DataMasking.on() || DEMOS.isSample(payload.text)) return ShareCodec.encode(payload);
     const result = scan(payload);
     if (!result.values.size) return ShareCodec.encode(payload);
     const choice = await choose(result, Object.keys(payload.notes).length);
@@ -76,7 +78,7 @@ const ShareSafety = (() => {
     const save = saveBtn.onclick;
     saveBtn.onclick = async () => {
       const payload = snapshot(), result = scan(payload);
-      const choice = result.passwords.size ? await choose(result, 0, true) : "plain";
+      const choice = DataMasking.on() && result.passwords.size ? await choose(result, 0, true) : "plain";
       if (choice !== "mask" && choice !== "plain") return;
       pending = choice === "mask" ? masked(payload, result, live(), true) : payload;
       try { save(); } finally { pending = null; }
@@ -84,5 +86,5 @@ const ShareSafety = (() => {
     return saved;
   }
 
-  return { encode, unlock, initSaved, masked };
+  return { encode, exposed, unlock, initSaved, masked };
 })();

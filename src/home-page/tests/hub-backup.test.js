@@ -13,7 +13,7 @@ function storage(init = {}, room = Infinity) {
 }
 const code = fn => { try { fn(); } catch (e) { return e.code; } return "no error"; };
 const SAMPLE = { "web_tool.data-workbench.tab": '"csv"', "web_tool.data-workbench.securities-exam-calculator.last": "1", "vn-securities-calculator.saved": "[]", "mermaid-editor:draft": '"a"', "diagram-editor:dbml:draft": '"b\\u0001 🙂"',
-  "web_tool.fix-message-parser.x": "1", "web_tool.fin-message-workbench.x": "1", "web_tool.vn-stock-price-board.ledger": "[1]", "web_tool.crypto-market-board.holdings": "{}", "web_tool.vietnamese-lunar-calendar.me": "{}", "study.cmcp.history": "[]", "web_tool.home": "{}", "web-tool.ui-size": '"small"', "web_tool.brand-new.x": "1" };
+  "web_tool.fix-message-parser.x": "1", "web_tool.fin-message-workbench.x": "1", "web_tool.vn-stock-price-board.ledger": "[1]", "web_tool.crypto-market-board.holdings": "{}", "web_tool.vietnamese-lunar-calendar.me": "{}", "study.cmcp.history": "[]", "web_tool.home": "{}", "web-tool.ui-size": '"small"', "web-tool.data-masking": "on", "web_tool.brand-new.x": "1" };
 
 test("every key goes to its own group; caches and foreign keys stay out", () => {
   const id = k => H.groupOf(k)?.id;

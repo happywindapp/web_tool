@@ -90,6 +90,9 @@ test("a request id used again after an answer is no retry; after a timeout it is
 
 test("report with error lines: values of an SQL line stay out; an error after event 1,000 is still listed", () => {
   const s = run([line(0, "ERROR traceId=tr-77 failed SELECT a FROM t WHERE n=@p AND b='Ann O''Neil' AND c = 4711,@p=9988"), line(1, "ERROR traceId=tr-77 duplicate Key (email)=(ann@x.test) $1 = 'zed'"), line(2, "ERROR traceId=tr-77 plain 500")].join("\n"));
+  const bare = L.report(s, { top: 5, raw: true, bare: true }).list[0], ev = L.trace(s, L.traces(s, { filter: "all", sort: "problem", n: 5 }).rows[0].i, 60);
+  assert.equal(bare.id, ev.id);
+  assert.equal(bare.lines[0].text, ev.evs.find(e => e.lvl === 2).text);
   const l = L.report(s, { top: 5, raw: true }).list[0].lines.map(x => x.text).join("\n");
   assert.ok(!/Ann|Neil|4711|9988|x\.test|zed/.test(l) && /plain 500/.test(l) && /SELECT a FROM t/.test(l), l);
   const many = run([...Array.from({ length: 1500 }, (_, i) => line(i, "INFO traceId=t step")), line(2000, "ERROR traceId=t late")].join("\n"));

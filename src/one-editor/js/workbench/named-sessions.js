@@ -9,6 +9,7 @@ const Sessions = (() => {
       const base = { kind: d.kind, name: d.name, lang: d.lang, id: d.id };
       if (d.kind === "file" && d.handle && !d.dirty && !d.big && !d.hex) return { ...base, handle: d.handle };
       if (d.crypt || d.sealed) return { ...base, kind: "note" };
+      if (HotExit.hidden(d)) return null;
       if (HotExit.secret(d.link && Docs.get(d.link.src))) return null;
       return { ...base, text: Docs.text(d) };
     };

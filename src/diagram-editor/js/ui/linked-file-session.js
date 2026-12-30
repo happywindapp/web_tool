@@ -6,8 +6,16 @@ const LinkedFile = (() => {
   const warnings = new Map();
   const POLL_MS = 2000;
   let pollTimer = null;
-  let busy = false;
+  let busy = null;
   let conflictCtx = null;
+
+  // One disk operation at a time; the next one waits instead of being dropped.
+  async function exclusive(fn) {
+    while (busy) await busy;
+    let done;
+    busy = new Promise(r => { done = r; });
+    try { return await fn(); } finally { busy = null; done(); }
+  }
 
   const isAborted = e => !!e && e.name === "AbortError";
   const current = () => states.get(engine.id) || null;
@@ -133,9 +141,7 @@ const LinkedFile = (() => {
     const prevEl = document.activeElement;
     const scrollTop = ta.scrollTop, scrollLeft = ta.scrollLeft;
     const s = ta.selectionStart, e = ta.selectionEnd;
-    ta.focus({ preventScroll: true });
-    ta.setSelectionRange(0, ta.value.length);
-    if (!document.execCommand("insertText", false, text)) ta.value = text;
+    replaceSourceKeepUndo(text);
     ta.setSelectionRange(Math.min(s, text.length), Math.min(e, text.length));
     ta.scrollTop = scrollTop; ta.scrollLeft = scrollLeft;
     if (prevEl && prevEl !== ta && typeof prevEl.focus === "function") prevEl.focus({ preventScroll: true });
@@ -187,6 +193,8 @@ const LinkedFile = (() => {
         return true;
       }
       const st = LinkedFilePure.createState({ name: file.name, handle, mtime: file.lastModified, size: file.size, bytes });
+      const tab = LinkedFilePure.tabForName(file.name, ENGINES, engine.id);
+      if (tab && tab !== engine.id) switchEngine(tab, false);
       const id = engine.id;
       setState({ code: st.base, config: $("cfg").value }, file.name, { keepLink: true });
       attach(id, st);
@@ -303,17 +311,19 @@ const LinkedFile = (() => {
     return { mtime: confirmFile.lastModified, size: confirmFile.size };
   }
 
-  async function save(opts = {}) {
-    const id = opts.id || engine.id;
+  function save(opts = {}) {
+    const id = opts.id || engine.id, typed = $("src").value, own = id === engine.id;
+    return exclusive(() => saveNow(opts, id, own && id !== engine.id ? typed : null));
+  }
+
+  async function saveNow(opts, id, typed) {
     const st = states.get(id);
     if (!st || st.detached || !st.handle) {
       $("btnDl").click();
       return false;
     }
-    if (busy) return false;
-    busy = true;
     try {
-      const editorText = id === engine.id ? $("src").value : st.base;
+      const editorText = id === engine.id ? $("src").value : typed ?? st.base;
       const { bytes: diskBytes } = await readHandleBytes(st.handle);
       const plan = LinkedFilePure.planSave(st, editorText, diskBytes, MdBlocks, opts);
       if (plan.action === "conflict") {
@@ -340,8 +350,6 @@ const LinkedFile = (() => {
       flash(T("✖ Không lưu được “{name}”: {msg} — file vẫn ở trạng thái chưa lưu.", { name: st.name, msg: e?.message || T("lỗi không rõ") }), true);
       if (id === engine.id) syncUi();
       return false;
-    } finally {
-      busy = false;
     }
   }
 
@@ -377,11 +385,11 @@ const LinkedFile = (() => {
     }
   }
 
-  async function reloadFromDisk(id = engine.id) {
+  const reloadFromDisk = (id = engine.id) => exclusive(() => reloadNow(id));
+
+  async function reloadNow(id) {
     const st = states.get(id);
     if (!st || st.detached || !st.handle) return false;
-    if (busy) return false;
-    busy = true;
     try {
       const { file, bytes } = await readHandleBytes(st.handle);
       if (st.block) {
@@ -411,22 +419,26 @@ const LinkedFile = (() => {
     } catch (e) {
       flash(T("✖ Không đọc lại được file: {msg}", { msg: e?.message || T("lỗi không rõ") }), true);
       return false;
-    } finally {
-      busy = false;
     }
   }
 
   async function pollOnce() {
-    if (busy || document.hidden || engine.external) return;
+    if (!busy && !document.hidden && !engine.external) await exclusive(pollNow);
+  }
+
+  async function pollNow() {
     const id = engine.id;
     const st = states.get(id);
     if (!st || st.detached || !st.handle) return;
-    busy = true;
     try {
       const file = await st.handle.getFile();
       const stat = { mtime: file.lastModified, size: file.size };
       if (!LinkedFilePure.shouldReadDisk(st, stat)) return;
+      // The same version on disk is reported once; undoing the edits asks again.
+      const seen = () => `${stat.mtime}:${stat.size}:${LinkedFilePure.isDirty(st, $("src").value)}`;
+      if (warnings.get(id)?.seen === seen()) return;
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (engine.id !== id || states.get(id) !== st) return;
       const plan = LinkedFilePure.planReload(st, $("src").value, stat, bytes, MdBlocks);
       if (plan.action === "touch") {
         st.mtime = plan.mtime; st.size = plan.size;
@@ -458,6 +470,7 @@ const LinkedFile = (() => {
           msg: T("File đã đổi trên đĩa (bạn đang sửa dở, chưa ghi đè)."),
           reason: plan.reason,
           diskEditorText: plan.diskEditorText,
+          seen: seen(),
         });
         syncUi();
         holdFlash(T("⚠ “{name}” đã đổi trên đĩa — đang giữ bản sửa của bạn.", { name: st.name }), "warn");
@@ -470,13 +483,12 @@ const LinkedFile = (() => {
             : T("Khối gốc trong file đã bị sửa hoặc xoá ở ngoài."),
           reason: plan.reason,
           diskEditorText: LinkedFilePure.normalizeEol(plan.disk.raw),
+          seen: seen(),
         });
         syncUi();
       }
     } catch {
       /* file moved, deleted, or permission revoked — save() surfaces the exact error when clicked */
-    } finally {
-      busy = false;
     }
   }
 

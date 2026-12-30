@@ -34,6 +34,14 @@
     get: () => $("uiTheme").value, set: v => { $("uiTheme").value = v; $("uiTheme").dispatchEvent(new Event("change")); }, def: "auto" });
   S({ id: "uiSize", group: "editor", type: "choice", label: "Cỡ giao diện", hint: "Cỡ chữ và icon của menu, thanh công cụ, Explorer, panel (không đổi chữ editor) — dùng chung mọi tool, chỉ áp trên màn rộng", choices: choose([["small", "Nhỏ"], ["medium", "Vừa"], ["large", "Lớn"]]),
     get: UiSize.get, set: UiSize.set, def: "medium" });
+  S({ id: "dataMasking", group: "editor", label: "Che dữ liệu nhạy cảm", hint: "Token, cookie, giá trị .env, dữ liệu trong plan… ở pane kết quả, báo cáo và link — dùng chung mọi tool. Tắt ⇒ hiện và chia sẻ nguyên dữ liệu",
+    get: DataMasking.on, set: DataMasking.set, def: false });
+  const MASKED_OPS = new Set(["env-compare", "har", "curl-convert", "sql-plan", "api-studio", "trace-latency", "anonymize"]);
+  DataMasking.onChange(() => {
+    Toolbar.fill();
+    for (const out of Docs.list().filter(d => d.kind === "output" && MASKED_OPS.has(d.link?.op))) { const src = Docs.get(out.link.src); if (src) OutputLink.run(src, out.link.op, true); }
+    Settings.changed();
+  });
   const font = () => (Prefs.get("font", 13) | 0) || 13;
   S({ id: "font", group: "editor", type: "number", label: "Cỡ chữ editor (px)", hint: "9–28 — Ctrl+= / Ctrl+- / Ctrl+0 cũng đổi", min: 9, max: 28,
     get: font, set: v => { if (v !== font()) Actions.zoom(v === 13 ? 0 : v - font()); }, def: 13 });

@@ -91,7 +91,8 @@ function bindHistoryDialog() {
     if (!b || !v) return;
     if (b.dataset.act === "del") { VersionHistory.remove(store, t); return showHistory(); }
     if (b.dataset.act === "diff") { renderHistoryDiff(v.code, $("src").value, new Date(v.t).toLocaleString(I18n.lang)); return; }
-    setState({ code: v.code, config: v.config }, "");
+    const keepLink = LinkedFile.hasHandle();
+    setState({ code: v.code, config: v.config }, keepLink ? fileName : "", { keepLink });
     $("hist").close(); flash(T("Đã khôi phục bản {at} (bản đang sửa trước đó đã được lưu vào lịch sử).", { at: new Date(v.t).toLocaleString(I18n.lang) }));
   };
 }
