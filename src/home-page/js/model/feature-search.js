@@ -4,12 +4,18 @@ const FeatureSearch = (() => {
   const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
   const flat = s => " " + fold(s).replace(/[^\p{L}\p{N}#+]+/gu, " ").trim() + " ";
   const FILLER = new Set("toi muon can cach lam sao de cua cho mot cac nhung va how do i want to the a an in of my".split(" "));
+  const opKey = e => `${e.tool}|${e.go}`;
 
-  // lists: [{ tool: [[go, vi, en, words, demo, net]] }]; tools: { id: { vi, en, words, net } } — the tools themselves are entries too.
+  // lists: [{ tool: [[go, vi, en, words, demo, net]] }]; tools: { id: { vi, en, words, net, virtual? } } — non-virtual tools are entries too.
   function build(lists, tools) {
-    const entry = (tool, [go, vi, en, words = "", demo = "", net = ""], isTool = false) => ({ tool, go, vi, en, demo, isTool, net: net === "net" || tools[tool].net === "on", title: flat(vi + " " + en), more: flat(words) });
+    const entry = (tool, [go, vi, en, words = "", demo = "", net = ""], isTool = false) => ({
+      tool, go, vi, en, demo, isTool,
+      net: net === "net" || tools[tool]?.net === "on",
+      title: flat(vi + " " + en),
+      more: flat(words),
+    });
     return [
-      ...Object.entries(tools).map(([id, t]) => entry(id, ["", t.vi, t.en, t.words], true)),
+      ...Object.entries(tools).filter(([, t]) => !t.virtual).map(([id, t]) => entry(id, ["", t.vi, t.en, t.words], true)),
       ...lists.flatMap(l => Object.entries(l).flatMap(([tool, rows]) => rows.map(r => entry(tool, r)))),
     ];
   }
@@ -39,5 +45,5 @@ const FeatureSearch = (() => {
     return [...first, ...rest].slice(0, MAX);
   }
 
-  return { build, search, fold };
+  return { build, search, fold, opKey };
 })();

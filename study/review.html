@@ -23,6 +23,7 @@
   header { background: #164e63; color: #ecfeff; }
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
   .hero { padding-block: 20px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .hero-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 26px; }
   header a { color: #ecfeff; font-weight: 600; text-decoration: none; }
   .tabs { background: var(--acc-soft); border-bottom: 1px solid var(--acc-line); padding: 10px 0; }
@@ -57,14 +58,23 @@
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
   .muted { color: var(--muted); }
   .bm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
-  .bm-bar select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: inherit; }
+  .bm-bar select, .bm-search { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: inherit; }
+  .bm-search { flex: 1 1 200px; min-width: 0; }
+  .rw-chk { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
   .bm-note { width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 14px/1.4 "Segoe UI", Arial, sans-serif; resize: vertical; }
   .bm-ans { margin: 4px 0 8px; }
   .kb-hint { margin: 10px 0 0; font-size: 13px; }
+  .fc-link { display: inline-block; margin-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--acc); text-decoration: none; }
+  @media (hover:hover) { .fc-link:hover { text-decoration: underline; } }
+  .gc-views { font-size: 12.5px; font-weight: 600; opacity: .88; white-space: nowrap; }
+  .author { margin-top: auto; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+  .author a { color: var(--acc); text-decoration: none; font-weight: 600; }
+  body { min-height: 100dvh; display: flex; flex-direction: column; }
+  main.wrap { flex: 1; width: 100%; }
   @media (hover:none) { .kb-hint { display: none; } }
   button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
   @media print {
-    header, .tabs, .no-print, .bm-btn { display: none !important; }
+    header, .tabs, .no-print, .bm-btn, .author { display: none !important; }
     body { background: #fff; color: #000; }
     .card { break-inside: avoid; box-shadow: none; }
     .bm-note { border: 0; padding: 0; resize: none; }
@@ -72,16 +82,35 @@
   }
 </style>
 <link rel="stylesheet" href="lib/study-exam-extras.css">
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
 </head>
 <body>
-<header><div class="wrap hero"><h1 id="title">Ôn tập</h1><a href="../study.html">← Trang Ôn tập</a></div></header>
+<header><div class="wrap hero"><h1 id="title">Ôn tập</h1><div class="hero-right"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" class="head-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">🌙 Tối</button><a href="../study.html">← Trang Ôn tập</a></div></div></header>
 <nav class="tabs" aria-label="Chế độ"><div class="wrap">
   <a class="tab" id="tab-wrong" href="?mode=wrong">🔁 Ôn câu sai toàn bộ</a>
   <a class="tab" id="tab-bookmark" href="?mode=bookmark">★ Câu đã đánh dấu</a>
 </div></nav>
 <main class="wrap" id="root"></main>
+<div class="author">
+  <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+  <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+</div>
+<script src="lib/study-theme.js"></script>
 <script src="lib/study-progress-store.js"></script>
 <script src="lib/study-seen-store.js"></script>
+<script src="data/question-index.js"></script>
 <script src="lib/study-bookmarks.js"></script>
 <script src="lib/study-activity-log.js"></script>
 <script src="lib/study-option-order.js"></script>
@@ -89,6 +118,7 @@
 <script src="lib/study-calc-solution.js"></script>
 <script src="lib/study-review.js"></script>
 <script src="lib/study-review-wrong.js"></script>
+<script src="lib/study-review-bookmark-quiz.js"></script>
 <script src="lib/study-review-bookmarks.js"></script>
 <script>
 {
@@ -98,7 +128,8 @@
   document.getElementById("tab-" + mode).classList.add("is-active");
   document.getElementById("title").textContent = mode === "wrong" ? "Ôn câu sai toàn bộ" : "Câu đã đánh dấu";
   const root = document.getElementById("root");
-  if (mode === "wrong") ReviewWrong.start(root, { code, all: qs.get("all") === "1", n: Math.min(100, Math.max(5, Number(qs.get("n")) || 30)) });
+  if (typeof StudyTheme !== "undefined") StudyTheme.init("btn-theme");
+  if (mode === "wrong") ReviewWrong.start(root, { code, topic: qs.get("topic") || "", all: qs.get("all") === "1", n: Math.min(100, Math.max(5, Number(qs.get("n")) || 30)) });
   else ReviewBookmarks.start(root, { code });
 }
 </script>

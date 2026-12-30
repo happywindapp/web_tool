@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcard ôn tập (Active Recall) &amp; Xuất Anki</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f1f5f9; --panel: #fff; --line: #d5e0e7; --ink: #0f172a; --muted: #64748b; --acc: #0e7490;
+    --acc-soft: #e6f4f8; --acc-line: #b6dbe6; --title: #164e63; --ok: #15803d; --ok-bg: #dcfce7; --ok-line: #86efac;
+    --bad: #b91c1c; --bad-bg: #fee2e2; --bad-line: #fca5a5; --warn: #b45309; --warn-bg: #fef3c7; --warn-line: #fcd34d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1220; --panel: #111827; --line: #2a3a4d; --ink: #e2e8f0; --muted: #94a3b8; --acc: #22b8cf;
+      --acc-soft: #12303a; --acc-line: #1f5668; --title: #a5e8f5; --ok: #4ade80; --ok-bg: rgb(21 128 61 / .24); --ok-line: rgb(74 222 128 / .4);
+      --bad: #f87171; --bad-bg: rgb(185 28 28 / .24); --bad-line: rgb(248 113 113 / .4); --warn: #fbbf24; --warn-bg: rgb(180 83 9 / .26); --warn-line: rgb(251 191 36 / .42);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220; --panel: #111827; --line: #2a3a4d; --ink: #e2e8f0; --muted: #94a3b8; --acc: #22b8cf;
+    --acc-soft: #12303a; --acc-line: #1f5668; --title: #a5e8f5; --ok: #4ade80; --ok-bg: rgb(21 128 61 / .24); --ok-line: rgb(74 222 128 / .4);
+    --bad: #f87171; --bad-bg: rgb(185 28 28 / .24); --bad-line: rgb(248 113 113 / .4); --warn: #fbbf24; --warn-bg: rgb(180 83 9 / .26); --warn-line: rgb(251 191 36 / .42);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  header { background: #164e63; color: #ecfeff; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 18px; width: 100%; }
+  .hero { padding-block: 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
+  .hero h1 { margin: 0; font-size: 21px; }
+  .hero-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  header a, .head-btn { color: #ecfeff; font: 600 13.5px/1.2 "Segoe UI", Arial, sans-serif; text-decoration: none; padding: 6px 10px; border-radius: 8px; border: 1px solid rgb(255 255 255 / .24); background: rgb(255 255 255 / .12); cursor: pointer; }
+  .toolbar { background: var(--acc-soft); border-bottom: 1px solid var(--acc-line); padding: 10px 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: inherit; max-width: 100%; min-width: 0; }
+  #f-exam { flex: 1 1 210px; }
+  #f-source { flex: 0 1 190px; }
+  #f-topic { flex: 1 1 190px; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; color: var(--title); cursor: pointer; }
+  button, .btn { font: 600 14px/1.2 "Segoe UI", Arial, sans-serif; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--acc-soft); color: var(--title); cursor: pointer; text-decoration: none; display: inline-block; }
+  button.main { background: #164e63; border-color: #164e63; color: #ecfeff; }
+  button.sm { padding: 6px 11px; font-size: 13px; }
+  button.lg { padding: 11px 20px; font-size: 15px; }
+  button:disabled { opacity: .48; cursor: default; }
+  main.wrap { flex: 1; padding-block: 16px 32px; }
+  .prog-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13.5px; color: var(--muted); }
+  .prog-track { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .prog-fill { height: 100%; background: var(--acc); width: 0%; transition: width .2s ease; }
+  .anki-hint { margin: 0 0 12px; padding: 9px 12px; border-radius: 8px; background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); font-size: 13.5px; font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .fc-wrap { display: grid; gap: 14px; }
+  .fc-card { min-height: 280px; display: flex; flex-direction: column; cursor: pointer; border-width: 2px; border-color: var(--acc-line); transition: transform .18s ease, border-color .18s ease; }
+  .fc-card.is-flipped { border-color: var(--ok-line); background: color-mix(in srgb, var(--ok-bg) 28%, var(--panel)); }
+  .fc-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; }
+  .chip { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--acc-soft); border: 1px solid var(--acc-line); color: var(--title); }
+  .chip.soft { background: var(--bg); border-color: var(--line); color: var(--muted); font-weight: 600; }
+  .fc-lvl { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .fc-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 10px 4px; }
+  .fc-side-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+  .fc-text { font-size: 18px; line-height: 1.55; font-weight: 600; white-space: pre-wrap; word-break: break-word; }
+  .fc-extra { padding: 10px 12px; border-left: 3px solid var(--acc); background: var(--acc-soft); border-radius: 0 8px 8px 0; font-size: 14px; white-space: pre-wrap; }
+  .fc-link { font-size: 13.5px; font-weight: 700; color: var(--acc); text-decoration: none; align-self: flex-start; }
+  .fc-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .fc-rate { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 11px 12px; border-radius: 10px; }
+  .fc-rate b { font-size: 15px; } .fc-rate span { font-size: 12px; opacity: .9; font-weight: 500; }
+  .fc-rate.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  .fc-rate.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+  .fc-rate.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+  .fc-nav { display: flex; justify-content: space-between; gap: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .muted { color: var(--muted); }
+  .kb-hint { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+  .gc-views { font-size: 12.5px; font-weight: 600; opacity: .88; white-space: nowrap; }
+  .author { margin-top: auto; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+  .author a { color: var(--acc); text-decoration: none; font-weight: 600; }
+  @media (hover:hover) {
+    header a:hover, .head-btn:hover { background: rgb(255 255 255 / .22); }
+    button:hover:not(:disabled) { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 18%, var(--panel)); }
+    button.main:hover:not(:disabled) { background: #0e7490; border-color: #0e7490; }
+    .fc-card:hover { transform: translateY(-1px); }
+    .fc-link:hover { text-decoration: underline; }
+  }
+  @media (hover:none) { .kb-hint { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .fc-card, .prog-fill { transition: none; } }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 12px; }
+    .hero h1 { font-size: 18px; }
+    .fc-text { font-size: 16px; }
+    .fc-card { min-height: 230px; padding: 15px; }
+  }
+  button:focus-visible, a:focus-visible, select:focus-visible, .fc-card:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+</style>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <h1>🃏 Flashcard · Active Recall</h1>
+    <div class="hero-right">
+      <a id="back-exam" href="CBTTCK.html">← Đề CBTTCK</a>
+      <a id="back-fc" href="CBTTCK-flowchart.html">Sơ đồ</a>
+      <a href="../study.html">Ôn tập</a>
+      <button type="button" class="head-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">🌙 Tối</button>
+      <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
+    </div>
+  </div>
+</header>
+<div class="toolbar">
+  <div class="wrap bar">
+    <select id="f-exam" aria-label="Chọn môn học"></select>
+    <select id="f-source" aria-label="Chọn nguồn thẻ"></select>
+    <select id="f-topic" aria-label="Lọc theo chủ đề"></select>
+    <label class="chk"><input type="checkbox" id="f-due" checked> Chỉ thẻ đến hạn / chưa thuộc</label>
+    <button type="button" class="sm" id="f-shuffle" title="Xáo trộn thứ tự thẻ">🔀 Xáo trộn</button>
+    <button type="button" class="sm" id="f-anki" title="Xuất tập thẻ đang lọc sang file .tsv để nhập vào Anki">⬇ Xuất Anki (.tsv)</button>
+  </div>
+</div>
+<main class="wrap">
+  <div class="prog-row"><span id="fc-meta">Đang tải…</span></div>
+  <div class="prog-track"><div class="prog-fill" id="fc-prog"></div></div>
+  <div id="anki-hint" class="anki-hint" hidden></div>
+  <div id="fc-stage" aria-live="polite"></div>
+  <p class="kb-hint">Phím tắt: <b>Space</b> lật thẻ · <b>1</b> Quên · <b>2</b> Nhớ mờ · <b>3</b> Thuộc · <b>← / →</b> chuyển thẻ</p>
+</main>
+<div class="author">
+  <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+  <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+</div>
+<script src="lib/study-theme.js"></script>
+<script src="lib/study-progress-store.js"></script>
+<script src="lib/study-bookmarks.js"></script>
+<script src="lib/study-activity-log.js"></script>
+<script src="lib/study-flashcard-core.js"></script>
+<script src="lib/study-flashcard-app.js"></script>
+<script>StudyFlashcardApp.start();</script>
+</body>
+</html>

@@ -1,14 +1,27 @@
 // Màn kết quả, danh sách xem lại, bảng lịch sử và lưu PDF của trang đề.
 const StudyExamResult = (() => {
   const { $, el, LETTERS } = StudyExamUi, { PASS, scoreOf, rightCount } = StudyExamCore;
-  const FILTERS = { all: "Tất cả", wrong: "Sai", skip: "Bỏ trống", right: "Đúng" };
+  const FILTERS = { all: "Tất cả", wrong: "Sai", skip: "Bỏ trống", right: "Đúng", slow: "Lâu (> 2p)" };
 
-  function create(core, { onPractice }) {
+  function create(core, { onPractice, onHistoryChange }) {
     let r = null, filter = "all";
     const status = i => r.answers[i] == null ? "skip" : r.answers[i] === r.qs[i].answer ? "right" : "wrong";
+    const isSlow = i => Array.isArray(r?.timeSpent) && Number(r.timeSpent[i]) > 120;
+
+    let paceEl = document.getElementById("r-pace");
+    if (!paceEl) {
+      paceEl = el("p", "muted pace-line"); paceEl.id = "r-pace"; paceEl.hidden = true;
+      $("r-drill").before(paceEl);
+    }
+    let slowBtn = document.querySelector('#filters button[data-f="slow"]');
+    if (!slowBtn) {
+      slowBtn = el("button", null, "Lâu (> 2p)"); slowBtn.dataset.f = "slow"; slowBtn.hidden = true;
+      $("filters").append(slowBtn);
+    }
 
     const modeName = rec => {
       if (rec.mode === "practice") return "Luyện tập" + (rec.topic ? " · " + rec.topic : "");
+      if (rec.mode === "custom") return "Tùy chỉnh" + (rec.topic ? " · " + rec.topic : "");
       if (rec.mode === "drill") return "Ôn câu sai" + (core.partById(rec.part) ? " · " + core.partById(rec.part).short : "");
       return core.multi ? (core.partById(rec.part) || core.partList[0]).name : "";
     };
@@ -58,13 +71,17 @@ const StudyExamResult = (() => {
 
     function show(rec) {
       r = core.hydrate(rec); filter = "all";
-      const n = r.qs.length, count = { all: n, right: 0, wrong: 0, skip: 0 }, topics = new Map();
+      const n = r.qs.length, count = { all: n, right: 0, wrong: 0, skip: 0, slow: 0 }, topics = new Map();
       r.qs.forEach((q, i) => {
         const t = topics.get(q.topic) || [0, 0], st = status(i);
-        count[st]++; t[1]++; if (st === "right") t[0]++;
+        count[st]++; if (isSlow(i)) count.slow++; t[1]++; if (st === "right") t[0]++;
         topics.set(q.topic, t);
       });
       renderSummary(n, scoreOf(r), count);
+      const pace = typeof StudyExamAnalytics !== "undefined" ? StudyExamAnalytics.paceStats(r.timeSpent) : null;
+      paceEl.hidden = !pace;
+      if (pace) paceEl.textContent = `⏱ Tốc độ: TB ${pace.avgSec} giây/câu · Chậm nhất Câu ${pace.maxIdx + 1} (${StudyExamUi.fmtSec(pace.maxSec)})` + (pace.slowCount ? ` · ${pace.slowCount} câu > 2 phút` : "");
+      slowBtn.hidden = !count.slow;
       renderDrill();
       $("r-topics").replaceChildren(...[...topics].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(topicRow));
       $("r-palette").replaceChildren(...r.qs.map((_, i) => {
@@ -78,9 +95,11 @@ const StudyExamResult = (() => {
 
     function reviewCard(q, i) {
       const st = status(i), card = el("div", "card review " + st), head = el("div", "q-head"), opts = el("div", "opts");
-      card.id = "rv-" + i; card.hidden = filter !== "all" && filter !== st;
+      card.id = "rv-" + i; card.hidden = filter === "slow" ? !isSlow(i) : (filter !== "all" && filter !== st);
+      const sec = Array.isArray(r.timeSpent) ? Number(r.timeSpent[i]) || 0 : 0;
       head.append(el("span", "q-no", `Câu ${i + 1}`), el("span", "chip", q.topic),
         el("span", "tag " + (st === "right" ? "pass" : st === "wrong" ? "fail" : "muted"), st === "right" ? "✓ Đúng" : st === "wrong" ? "✗ Sai" : "— Bỏ trống"),
+        ...(sec > 0 ? [el("span", isSlow(i) ? "unsure-chip" : "chip", `⏱ ${StudyExamUi.fmtSec(sec)}`)] : []),
         ...(r.unsure?.[i] && st !== "skip" ? [el("span", "unsure-chip", "🤔 Chưa chắc")] : []), StudyExamUi.fcLink(core.code, q.topic), StudyBookmarks.button(core.slug, q));
       r.order[i].forEach((o, k) => {
         const d = el("div", "opt" + (o === q.answer ? " correct" : "") + (o === r.answers[i] ? " picked" : ""));
@@ -106,18 +125,19 @@ const StudyExamResult = (() => {
     }
 
     function historyRow(rec) {
-      const tr = el("tr"), score = scoreOf(rec), act = el("td"), cell = el("td"), dateTd = el("td", null, StudyExamUi.fmtDate(rec.startAt)), tagged = rec.mode === "drill" || rec.mode === "practice";
+      const tr = el("tr"), score = scoreOf(rec), act = el("td"), cell = el("td"), dateTd = el("td", null, StudyExamUi.fmtDate(rec.startAt)), tagged = rec.mode === "drill" || rec.mode === "practice" || rec.mode === "custom";
       const view = el("button", "sm", "Xem lại"), del = el("button", "sm danger", "Xóa");
       view.onclick = () => show(rec);
       del.onclick = () => {
         if (!confirm(`Xóa kết quả bài thi ngày ${StudyExamUi.fmtDate(rec.startAt)}?`)) return;
         core.removeRecord(rec);
         renderHistory();
+        if (onHistoryChange) onHistoryChange();
       };
       act.append(view, del);
       cell.append(el("span", "score-pill " + (score >= PASS ? "pass" : "fail"), score.toLocaleString("vi")));
       const partTd = core.multi ? el("td", null, tagged ? null : modeName(rec)) : null;
-      if (tagged) (partTd || dateTd).append(el("span", "drill-tag", partTd ? modeName(rec) : rec.mode === "drill" ? "Ôn câu sai" : "Luyện tập"));
+      if (tagged) (partTd || dateTd).append(el("span", "drill-tag", partTd ? modeName(rec) : rec.mode === "drill" ? "Ôn câu sai" : rec.mode === "custom" ? "Tùy chỉnh" : "Luyện tập"));
       tr.append(...[dateTd, partTd, cell, el("td", null, `${rightCount(rec)}/${rec.qs.length}`), el("td", null, StudyExamUi.fmtClock(rec)), act].filter(Boolean));
       return tr;
     }

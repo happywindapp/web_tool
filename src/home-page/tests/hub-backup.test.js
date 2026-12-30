@@ -5,7 +5,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, load, plain } = require("./load-home-modules.js");
 
-const { HubBackup: H, STORAGE_GROUPS } = load(["../data-workbench/js/core/text-utils.js", "js/data/storage-registry.js", "js/model/hub-backup.js"], ["HubBackup", "STORAGE_GROUPS"]);
+const { HubBackup: H, STORAGE_GROUPS, Crypt } = load([
+  "../data-workbench/js/core/text-utils.js",
+  "../data-workbench/js/core/i18n-ui-language-vi-en.js",
+  "js/i18n/en-home-strings.js",
+  "js/data/storage-registry.js",
+  "../one-editor/js/core/encrypted-share-codec.js",
+  "js/model/hub-backup.js",
+], ["HubBackup", "STORAGE_GROUPS", "Crypt"], { crypto: globalThis.crypto, TextEncoder, TextDecoder, btoa, atob });
 function storage(init = {}, room = Infinity) {
   const m = new Map(Object.entries(init)), used = () => [...m].reduce((n, [k, v]) => n + k.length + v.length, 0);
   return { m, get length() { return m.size; }, key: i => [...m.keys()][i], getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => m.delete(k),
@@ -114,4 +121,53 @@ test("every storage prefix in the sources is registered", () => {
   const NOT_KEPT = new Set(["web_tool.hub", "web_tool.study", "web_tool.one-editor", "web_tool.one-editor:profileImported", "web_tool.vn-stock-price-board.market.", "web_tool.vn-stock-price-board.universe"]);
   assert.deepEqual([...found].filter(k => !NOT_KEPT.has(k) && (H.groupOf(k + "x")?.id ?? "other") === "other"), []);
   assert.ok(STORAGE_GROUPS.every(g => g.name || fs.existsSync(path.join(ROOT, "../../tools", g.id + ".html"))));
+});
+
+test("storageUsage separates backup data, caches and foreign keys", () => {
+  const s = storage({
+    "study.a": "x".repeat(100),
+    "web_tool.vn-stock-price-board.universe": "y".repeat(200),
+    "foreign": "z".repeat(50),
+  });
+  const u = plain(H.storageUsage(s));
+  assert.equal(u.backupBytes, ("study.a".length + 100) * 2);
+  assert.equal(u.cacheBytes, ("web_tool.vn-stock-price-board.universe".length + 200) * 2);
+  assert.equal(u.otherBytes, ("foreign".length + 50) * 2);
+  assert.equal(u.totalBytes, u.backupBytes + u.cacheBytes + u.otherBytes);
+  assert.ok(u.pct >= 0 && u.pct <= 100);
+});
+
+test("reminder fires only when personal data exists, respects backupAt and snooze", () => {
+  const now = Date.UTC(2026, 11, 30), day = 864e5;
+  const tools = { home: { "web_tool.home": "{}" } };
+  assert.equal(H.reminder({ tools, now }).due, false);
+  const personal = { study: { "study.qlq.history": "[]" } };
+  assert.equal(H.reminder({ tools: personal, now }).due, true);
+  assert.equal(H.reminder({ tools: personal, backupAt: now - 5 * day, now }).due, false);
+  assert.equal(H.reminder({ tools: personal, backupAt: now - 15 * day, now }).due, true);
+  assert.equal(H.reminder({ tools: personal, backupAt: now - 15 * day, snoozeUntil: now + 3 * day, now }).due, false);
+  assert.equal(H.reminder({ tools, hasEditor: true, now }).due, true);
+});
+
+test("encrypted backup round-trips byte-for-byte and rejects wrong password or tampered data", async () => {
+  const payload = H.build({ tools: H.collect(storage(SAMPLE)), origin: "https://example.test" });
+  const fastCrypt = { ...Crypt, ITER: 100000 };
+  const enc = await H.encrypt(payload, "correct-pass-123", fastCrypt);
+  const text = JSON.stringify(enc);
+  assert.ok(H.isBackup(text.slice(0, 200)));
+  let caught = null;
+  try { H.parse(text); } catch (e) { caught = e; }
+  assert.equal(caught?.code, "encrypted");
+
+  const dec = await H.decrypt(caught.envelope, "correct-pass-123", fastCrypt);
+  const to = storage();
+  for (const items of Object.values(dec.tools)) H.apply(items, false, to);
+  assert.deepEqual(Object.fromEntries(to.m), SAMPLE);
+
+  await assert.rejects(() => H.decrypt(caught.envelope, "wrong-password-1", fastCrypt));
+  const tampered = { ...caught.envelope, ct: (caught.envelope.ct[0] === "A" ? "B" : "A") + caught.envelope.ct.slice(1) };
+  await assert.rejects(() => H.decrypt(tampered, "correct-pass-123", fastCrypt));
+
+  assert.equal(code(() => H.parse(JSON.stringify({ ...enc, iter: 500 }))), "format");
+  assert.equal(code(() => H.parse(JSON.stringify({ ...enc, iter: 99999999 }))), "format");
 });

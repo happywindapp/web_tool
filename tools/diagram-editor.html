@@ -1520,6 +1520,7 @@ I18n.add({
   "Mã đang lỗi — sửa xong sẽ tự so lại.": "The code has an error — it will compare again once fixed.",
   "Mã vừa đổi — đang so lại…": "The code just changed — comparing again…",
   "✖ Mã đang mở bị lỗi, sửa xong mới so sánh được: {msg}": "✖ The open code has an error; fix it before comparing: {msg}",
+  "✖ Không chuyển được SQL sang DBML: {msg}": "✖ Could not convert SQL to DBML: {msg}",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -17304,7 +17305,12 @@ const ShareLink = (() => {
     if (typeof p !== "object" || p === null) throw new Error(T("thiếu dữ liệu"));
     const id = Object.hasOwn(ENGINES, p.tab) ? p.tab : "mermaid";
     if (id !== engine.id) switchEngine(id, false);
-    setState({ code: String(p.code ?? ""), config: config(p) }, from);
+    let code = String(p.code ?? "");
+    if (id === "dbml" && p.fromSql === true && typeof DbmlSql !== "undefined") {
+      try { code = DbmlSql.fromSql(code); }
+      catch (e) { flash(T("✖ Không chuyển được SQL sang DBML: {msg}", { msg: e.message }), true); }
+    }
+    setState({ code, config: config(p) }, from);
   }
 
   async function open(hash, from) {

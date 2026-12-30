@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, included, load, plain } = require("./load-home-modules.js");
 
-const upTo = included.slice(0, included.indexOf("js/model/content-router.js") + 1).filter(f => !/feature-list|home-state|feature-search|data-masking-switch/.test(f));
+const upTo = included.slice(0, included.indexOf("js/model/content-router.js") + 1).filter(f => !/feature-list|home-state|feature-search|data-masking-switch|ui-size-picker/.test(f));
 const { ContentRouter: R, I18n, FileHandoff } = load([...upTo, "js/model/one-editor-file-handoff.js"], ["ContentRouter", "I18n", "FileHandoff"], { document: undefined });
 const S = "\x01", FIX = `8=FIX.4.4${S}9=5${S}35=D${S}55=ABC${S}10=001${S}`, FIN = "{1:F01DEMOVNVXXXXX0000000000}{2:I598VSDSVN03XXXXN}{4:\r\n:20:DEMO1\r\n-}";
 const go = (text, name) => { const t = R.route(text, name).targets[0]; return t.tool + " " + (t.payload.tab || t.payload.run || ""); };
@@ -95,4 +95,71 @@ test("the file handoff still matches One Editor's own code", () => {
   assert.ok(db.includes(`d.createObjectStore("${FileHandoff.STORE}")`));
   assert.ok(win.includes(`KEY = "${FileHandoff.KEY}"`) && win.includes(`MAX_AGE = ${FileHandoff.MAX_AGE}`));
   assert.ok(win.includes("{ id: key, handle: node.handle, dir: !!node.dir, at: Date.now() }") && win.includes('get("open")') && win.includes("/^[\\w-]{8,64}$/"));
+  assert.ok(win.includes("Array.isArray(e.handles)"), "One Editor supports multi-handle handoff");
+  const dw = fs.readFileSync(path.join(ROOT, "../data-workbench/js/core/file-handoff-receiver.js"), "utf8");
+  assert.ok(dw.includes(`DB = "${FileHandoff.DW_DB}"`) && dw.includes(`KEY = "${FileHandoff.KEY}"`) && dw.includes(`MAX_AGE = ${FileHandoff.MAX_AGE}`));
+  const de = fs.readFileSync(path.join(ROOT, "../diagram-editor/js/ui/share-links.js"), "utf8");
+  assert.ok(de.includes("p.fromSql === true") && de.includes("DbmlSql.fromSql"));
+});
+
+test("route: SQL DDL → DBML, SQL INSERT / Markdown table → Convert, plain URL → One Editor", () => {
+  const ddl = R.route("CREATE TABLE users (\n  id INT PRIMARY KEY,\n  name VARCHAR(50)\n);");
+  assert.equal(ddl.targets[0].tool, "diagram-editor");
+  assert.equal(ddl.targets[0].payload.tab, "dbml");
+  assert.equal(ddl.targets[0].payload.fromSql, true);
+  assert.equal(ddl.targets[1].tool, "one-editor");
+
+  const ins = R.route("INSERT INTO users (id, name) VALUES (1, 'A'), (2, 'B');");
+  assert.equal(ins.targets[0].tool, "data-workbench");
+  assert.equal(ins.targets[0].payload.tab, "convert");
+
+  const md = R.route("| id | name |\n|---|---|\n| 1 | A |");
+  assert.equal(md.targets[0].tool, "data-workbench");
+  assert.equal(md.targets[0].payload.tab, "convert");
+
+  const url = R.route("https://example.com/news/2026");
+  assert.equal(url.targets[0].tool, "one-editor");
+  assert.ok(!url.plain && !url.targets[0].payload.run && url.hint);
+});
+
+test("routeFile classifies binary files accurately", () => {
+  assert.equal(R.routeFile("report.PDF").kind, "pdf");
+  assert.deepEqual([R.routeFile("book.xlsx").kind, R.routeFile("book.xlsx").dwXlsx], ["xlsx", true]);
+  assert.equal(R.routeFile("legacy.xls").unsupported, true);
+  assert.equal(R.routeFile("spec.docx").kind, "docx");
+  assert.equal(R.routeFile("shot.png").kind, "image");
+  assert.equal(R.routeFile("app.sqlite").kind, "sqlite");
+  assert.equal(R.routeFile("data.zip").kind, "archive");
+  assert.equal(R.routeFile("unknown.bin").kind, "file");
+});
+
+test("routeMany chooses diff, merge or multi-tab, and keeps secrets out of links", () => {
+  const twoCsv = R.routeMany([{ name: "a.csv", text: "id,v\n1,10\n2,20" }, { name: "b.csv", text: "id,v\n1,10\n2,25" }]);
+  assert.equal(twoCsv.targets[0].tool, "data-workbench");
+  assert.equal(twoCsv.targets[0].payload.tab, "diff");
+  assert.equal(twoCsv.targets[0].payload.opts["df-mode"], "table");
+
+  const twoJson = R.routeMany([{ name: "a.json", text: '{"a":1}' }, { name: "b.json", text: '{"a":2}' }]);
+  assert.equal(twoJson.targets[0].tool, "data-workbench");
+  assert.equal(twoJson.targets[0].payload.tab, "diff");
+  assert.equal(twoJson.targets[1].payload.compare, true);
+
+  const twoFin = R.routeMany([{ name: "a.fin", text: FIN }, { name: "b.fin", text: FIN.replace("DEMO1", "DEMO2") }]);
+  assert.equal(twoFin.targets[0].tool, "fin-message-workbench");
+  assert.equal(twoFin.targets[0].payload.mode, "diff");
+  assert.ok(twoFin.targets[0].payload.a && twoFin.targets[0].payload.b);
+
+  const threeFix = R.routeMany([{ name: "g1.log", text: FIX }, { name: "g2.log", text: FIX }, { name: "g3.log", text: FIX }]);
+  assert.equal(threeFix.targets[0].tool, "fix-message-parser");
+
+  const twoCode = R.routeMany([{ name: "a.js", text: "const a = 1;" }, { name: "b.js", text: "const a = 2;" }]);
+  assert.equal(twoCode.targets[0].tool, "one-editor");
+  assert.equal(twoCode.targets[0].payload.compare, true);
+
+  const withSecret = R.routeMany([{ name: ".env", text: "DB_PASS=abc" }, { name: "a.json", text: '{"a":1}' }]);
+  assert.equal(withSecret.secret, true);
+  assert.deepEqual(plain(withSecret.targets.map(t => t.tool)), ["one-editor"]);
+
+  assert.match(R.routeManyFiles(["a.pdf", "b.pdf"]).label, /PDF/);
+  assert.match(R.routeManyFiles(["a.png", "b.jpg"]).label, /hình ảnh/);
 });

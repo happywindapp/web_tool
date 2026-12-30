@@ -121,9 +121,11 @@ const MatrixView = (() => {
       if (cell.doc) extra.append(el("p", "mx-doc", "Căn cứ tài liệu: " + cell.doc));
 
       const acts = el("div", "mx-actions");
-      const topicLink = el("a", "practice-link", "Luyện câu chủ đề này →");
+      const practiceLink = el("a", "practice-link", "🎯 Luyện 20 câu →");
+      practiceLink.href = examFile + "#practice&topic=" + encodeURIComponent(m.topic);
+      const topicLink = el("a", "mx-ref-link", "Xem câu chủ đề");
       topicLink.href = examFile + "#browse&topic=" + encodeURIComponent(m.topic);
-      acts.append(topicLink);
+      acts.append(practiceLink, topicLink);
 
       const qs = Array.isArray(cell.q) ? cell.q : [];
       qs.forEach((qh, idx) => {

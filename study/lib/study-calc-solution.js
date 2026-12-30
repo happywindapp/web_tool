@@ -22,12 +22,16 @@ const StudyCalcSolution = (() => {
     return "base64:" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
 
+  const isStudySubdir = () => /\/study\/[^/]+$/i.test(String(location.pathname || "").replace(/\\/g, "/"));
+  const studyBase = () => (isStudySubdir() ? "" : "study/");
+  const rootBase = () => (isStudySubdir() ? "../" : "");
+
   function toolUrl(payloadObj, code) {
     const subj = detectCode(code);
     const enc = window.ExamCalcEngine?.QuestionLink?.encodePayload
       ? window.ExamCalcEngine.QuestionLink.encodePayload(payloadObj)
       : encodeBase64Url(payloadObj);
-    return `../tools/securities-exam-calculator.html${subj ? "?subject=" + encodeURIComponent(subj) : ""}#${enc}`;
+    return `${rootBase()}tools/securities-exam-calculator.html${subj ? "?subject=" + encodeURIComponent(subj) : ""}#${enc}`;
   }
 
   function loadEngine() {
@@ -35,7 +39,7 @@ const StudyCalcSolution = (() => {
     if (enginePromise) return enginePromise;
     enginePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "data/exam-calculator-engine.js";
+      s.src = studyBase() + "data/exam-calculator-engine.js";
       s.onload = () => window.ExamCalcEngine?.QuestionLink ? resolve(window.ExamCalcEngine) : reject(new Error("Engine thiếu QuestionLink"));
       s.onerror = () => reject(new Error("Không nạp được engine Bài tập chứng khoán."));
       document.head.append(s);

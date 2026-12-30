@@ -28,13 +28,13 @@ trước khi vào `innerHTML`; `esc` chỉ thoát `& < >` → **không dùng k�
 Không có. Repo có remote GitHub → không commit
 payload thật (log UAT, điện, dữ liệu khách hàng) làm file mẫu.
 
-## 4. Trang chủ: link, chuyển file, sao lưu (2026-12-25, ADR #42)
+## 4. Trang chủ: link, chuyển file, sao lưu (2026-12-25, cập nhật 2026-12-30, ADR #42, #51)
 
 | Điểm | Luật |
 |---|---|
-| Nội dung trong link `#pako:` | Không gửi lên máy chủ, bộ đếm lượt xem không nhận phần sau `#`, nhưng **còn trong lịch sử trình duyệt**. `.env`, khoá riêng PEM và HAR không bao giờ vào link |
-| Xem trước nội dung dán / thả | Chỉ `textContent`, không `innerHTML` |
-| File sao lưu | Không mã hoá, hộp thoại cảnh báo trước khi tải. Không chứa key Google Drive của One Editor |
-| Nhập file sao lưu | Coi là dữ liệu lạ: tối đa 200 MB, khoá phải thuộc `STORAGE_GROUPS`, giá trị phải là chuỗi, trang chủ không tự parse. Bộ nhớ đầy thì trả lại nguyên trạng |
+| Nội dung trong link `#pako:` | Không gửi lên máy chủ, bộ đếm lượt xem không nhận phần sau `#`, nhưng **còn trong lịch sử trình duyệt**. `.env`, khoá riêng PEM và HAR (kể cả lẫn trong nhóm nhiều file thả cùng lúc) không bao giờ vào link |
+| Xem trước nội dung dán / thả & nhắc việc cá nhân | Chỉ `textContent`, không `innerHTML`. Khi công tắc `Che dữ liệu nhạy cảm` (ADR #50) bật, tiêu đề sự kiện cá nhân trên dải Hôm nay được ẩn thành số đếm chung |
+| File sao lưu | Mặc định JSON không mã hoá (có cảnh báo); có tuỳ chọn opt-in đặt mật khẩu AES-GCM 256 / PBKDF2-SHA-256 600.000 vòng (mật khẩu chỉ ở RAM, xoá ngay sau khi mã hoá/giải mã). Không chứa key Google Drive của One Editor |
+| Nhập file sao lưu | Coi là dữ liệu lạ: tối đa 200 MB, khoá phải thuộc `STORAGE_GROUPS`, giá trị phải là chuỗi, trang chủ không tự parse; bản mã hoá giới hạn `iter` trong `[100.000, 2.000.000]`. Bộ nhớ đầy thì trả lại nguyên trạng |
 | Tool đọc dữ liệu đã nhập | Tool không được tin `localStorage` của mình: chuỗi đọc ra vẫn phải escape trước khi vào `innerHTML`. `backup-check.mjs` mở từng tool với dữ liệu có mã độc |
 | CSP của `index.html` | `default-src 'none'`, `connect-src` chỉ có GoatCounter |

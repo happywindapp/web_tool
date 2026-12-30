@@ -1544,6 +1544,8 @@ I18n.add({
   "Cột chỉ có ở bảng phải, không được so: {cols}": "Columns only in the right table, not compared: {cols}",
   "≈ Các cột đã so giống nhau theo khóa ({keys}) · {same} hàng — nhưng có cột không được so.": "≈ The compared columns match by key ({keys}) · {same} rows — but some columns were not compared.",
   "Không đọc được theo {k} ({msg}) → coi là log": "Not readable as {k} ({msg}) → treated as a log",
+  "Bấm vào đây để mở “{name}” (trình duyệt cần bạn cho phép).": "Click here to open “{name}” (the browser needs your permission).",
+  "Link mở file đã hết hạn — hãy mở hoặc thả lại file vào trang này.": "This file link has expired — open or drop the file on this page again.",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -2618,6 +2620,61 @@ const PhoneLayout = (() => {
 
   return { show, showLast };
 })();
+// Receives a file handle handed over from the home page via IndexedDB (?open=<id>, expires in 120 s). Never creates the DB unless a handoff exists.
+const DwHandoff = (() => {
+  const DB = "web_tool.dw-handoff", STORE = "meta", KEY = "handoff", MAX_AGE = 120000;
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const fresh = x => x && typeof x.id === "string" && Date.now() - x.at < MAX_AGE;
+
+  async function takeHandle(id) {
+    if (!/^[\w-]{8,64}$/.test(id) || typeof indexedDB === "undefined") return null;
+    if (typeof indexedDB.databases === "function" && !(await indexedDB.databases()).some(d => d.name === DB)) return null;
+    const opening = indexedDB.open(DB);
+    opening.onupgradeneeded = () => { opening.transaction.abort(); };
+    let db;
+    try { db = await req(opening); } catch { return null; }
+    try {
+      if (!db.objectStoreNames.contains(STORE)) return null;
+      const t = db.transaction(STORE, "readwrite"), s = t.objectStore(STORE);
+      const end = new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); });
+      const raw = await req(s.get(KEY)), all = Array.isArray(raw) ? raw.filter(fresh) : [];
+      const hit = all.find(x => x.id === id) || null;
+      s.put(all.filter(x => x.id !== id), KEY);
+      await end;
+      return hit?.handle || null;
+    } finally { db.close(); }
+  }
+
+  async function adopt(h, onFile, noteEl, ask = false) {
+    const opts = { mode: "read" };
+    let perm = await h.queryPermission(opts).catch(() => "denied");
+    if (perm !== "granted" && ask) perm = await h.requestPermission(opts).catch(() => "denied");
+    if (perm !== "granted") {
+      noteEl.className = "warn";
+      noteEl.textContent = "";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mini";
+      b.textContent = T("Bấm vào đây để mở “{name}” (trình duyệt cần bạn cho phép).", { name: h.name });
+      b.onclick = () => adopt(h, onFile, noteEl, true);
+      noteEl.append(b);
+      return;
+    }
+    try { noteEl.textContent = ""; onFile(await h.getFile()); }
+    catch (e) { noteEl.className = "bad"; noteEl.textContent = T("✖ Không đọc được file {name}", { name: h.name }); }
+  }
+
+  async function take(id, onFile, noteEl) {
+    const h = await takeHandle(id).catch(() => null);
+    if (!h || typeof h.queryPermission !== "function") {
+      noteEl.className = "warn";
+      noteEl.textContent = T("Link mở file đã hết hạn — hãy mở hoặc thả lại file vào trang này.");
+      return;
+    }
+    await adopt(h, onFile, noteEl);
+  }
+
+  return { take, DB, STORE, KEY, MAX_AGE };
+})();
 // Tab registry: lazy init, ?tab= deep link, Ctrl+Enter → primary, file drop, relang(), share links (#pako: / ?data=) with ↶ restore of replaced work.
 const Workbench = (() => {
   const tabs = {}, sendSelects = [], backups = {};
@@ -2633,7 +2690,7 @@ const Workbench = (() => {
   function cleanUrl() {
     try {
       const u = new URL(location.href);
-      u.searchParams.set("tab", active); u.searchParams.delete("demo"); u.searchParams.delete("data"); u.hash = "";
+      u.searchParams.set("tab", active); u.searchParams.delete("demo"); u.searchParams.delete("data"); u.searchParams.delete("open"); u.hash = "";
       history.replaceState(null, "", u);
     } catch { /* some browsers refuse replaceState on file:// */ }
   }
@@ -2773,10 +2830,11 @@ const Workbench = (() => {
     });
     const fromHash = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
     window.addEventListener("hashchange", () => { if (location.hash.length > 1) { const h = fromHash(); cleanUrl(); openLink(h, active); } });
-    const q = new URLSearchParams(location.search), name = q.get("demo");
+    const q = new URLSearchParams(location.search), name = q.get("demo"), openId = q.get("open");
     const raw = location.hash.length > 1 ? fromHash() : q.get("data"), tab = q.get("tab") || (name || raw ? "format" : Store.get("tab", "format"));
     show(tab);
-    if (raw) openLink(raw, tab);
+    if (openId && typeof DwHandoff !== "undefined" && tabs[active].onFile) DwHandoff.take(openId, f => tabs[active].onFile(f), $("wb-note"));
+    else if (raw) openLink(raw, tab);
     else if (name && tabs[active].demo) demo(active, name);
   }
 

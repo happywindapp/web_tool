@@ -5,7 +5,7 @@ const StudyHubStats = (() => {
   const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const midnight = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const recTs = r => (r && (r.endedAt || r.startAt)) || 0;
-  const isExamRec = r => Boolean(r) && r.mode !== "drill" && r.mode !== "practice";
+  const isExamRec = r => Boolean(r) && r.mode !== "drill" && r.mode !== "practice" && r.mode !== "custom";
   const round1 = n => Math.round(n * 10) / 10;
 
   function scoreOf(rec) {

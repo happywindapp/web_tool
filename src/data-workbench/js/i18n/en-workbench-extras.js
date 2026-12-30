@@ -386,4 +386,6 @@ I18n.add({
   "Cột chỉ có ở bảng phải, không được so: {cols}": "Columns only in the right table, not compared: {cols}",
   "≈ Các cột đã so giống nhau theo khóa ({keys}) · {same} hàng — nhưng có cột không được so.": "≈ The compared columns match by key ({keys}) · {same} rows — but some columns were not compared.",
   "Không đọc được theo {k} ({msg}) → coi là log": "Not readable as {k} ({msg}) → treated as a log",
+  "Bấm vào đây để mở “{name}” (trình duyệt cần bạn cho phép).": "Click here to open “{name}” (the browser needs your permission).",
+  "Link mở file đã hết hạn — hãy mở hoặc thả lại file vào trang này.": "This file link has expired — open or drop the file on this page again.",
 });

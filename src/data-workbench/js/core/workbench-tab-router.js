@@ -13,7 +13,7 @@ const Workbench = (() => {
   function cleanUrl() {
     try {
       const u = new URL(location.href);
-      u.searchParams.set("tab", active); u.searchParams.delete("demo"); u.searchParams.delete("data"); u.hash = "";
+      u.searchParams.set("tab", active); u.searchParams.delete("demo"); u.searchParams.delete("data"); u.searchParams.delete("open"); u.hash = "";
       history.replaceState(null, "", u);
     } catch { /* some browsers refuse replaceState on file:// */ }
   }
@@ -153,10 +153,11 @@ const Workbench = (() => {
     });
     const fromHash = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
     window.addEventListener("hashchange", () => { if (location.hash.length > 1) { const h = fromHash(); cleanUrl(); openLink(h, active); } });
-    const q = new URLSearchParams(location.search), name = q.get("demo");
+    const q = new URLSearchParams(location.search), name = q.get("demo"), openId = q.get("open");
     const raw = location.hash.length > 1 ? fromHash() : q.get("data"), tab = q.get("tab") || (name || raw ? "format" : Store.get("tab", "format"));
     show(tab);
-    if (raw) openLink(raw, tab);
+    if (openId && typeof DwHandoff !== "undefined" && tabs[active].onFile) DwHandoff.take(openId, f => tabs[active].onFile(f), $("wb-note"));
+    else if (raw) openLink(raw, tab);
     else if (name && tabs[active].demo) demo(active, name);
   }
 

@@ -1,18 +1,19 @@
-// "Back up everything": tick tools → one JSON file; read a file → see new / same / different per tool → add or overwrite, with undo until the page closes.
+// "Back up everything": tick tools → one JSON file (plain or AES-GCM encrypted); storage quota meter; periodic reminder; restore with undo until the page closes.
 const BackupDialog = (() => {
-  const dlg = document.getElementById("backup"), body = dlg.querySelector(".give-body"), input = document.getElementById("backup-file"), status = document.getElementById("backup-say");
+  const dlg = document.getElementById("backup"), body = dlg.querySelector(".give-body"), input = document.getElementById("backup-file"), status = document.getElementById("backup-say"), remindBar = document.getElementById("backup-remind");
   const ERRORS = {
     big: "File quá lớn (tối đa 200 MB).", json: "File không phải JSON hợp lệ, có thể tải về chưa hết.", format: "Đây không phải file sao lưu của bộ công cụ này.",
     newer: "File này do bản mới hơn tạo ra. Hãy tải lại trang để cập nhật rồi thử lại.", empty: "File không có dữ liệu nào của bộ công cụ này.",
     profile: "Đây là file profile của One Editor. Hãy mở One Editor, bấm ⚙, chọn Dữ liệu đã lưu, rồi bấm ⬆ Nhập profile…", full: "Bộ nhớ của trình duyệt đã đầy. Không có gì bị thay đổi.",
     partial: "Bộ nhớ của trình duyệt đã đầy nên {n} mục chưa trả lại được. Các mục đó nằm trong file {name} vừa tải về: hãy xoá bớt dữ liệu rồi nhập lại file này.",
   };
-  let deps = null, last = null, repaint = null, seq = 0;
+  let deps = null, last = null, repaint = null, seq = 0, hasEditorDb = false;
 
   const el = (tag, cls, text = "") => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const button = (cls, text, onclick) => Object.assign(el("button", cls, text), { type: "button", onclick });
   const nameOf = id => T(STORAGE_GROUPS.find(g => g.id === id).name || deps.cards.find(c => c.id === id).vi);
   const kb = n => (n < 1048576 ? T("{n} KB", { n: I18n.num(Math.max(1, Math.round(n / 1024))) }) : T("{n} MB", { n: I18n.num(Math.round(n / 104857.6) / 10) }));
+  const canCrypto = () => Boolean(typeof Crypt !== "undefined" && globalThis.crypto?.subtle);
   function paint(title, ...nodes) {
     const h = Object.assign(el("h2", "", title), { id: "backup-title", tabIndex: -1 });
     say("");
@@ -40,16 +41,61 @@ const BackupDialog = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   const stamp = d => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+  const fmtDate = ts => { const d = new Date(ts), p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+
+  function quotaBox(usage, idbBytes) {
+    const box = el("div", "backup-quota"), cls = usage.pct >= 85 ? "bad" : usage.pct >= 70 ? "warn" : "";
+    const info = el("div", "backup-quota-text", T("Bộ nhớ trình duyệt (localStorage): ~{used} / 5 MB ({pct}%)", { used: kb(usage.totalBytes), pct: I18n.num(usage.pct) })
+      + (usage.cacheBytes >= 10240 ? " · " + T("cache: {n}", { n: kb(usage.cacheBytes) }) : ""));
+    const track = el("div", "backup-meter"), fill = el("div", "backup-meter-fill " + cls);
+    fill.style.width = Math.max(usage.totalBytes ? 2 : 0, Math.min(100, usage.pct)) + "%";
+    track.append(fill);
+    box.append(info, track);
+    if (idbBytes > 0) box.append(el("div", "backup-quota-sub", T("Bộ nhớ IndexedDB trên trang này (One Editor…): ~{used}", { used: kb(idbBytes) })));
+    return box;
+  }
+
+  function lastBackupNote() {
+    const at = deps.state?.read().backupAt;
+    if (!at) return el("p", "backup-meta", T("Chưa từng sao lưu trên trình duyệt này."));
+    const days = Math.max(0, Math.floor((Date.now() - at) / 864e5));
+    return el("p", "backup-meta", T("Lần sao lưu gần nhất: {date} ({n} ngày trước).", { date: fmtDate(at), n: I18n.num(days) }));
+  }
+
+  function encryptControls(warnEl) {
+    const wrap = el("div", "backup-enc"), ok = canCrypto();
+    const label = el("label", "backup-line"), chk = Object.assign(document.createElement("input"), { type: "checkbox", id: "backup-enc-on", disabled: !ok });
+    label.append(chk, el("span", "backup-name", T("🔒 Đặt mật khẩu bảo vệ file sao lưu (AES-GCM)")));
+    const fields = el("div", "backup-pw-row");
+    fields.hidden = true;
+    const pw1 = Object.assign(document.createElement("input"), { type: "password", id: "backup-pw1", autocomplete: "new-password", placeholder: T("Mật khẩu (ít nhất 8 ký tự)") });
+    const pw2 = Object.assign(document.createElement("input"), { type: "password", id: "backup-pw2", autocomplete: "new-password", placeholder: T("Nhập lại mật khẩu") });
+    fields.append(pw1, pw2);
+    chk.onchange = () => {
+      fields.hidden = !chk.checked;
+      warnEl.textContent = T(chk.checked
+        ? "File sẽ được mã hoá AES-GCM. Quên mật khẩu sẽ không khôi phục được dữ liệu."
+        : "File không được mã hoá: ai có file đều đọc được, kể cả vị thế, ngày sinh, ghi chú.");
+      if (chk.checked) pw1.focus(); else pw1.value = pw2.value = "";
+    };
+    wrap.append(label, fields);
+    if (!ok) wrap.append(el("p", "backup-quota-sub", T("Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không mã hoá được.")));
+    return wrap;
+  }
 
   async function open() {
     const n = ++seq;
     repaint = open;
-    let tools, editor = null, warn = "";
-    try { tools = HubBackup.collect(localStorage); }
+    let tools, editor = null, usage = null, idbBytes = 0, warn = "";
+    try { tools = HubBackup.collect(localStorage); usage = HubBackup.storageUsage(localStorage); }
     catch { paint(T("Sao lưu tất cả"), el("p", "", T("Trình duyệt đang chặn lưu trữ nên không có dữ liệu để sao lưu.")), row(button("give-other", T("Đóng"), close))); return; }
+    const est = navigator.storage?.estimate ? navigator.storage.estimate().catch(() => null) : Promise.resolve(null);
     try { editor = await OneEditorReader.read(); }
     catch (e) { console.error(e); warn = T("Không đọc được dữ liệu của One Editor: {msg}. File sẽ không có phần này.", { msg: e?.message || String(e) }); }
+    const quota = await est;
+    if (quota && Number.isFinite(quota.usage)) idbBytes = quota.usage;
     if (n !== seq) return;
+    hasEditorDb = Boolean(editor);
     const lines = STORAGE_GROUPS.filter(g => tools[g.id]).map(g => line(g.id, kb(HubBackup.size(tools[g.id])), g));
     if (editor) {
       lines.push(line("one-editor", T("{n} ghi chú", { n: I18n.num(editor.counts.notes) }) + " · " + kb(JSON.stringify(editor.profile).length), { own: true }), line("history", T("có thể rất lớn"), { checked: false, own: true }));
@@ -60,10 +106,14 @@ const BackupDialog = (() => {
       ].filter(Boolean).join(" ");
     }
     const apart = location.protocol === "file:" && /Firefox/.test(navigator.userAgent);
+    const warnEl = lines.length ? el("p", "backup-warn", T("File không được mã hoá: ai có file đều đọc được, kể cả vị thế, ngày sinh, ghi chú.")) : null;
     paint(T("Sao lưu tất cả"),
       el("p", "", T(apart ? "Firefox tách dữ liệu của từng trang mở từ file trên máy, nên trang này không thấy dữ liệu của các công cụ. Hãy dùng bản web hoặc Chrome." : lines.length ? "Tải về 1 file có dữ liệu của các công cụ bạn chọn, để chuyển sang máy hoặc trình duyệt khác." : "Chưa có dữ liệu nào để sao lưu.")),
+      lastBackupNote(),
+      usage ? quotaBox(usage, idbBytes) : null,
       ...lines,
-      lines.length ? el("p", "backup-warn", T("File không được mã hoá: ai có file đều đọc được, kể cả vị thế, ngày sinh, ghi chú.")) : null,
+      lines.length && !apart ? encryptControls(warnEl) : null,
+      warnEl,
       row(...(lines.length && !apart ? [button("give-main", T("⬇ Tải file sao lưu"), save)] : []), button("give-other", T("⬆ Nhập lại từ file…"), () => input.click()), button("give-other", T("Đóng"), close)));
     const parent = body.querySelector('[data-id="one-editor"]'), history = body.querySelector('[data-id="history"]');
     if (parent) parent.onchange = () => { history.disabled = !parent.checked; history.checked &&= parent.checked; };
@@ -77,18 +127,57 @@ const BackupDialog = (() => {
   async function save() {
     const on = ticked(), now = new Date();
     if (!on.size) { say(T("Hãy chọn ít nhất một công cụ."), "bad"); return; }
+    const encOn = body.querySelector("#backup-enc-on")?.checked === true;
+    let pw = "";
+    if (encOn) {
+      const p1 = body.querySelector("#backup-pw1"), p2 = body.querySelector("#backup-pw2");
+      pw = p1.value;
+      if (pw.length < 8) { say(T("Mật khẩu cần ít nhất 8 ký tự."), "bad"); p1.focus(); return; }
+      if (pw !== p2.value) { say(T("Hai lần nhập không khớp."), "bad"); p2.focus(); return; }
+    }
     const n = ++seq, go = body.querySelector(".give-main");
     go.disabled = true;
-    say(T("Đang tạo file…"));
+    say(T(encOn ? "Đang mã hoá và tạo file…" : "Đang tạo file…"));
     try {
       const tools = Object.fromEntries(Object.entries(HubBackup.collect(localStorage)).filter(([id]) => on.has(id)));
       const editor = on.has("one-editor") ? await OneEditorReader.read({ history: on.has("history") }) : null;
       if (n !== seq) return;
-      const name = `web-tool-backup-${stamp(now)}.json`;
-      download(HubBackup.build({ tools, oneEditor: editor?.profile, origin: origin(), now }), name);
+      const payload = HubBackup.build({ tools, oneEditor: editor?.profile, origin: origin(), now });
+      const out = encOn ? await HubBackup.encrypt(payload, pw) : payload;
+      if (n !== seq) return;
+      const name = `web-tool-backup-${stamp(now)}${encOn ? ".enc" : ""}.json`;
+      download(out, name);
+      if (encOn) { const p1 = body.querySelector("#backup-pw1"), p2 = body.querySelector("#backup-pw2"); if (p1) p1.value = ""; if (p2) p2.value = ""; }
+      deps.state?.update(s => { s.backupAt = now.getTime(); delete s.backupSnooze; });
+      renderReminder();
       say(T("✔ Đã tạo file {name}.", { name }) + (editor?.lost ? " " + T("{n} bản lịch sử mất nội dung nên không có trong file.", { n: I18n.num(editor.lost) }) : ""), "good");
     } catch (e) { console.error(e); if (n === seq) say(T("✖ Chưa tạo được file: {msg}", { msg: e?.message || String(e) }), "bad"); }
     if (n === seq) go.disabled = false;
+  }
+
+  function askDecrypt(envelope, name) {
+    repaint = () => askDecrypt(envelope, name);
+    const pw = Object.assign(document.createElement("input"), { type: "password", autocomplete: "current-password", placeholder: T("Nhập mật khẩu đã đặt lúc sao lưu") });
+    pw.className = "backup-pw-single";
+    const go = button("give-main", T("🔓 Giải mã"), async () => {
+      if (!canCrypto()) { say("✖ " + T("Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không giải mã được."), "bad"); return; }
+      const pass = pw.value;
+      if (!pass) { say(T("Hãy nhập mật khẩu."), "bad"); pw.focus(); return; }
+      go.disabled = true;
+      say(T("Đang giải mã…"));
+      try {
+        const data = await HubBackup.decrypt(envelope, pass);
+        pw.value = "";
+        review(data, name);
+      } catch (e) {
+        go.disabled = false;
+        say("✖ " + (ERRORS[e.code] ? T(ERRORS[e.code]) : e.message), "bad");
+        pw.focus(); pw.select();
+      }
+    });
+    pw.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
+    paint(T("File sao lưu có mật khẩu"), el("p", "give-name", name), el("p", "", T("Nhập mật khẩu để giải mã và xem danh sách mục cần nhập lại.")), pw, row(go, button("give-other", T("Quay lại"), open)));
+    pw.focus();
   }
 
   // A file dropped or picked anywhere on the page.
@@ -105,6 +194,7 @@ const BackupDialog = (() => {
       data = HubBackup.parse(await file.text());
     } catch (e) {
       if (n !== seq) return;
+      if (e.code === "encrypted") return askDecrypt(e.envelope, file.name);
       if (!ERRORS[e.code]) console.error(e);
       say("✖ " + (ERRORS[e.code] ? T(ERRORS[e.code]) : T("Không đọc được file: {msg}", { msg: e.message })), "bad");
       return;
@@ -168,6 +258,25 @@ const BackupDialog = (() => {
     })));
   }
 
+  function renderReminder() {
+    if (!remindBar || !deps?.state) return;
+    let tools = {};
+    try { tools = HubBackup.collect(localStorage); } catch { remindBar.hidden = true; return; }
+    const s = deps.state.read(), r = HubBackup.reminder({ tools, hasEditor: hasEditorDb, backupAt: s.backupAt || 0, snoozeUntil: s.backupSnooze || 0 });
+    document.querySelectorAll("footer [data-backup]").forEach(b => b.classList.toggle("has-due", r.due));
+    if (!r.due || document.getElementById("q").value.trim()) { remindBar.hidden = true; return; }
+    const msg = r.days != null
+      ? T("Đã {n} ngày chưa sao lưu dữ liệu trên trình duyệt này.", { n: I18n.num(r.days) })
+      : T("Bạn đang có dữ liệu cá nhân trong trình duyệt — nên sao lưu 1 bản dự phòng.");
+    const nowBtn = button("backup-rem-go", T("⬇ Sao lưu ngay"), open);
+    const laterBtn = button("backup-rem-later", T("Nhắc lại sau 7 ngày"), () => {
+      deps.state.update(x => { x.backupSnooze = Date.now() + HubBackup.SNOOZE_DAYS * 864e5; });
+      renderReminder();
+    });
+    remindBar.replaceChildren(el("span", "", msg), nowBtn, laterBtn);
+    remindBar.hidden = false;
+  }
+
   const close = () => { seq++; repaint = null; dlg.close(); };
 
   function init(d) {
@@ -176,8 +285,13 @@ const BackupDialog = (() => {
     input.onchange = () => { const f = input.files[0]; input.value = ""; if (f) read(f); };
     dlg.addEventListener("cancel", () => { seq++; repaint = null; });
     dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
-    I18n.onChange(() => { if (dlg.open && repaint) repaint(); });
+    I18n.onChange(() => { renderReminder(); if (dlg.open && repaint) repaint(); });
+    if (typeof indexedDB !== "undefined" && typeof indexedDB.databases === "function") {
+      indexedDB.databases().then(dbs => { hasEditorDb = dbs.some(x => x.name === "web_tool.one-editor"); renderReminder(); }).catch(() => renderReminder());
+    } else {
+      renderReminder();
+    }
   }
 
-  return { init, open, take };
+  return { init, open, take, renderReminder };
 })();

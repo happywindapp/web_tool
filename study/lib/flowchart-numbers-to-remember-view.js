@@ -126,8 +126,8 @@ const NumbersView = (() => {
           const acts = el("div", "nm-acts no-print");
           const aSrc = el("a", "nm-ref", "Xem câu gốc");
           aSrc.href = examFile + "#browse&q=" + encodeURIComponent(it.kw);
-          const aTop = el("a", "practice-link", "Luyện câu chủ đề này →");
-          aTop.href = examFile + "#browse&topic=" + encodeURIComponent(it.topic);
+          const aTop = el("a", "practice-link", "🎯 Luyện 20 câu →");
+          aTop.href = examFile + "#practice&topic=" + encodeURIComponent(it.topic);
           acts.append(aSrc, aTop);
           row.append(el("span", "nm-val", it.value), el("span", "nm-meaning", it.meaning), el("span", "nm-kchip", KIND_LABEL[it.kind] || it.kind), acts);
           row.onclick = e => { if (state.masked && !e.target.closest("a")) row.classList.toggle("nm-rev"); };

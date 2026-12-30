@@ -70,7 +70,9 @@ const GameEngine = (() => {
     if (typeof StudyProgress === "undefined" || !q) return { synced: false, needsInit: false };
     if (seen && typeof StudySeen !== "undefined") StudySeen.record([{ k: StudyProgress.qHash(q), ok }]);
     if (StudyProgress.readWrongMap(wkey) === null) return { synced: false, needsInit: true };
-    return { synced: true, needsInit: false, cleared: StudyProgress.recordAnswer(wkey, q, ok) };
+    const cleared = StudyProgress.recordAnswer(wkey, q, ok);
+    if (typeof StudyCrossSync !== "undefined") StudyCrossSync.propagate(wkey, [{ k: StudyProgress.qHash(q), ok }]);
+    return { synced: true, needsInit: false, cleared };
   }
 
   function register(mod) {
@@ -168,6 +170,9 @@ const GameEngine = (() => {
         const finalScore = typeof extra?.score === "number" ? extra.score : score;
         const stars = typeof extra?.stars === "number" ? extra.stars : calcStars(pct, extra?.starThresholds);
         saveRecord(exam.slug, game.id, { score: finalScore, stars });
+        if (total >= 1 && typeof StudyActivity !== "undefined") {
+          StudyActivity.record({ ts: Date.now(), attempts: 0, answered: Math.min(50, total), games: 1 });
+        }
         const reward = typeof onFinish === "function"
           ? onFinish({ examCode: exam.code, gameId: game.id, right, wrong, total, pct, score: finalScore, stars, elapsed, extra: extra || {} })
           : null;

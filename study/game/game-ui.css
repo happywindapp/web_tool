@@ -236,3 +236,6 @@
   .rw-badge-btn { margin-left: 0; }
   .rw-badge-grid { grid-template-columns: 1fr; }
 }
+
+.hub-topic-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.hub-topic-bar select { flex: 1 1 240px; min-width: 0; max-width: 460px; min-height: 36px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--soft); color: var(--ink); font: inherit; font-weight: 500; }

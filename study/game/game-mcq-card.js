@@ -39,7 +39,8 @@ const GameMcqCard = (() => {
       locked = false;
       qEl.textContent = q.q;
       const idxs = q.options.map((_, i) => i);
-      curOpts = q.fixed ? idxs : rng.shuffle(idxs);
+      const keep = typeof StudyOptions !== "undefined" ? StudyOptions.keepOrder(q) : Boolean(q.fixed);
+      curOpts = keep ? idxs : rng.shuffle(idxs);
       optsWrap.replaceChildren();
       curOpts.forEach((origIdx, pos) => {
         const btn = el("button", "boss-opt", String.fromCharCode(65 + pos) + ". " + q.options[origIdx]);

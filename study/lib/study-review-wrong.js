@@ -1,4 +1,4 @@
-// Phiên ôn câu sai toàn cục: gộp câu đến hạn của mọi môn + câu củng cố (3 → 7 ngày), câu trùng giữa các môn chỉ hỏi 1 lần và ghi kết quả về từng môn.
+// Phiên ôn câu sai toàn cục: thanh lọc môn/chủ đề/số câu/chưa đến hạn, gộp câu trùng giữa các môn và ghi kết quả về từng môn.
 const ReviewWrong = (() => {
   const { el } = ReviewCommon, SP = StudyProgress;
   let root, queue = [], idx = 0, right = 0, cleared = 0, countedSession = false, params, nextBtn = null, keysOn = false;
@@ -15,7 +15,6 @@ const ReviewWrong = (() => {
   // So đáp án đúng, bỏ qua khác biệt hoa thường, khoảng trắng, dấu câu nhưng giữ dấu tiếng Việt và ký hiệu so sánh.
   const answerKey = q => String(q.options[q.answer]).toLowerCase().normalize("NFC").replace(/[−–]/g, "-").replace(/[^\p{L}\p{N}<>≤≥=+\-%/]+/gu, "");
 
-  // Cùng lời dẫn nhưng đáp án đúng khác nhau giữa các môn (vd "Phát biểu nào sau đây đúng?") là câu khác, phải hỏi riêng.
   function splitByAnswer({ k, entries }, banks) {
     const groups = new Map();
     for (const e of entries) {
@@ -27,22 +26,26 @@ const ReviewWrong = (() => {
     return [...groups.values()];
   }
 
-  async function buildQueue({ code, all, n }) {
-    const now = Date.now(), byKey = new Map();
+  async function buildQueue({ code, all, n, topic }) {
+    const now = Date.now(), byKey = new Map(), slugCounts = new Map();
     const add = (k, e) => { if (byKey.has(k)) byKey.get(k).push(e); else byKey.set(k, [e]); };
-    for (const slug of ReviewCommon.slugsWithData().filter(s => !code || s === code.toLowerCase())) {
+    const allSlugs = ReviewCommon.slugsWithData();
+    for (const slug of allSlugs) {
       const wkey = `study.${slug}.wrong`, wmap = readWrongOrHistory(slug, now), srs = SP.readSrs(wkey);
-      for (const [k, v] of Object.entries(wmap)) if (v && v.miss > 0 && (all || SP.isDue(v, now))) add(k, { slug, kind: "wrong", miss: v.unsure ? 0 : v.miss, unsure: Boolean(v.unsure) });
-      for (const [k, v] of Object.entries(srs)) if (!wmap[k] && (all || (v.dueAt || 0) <= now)) add(k, { slug, kind: "srs", miss: 0 });
+      let cnt = 0;
+      for (const [k, v] of Object.entries(wmap)) if (v && v.miss > 0 && (all || SP.isDue(v, now))) { cnt++; if (!code || slug === code.toLowerCase()) add(k, { slug, kind: "wrong", miss: v.unsure ? 0 : v.miss, unsure: Boolean(v.unsure) }); }
+      for (const [k, v] of Object.entries(srs)) if (!wmap[k] && (all || (v.dueAt || 0) <= now)) { cnt++; if (!code || slug === code.toLowerCase()) add(k, { slug, kind: "srs", miss: 0 }); }
+      if (cnt > 0 || (code && slug === code.toLowerCase())) slugCounts.set(slug, cnt);
     }
-    const items = [...byKey].map(([k, entries]) => {
-      entries.sort((a, b) => b.miss - a.miss);
-      return { k, entries, miss: entries[0].miss };
-    });
+    const items = [...byKey].map(([k, entries]) => { entries.sort((a, b) => b.miss - a.miss); return { k, entries, miss: entries[0].miss }; });
     items.sort((a, b) => (b.miss - a.miss) || (Math.random() - 0.5));
-    const picked = items.slice(0, n), banks = {};
-    await Promise.all([...new Set(picked.flatMap(i => i.entries.map(e => ReviewCommon.codeOf(e.slug))))].map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
-    return { queue: picked.flatMap(i => splitByAnswer(i, banks)), total: items.length };
+    const loadList = topic ? items : items.slice(0, n);
+    const banks = {};
+    await Promise.all([...new Set(loadList.flatMap(i => i.entries.map(e => ReviewCommon.codeOf(e.slug))))].map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
+    const expanded = loadList.flatMap(i => splitByAnswer(i, banks));
+    const topics = [...new Set(expanded.map(x => x.q?.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const filtered = topic ? expanded.filter(x => x.q?.topic === topic).slice(0, n) : expanded;
+    return { queue: filtered, total: items.length, slugCounts, topics };
   }
 
   function applyEntry(k, e, ok, now, unsure) {
@@ -61,7 +64,6 @@ const ReviewWrong = (() => {
     return { msg: (map[k]?.streak || 0) > before ? "✓ Đúng lần 1/2 — hẹn ôn lại từ ngày mai." : "✓ Đúng (câu chưa đến hạn nên chưa tính)." };
   }
 
-  // Lời nhắn lấy theo môn sai câu này nhiều nhất (entries[0]).
   function apply(it, ok) {
     const now = Date.now();
     it.before = it.entries.map(e => { const wkey = `study.${e.slug}.wrong`; return { wrong: readWrongOrHistory(e.slug, now)[it.k], srs: SP.readSrs(wkey)[it.k] }; });
@@ -74,7 +76,6 @@ const ReviewWrong = (() => {
     return results[0].msg;
   }
 
-  // Đổi câu vừa trả lời đúng thành "đoán thôi": trả lịch ôn về như trước khi trả lời rồi tính lại.
   function markGuess(it) {
     const now = Date.now();
     it.entries.forEach((e, i) => SP.restoreEntry(`study.${e.slug}.wrong`, it.k, it.before[i]));
@@ -83,6 +84,46 @@ const ReviewWrong = (() => {
     if (it.done) { it.done = false; cleared--; }
     return results[0].msg;
   }
+
+  function syncUrl(p) {
+    const qs = new URLSearchParams({ mode: "wrong" });
+    if (p.code) qs.set("code", p.code);
+    if (p.all) qs.set("all", "1");
+    if (p.n && p.n !== 30) qs.set("n", String(p.n));
+    if (p.topic) qs.set("topic", p.topic);
+    try { history.replaceState(null, "", "?" + qs.toString()); } catch { /* file:// */ }
+  }
+
+  function makeToolbar(meta) {
+    const bar = el("div", "bm-bar no-print");
+    const selCode = el("select"), selTopic = el("select"), selN = el("select");
+    selCode.setAttribute("aria-label", "Lọc theo môn");
+    selCode.append(new Option("Tất cả môn", ""), ...[...meta.slugCounts.entries()].map(([s, c]) => new Option(`${ReviewCommon.codeOf(s)} (${c})`, ReviewCommon.codeOf(s))));
+    selCode.value = params.code || "";
+    selTopic.setAttribute("aria-label", "Lọc theo chủ đề");
+    selTopic.append(new Option("Tất cả chủ đề", ""), ...meta.topics.map(t => new Option(t, t)));
+    selTopic.value = params.topic || "";
+    selTopic.hidden = meta.topics.length < 2;
+    selN.setAttribute("aria-label", "Số câu mỗi phiên");
+    [15, 30, 50, 100].forEach(v => selN.append(new Option(`${v} câu`, String(v))));
+    selN.value = String([15, 30, 50, 100].includes(params.n) ? params.n : 30);
+    const lblAll = el("label", "rw-chk"), chkAll = el("input");
+    chkAll.type = "checkbox"; chkAll.checked = Boolean(params.all);
+    lblAll.append(chkAll, " Gồm cả câu chưa đến hạn");
+    const applyFilter = () => {
+      if (idx > 0 && idx < queue.length && !confirm("Đang dở phiên ôn, đổi bộ lọc để bắt đầu lượt mới?")) {
+        selCode.value = params.code || ""; selTopic.value = params.topic || ""; selN.value = String(params.n); chkAll.checked = Boolean(params.all); return;
+      }
+      const next = { code: selCode.value, topic: selCode.value === (params.code || "") ? selTopic.value : "", n: Number(selN.value) || 30, all: chkAll.checked };
+      syncUrl(next);
+      start(root, next);
+    };
+    selCode.onchange = selTopic.onchange = selN.onchange = chkAll.onchange = applyFilter;
+    bar.append(selCode, selTopic, selN, lblAll);
+    return bar;
+  }
+
+  let toolbarEl = null;
 
   function show() {
     if (idx >= queue.length) return summary();
@@ -105,15 +146,16 @@ const ReviewWrong = (() => {
       const ex = ReviewCommon.explainBox(q), guess = el("button", "guess-btn", "🤔 Mình đoán thôi");
       guess.type = "button"; guess.title = "Hẹn ôn lại câu này, lần này chưa tính là đúng (phím U)";
       guess.onclick = () => { feedback.textContent = markGuess(it); guess.disabled = true; nextBtn.focus(); };
-      card.append(...[feedback, ex, ok ? guess : null, nextBtn].filter(Boolean));
+      const fc = q.topic ? Object.assign(el("a", "fc-link no-print", "Xem sơ đồ chủ đề →"), { href: `${it.codes[0]}-flowchart.html#topic=${encodeURIComponent(q.topic)}` }) : null;
+      card.append(...[feedback, ex, fc, ok ? guess : null, nextBtn].filter(Boolean));
       nextBtn.hidden = false; nextBtn.focus();
     }, ReviewCommon.keepOrder(q) ? order : ReviewCommon.shuffle(order));
     card.append(box, el("p", "muted kb-hint", "Phím 1, 2, 3… hoặc A, B, C… chọn đáp án; Enter hoặc → sang câu tiếp."));
-    root.replaceChildren(card);
+    root.replaceChildren(...[toolbarEl, card].filter(Boolean));
   }
 
   function onKey(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.("input,select,textarea")) return;
     if (e.key === "ArrowRight") { if (nextBtn?.isConnected && !nextBtn.hidden) nextBtn.click(); return; }
     if (e.key.length !== 1) return;
     const k = e.key.toUpperCase();
@@ -129,23 +171,29 @@ const ReviewWrong = (() => {
     again.onclick = () => start(root, params); home.href = "../study.html";
     card.append(el("div", "actions"));
     card.lastChild.append(again, home);
-    root.replaceChildren(card);
+    root.replaceChildren(...[toolbarEl, card].filter(Boolean));
   }
 
   async function start(rootEl, p) {
-    root = rootEl; params = p; idx = right = cleared = 0; countedSession = false;
+    root = rootEl; params = { code: p.code || "", all: Boolean(p.all), n: p.n || 30, topic: p.topic || "" };
+    idx = right = cleared = 0; countedSession = false;
     if (!keysOn) { keysOn = true; document.addEventListener("keydown", onKey); }
     root.replaceChildren(el("p", "muted", "Đang tải câu hỏi cần ôn…"));
-    const r = await buildQueue(p);
+    const r = await buildQueue(params);
     queue = r.queue;
+    toolbarEl = makeToolbar(r);
     if (!queue.length) {
       const card = el("div", "card");
-      card.append(el("h2", "", "🎉 Không có câu nào đến hạn ôn"), el("p", "muted", "Làm thêm đề thi hoặc quay lại vào ngày mai."));
-      const all = el("a", "btn lg", "Vẫn ôn cả câu chưa đến hạn"), home = el("a", "btn lg", "← Về trang Ôn tập");
-      all.href = `?mode=wrong&all=1${p.code ? "&code=" + encodeURIComponent(p.code) : ""}`; home.href = "../study.html";
-      card.append(el("div", "actions"));
-      card.lastChild.append(all, home);
-      root.replaceChildren(card);
+      card.append(el("h2", "", "🎉 Không có câu nào đến hạn ôn"), el("p", "muted", "Làm thêm đề thi, đổi bộ lọc bên trên hoặc quay lại vào ngày mai."));
+      const acts = el("div", "actions");
+      if (!params.all) {
+        const allBtn = el("button", "lg", "Vẫn ôn cả câu chưa đến hạn");
+        allBtn.onclick = () => { const next = { ...params, all: true }; syncUrl(next); start(root, next); };
+        acts.append(allBtn);
+      }
+      const home = el("a", "btn lg", "← Về trang Ôn tập"); home.href = "../study.html";
+      acts.append(home); card.append(acts);
+      root.replaceChildren(toolbarEl, card);
       return;
     }
     show();

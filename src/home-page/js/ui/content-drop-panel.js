@@ -1,6 +1,6 @@
 // Paste or drop on the page → say what it is → open the right tool with it loaded. Never leaves the page before the user agrees.
 const ContentPanel = (() => {
-  const MAX_TEXT = 1.5 * 1024 * 1024, MAX_URL = 2e6, SEARCH_MAX = 120;
+  const MAX_TEXT = 1.5 * 1024 * 1024, MAX_MULTI_TEXT = 2 * 1024 * 1024, MAX_FILES = 20, MAX_URL = 2e6, SEARCH_MAX = 120;
   const dlg = document.getElementById("give"), body = dlg.querySelector(".give-body"), q = document.getElementById("q"), veil = document.getElementById("veil");
   const S = "\x01";
   const SAMPLES = [
@@ -9,7 +9,7 @@ const ContentPanel = (() => {
     ["JSON", '{ "order": "A-01", "items": [ { "code": "ABC", "qty": 100 }, ], "note": "extra comma" }'],
     ["Mermaid", "flowchart LR\n  A[Place order] --> B{Enough cash?}\n  B -->|Yes| C[Send to exchange]\n  B -->|No| D[Reject]"],
     ["CSV", "code,name,quantity\nABC,Sample Company A,100\nXYZ,Sample Company B,250\nDEF,Sample Company C,75"],
-    ["SQL", "SELECT a.id, a.name, SUM(o.amount) AS total\nFROM account a JOIN orders o ON o.account_id = a.id\nWHERE o.status = 'DONE'\nGROUP BY a.id, a.name ORDER BY total DESC;"],
+    ["SQL DDL", "CREATE TABLE accounts (\n  id INT PRIMARY KEY,\n  code VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n  id INT PRIMARY KEY,\n  account_id INT REFERENCES accounts(id),\n  qty INT NOT NULL\n);"],
   ];
   let deps = null, seq = 0, repaint = null;
 
@@ -19,20 +19,20 @@ const ContentPanel = (() => {
   const close = () => { seq++; repaint = null; if (dlg.open) dlg.close(); };
 
   // Same-tab link: Enter opens it, Ctrl+click opens a new tab.
-  function link(tool, href, cls) {
-    const a = el("a", cls, T("Mở bằng {tool}", { tool: T(card(tool).vi) }));
+  function link(tool, href, cls, action = "Mở bằng {tool}") {
+    const a = el("a", cls, T(action, { tool: T(card(tool).vi) }));
     a.href = href;
     a.onclick = () => deps.seen(tool);
     return a;
   }
 
-  // One Editor takes a handed-over file once, within 2 minutes: the link is renewed while the panel stays open.
-  function handleLink(handle, search) {
-    const a = link("one-editor", "tools/one-editor.html" + search, "give-main");
-    const renew = async () => { const s = await handOver(handle); if (s) a.href = "tools/one-editor.html" + s; };
+  // Handed-over files expire after 2 minutes: renew while the dialog stays open.
+  function renewLink(tool, base, sendFn, cls, action) {
+    const a = link(tool, base, cls, action);
+    const renew = async () => { const s = await sendFn(); if (s) a.href = base + s; };
     const timer = setInterval(() => { if (dlg.open && body.contains(a)) renew(); else clearInterval(timer); }, 60000);
     for (const type of ["click", "auxclick"]) a.addEventListener(type, e => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) setTimeout(renew, 1000); });
-    return a;
+    return { a, renew };
   }
 
   async function linkTo(t) {
@@ -41,13 +41,21 @@ const ContentPanel = (() => {
     try { return new URL(url, location.href).href.length > MAX_URL ? null : url; } catch { return null; }
   }
 
-  // → the ways to open: links carry the text; secrets and long texts go as a file handle or stay in the clipboard.
-  async function buttons(r, text, handle) {
+  // → the ways to open: links carry text; secrets and long texts go as file handles or stay in the clipboard.
+  async function buttons(r, text, handles) {
     const urls = r.secret ? [] : await Promise.all(r.targets.map(linkTo));
-    if (urls[0]) return { nodes: r.targets.map((t, i) => urls[i] && link(t.tool, urls[i], i ? "give-other" : "give-main")).filter(Boolean) };
+    if (urls[0]) return { nodes: r.targets.map((t, i) => urls[i] && link(t.tool, urls[i], i ? "give-other" : "give-main", t.action)).filter(Boolean) };
     const why = T(r.secret ? "Nội dung này có thể chứa mật khẩu hoặc khoá nên không đưa vào link." : "Nội dung quá dài để đưa vào link.");
-    const search = await handOver(handle);
-    if (search) return { nodes: [handleLink(handle, search)], note: why + " " + T("File được chuyển thẳng cho One Editor trên máy này.") };
+    const list = Array.isArray(handles) ? handles.filter(Boolean) : handles ? [handles] : [];
+    const search = list.length ? await handOverMany(list) : "";
+    if (search) {
+      const { a } = renewLink("one-editor", "tools/one-editor.html", () => handOverMany(list), "give-main");
+      a.href = "tools/one-editor.html" + search;
+      return { nodes: [a], note: why + " " + T("File được chuyển thẳng cho One Editor trên máy này.") };
+    }
+    if (typeof text !== "string") {
+      return { nodes: [link("one-editor", "tools/one-editor.html", "give-main")], note: why + " " + T("Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó.") };
+    }
     const b = el("button", "give-main", T("Chép rồi mở One Editor"));
     b.type = "button";
     b.onclick = async () => {
@@ -60,9 +68,15 @@ const ContentPanel = (() => {
   async function handOver(handle) {
     try { return await FileHandoff.send(handle); } catch (e) { console.warn("One Editor handoff:", e); return ""; }
   }
+  async function handOverMany(handles) {
+    try { return await FileHandoff.sendMany(handles); } catch (e) { console.warn("One Editor handoff:", e); return ""; }
+  }
+  async function handOverDw(handle) {
+    try { return await FileHandoff.sendToDw(handle); } catch (e) { console.warn("Data Workbench handoff:", e); return ""; }
+  }
 
   const note = msg => { const p = body.querySelector(".give-note") || body.appendChild(el("p", "give-note")); p.textContent = msg; };
-  const head = (label, name) => { const h = el("h2", "", T("Đã nhận ra: {label}", { label: T(label) })); return name ? [h, el("p", "give-name", name)] : [h]; };
+  const head = (label, name) => { const h = el("h2", "", T("Đã nhận ra: {label}", { label })); return name ? [h, el("p", "give-name", name)] : [h]; };
 
   function paint(nodes, notes) {
     const row = el("div", "give-row"), cancel = el("button", "give-other", T("Bỏ qua"));
@@ -78,9 +92,22 @@ const ContentPanel = (() => {
     if (HubBackup.isBackup(text.slice(0, 200))) return restore(new File([text], name || "backup.json"));
     const n = ++seq, r = ContentRouter.route(text, name);
     repaint = () => giveText(text, { name, handle, extra });
-    show(...head(r.label, name), el("pre", "give-preview", ContentRouter.preview(text)), el("p", "give-wait", T("Đang chuẩn bị…")));
+    show(...head(T(r.label), name), el("pre", "give-preview", ContentRouter.preview(text)), el("p", "give-wait", T("Đang chuẩn bị…")));
     let ways;
     try { ways = await buttons(r, text, handle); }
+    catch (e) { console.error(e); ways = { nodes: [link("one-editor", "tools/one-editor.html", "give-main")], note: T("Không tạo được link: {msg}. Hãy mở One Editor rồi dán vào.", { msg: e.message }) }; }
+    if (n === seq) paint(ways.nodes, [ways.note, r.hint && T(r.hint), extra]);
+  }
+
+  async function giveManyText(items, handles, extra = "") {
+    const n = ++seq, r = ContentRouter.routeMany(items);
+    repaint = () => giveManyText(items, handles, extra);
+    const label = T(r.label, { n: I18n.num(items.length) });
+    const names = items.map(x => x.name).filter(Boolean).join(" · ");
+    const prev = items.slice(0, 2).map(x => (x.name ? `[${x.name}]\n` : "") + ContentRouter.preview(x.text, 2)).join("\n\n");
+    show(...head(label, names), el("pre", "give-preview", prev), el("p", "give-wait", T("Đang chuẩn bị…")));
+    let ways;
+    try { ways = await buttons(r, null, handles); }
     catch (e) { console.error(e); ways = { nodes: [link("one-editor", "tools/one-editor.html", "give-main")], note: T("Không tạo được link: {msg}. Hãy mở One Editor rồi dán vào.", { msg: e.message }) }; }
     if (n === seq) paint(ways.nodes, [ways.note, extra]);
   }
@@ -88,15 +115,52 @@ const ContentPanel = (() => {
   // Our own backup files hold personal data: never offered as a link to a JSON tool.
   const restore = file => { close(); return BackupDialog.take(file); };
 
-  // PDF, image, Office, archive, folder, big or non-UTF-8 file.
+  // PDF, Excel, Word, image, SQLite, archive, folder, big or non-UTF-8 file.
   async function giveFile(name, handle, folder, extra) {
-    const n = ++seq;
+    const n = ++seq, info = folder ? { label: "folder", kind: "folder" } : ContentRouter.routeFile(name);
     repaint = () => giveFile(name, handle, folder, extra);
-    show(...head(folder ? "folder" : "file", name), el("p", "give-wait", T("Đang chuẩn bị…")));
-    const search = await handOver(handle);
+    show(...head(T(info.label), name), el("p", "give-wait", T("Đang chuẩn bị…")));
+    if (info.unsupported) { paint([], [T(info.hint), extra]); return; }
+    const [oeSearch, dwSearch] = await Promise.all([handOver(handle), info.dwXlsx ? handOverDw(handle) : ""]);
     if (n !== seq) return;
-    paint([search ? handleLink(handle, search) : link("one-editor", "tools/one-editor.html", "give-main")],
-      [T(search ? "One Editor có thể hỏi lại quyền đọc: bấm dòng thông báo ở cuối trang đó." : "Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."), extra]);
+    const nodes = [], notes = [];
+    if (info.dwXlsx) {
+      if (dwSearch) {
+        const { a } = renewLink("data-workbench", "tools/data-workbench.html?tab=csv", () => handOverDw(handle), "give-main");
+        a.href = "tools/data-workbench.html?tab=csv" + dwSearch;
+        nodes.push(a);
+      } else {
+        nodes.push(link("data-workbench", "tools/data-workbench.html?tab=csv", "give-main"));
+        notes.push(T("Trình duyệt chưa chuyển thẳng được cho Data Workbench — mở trang rồi thả lại file Excel vào tab Bảng CSV."));
+      }
+    }
+    const oeCls = nodes.length ? "give-other" : "give-main";
+    if (oeSearch) {
+      const { a } = renewLink("one-editor", "tools/one-editor.html", () => handOver(handle), oeCls);
+      a.href = "tools/one-editor.html" + oeSearch;
+      nodes.push(a);
+    } else {
+      nodes.push(link("one-editor", "tools/one-editor.html", oeCls));
+    }
+    if (info.hint) notes.push(T(info.hint));
+    if (oeSearch || dwSearch) notes.push(T("Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó."));
+    else if (!info.dwXlsx) notes.push(T("Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."));
+    paint(nodes, [...notes, extra]);
+  }
+
+  async function giveManyFiles(entries, extra = "") {
+    const n = ++seq, names = entries.map(x => x.name), info = ContentRouter.routeManyFiles(names);
+    repaint = () => giveManyFiles(entries, extra);
+    const label = T(info.label, { n: I18n.num(entries.length) });
+    const listName = names.slice(0, 5).join(" · ") + (names.length > 5 ? ` (+${names.length - 5})` : "");
+    show(...head(label, listName), el("p", "give-wait", T("Đang chuẩn bị…")));
+    const handles = entries.map(x => x.handle).filter(Boolean);
+    const search = handles.length ? await handOverMany(handles) : "";
+    if (n !== seq) return;
+    const node = search
+      ? (() => { const { a } = renewLink("one-editor", "tools/one-editor.html", () => handOverMany(handles), "give-main", "Mở nhiều tab bằng {tool}"); a.href = "tools/one-editor.html" + search; return a; })()
+      : link("one-editor", "tools/one-editor.html", "give-main");
+    paint([node], [T(info.hint), T(search ? "Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó." : "Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."), extra]);
   }
 
   function unreadable(name, e) { show(...head("file", name)); paint([], [T("Không đọc được file: {msg}", { msg: e.message })]); }
@@ -114,23 +178,66 @@ const ContentPanel = (() => {
     return giveFile(file.name, handle, false, extra);
   }
 
+  async function takeEntries(entries, extra = "") {
+    if (!entries.length) return;
+    if (entries.length === 1) {
+      const x = entries[0];
+      return x.dir ? giveFile(x.name, x.handle, true, extra) : takeFile(x.file, x.handle, extra);
+    }
+    const n = ++seq;
+    const allFiles = entries.every(x => !x.dir && x.file && x.file.size <= MAX_TEXT);
+    const total = allFiles ? entries.reduce((s, x) => s + x.file.size, 0) : Infinity;
+    if (allFiles && total <= MAX_MULTI_TEXT) {
+      try {
+        const decoded = [];
+        let ok = true;
+        for (const x of entries) {
+          const headText = await x.file.slice(0, 200).text();
+          if (HubBackup.isBackup(headText)) { ok = false; break; }
+          const text = ContentRouter.decode(await x.file.arrayBuffer());
+          if (text === null || !text.trim()) { ok = false; break; }
+          decoded.push({ name: x.name, text });
+        }
+        if (n !== seq) return;
+        if (ok) return giveManyText(decoded, entries.map(x => x.handle), extra);
+      } catch (e) { if (n !== seq) return; unreadable(entries[0].name, e); return; }
+    }
+    if (n !== seq) return;
+    return giveManyFiles(entries, extra);
+  }
+
   async function takeDrop(dt) {
-    const items = [...dt.items].filter(i => i.kind === "file"), extra = items.length > 1 ? T("Bạn thả {n} mục, trang này mở mục đầu tiên.", { n: items.length }) : "";
-    if (!items.length) { const t = dt.getData("text/plain"); if (t.trim()) await giveText(t); return; }
-    // Both must be asked for before the first await: the drop data disappears after it.
-    const entry = items[0].webkitGetAsEntry?.(), file = items[0].getAsFile(), asking = items[0].getAsFileSystemHandle?.();
-    const handle = await Promise.resolve(asking).catch(() => null);
-    if (entry?.isDirectory || handle?.kind === "directory") return giveFile(entry?.name || handle.name, handle, true, extra);
-    if (file) return takeFile(file, handle, extra);
+    const rawItems = [...dt.items].filter(i => i.kind === "file");
+    if (!rawItems.length) { const t = dt.getData("text/plain"); if (t.trim()) await giveText(t); return; }
+    const cut = rawItems.length > MAX_FILES;
+    const extra = cut ? T("Bạn thả {n} mục, trang này chỉ nhận {max} mục đầu.", { n: rawItems.length, max: MAX_FILES }) : "";
+    // Capture entry, file, and handle promise synchronously before any await (drop data disappears afterwards).
+    const sync = rawItems.slice(0, MAX_FILES).map(item => ({
+      entry: item.webkitGetAsEntry?.(),
+      file: item.getAsFile(),
+      asking: item.getAsFileSystemHandle?.(),
+    }));
+    const handles = await Promise.all(sync.map(x => Promise.resolve(x.asking).catch(() => null)));
+    const entries = sync.map((x, i) => {
+      const h = handles[i], dir = Boolean(x.entry?.isDirectory || h?.kind === "directory");
+      return { name: x.entry?.name || h?.name || x.file?.name || "", file: x.file, handle: h, dir };
+    }).filter(x => x.dir || x.file);
+    await takeEntries(entries, extra);
   }
 
   async function pick() {
     if (!window.showOpenFilePicker) { document.getElementById("give-file").click(); return; }
-    let handle;
-    try { [handle] = await showOpenFilePicker(); } catch (e) { if (e.name !== "AbortError") { console.warn(e); document.getElementById("give-file").click(); } return; }
-    let file;
-    try { file = await handle.getFile(); } catch (e) { console.warn(e); unreadable(handle.name, e); return; }
-    await takeFile(file, handle);
+    let handles;
+    try { handles = await showOpenFilePicker({ multiple: true }); }
+    catch (e) { if (e.name !== "AbortError") { console.warn(e); document.getElementById("give-file").click(); } return; }
+    const slice = handles.slice(0, MAX_FILES);
+    const extra = handles.length > MAX_FILES ? T("Bạn chọn {n} mục, trang này chỉ nhận {max} mục đầu.", { n: handles.length, max: MAX_FILES }) : "";
+    const entries = [];
+    for (const h of slice) {
+      try { entries.push({ name: h.name, file: await h.getFile(), handle: h, dir: false }); }
+      catch (e) { console.warn(e); unreadable(h.name, e); return; }
+    }
+    await takeEntries(entries, extra);
   }
 
   // Opened by the button: what can be given, a file picker and samples.
@@ -140,15 +247,21 @@ const ContentPanel = (() => {
     choose.type = cancel.type = "button"; choose.onclick = pick; cancel.onclick = close;
     row.append(choose, cancel);
     tries.append(el("span", "", T("Thử với mẫu:")), ...SAMPLES.map(([name, text]) => { const b = el("button", "give-other", name); b.type = "button"; b.onclick = () => giveText(text); return b; }));
-    show(el("h2", "", T("Dán hoặc thả để mở đúng công cụ")), el("p", "", T("Bấm Ctrl+V, hoặc thả file vào trang này. Trang cho biết đó là gì rồi mở công cụ phù hợp với nội dung đã nạp sẵn.")), row, tries);
+    show(el("h2", "", T("Dán hoặc thả để mở đúng công cụ")), el("p", "", T("Bấm Ctrl+V, hoặc thả một hay nhiều file vào trang này. Trang cho biết đó là gì rồi mở công cụ phù hợp với nội dung đã nạp sẵn.")), row, tries);
     choose.focus();
   }
 
   function onPaste(e) {
     if (document.querySelector("dialog[open]:not(#give)")) return;
-    const files = e.clipboardData?.files || [], file = files[0], text = e.clipboardData?.getData("text/plain") || "";
+    const files = [...(e.clipboardData?.files || [])], text = e.clipboardData?.getData("text/plain") || "";
     const typing = document.activeElement === q;
-    if (!text && file) { e.preventDefault(); takeFile(file, null, files.length > 1 ? T("Bạn dán {n} mục, trang này mở mục đầu tiên.", { n: files.length }) : ""); return; }
+    if (!text && files.length) {
+      e.preventDefault();
+      const slice = files.slice(0, MAX_FILES);
+      const extra = files.length > MAX_FILES ? T("Bạn dán {n} mục, trang này chỉ nhận {max} mục đầu.", { n: files.length, max: MAX_FILES }) : "";
+      takeEntries(slice.map(f => ({ name: f.name, file: f, handle: null, dir: false })), extra);
+      return;
+    }
     if (!text.trim() || (typing && !/[\r\n]/.test(text.trim()) && text.length <= SEARCH_MAX)) return;
     e.preventDefault();
     if (!typing && !dlg.open && !/[\r\n]/.test(text.trim()) && text.length <= SEARCH_MAX && ContentRouter.route(text).plain && !ContentRouter.route(text).secret) { q.value = text.trim(); q.focus(); deps.render(); return; }
@@ -159,7 +272,14 @@ const ContentPanel = (() => {
     deps = d;
     const input = document.getElementById("give-file");
     document.getElementById("give-open").onclick = intro;
-    input.onchange = () => { const f = input.files[0]; input.value = ""; if (f) takeFile(f, null); };
+    input.onchange = () => {
+      const files = [...input.files];
+      input.value = "";
+      if (!files.length) return;
+      const slice = files.slice(0, MAX_FILES);
+      const extra = files.length > MAX_FILES ? T("Bạn chọn {n} mục, trang này chỉ nhận {max} mục đầu.", { n: files.length, max: MAX_FILES }) : "";
+      takeEntries(slice.map(f => ({ name: f.name, file: f, handle: null, dir: false })), extra);
+    };
     dlg.addEventListener("cancel", () => { seq++; repaint = null; });
     dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
     addEventListener("paste", onPaste);

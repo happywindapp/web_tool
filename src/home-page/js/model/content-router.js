@@ -1,4 +1,5 @@
-// Pure: what a pasted text or a dropped file is and which tool opens it. route(text, name) → { label, plain?, secret?, targets: [{ tool, search, payload }] }, best target first.
+// Pure: what pasted text, a file, or multiple files are and which tool opens them.
+// route(text, name) → { label, plain?, secret?, hint?, targets: [{ tool, search, payload, action? }] }, best target first.
 const ContentRouter = (() => {
   const DIAGRAMS = { Mermaid: "mermaid", PlantUML: "plantuml", DBML: "dbml", D2: "d2", Structurizr: "structurizr", Graphviz: "graphviz" };
   const WORKBENCH = { JSON: "format", XML: "format", HTML: "format", YAML: "convert", TOML: "convert", CSV: "csv", TSV: "csv" };
@@ -9,20 +10,30 @@ const ContentRouter = (() => {
   // Anywhere in the text: a key inside JSON or a longer dump, and KEY=value lines (code has spaces around "=").
   const SECRET = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|^[ \t]*(?:export )?[\w.-]*(?:password|passwd|secret|token|api_?key)[\w.-]*=\S/im;
   const ENV_NAME = /\.env(\.[\w-]+)?$/i;
+  const CREATE_TABLE = /(?:^|[\s;])create\s+(?:or\s+replace\s+)?(?:temp(?:orary)?\s+)?table\s+(?:if\s+not\s+exists\s+)?[\w"`[\].]+\s*\(/i;
+  const SQL_INSERT = /(?:^|[\s;])insert\s+into\s+[\w"`[\].]+[\s\S]{0,240}\bvalues\s*\(/i;
+  const MD_TABLE = /^\|.+\|\r?\n\|[\s:|-]+\|(?:\r?\n\|.+\|)/m;
+  const PLAIN_URL = /^https?:\/\/[^\s<>"{}|\\^`[\]]+$/i;
 
   const count = (text, re) => (text.match(re) || []).length;
   const parses = text => { try { JSON.parse(text); return true; } catch { return false; } };
 
-  const editor = (text, name, lang, run, opts) => ({ tool: "one-editor", search: "", payload: { v: 1, views: [[{ n: name, l: lang || "", t: text }], []], ...(run ? { run } : {}), ...(opts ? { opts } : {}) } });
-  const workbench = (tab, text) => ({ tool: "data-workbench", search: "?tab=" + tab, payload: { tab, text } });
-  const diagram = (tab, code) => ({ tool: "diagram-editor", search: tab === "mermaid" ? "" : "?tab=" + tab, payload: { tab, code } });
-  const fix = text => ({ tool: "fix-message-parser", search: "", payload: { text } });
-  const mt = text => { const fin = FinHandoff.finText(text), tab = FinHandoff.tabOf(fin); return { tool: "fin-message-workbench", search: "?tab=" + tab, payload: { tab, mode: "read", text: fin } }; };
+  const editor = (text, name, lang, run, opts, action) => ({ tool: "one-editor", search: "", ...(action ? { action } : {}), payload: { v: 1, views: [[{ n: name, l: lang || "", t: text }], []], ...(run ? { run } : {}), ...(opts ? { opts } : {}) } });
+  const editorCompare = (a, b) => ({ tool: "one-editor", search: "", action: "So sánh 2 cột bằng {tool}", payload: { v: 1, layout: "2col", compare: true, views: [[{ n: a.name, l: a.lang || "", t: a.text }], [{ n: b.name, l: b.lang || "", t: b.text }]] } });
+  const editorMany = items => ({ tool: "one-editor", search: "", action: "Mở nhiều tab bằng {tool}", payload: { v: 1, views: [items.map(x => ({ n: x.name, l: x.lang || "", t: x.text })), []] } });
+  const workbench = (tab, text, action) => ({ tool: "data-workbench", search: "?tab=" + tab, ...(action ? { action } : {}), payload: { tab, text } });
+  const workbenchDiff = (a, b, table = false) => ({ tool: "data-workbench", search: "?tab=diff", action: table ? "So sánh bảng bằng {tool}" : "So sánh bằng {tool}", payload: { tab: "diff", text: a, text2: b, ...(table ? { opts: { "df-mode": "table" } } : {}) } });
+  const diagram = (tab, code, extra = {}, action) => ({ tool: "diagram-editor", search: tab === "mermaid" ? "" : "?tab=" + tab, ...(action ? { action } : {}), payload: { tab, code, ...extra } });
+  const fix = (text, action) => ({ tool: "fix-message-parser", search: "", ...(action ? { action } : {}), payload: { text } });
+  const mt = (text, action) => { const fin = FinHandoff.finText(text), tab = FinHandoff.tabOf(fin); return { tool: "fin-message-workbench", search: "?tab=" + tab, ...(action ? { action } : {}), payload: { tab, mode: "read", text: fin } }; };
+  const mtDiff = (a, b) => { const fa = FinHandoff.finText(a), fb = FinHandoff.finText(b), tab = FinHandoff.tabOf(fa) || FinHandoff.tabOf(fb); return { tool: "fin-message-workbench", search: `?tab=${tab}&mode=diff`, action: "So sánh bằng {tool}", payload: { tab, mode: "diff", a: fa, b: fb } }; };
+
+  const hasSecret = (text, name = "") => SECRET.test(text) || ENV_NAME.test(name) || /\.har$/i.test(name);
 
   // A secret text only goes to One Editor, never through a link.
   function route(text, name = "") {
     const r = kindOf(text, name);
-    return r.secret || SECRET.test(text) || /\.har$/i.test(name) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
+    return r.secret || hasSecret(text, name) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
   }
 
   function kindOf(text, name) {
@@ -47,13 +58,79 @@ const ContentRouter = (() => {
     if (special && ["jsonl", "json", "xml"].includes(special.kind)) return found(special.label, workbench(special.kind === "jsonl" ? "convert" : "format", text));
     if (special && !["fix", "swift"].includes(special.kind)) return found(special.label, editor(text, name, special.lang, special.op, special.steps));
 
+    if (!byName && !/\r|\n/.test(head.trim()) && PLAIN_URL.test(head.trim())) {
+      return found("địa chỉ web (URL)", editor(text, name, ""), { hint: "Trong One Editor: bấm 🌐 Dịch để dịch trang web, hoặc mở API Test Studio." });
+    }
+
     const bracketLog = !byName && /^\[\d{1,4}[-/:.]\d{1,2}[-/:.]\d{1,4}/.test(head);
     let lang = bracketLog ? "Log" : byName || LangDetect.detect("", text).id;
     if (!byName && [LangDetect.PLAIN, "Properties files"].includes(lang) && Detect.data(text) === "toml" && /=\s*["'[{]/.test(text)) lang = "TOML";
     if (Object.hasOwn(DIAGRAMS, lang) && (byName || !text.includes("```"))) return found(lang, diagram(DIAGRAMS[lang], text));
     if (Object.hasOwn(WORKBENCH, lang)) return found(lang, workbench(WORKBENCH[lang], text));
+    if ((lang === "SQL" || (!byName && CREATE_TABLE.test(head.slice(0, 8000)))) && CREATE_TABLE.test(head.slice(0, 8000))) {
+      return { label: "SQL DDL (CREATE TABLE)", targets: [diagram("dbml", text, { fromSql: true }, "Vẽ ERD bằng {tool}"), editor(text, name, "SQL")] };
+    }
+    if ((lang === "SQL" || (!byName && SQL_INSERT.test(head.slice(0, 4000)))) && SQL_INSERT.test(head.slice(0, 4000))) {
+      return { label: "SQL INSERT", targets: [workbench("convert", text), editor(text, name, "SQL")] };
+    }
+    if ((!byName || lang === "Markdown") && MD_TABLE.test(head.slice(0, 4000)) && !head.includes("```")) {
+      return { label: "bảng Markdown", targets: [workbench("convert", text), editor(text, name, "Markdown")] };
+    }
     if (lang === LangDetect.PLAIN) return found("văn bản", editor(text, name, ""), { plain: true });
     return found(lang, editor(text, name, lang));
+  }
+
+  // Binary / large / non-UTF-8 file classification by extension.
+  function routeFile(name = "") {
+    const ext = (name.match(/\.([^./\\]+)$/) || [])[1]?.toLowerCase() || "";
+    if (ext === "pdf") return { label: "tài liệu PDF", kind: "pdf", hint: "Trong One Editor có thể xem, gộp, tách, nén, ký và khoá PDF offline." };
+    if (ext === "xlsx" || ext === "xlsm") return { label: "bảng tính Excel", kind: "xlsx", dwXlsx: true, hint: "Data Workbench mở dạng bảng CSV / Pivot; One Editor xem bảng và chạy SQL." };
+    if (ext === "xls") return { label: "bảng tính Excel cũ (.xls)", kind: "xls", unsupported: true, hint: "Định dạng .xls nhị phân cũ chưa được hỗ trợ — hãy lưu thành .xlsx hoặc .csv rồi mở lại." };
+    if (ext === "docx") return { label: "tài liệu Word", kind: "docx", hint: "One Editor xem và chuyển văn bản Word offline." };
+    if (["png", "jpg", "jpeg", "webp", "gif", "bmp", "ico", "avif"].includes(ext)) return { label: "hình ảnh", kind: "image", hint: "One Editor hỗ trợ xem ảnh, nhận chữ OCR và đổi định dạng offline." };
+    if (["db", "sqlite", "sqlite3"].includes(ext)) return { label: "cơ sở dữ liệu SQLite", kind: "sqlite", hint: "One Editor mở cơ sở dữ liệu SQLite và chạy truy vấn SQL offline." };
+    if (["zip", "tar", "gz", "tgz"].includes(ext)) return { label: "file nén", kind: "archive" };
+    if (ext === "eml") return { label: "email (.eml)", kind: "eml" };
+    if (ext === "sqlplan") return { label: "execution plan", kind: "sqlplan" };
+    return { label: "file", kind: "file" };
+  }
+
+  // Classify a group of >= 2 text files for diff / merge / multi-tab opening.
+  function routeMany(items) {
+    const tagged = items.map(it => {
+      const r = route(it.text, it.name), top = r.targets[0];
+      return { ...it, r, tool: top?.tool || "one-editor", tab: top?.payload?.tab || "", lang: top?.payload?.views?.[0]?.[0]?.l || "" };
+    });
+    const secret = tagged.some(x => x.r.secret);
+    const allMt = tagged.every(x => x.tool === "fin-message-workbench");
+    const allFix = tagged.every(x => x.tool === "fix-message-parser");
+    const allCsv = tagged.every(x => x.tool === "data-workbench" && x.tab === "csv");
+    const allData = tagged.every(x => x.tool === "data-workbench" && x.tab === "format");
+    const joinLogs = list => list.map(x => (x.name ? `// === ${x.name} ===\n` : "") + x.text).join("\n\n");
+
+    let label, targets;
+    if (tagged.length === 2) {
+      const [a, b] = tagged;
+      if (allMt) { label = "2 điện SWIFT MT"; targets = [mtDiff(a.text, b.text), mt(a.text + "\n\n" + b.text, "Đọc chung bằng {tool}"), editorCompare(a, b)]; }
+      else if (allFix) { label = "2 log FIX"; targets = [fix(joinLogs(tagged), "Gộp log bằng {tool}"), editorCompare(a, b)]; }
+      else if (allCsv) { label = "2 file bảng dữ liệu"; targets = [workbenchDiff(a.text, b.text, true), editorCompare(a, b)]; }
+      else if (allData) { label = "2 file dữ liệu"; targets = [workbenchDiff(a.text, b.text, false), editorCompare(a, b)]; }
+      else { label = "2 file văn bản"; targets = [editorCompare(a, b), workbenchDiff(a.text, b.text, false)]; }
+    } else {
+      if (allMt) { label = "{n} điện SWIFT MT"; targets = [mt(tagged.map(x => x.text).join("\n\n"), "Đọc chung bằng {tool}"), editorMany(tagged)]; }
+      else if (allFix) { label = "{n} log FIX"; targets = [fix(joinLogs(tagged), "Gộp log bằng {tool}"), editorMany(tagged)]; }
+      else { label = "{n} file văn bản"; targets = [editorMany(tagged)]; }
+    }
+    return secret ? { label, count: tagged.length, secret: true, targets: targets.filter(t => t.tool === "one-editor") } : { label, count: tagged.length, targets };
+  }
+
+  // Classify >= 2 binary / mixed files for One Editor multi-handle handoff.
+  function routeManyFiles(names) {
+    const kinds = names.map(n => routeFile(n).kind);
+    if (kinds.every(k => k === "pdf")) return { label: "{n} tài liệu PDF", hint: "Mở trong One Editor để xem hoặc gộp các file PDF offline." };
+    if (kinds.every(k => k === "image")) return { label: "{n} hình ảnh", hint: "Mở trong One Editor để xem, OCR hoặc đổi định dạng." };
+    if (kinds.every(k => k === "xlsx")) return { label: "{n} bảng tính Excel", hint: "Mở nhiều tab trong One Editor; hoặc thả từng file vào Data Workbench để sửa bảng & Pivot." };
+    return { label: "{n} mục", hint: "Các mục sẽ được chuyển sang One Editor." };
   }
 
   // First lines for the preview: control characters become visible, long lines are cut.
@@ -65,5 +142,5 @@ const ContentRouter = (() => {
     try { const t = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); return t.includes("\0") ? null : t; } catch { return null; }
   }
 
-  return { route, preview, decode };
+  return { route, routeFile, routeMany, routeManyFiles, preview, decode };
 })();

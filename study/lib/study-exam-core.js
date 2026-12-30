@@ -24,7 +24,10 @@ const StudyExamCore = (() => {
       if (!v || !Array.isArray(v.ids) || !Array.isArray(v.order) || !v.ids.every((id, i) => bank[id] && bank[id].options.length === v.order[i].length)) return null;
       v.flags ||= v.ids.map(() => false);
       v.unsure ||= v.ids.map(() => false);
-      if (multi && v.mode !== "drill" && v.mode !== "practice") v.part = (partById(v.part) || partList[0]).id;
+      v.struck ||= v.ids.map(() => []);
+      v.notes ||= v.ids.map(() => "");
+      v.timeSpent ||= v.ids.map(() => 0);
+      if (multi && v.mode !== "drill" && v.mode !== "practice" && v.mode !== "custom") v.part = (partById(v.part) || partList[0]).id;
       return v;
     }
 
@@ -56,30 +59,33 @@ const StudyExamCore = (() => {
     const dueIds = (ids, map) => ids.filter(id => isDue(map[keys[id]]));
 
     function recordWrong(id) {
-      const map = loadWrong();
-      bump(map, keys[id], false, Date.now());
+      const map = loadWrong(), ts = Date.now();
+      bump(map, keys[id], false, ts);
       saveWrong(map);
+      if (typeof StudyCrossSync !== "undefined") StudyCrossSync.propagate(WKEY, [{ k: keys[id], ok: false }], ts);
       return map;
     }
 
     function updateWrong(rec) {
-      const map = loadWrong(), ts = rec.endedAt || Date.now(), srs = StudyProgress.readSrs(WKEY);
+      const map = loadWrong(), ts = rec.endedAt || Date.now(), srs = StudyProgress.readSrs(WKEY), syncItems = [];
       let cleared = 0;
       for (let i = 0; i < rec.qs.length; i++) {
         const q = rec.qs[i], k = qHash(q);
         if (rec.mode === "practice" && rec.answers[i] == null) continue;
         const ok = rec.answers[i] != null && rec.answers[i] === q.answer, unsure = ok && Boolean(rec.unsure?.[i]);
         if (!keyMap.has(k)) continue;
+        syncItems.push({ k, ok, unsure });
         if (unsure && !map[k] && srs[k]) StudyProgress.answerReinforce(WKEY, k, true, ts, true);
         else if (bump(map, k, ok, ts, unsure)) cleared++;
       }
       saveWrong(map);
+      if (typeof StudyCrossSync !== "undefined") StudyCrossSync.propagate(WKEY, syncItems, ts);
       const ids = wrongIds(map);
       return { cleared, remaining: ids.length, waiting: ids.filter(id => !isDue(map[keys[id]], ts)).length };
     }
 
     function draft(mode, extra, ids, ms) {
-      return { mode, ...extra, ids, order: ids.map(id => orderOf(bank[id])), answers: ids.map(() => null), flags: ids.map(() => false), unsure: ids.map(() => false), cur: 0, startAt: Date.now(), endAt: Date.now() + ms };
+      return { mode, ...extra, ids, order: ids.map(id => orderOf(bank[id])), answers: ids.map(() => null), flags: ids.map(() => false), unsure: ids.map(() => false), struck: ids.map(() => []), notes: ids.map(() => ""), timeSpent: ids.map(() => 0), cur: 0, startAt: Date.now(), endAt: Date.now() + ms };
     }
 
     function seenDays() {
@@ -108,11 +114,18 @@ const StudyExamCore = (() => {
       return ids.length ? draft("practice", { topic }, ids, 864e5) : null;
     }
 
+    function newCustom(ids, { mode = "custom", minutes = 30, label = "" } = {}) {
+      if (!Array.isArray(ids) || !ids.length) return null;
+      const ms = mode === "practice" ? 864e5 : Math.max(5, Number(minutes) || 30) * 60000;
+      return draft(mode, { topic: label }, ids, ms);
+    }
+
     // Kết quả lưu bản chụp nội dung câu hỏi để xem lại đúng như lúc thi dù ngân hàng đề thay đổi sau này.
     function submit(s) {
       const sent = history().find(r => r.startAt === s.startAt);
       if (sent) { clearDraft(s); return { rec: sent, saved: true, duplicate: true }; }
-      const rec = { mode: s.mode || "exam", topic: s.topic, part: s.part, startAt: s.startAt, endedAt: Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers, unsure: s.unsure.some((u, i) => u && s.answers[i] != null) ? s.unsure : undefined,
+      const rec = { mode: s.mode || "exam", topic: s.topic, part: s.part, startAt: s.startAt, endedAt: s.pausedLeft != null ? Date.now() : Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers, unsure: s.unsure.some((u, i) => u && s.answers[i] != null) ? s.unsure : undefined,
+        timeSpent: Array.isArray(s.timeSpent) && s.timeSpent.some(t => t > 0) ? s.timeSpent.map(t => Math.round(t)) : undefined,
         qs: s.ids.map(id => { const { topic, q, options, answer, explain } = bank[id]; return { topic, q, options, answer, explain }; }) };
       const drillInfo = updateWrong(rec);
       if (rec.mode !== "exam") rec.drillSummary = drillInfo;
@@ -120,7 +133,7 @@ const StudyExamCore = (() => {
       // Ghi nhật ký trước lịch sử: trang Ôn tập mở ở tab khác bù số liệu từ lịch sử nên ghi sau sẽ bị đếm 2 lần.
       StudyActivity.recordExam(rec, scoreOf(rec));
       let ne = 0, np = 0;
-      const saved = StudyProgress.saveHistory(HKEY, [rec, ...history()].filter(r => r.mode === "practice" ? ++np <= PRACTICE_KEEP : ++ne <= HMAX));
+      const saved = StudyProgress.saveHistory(HKEY, [rec, ...history()].filter(r => (r.mode === "practice" || r.mode === "custom") ? ++np <= PRACTICE_KEEP : ++ne <= HMAX));
       clearDraft(s);
       return { rec, saved };
     }
@@ -136,7 +149,7 @@ const StudyExamCore = (() => {
 
     const hydrate = rec => StudyProgress.hydrateRecord(rec, k => bank[keyMap.get(k)]);
 
-    return { code, slug, bank, keys, partList, partById, multi, groups, groupOf, history, saveDraft, loadDraft, dropBrokenDraft, loadWrong, clearWrong, wrongIds, dueIds, recordWrong, newExam, drillPick, newDrill, newPractice, submit, removeRecord, hydrate };
+    return { code, slug, bank, keys, partList, partById, multi, groups, groupOf, history, saveDraft, loadDraft, dropBrokenDraft, loadWrong, clearWrong, wrongIds, dueIds, recordWrong, newExam, drillPick, newDrill, newPractice, newCustom, submit, removeRecord, hydrate };
   }
 
   return { create, PASS, rightCount, scoreOf };

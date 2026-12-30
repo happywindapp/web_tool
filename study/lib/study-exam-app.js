@@ -5,10 +5,15 @@ const StudyExam = (() => {
   function start(code) {
     const core = StudyExamCore.create(code), { bank, partList, multi } = core;
     const session = StudyExamSession.create(core, { onDone: rec => result.show(rec) });
-    const result = StudyExamResult.create(core, { onPractice: startPractice });
+    const renderAnalytics = () => { if (typeof StudyExamAnalytics !== "undefined") StudyExamAnalytics.renderStart(core, { onPractice: startPractice }); };
+    const result = StudyExamResult.create(core, { onPractice: startPractice, onHistoryChange: renderAnalytics });
     const browse = StudyExamBrowse.create(core, { onWrongChange: renderWrong });
 
     const coverage = StudyExamCoverage.create(core);
+    const customQuiz = typeof StudyCustomQuiz !== "undefined" ? StudyCustomQuiz.mount(core, {
+      onStart: (ids, cfg) => { if (canLeave("đề tùy chỉnh")) session.begin(core.newCustom(ids, cfg)); },
+      onPrint: (ids, cfg) => { if (typeof StudyBlankPrint !== "undefined") StudyBlankPrint.print(core, ids, cfg); }
+    }) : null;
 
     function renderWrong(map = core.loadWrong()) {
       const ids = core.wrongIds(map), n = ids.length, dueNote = list => { const d = core.dueIds(list, map).length; return d < list.length ? ` · ${d} đến hạn` : ""; };
@@ -66,7 +71,8 @@ const StudyExam = (() => {
       if (multi) $("drill-picker").hidden = true;
       renderWrong();
       coverage.render();
-      result.renderHistory(); StudyExamUi.show("start"); StudyExamUi.toTop();
+      if (customQuiz) customQuiz.refresh();
+      result.renderHistory(); renderAnalytics(); StudyExamUi.show("start"); StudyExamUi.toTop();
     }
 
     function fillTopics() {
@@ -93,6 +99,7 @@ const StudyExam = (() => {
     }
 
     fillTopics();
+    if (typeof StudyTheme !== "undefined") StudyTheme.init("btn-theme");
     if (multi) {
       for (const p of partList) { $("begin-" + p.id).onclick = () => startExam(p.id); $("drill-" + p.id).onclick = () => startDrill(p.id); }
       $("drill-all").onclick = () => startDrill();
@@ -107,6 +114,7 @@ const StudyExam = (() => {
     $("calc-open").onclick = () => { location.href = `../tools/securities-exam-calculator.html?subject=${core.code}`; };
     $("flowchart-open").onclick = () => { location.href = `${core.code}-flowchart.html`; };
     $("game-open").onclick = () => { location.href = `game.html?exam=${core.code}`; };
+    if ($("flashcard-open")) $("flashcard-open").onclick = () => { location.href = `flashcard.html?exam=${core.code}`; };
     showStart();
     window.addEventListener("hashchange", applyLink);
     applyLink();

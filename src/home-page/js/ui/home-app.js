@@ -1,6 +1,6 @@
 // Cards: search, group filter, pins (first), then most recently opened.
 const HomeApp = (() => {
-  const main = document.querySelector("main"), q = document.getElementById("q"), theme = document.getElementById("theme");
+  const main = document.querySelector("main"), q = document.getElementById("q"), theme = document.getElementById("theme"), maskBtn = document.getElementById("mask-btn");
   const state = HomeState.create(Object.keys(TOOL_CARDS));
   const { fold } = FeatureSearch;
   const seen = id => state.update(s => { s.seen[id] = Date.now(); });
@@ -32,12 +32,13 @@ const HomeApp = (() => {
     const pin = button("pin", "★", () => { state.update(s => { s.pins = s.pins.includes(id) ? s.pins.filter(x => x !== id) : [...s.pins, id]; }); render(); });
     pin.title = "Ghim / bỏ ghim";
     head.append(pin);
-    el.querySelector(".card-body").append(button("demo", "Try sample", () => { seen(id); location.href = href + "?demo=" + meta.demo; }));
+    const demoBtn = button("demo", T("Thử mẫu"), () => { seen(id); location.href = href + "?demo=" + meta.demo; });
+    el.querySelector(".card-body").append(demoBtn);
     el.addEventListener("click", () => seen(id));
-    return { el, id, cat: meta.cat, pin, i, text, vi, mark };
+    return { el, id, cat: meta.cat, pin, demoBtn, i, text, vi, mark };
   });
-  main.insertAdjacentHTML("beforeend", '<p class="empty" role="status" hidden>Không có công cụ phù hợp.</p>');
-  const empty = main.querySelector(".empty");
+  main.insertAdjacentHTML("beforeend", '<div class="empty" role="status" hidden data-i18n-skip><p></p><button type="button" class="empty-reset"></button></div>');
+  const empty = main.querySelector(".empty"), emptyMsg = empty.querySelector("p"), emptyBtn = empty.querySelector("button");
 
   // The one list used both for painting and for Enter.
   function visible() {
@@ -46,21 +47,54 @@ const HomeApp = (() => {
       .sort((a, b) => rank(a) - rank(b) || (s.seen[b.id] || 0) - (s.seen[a.id] || 0) || a.i - b.i);
   }
 
+  function selectCat(next) {
+    cat = next;
+    groups.forEach(x => x.classList.toggle("on", x.dataset.cat === next));
+    render();
+  }
+
+  emptyBtn.onclick = () => { q.value = ""; selectCat("all"); };
+
   function render() {
     const { pins } = state.read(), show = visible();
     cards.forEach(c => { c.el.hidden = !show.includes(c); c.pin.setAttribute("aria-pressed", pins.includes(c.id)); });
     const order = show.map(c => c.id).join();
     if (order !== painted) { show.forEach(c => main.insertBefore(c.el, empty)); painted = order; }
     TodayStrip.render();
-    empty.hidden = FeatureResults.render(state.read()) + show.length > 0;
+    BackupDialog.renderReminder();
+    const hits = FeatureResults.render(state.read());
+    const none = hits + show.length === 0;
+    empty.hidden = !none;
+    if (none) {
+      const noPins = cat === "pin" && !q.value.trim();
+      emptyMsg.textContent = T(noPins ? "Chưa ghim công cụ nào — bấm ★ trên thẻ để ghim." : "Không có công cụ phù hợp.");
+      emptyBtn.textContent = T(noPins ? "Xem tất cả công cụ" : "Xoá lọc");
+    }
   }
 
   function labels() {
     q.setAttribute("aria-label", T("Tìm công cụ, tính năng"));
     document.getElementById("give-open").setAttribute("aria-label", T("Dán / mở file…"));
     theme.setAttribute("aria-label", T("Đổi giao diện sáng/tối"));
-    cards.forEach(c => c.pin.setAttribute("aria-label", T("Ghim / bỏ ghim") + ": " + c.el.querySelector("h2").textContent));
+    document.querySelector(".ui-size-pick")?.setAttribute("aria-label", T("Cỡ chữ giao diện (dùng chung mọi công cụ)"));
+    paintMask();
+    cards.forEach(c => {
+      c.pin.setAttribute("aria-label", T("Ghim / bỏ ghim") + ": " + c.el.querySelector("h2").textContent);
+      c.demoBtn.textContent = T("Thử mẫu");
+    });
   }
+
+  function paintMask() {
+    if (!maskBtn) return;
+    const on = DataMasking.on();
+    maskBtn.setAttribute("aria-pressed", String(on));
+    maskBtn.classList.toggle("on", on);
+    const tip = T(on ? "Đang che dữ liệu nhạy cảm — bấm để tắt" : "Đang tắt che dữ liệu nhạy cảm — bấm để bật");
+    maskBtn.title = tip;
+    maskBtn.setAttribute("aria-label", tip);
+  }
+  if (maskBtn) maskBtn.onclick = () => DataMasking.set(!DataMasking.on());
+  DataMasking.onChange(paintMask);
 
   const paintTheme = () => { theme.textContent = document.documentElement.dataset.theme === "dark" ? "☀" : "☾"; };
   theme.onclick = () => {
@@ -78,7 +112,7 @@ const HomeApp = (() => {
   intro.querySelector("summary").addEventListener("click", () => { const open = !intro.open; state.update(s => { s.facts = open; }); });
 
   const groups = [...document.querySelectorAll(".cats button")];
-  groups.forEach(b => { b.onclick = () => { cat = b.dataset.cat; groups.forEach(x => x.classList.toggle("on", x === b)); render(); }; });
+  groups.forEach(b => { b.onclick = () => selectCat(b.dataset.cat); });
   q.addEventListener("input", render);
   q.addEventListener("keydown", e => {
     if (e.isComposing || FeatureResults.onKey(e)) return;
@@ -89,21 +123,24 @@ const HomeApp = (() => {
     const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || "");
     if ((e.key === "/" && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); q.focus(); q.select(); }
   });
-  addEventListener("storage", e => { if (e.key === HomeState.KEY || e.key === null) render(); });
+  addEventListener("storage", e => {
+    if (!e.key || e.key === HomeState.KEY || e.key.startsWith("study.") || e.key.startsWith("web_tool.vietnamese-lunar-calendar.")) render();
+  });
 
   TodayStrip.init({ state, seen });
-  FeatureResults.init({ cards, seen });
+  FeatureResults.init({ cards, state, seen, getCat: () => cat, resetCat: () => selectCat("all") });
   // Storage changed under the page (import or undo of a backup).
   function refresh() {
     dispatchEvent(new Event("home-reload"));
     DataMasking.sync();
+    UiSize.set(UiSize.get());
     let lang = null;
     try { lang = localStorage.getItem("web_tool.lang"); } catch { /* storage blocked */ }
     if ((lang === "vi" || lang === "en") && lang !== I18n.lang) I18n.set(lang);
-    paintTheme(); paintView(); render();
+    paintTheme(); paintMask(); paintView(); render();
   }
 
-  BackupDialog.init({ cards, refresh });
+  BackupDialog.init({ cards, state, refresh });
   ContentPanel.init({ cards, seen, render });
   I18n.onChange(() => { labels(); render(); });
   I18n.init();

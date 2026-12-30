@@ -2,12 +2,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, load } = require("./load-home-modules.js");
 const { ask, demoKeys } = require("./tool-link-targets.js");
 
 const { TOOL_CARDS, FEATURES_OTHER, FEATURES_GENERATED, FeatureSearch: F } = load(["js/data/tool-cards.js", "js/data/feature-list-other-tools.js", "js/data/feature-list-generated.js", "js/model/feature-search.js"], ["TOOL_CARDS", "FEATURES_OTHER", "FEATURES_GENERATED", "FeatureSearch"]);
-const tools = Object.fromEntries(Object.entries(TOOL_CARDS).map(([id, c]) => [id, { vi: id, en: id, words: c.kw, net: c.net }]));
+const tools = { ...Object.fromEntries(Object.entries(TOOL_CARDS).map(([id, c]) => [id, { vi: id, en: id, words: c.kw, net: c.net }])), study: { vi: "Ôn thi chứng chỉ", en: "Exam study", words: "", net: "off", virtual: true } };
 const entries = F.build([FEATURES_OTHER, FEATURES_GENERATED], tools);
 const find = (q, prefer) => F.search(entries, q, prefer);
 
@@ -49,6 +50,11 @@ test("every link of the catalogue points at something the tool accepts", () => {
   assert.ok(entries.length > 400 && ops.length > 70);
   for (const e of entries) {
     const say = why => bad.push(`${e.tool} ${e.go} ${why} · ${e.vi}`);
+    if (e.tool === "study") {
+      const file = e.go.split(/[?#]/)[0];
+      if (!file || !fs.existsSync(path.join(ROOT, "../..", file))) say("missing study file");
+      continue;
+    }
     if (e.demo && !demoKeys(e.tool).includes(e.demo)) say("demo " + e.demo);
     if (e.go.startsWith("run:")) { if (e.tool !== "one-editor" || !ops.includes(e.go.slice(4))) say("run"); continue; }
     if (e.go && !e.go.startsWith("?")) say("link");
@@ -110,4 +116,12 @@ test("at most 8 results, at most 4 of one tool while others fit; pins break ties
   assert.equal(F.search(two, "ve hinh")[0].tool, "a");
   assert.equal(F.search(two, "ve hinh", { pins: ["b"], seen: {} })[0].tool, "b");
   assert.equal(F.search(two, "ve hinh", { pins: [], seen: { b: 5 } })[0].tool, "b");
+});
+
+test("study exams, flowcharts, review and games are searchable directly", () => {
+  assert.equal(find("QLQ")[0]?.tool, "study");
+  assert.match(find("QLQ")[0]?.go || "", /study\/(CCHN-)?QLQ\.html/);
+  assert.equal(find("trò chơi ôn tập")[0]?.go, "study/game.html");
+  assert.equal(find("ôn câu sai lặp lại ngắt quãng")[0]?.go, "study/review.html?mode=wrong");
+  assert.equal(find("sơ đồ phái sinh")[0]?.go, "study/PS-flowchart.html");
 });

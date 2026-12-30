@@ -11,6 +11,7 @@ I18n.add({
   "Mở ở cửa sổ One Editor mới": "Open in a new One Editor window",
   "Cần IndexedDB để chuyển folder / file sang cửa sổ mới — trình duyệt đang chặn lưu trữ.": "IndexedDB is needed to pass the folder / file to a new window — the browser is blocking storage.",
   "Bấm vào đây để mở “{name}” (trình duyệt cần bạn cho phép).": "Click here to open “{name}” (the browser needs your permission).",
+  "Bấm vào đây để mở {n} mục (trình duyệt cần bạn cho phép).": "Click here to open {n} items (the browser needs your permission).",
   "Bấm để cho phép đọc": "Click to allow reading",
   "Link cửa sổ mới đã hết hạn — mở lại từ menu Explorer của cửa sổ chính.": "This new-window link has expired — open it again from the Explorer menu of the main window.",
   "↗ Mở bằng tool ▾": "↗ Open in tool ▾", "Mở tab đang mở bằng {tool}": "Open the active tab in {tool}", "Mở “{name}” bằng…": "Open “{name}” in…",

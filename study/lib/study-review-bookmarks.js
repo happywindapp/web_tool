@@ -1,39 +1,97 @@
-// Danh sách câu đã đánh dấu: ghi chú, lọc theo môn, hiện/ẩn đáp án, in / lưu PDF.
+// Danh sách câu đã đánh dấu: tìm kiếm (cả ghi chú), lọc môn/chủ đề, tự kiểm tra, in / lưu PDF.
 const ReviewBookmarks = (() => {
   const { el } = ReviewCommon;
+  const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().trim();
 
   async function start(root, { code }) {
     root.replaceChildren(el("p", "muted", "Đang tải câu đã đánh dấu…"));
-    const slugs = ReviewCommon.slugsWithData().filter(s => StudyBookmarks.count(s) > 0);
+    const bmMap = StudyBookmarks.readAll();
+    const bmKeys = Object.keys(bmMap);
+    const idx = window.STUDY_QUESTION_INDEX || null;
+    const codesForHash = (k, fallbackSlug) => {
+      const out = [];
+      if (idx) {
+        for (const [c, topics] of Object.entries(idx)) {
+          if (Object.values(topics).some(ks => (" " + ks + " ").includes(" " + k + " "))) out.push(c);
+        }
+      }
+      if (!out.length && fallbackSlug) out.push(ReviewCommon.codeOf(fallbackSlug));
+      return out;
+    };
+    const allMeta = bmKeys.map(k => {
+      const v = bmMap[k], codes = codesForHash(k, v.slug);
+      return { k, at: v.at || 0, note: v.note || "", slug: v.slug || (codes[0] || "").toLowerCase(), codes };
+    });
+    const neededCodes = [...new Set(allMeta.map(m => m.codes[0]).filter(Boolean))];
     const banks = {};
-    await Promise.all(slugs.map(async s => { banks[s] = await ReviewCommon.loadBank(ReviewCommon.codeOf(s)); }));
-    const all = slugs.flatMap(s => Object.entries(StudyBookmarks.read(s)).map(([k, v]) => ({ slug: s, k, at: v.at || 0, note: v.note || "", q: banks[s]?.get(k) })));
+    await Promise.all(neededCodes.map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
+    const all = allMeta.map(m => ({ ...m, q: banks[m.codes[0]]?.get(m.k) }));
     all.sort((a, b) => b.at - a.at);
-    let filter = code ? code.toLowerCase() : "all", showAll = false;
+    let filter = code ? code.toUpperCase() : "all", topicFilter = "", query = "", showAll = false;
 
-    const bar = el("div", "bm-bar no-print"), sel = el("select"), toggle = el("button", "", "Hiện tất cả đáp án"), print = el("button", "main", "🖨 In / Lưu PDF");
+    const bar = el("div", "bm-bar no-print");
+    const sel = el("select"), topicSel = el("select"), search = el("input");
+    search.type = "search"; search.className = "bm-search"; search.placeholder = "Tìm câu hỏi hoặc ghi chú (không dấu)…";
+    search.setAttribute("aria-label", "Tìm câu đã đánh dấu");
+    const quizBtn = el("button", "main", "🎯 Tự kiểm tra");
+    const toggle = el("button", "", "Hiện tất cả đáp án");
+    const print = el("button", "", "🖨 In / Lưu PDF");
+    const count = el("span", "muted");
+    bar.append(sel, topicSel, search, quizBtn, toggle, print, count);
+
     function rebuildSelect() {
       const counts = new Map();
-      for (const r of all) counts.set(r.slug, (counts.get(r.slug) || 0) + 1);
-      sel.replaceChildren(new Option(`Tất cả môn (${all.length})`, "all"), ...[...counts.entries()].map(([s, n]) => new Option(`${ReviewCommon.codeOf(s)} (${n})`, s)));
+      for (const r of all) for (const c of r.codes) counts.set(c, (counts.get(c) || 0) + 1);
+      sel.replaceChildren(new Option(`Tất cả môn (${all.length})`, "all"), ...[...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([c, n]) => new Option(`${c} (${n})`, c)));
       if (![...sel.options].some(o => o.value === filter)) filter = "all";
       sel.value = filter;
+      rebuildTopics();
     }
+
+    function rebuildTopics() {
+      const tCounts = new Map();
+      for (const r of all) {
+        if ((filter === "all" || r.codes.includes(filter)) && r.q?.topic) {
+          tCounts.set(r.q.topic, (tCounts.get(r.q.topic) || 0) + 1);
+        }
+      }
+      topicSel.replaceChildren(new Option(`Tất cả chủ đề (${tCounts.size})`, ""), ...[...tCounts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([t, n]) => new Option(`${t} (${n})`, t)));
+      if (![...topicSel.options].some(o => o.value === topicFilter)) topicFilter = "";
+      topicSel.value = topicFilter;
+    }
+
+    function filteredRows() {
+      const words = norm(query).split(/\s+/).filter(Boolean), curMap = StudyBookmarks.readAll();
+      return all.filter(r => {
+        if (filter !== "all" && !r.codes.includes(filter)) return false;
+        if (!curMap[r.k]) return false;
+        if (topicFilter && r.q?.topic !== topicFilter) return false;
+        if (!words.length) return true;
+        const hay = norm([r.q?.topic, r.q?.q, ...(r.q?.options || []), r.q?.explain, r.note].join(" "));
+        return words.every(w => hay.includes(w));
+      });
+    }
+
+    const list = el("div", "bm-list");
     rebuildSelect();
-    const list = el("div", "bm-list"), count = el("span", "muted");
-    bar.append(sel, toggle, print, count);
 
     function paint() {
       list.replaceChildren();
-      const rows = all.filter(r => (filter === "all" || r.slug === filter) && StudyBookmarks.read(r.slug)[r.k]);
+      const rows = filteredRows();
       count.textContent = `${rows.length} câu`;
-      if (!rows.length) { list.append(el("p", "muted", "Chưa có câu nào được đánh dấu. Bấm “☆ Lưu câu này” khi xem đề, kết quả hoặc kết quả tìm kiếm.")); return; }
+      const testable = rows.filter(r => r.q);
+      quizBtn.disabled = !testable.length;
+      quizBtn.textContent = `🎯 Tự kiểm tra (${testable.length})`;
+      if (!rows.length) {
+        list.append(el("p", "muted", all.length ? "Không có câu đã lưu nào khớp bộ lọc." : "Chưa có câu nào được đánh dấu. Bấm “☆ Lưu câu này” khi xem đề, kết quả hoặc kết quả tìm kiếm."));
+        return;
+      }
       for (const r of rows) list.append(card(r));
     }
 
     function card(r) {
       const c = el("div", "card"), head = el("div", "q-head"), q = r.q;
-      head.append(el("span", "chip", ReviewCommon.codeOf(r.slug)), el("span", "chip", q?.topic || ""));
+      head.append(...r.codes.map(cd => el("span", "chip", cd)), el("span", "chip", q?.topic || ""));
       const rm = el("button", "sm no-print", "★ Bỏ lưu");
       rm.onclick = () => { StudyBookmarks.remove(r.slug, r.k); const ix = all.indexOf(r); if (ix >= 0) all.splice(ix, 1); rebuildSelect(); paint(); };
       head.append(rm);
@@ -57,7 +115,13 @@ const ReviewBookmarks = (() => {
       return c;
     }
 
-    sel.onchange = () => { filter = sel.value; paint(); };
+    sel.onchange = () => { filter = sel.value; rebuildTopics(); paint(); };
+    topicSel.onchange = () => { topicFilter = topicSel.value; paint(); };
+    search.oninput = () => { query = search.value; paint(); };
+    quizBtn.onclick = () => {
+      const rows = filteredRows().filter(r => r.q);
+      if (rows.length && typeof ReviewBookmarkQuiz !== "undefined") ReviewBookmarkQuiz.start(root, rows, { onBack: () => { root.replaceChildren(bar, list); paint(); } });
+    };
     toggle.onclick = () => { showAll = !showAll; toggle.textContent = showAll ? "Ẩn tất cả đáp án" : "Hiện tất cả đáp án"; paint(); };
     print.onclick = () => { showAll = true; paint(); window.print(); };
     root.replaceChildren(bar, list);

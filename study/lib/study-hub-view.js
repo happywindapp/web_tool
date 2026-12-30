@@ -138,7 +138,7 @@ const StudyHubView = (() => {
     const scope = path ? items.filter(s => path.codes.includes(s.code)) : items;
     const histories = items.map(s => s.hist), games = typeof GameRewardsProfile === "undefined" ? {} : StudyActivity.gameDays(GameRewardsProfile.read());
     const act = StudyActivity.toActivity(StudyActivity.sync(S.activity(histories, rd(REVIEW_LOG_KEY)).byDay, games)), st = S.streak(act.byDay, now), avg = S.recentAvg(histories);
-    const due = S.dueTotal(items), marks = items.reduce((n, s) => n + s.bookmarks, 0);
+    const due = S.dueTotal(items), marks = typeof StudyBookmarks !== "undefined" && typeof StudyBookmarks.countAll === "function" ? StudyBookmarks.countAll() : items.reduce((n, s) => n + s.bookmarks, 0);
     const started = items.filter(s => s.attempts > 0).sort((a, b) => a.avg3 - b.avg3), weakest = started[0];
     const tiles = el("div", "tiles");
     tiles.append(
@@ -148,9 +148,9 @@ const StudyHubView = (() => {
       tile("⚠", "Môn yếu nhất", weakest ? weakest.code : "—", weakest ? `Điểm TB ${weakest.avg3}` : "Chưa có điểm")
     );
     const links = el("div", "dash-links");
-    const aDue = el("a", "btn" + (due ? " warn" : ""), `🔁 Ôn câu sai toàn bộ (${due} đến hạn)`), aMark = el("a", "btn", `★ Câu đã đánh dấu (${marks})`);
-    aDue.href = "study/review.html?mode=wrong"; aMark.href = "study/review.html?mode=bookmark";
-    links.append(aDue, aMark);
+    const aDue = el("a", "btn" + (due ? " warn" : ""), `🔁 Ôn câu sai toàn bộ (${due} đến hạn)`), aMark = el("a", "btn", `★ Câu đã đánh dấu (${marks})`), aFc = el("a", "btn", "🃏 Flashcard & Anki");
+    aDue.href = "study/review.html?mode=wrong"; aMark.href = "study/review.html?mode=bookmark"; aFc.href = "study/flashcard.html";
+    links.append(aDue, aMark, aFc);
     const grid = el("div", "dash-grid");
     grid.append(renderSuggest(items, scope, goal, now), tiles);
     const chartBox = el("div", "chart-box");

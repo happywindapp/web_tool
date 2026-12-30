@@ -97,8 +97,8 @@ const GameSwimlaneActors = (() => {
   function buildPool(data, qHashFn) {
     const swKeys = new Set();
     const allCards = [];
-    const sw = (data?.models || []).find(m => m && m.type === "swimlane");
-    if (sw) {
+    const swimlanes = (data?.models || []).filter(m => m && m.type === "swimlane");
+    for (const sw of swimlanes) {
       const laneKeys = (sw.lanes || []).map(l => {
         const ms = matchActors(l?.name || "", false);
         if (ms.length !== 1) return null;

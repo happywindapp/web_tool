@@ -20,10 +20,11 @@ const StudyActivity = (() => {
     try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(keep.map(k => [k, days[k]])))); return true; } catch { return false; }
   }
 
-  function record({ ts = Date.now(), attempts = 1, answered = 0, score = null, undo = false } = {}) {
+  function record({ ts = Date.now(), attempts = 1, answered = 0, score = null, games = 0, undo = false } = {}) {
     const days = read(), k = dayKey(ts), d = entry(days[k]), sign = undo ? -1 : 1;
     if (undo && !days[k]) return true;
     d.a = num(d.a + sign * num(attempts)); d.n = num(d.n + sign * num(answered));
+    d.g = num(d.g + sign * num(games));
     if (typeof score === "number") { d.s = num(Math.round((d.s + sign * score) * 10) / 10); d.c = num(d.c + sign); }
     if (d.a || d.n || d.g) days[k] = d; else delete days[k];
     return write(days);
@@ -32,7 +33,7 @@ const StudyActivity = (() => {
   // 1 lượt làm bài ở trang đề; undo = true khi người dùng xóa kết quả đó.
   const recordExam = (rec, score, undo = false) => record({
     ts: rec.endedAt, answered: rec.answers.filter(a => a != null).length,
-    score: rec.mode === "drill" || rec.mode === "practice" ? null : score, undo
+    score: rec.mode === "drill" || rec.mode === "practice" || rec.mode === "custom" ? null : score, undo
   });
 
   // Ngày có chơi game lấy từ hồ sơ game: playLog (14 ngày gần nhất) + các ngày nằm trong chuỗi hiện tại.

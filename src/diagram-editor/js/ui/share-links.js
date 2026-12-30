@@ -10,7 +10,12 @@ const ShareLink = (() => {
     if (typeof p !== "object" || p === null) throw new Error(T("thiếu dữ liệu"));
     const id = Object.hasOwn(ENGINES, p.tab) ? p.tab : "mermaid";
     if (id !== engine.id) switchEngine(id, false);
-    setState({ code: String(p.code ?? ""), config: config(p) }, from);
+    let code = String(p.code ?? "");
+    if (id === "dbml" && p.fromSql === true && typeof DbmlSql !== "undefined") {
+      try { code = DbmlSql.fromSql(code); }
+      catch (e) { flash(T("✖ Không chuyển được SQL sang DBML: {msg}", { msg: e.message }), true); }
+    }
+    setState({ code, config: config(p) }, from);
   }
 
   async function open(hash, from) {

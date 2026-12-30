@@ -688,4 +688,5 @@ I18n.add({
   "Mã đang lỗi — sửa xong sẽ tự so lại.": "The code has an error — it will compare again once fixed.",
   "Mã vừa đổi — đang so lại…": "The code just changed — comparing again…",
   "✖ Mã đang mở bị lỗi, sửa xong mới so sánh được: {msg}": "✖ The open code has an error; fix it before comparing: {msg}",
+  "✖ Không chuyển được SQL sang DBML: {msg}": "✖ Could not convert SQL to DBML: {msg}",
 });

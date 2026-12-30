@@ -9,9 +9,13 @@
 /* @include styles/home-page.css */
 </style>
 <script>
-// Theme: saved choice → system preference; set before first paint to avoid a flash.
-{ const mq = matchMedia("(prefers-color-scheme: dark)"), get = () => { try { return localStorage.getItem("web_tool.theme"); } catch { return null; } };
-  const set = () => document.documentElement.dataset.theme = get() || (mq.matches ? "dark" : "light");
+// Theme & UI size: saved choice → system preference; set before first paint to avoid a flash.
+{ const mq = matchMedia("(prefers-color-scheme: dark)"), get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const set = () => {
+    document.documentElement.dataset.theme = get("web_tool.theme") || (mq.matches ? "dark" : "light");
+    const sz = get("web-tool.ui-size");
+    document.documentElement.dataset.uiSize = sz === "small" || sz === "large" ? sz : "medium";
+  };
   set(); mq.addEventListener?.("change", set); addEventListener("home-reload", set); }
 // Compact view: saved choice → small screens; also before first paint. Checked again by HomeState later.
 { const mq = matchMedia("(max-width: 640px), (max-height: 480px) and (pointer: coarse)"), root = document.documentElement;
@@ -41,12 +45,12 @@
 <a class="skip" href="#tools">Bỏ qua tới danh sách công cụ</a>
 <header>
   <div class="wrap hero">
-    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="mask-btn" title="Che dữ liệu nhạy cảm trong các công cụ" aria-pressed="false"><span aria-hidden="true">🛡</span><span class="mask-label">Che</span></button><select class="ui-size-pick" title="Cỡ chữ giao diện (dùng chung mọi công cụ)" data-i18n-skip><option value="small">A−</option><option value="medium" selected>A</option><option value="large">A+</option></select><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
     <h1>Web Tools</h1>
     <details class="intro" id="intro">
     <summary><span class="lead">Bộ công cụ xử lý dữ liệu ngay trong trình duyệt.</span><span class="facts-line">Không cần cài đặt · Dữ liệu ở lại trên máy · Dùng được offline</span><span class="facts-hide">Ẩn giới thiệu</span></summary>
     <ul class="facts">
-      <li><b>Không cần cài đặt</b>Mở trang là dùng được.<button type="button" id="today-on" hidden>Hiện dải Hôm nay</button><button type="button" data-backup>Đổi máy? Sao lưu dữ liệu…</button></li>
+      <li><b>Không cần cài đặt</b>Mở trang là dùng được.<button type="button" data-backup>Đổi máy? Sao lưu dữ liệu…</button></li>
       <li><b>Dữ liệu ở lại trên máy</b>Dữ liệu bạn dán hoặc mở chỉ xử lý trong trình duyệt. Công cụ chỉ gọi mạng khi cần: hai bảng giá tải dữ liệu thị trường công khai; Lịch vạn niên gửi toạ độ để lấy thời tiết (tỉnh / thành đã chọn, hoặc vị trí của bạn làm tròn khoảng 1 km khi bấm 📍); tab draw.io và One Editor chỉ gửi khi bạn bấm (dịch, từ điển, mở folder Drive / OneDrive công khai, gửi request API, hỏi AI). Có đếm lượt xem ẩn danh bằng GoatCounter: tên trang, trang vừa rời, độ rộng màn hình; không cookie.</li>
       <li><b>Dùng được offline</b>Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.</li>
     </ul>
@@ -61,10 +65,12 @@
     <button type="button" id="view" title="Thẻ chỉ còn tên và mô tả">Gọn</button>
     <div class="bar-row">
     <div class="cats" role="group" title="Nhóm công cụ"><button type="button" data-cat="all" class="on">Tất cả</button><button type="button" data-cat="pin">★ Đã ghim</button><button type="button" data-cat="dev">Dữ liệu &amp; Dev</button><button type="button" data-cat="fin">Tài chính</button><button type="button" data-cat="util">Tiện ích</button></div>
+    <button type="button" id="today-on" title="Hiện dải Hôm nay" hidden>📅 Hôm nay</button>
     <a class="study" href="study.html">Ôn thi chứng chỉ →</a>
     </div>
   </div>
   <nav id="today" hidden data-i18n-skip></nav>
+  <div id="backup-remind" class="backup-remind" role="status" hidden data-i18n-skip></div>
   <div id="results" role="listbox" hidden data-i18n-skip></div>
   <a class="card" href="tools/vn-stock-price-board.html">
     <div class="card-head"><span class="mark" aria-hidden="true">▲▼</span><h2>Bảng giá chứng khoán</h2></div>
@@ -207,7 +213,7 @@
 </main>
 <div id="veil" hidden><b>Thả vào đây để mở đúng công cụ</b></div>
 <dialog id="give" aria-labelledby="give-title"><div class="give-body" data-i18n-skip></div></dialog>
-<input type="file" id="give-file" hidden>
+<input type="file" id="give-file" hidden multiple>
 <dialog id="backup" aria-labelledby="backup-title"><div class="give-body" data-i18n-skip></div><p id="backup-say" role="status" data-i18n-skip></p></dialog>
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
 <footer>
@@ -224,6 +230,7 @@
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
 // @include js/i18n/en-home-strings.js
 // @include ../data-workbench/js/core/data-masking-switch.js
+// @include ../data-workbench/js/core/ui-size-picker-small-medium-large.js
 // @include js/data/tool-cards.js
 // @include js/data/feature-list-other-tools.js
 // @include js/data/feature-list-generated.js
@@ -237,10 +244,13 @@
 // @include js/model/one-editor-file-handoff.js
 // @include ../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js
 // @include ../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js
+// @include ../vietnamese-lunar-calendar/js/calendar/annual-recurring-events.js
 // @include ../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js
 // @include ../vn-stock-price-board/js/model/quote-price-model.js
 // @include js/model/today-facts.js
+// @include js/model/today-personal.js
 // @include js/data/storage-registry.js
+// @include ../one-editor/js/core/encrypted-share-codec.js
 // @include js/model/hub-backup.js
 // @include ../one-editor/js/core/note-link-refs-pure.js
 // @include ../one-editor/js/core/my-ops-pure.js

@@ -8,7 +8,8 @@ const GameHub = (() => {
     return n;
   };
 
-  let curExam = null, curData = null, session = null, dailyCtrl = null, timed = false, warnedStorage = false;
+  let curExam = null, curData = null, curTopic = "", session = null, dailyCtrl = null, timed = false, warnedStorage = false;
+  const TOPIC_GAMES = new Set(["true-false-sprint", "weak-topic-boss", "knowledge-tower", "quick-calc", "matrix-grid", "number-flip-match", "term-guess"]);
   const params = () => new URLSearchParams(location.search);
   const hudRefs = () => ({ score: $("hud-score"), progress: $("hud-progress"), timer: $("hud-timer"), pauseBtn: $("hud-pause"), notice: $("sync-notice"), daily: $("hud-daily") });
   const playableIds = d => GameRegistry.GAMES.filter(g => !!g.file && GameRegistry.checkGame(g, d).ok).map(g => g.id);
@@ -78,7 +79,11 @@ const GameHub = (() => {
 
   function renderHub(exam, data) {
     stopSession();
-    setUrl(exam.code, "", params().get("topic") || "");
+    const topics = new Map();
+    for (const q of (data.bank || [])) if (q && q.topic) topics.set(q.topic, (topics.get(q.topic) || 0) + 1);
+    const urlTopic = params().get("topic") || "";
+    curTopic = topics.has(urlTopic) ? urlTopic : (topics.has(curTopic) ? curTopic : "");
+    setUrl(exam.code, "", curTopic);
     $("page-title").textContent = "Trò chơi ôn tập · " + exam.code;
     $("back-exam").href = exam.code + ".html";
     $("back-exam").textContent = "← Thi thử " + exam.code;
@@ -93,6 +98,18 @@ const GameHub = (() => {
     changeBtn.type = "button"; changeBtn.onclick = renderExamPicker;
     head.append(left, changeBtn);
     wrap.append(head);
+    if (topics.size > 1) {
+      const tbar = el("div", "hub-topic-bar");
+      const lbl = el("label", null, "Lọc theo chủ đề: ");
+      lbl.htmlFor = "hub-topic";
+      const sel = el("select"); sel.id = "hub-topic";
+      sel.append(new Option("Tất cả chủ đề (" + data.bank.length + " câu)", ""));
+      for (const [t, n] of topics) sel.append(new Option(t + " (" + n + " câu)", t));
+      sel.value = curTopic;
+      sel.onchange = () => { curTopic = sel.value; renderHub(exam, data); };
+      tbar.append(lbl, sel);
+      wrap.append(tbar);
+    }
     if (typeof GameDailyChallenge !== "undefined") {
       wrap.append(GameRewardsView.renderDailyBar(GameDailyChallenge.pickGames(exam.code, data), GameRewardsProfile.isDailyDone(), () => startDaily()));
     }
@@ -103,6 +120,7 @@ const GameHub = (() => {
       card.dataset.game = g.id;
       const top = el("div", "gc-top");
       top.append(el("span", "code-pill", "#" + g.no), el("span", "chip", g.source));
+      if (curTopic && playable) top.append(el("span", "chip" + (TOPIC_GAMES.has(g.id) ? " ok" : ""), TOPIC_GAMES.has(g.id) ? "Theo chủ đề" : "Cả môn"));
       if (!check.ok) top.append(el("span", "chip bad", "Thiếu dữ liệu"));
       else if (!g.file) top.append(el("span", "chip warn", "Sắp có"));
       else if (rec) top.append(el("span", "chip ok", "★".repeat(rec.stars || 0) + " · " + rec.best));
@@ -131,12 +149,12 @@ const GameHub = (() => {
       } catch (err) { showErr(err.message); return; }
     }
     showErr("");
-    setUrl(curExam.code, game.id, params().get("topic") || "");
+    setUrl(curExam.code, game.id, curTopic);
     $("hub-view").hidden = true; $("game-hud").hidden = $("game-stage").hidden = false;
     $("hud-title").textContent = game.title; $("hud-pause").textContent = "Tạm dừng";
     session = GameEngine.start({
       exam: curExam, game, data: curData, root: $("game-stage"), hud: hudRefs(),
-      opts: { topic: params().get("topic") || "", timed, seed: params().get("seed") || "" },
+      opts: { topic: curTopic, timed, seed: params().get("seed") || "" },
       onFinish: s => typeof GameRewardsProfile !== "undefined" ? GameRewardsProfile.award({ ...s, availableGames: playableIds(curData) }) : null,
       onSwitch: () => renderHub(curExam, curData), onExit: () => renderHub(curExam, curData)
     });
@@ -170,6 +188,7 @@ const GameHub = (() => {
   }
 
   function initTheme() {
+    if (typeof StudyTheme !== "undefined") { StudyTheme.init("btn-theme", "study.game.theme"); return; }
     const key = "study.game.theme", apply = v => { if (v) document.documentElement.dataset.theme = v; };
     try { apply(localStorage.getItem(key)); } catch { /* ignore */ }
     $("btn-theme").onclick = () => {

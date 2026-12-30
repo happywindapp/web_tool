@@ -29,11 +29,32 @@ const NewWindow = (() => {
     } catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: h.name, msg: e.message }), "bad"); }
   }
 
+  async function adoptMany(items, ask = false) {
+    const opts = { mode: "read" }, ok = [], need = [];
+    for (const it of items) {
+      let perm = await it.handle.queryPermission(opts).catch(() => "denied");
+      if (perm !== "granted" && ask) perm = await it.handle.requestPermission(opts).catch(() => "denied");
+      (perm === "granted" ? ok : need).push(it);
+    }
+    if (need.length) {
+      const msg = need.length === 1 ? T("Bấm vào đây để mở “{name}” (trình duyệt cần bạn cho phép).", { name: need[0].handle.name }) : T("Bấm vào đây để mở {n} mục (trình duyệt cần bạn cho phép).", { n: need.length });
+      StatusBar.msg(msg, "warn", () => adoptMany(need, true), T("Bấm để cho phép đọc"));
+    }
+    const dir = ok.find(x => x.dir), files = [];
+    for (const x of ok.filter(x => !x.dir)) try { files.push({ file: await x.handle.getFile(), handle: x.handle }); } catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: x.handle.name, msg: e.message }), "bad"); }
+    if (dir) { Explorer.setRoot(LocalFs.fromHandle(dir.handle)); if (!files.length) StatusBar.msg(T("Đã mở folder “{name}”.", { name: dir.handle.name }), "good"); }
+    if (files.length) await FileOpen.openMany(files, 0);
+  }
+
   async function take() {
     history.replaceState(null, "", location.pathname + location.hash);
     let all = [];
     try { all = await listOf(); await NotesDb.putMeta(KEY, all.filter(x => x.id !== id)); } catch { /* storage blocked: nothing to take */ }
     const e = all.find(x => x.id === id);
+    if (e && Array.isArray(e.handles) && e.handles.length) {
+      const valid = e.handles.filter(x => typeof x?.handle?.queryPermission === "function");
+      if (valid.length) return adoptMany(valid);
+    }
     if (!e || typeof e.handle?.queryPermission !== "function") { StatusBar.msg(T("Link cửa sổ mới đã hết hạn — mở lại từ menu Explorer của cửa sổ chính."), "warn"); return; }
     await adopt(e.handle, e.dir);
   }

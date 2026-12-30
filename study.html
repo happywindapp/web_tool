@@ -374,6 +374,8 @@
     <div class="hero-actions">
       <button type="button" class="hdr-btn" id="btn-export">⬇ Sao lưu tiến độ</button>
       <button type="button" class="hdr-btn" id="btn-import">⬆ Khôi phục</button>
+      <button type="button" class="hdr-btn" id="btn-storage" title="Quản lý dung lượng localStorage study.*">💾 Bộ nhớ</button>
+      <button type="button" class="hdr-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">🌙 Tối</button>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
     </div>
   </div>
@@ -787,6 +789,7 @@
   </div>
 </footer>
 
+<script src="study/lib/study-theme.js"></script>
 <script src="study/lib/study-progress-store.js"></script>
 <script src="study/lib/study-seen-store.js"></script>
 <script src="study/lib/study-bookmarks.js"></script>
@@ -797,6 +800,11 @@
 <script src="study/lib/study-hub-weak-topics.js"></script>
 <script src="study/lib/study-hub-nav.js"></script>
 <script src="study/lib/study-hub-view.js"></script>
+<script src="study/lib/study-backup-merge.js"></script>
+<script src="study/lib/study-storage-dialog.js"></script>
+<script src="study/data/calc-links.js"></script>
+<script src="study/lib/study-calc-solution.js"></script>
+<script src="study/lib/study-global-search-view.js"></script>
 <script src="study/lib/study-global-search.js"></script>
 <script src="study/game/game-rewards-profile.js"></script>
 <script>
@@ -880,7 +888,7 @@ const StudyHub = (() => {
         code: card.dataset.code, slug, name: card.querySelector("h2")?.textContent.trim() || card.dataset.code, hist: histArr,
         attempts: overall ? overall.count : 0, avg3: overall ? overall.avg3 : 0, lastAt: StudyHubStats.lastAt(histArr, exam),
         hasExam, answered: hasExam && Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0, total: hasExam ? exam.ids.length : 0,
-        mastered, wrong, reinforce, bookmarks: StudyBookmarks.count(slug)
+        mastered, wrong, reinforce, bookmarks: StudyBookmarks.count(slug, inBank)
       };
       items.push(item);
       StudyHubWeakTopics.enrich(item, seenData);
@@ -965,6 +973,7 @@ const StudyHub = (() => {
     if (activeBtn) activeBtn.textContent = `Đang học dở (${activeCount})`;
     StudyHubNav.update(items, StudyHubView.render(items));
     renderGameProfile();
+    if (typeof StudyStorageDialog !== "undefined") StudyStorageDialog.updateBadge($("btn-storage"));
   }
 
   function renderGameProfile() {
@@ -1121,12 +1130,21 @@ const StudyHub = (() => {
       showToast("File không đúng định dạng sao lưu hợp lệ (không có key study.*).", true);
       return;
     }
-
+    let exportedAt = "";
+    try { exportedAt = JSON.parse(text)?.exportedAt || ""; } catch { /* ignore */ }
+    if (typeof StudyStorageDialog !== "undefined") {
+      StudyStorageDialog.openImport({
+        fileName: file.name, exportedAt, entries,
+        onDone: msg => { renderProgress(); applyFilters(); showToast(msg); },
+        onError: msg => { renderProgress(); applyFilters(); showToast(msg, true); }
+      });
+      return;
+    }
     const ok = confirm(`Khôi phục ${entries.length} mục tiến độ từ "${file.name}"?\nDữ liệu hiện tại trùng khóa sẽ bị ghi đè.`);
     if (!ok) return;
-
     const written = entries.filter(([k, v]) => StudyProgress.restoreItem(k, v)).length;
     StudySeen.fillFromHistories();
+    StudyBookmarks.migrateLegacy();
     renderProgress();
     applyFilters();
     if (written < entries.length) showToast(`Bộ nhớ trình duyệt bị đầy hoặc chặn (mới ghi ${written}/${entries.length} mục).`, true);
@@ -1134,6 +1152,7 @@ const StudyHub = (() => {
   }
 
   function init() {
+    if (typeof StudyTheme !== "undefined") StudyTheme.init("btn-theme");
     StudyHubNav.init(renderProgress);
     StudyHubView.mount($("dash"), { paths: StudyHubNav.readPaths(), onExport: exportProgress, onChange: renderProgress });
     indexCards();
@@ -1156,6 +1175,9 @@ const StudyHub = (() => {
 
     $("btn-export").addEventListener("click", exportProgress);
     $("btn-import").addEventListener("click", () => $("import-file").click());
+    $("btn-storage").addEventListener("click", () => {
+      if (typeof StudyStorageDialog !== "undefined") StudyStorageDialog.openStorage(() => { renderProgress(); applyFilters(); });
+    });
     $("import-file").addEventListener("change", e => {
       const f = e.target.files?.[0];
       e.target.value = "";

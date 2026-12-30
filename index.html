@@ -57,13 +57,19 @@ footer { background:var(--panel); border-top:1px solid var(--line); color:var(--
 footer .wrap { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:4px 12px; padding-top:16px; padding-bottom:16px; }
 footer b { color:var(--ink); font-weight:600; }
 footer a { color:var(--link); overflow-wrap:anywhere; }
-.lang-switch { position:absolute; top:16px; right:24px; display:inline-flex; gap:4px; }
-.lang-switch button { font:inherit; font-size:13px; font-weight:600; padding:3px 10px; border:1px solid #fcd34d; border-radius:6px; background:#fef3c7; color:#92400e; cursor:pointer; }
-.lang-switch button:hover { background:#fde68a; }
+.lang-switch { position:absolute; top:16px; right:24px; display:inline-flex; align-items:center; gap:4px; }
+.lang-switch button, .lang-switch select { font:inherit; font-size:13px; font-weight:600; padding:3px 10px; border:1px solid #fcd34d; border-radius:6px; background:#fef3c7; color:#92400e; cursor:pointer; }
+.lang-switch select { padding:3px 6px; }
+.lang-switch button:hover, .lang-switch select:hover { background:#fde68a; }
 .lang-switch button.on { background:#c2410c; color:#fff; border-color:#c2410c; }
+#mask-btn { display:inline-flex; align-items:center; gap:4px; background:rgb(255 255 255 / .12); color:#ecfeff; border-color:rgb(255 255 255 / .3); }
+#mask-btn:hover { background:rgb(255 255 255 / .22); }
+#mask-btn.on { background:#d97706; color:#fff; border-color:#f59e0b; }
 .gc-views { align-self:center; margin-right:4px; font-size:13px; font-weight:600; opacity:.85; white-space:nowrap; }
-:root[data-theme=dark] .lang-switch button { background:#422006; color:#fcd34d; border-color:#92400e; } :root[data-theme=dark] .lang-switch button:hover { background:#713f12; } :root[data-theme=dark] .lang-switch button.on { background:#ea580c; color:#fff; border-color:#ea580c; }
-.lang-switch button:focus-visible, .cats button:focus-visible, .demo:focus-visible { outline:3px solid var(--link); outline-offset:2px; }
+:root[data-theme=dark] .lang-switch button, :root[data-theme=dark] .lang-switch select { background:#422006; color:#fcd34d; border-color:#92400e; } :root[data-theme=dark] .lang-switch button:hover, :root[data-theme=dark] .lang-switch select:hover { background:#713f12; } :root[data-theme=dark] .lang-switch button.on { background:#ea580c; color:#fff; border-color:#ea580c; }
+:root[data-theme=dark] #mask-btn { background:rgb(255 255 255 / .1); color:#e2e8f0; border-color:rgb(255 255 255 / .25); }
+:root[data-theme=dark] #mask-btn.on { background:#b45309; color:#fff; border-color:#f59e0b; }
+.lang-switch button:focus-visible, .lang-switch select:focus-visible, .cats button:focus-visible, .demo:focus-visible, #today-on:focus-visible, .empty-reset:focus-visible, .res-scope-btn:focus-visible { outline:3px solid var(--link); outline-offset:2px; }
 .facts a { color:#a5e8f5; }
 .skip { position:absolute; left:-999px; top:8px; z-index:10; padding:6px 12px; background:#fff; color:#164e63; border-radius:6px; }
 .skip:focus { left:8px; }
@@ -80,6 +86,9 @@ footer a { color:var(--link); overflow-wrap:anywhere; }
 .cats button.on { background:var(--mark); border-color:var(--mark); color:#ecfeff; }
 .bar a.study { font-size:13px; font-weight:600; color:var(--link); white-space:nowrap; text-decoration:none; }
 .bar a.study:hover { text-decoration:underline; }
+#today-on { flex:none; font:inherit; font-size:12.5px; font-weight:600; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--link); cursor:pointer; white-space:nowrap; }
+#today-on:hover { border-color:var(--acc); }
+#today-on[hidden] { display:none; }
 #view, #give-open { flex:none; font:inherit; font-size:13px; font-weight:600; padding:5px 12px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--body); cursor:pointer; }
 #view:hover, #give-open:hover { border-color:var(--acc); }
 #view[aria-pressed="true"] { background:color-mix(in srgb, var(--acc) 14%, var(--panel)); border-color:var(--acc); color:var(--chip-ink); }
@@ -91,6 +100,8 @@ footer a { color:var(--link); overflow-wrap:anywhere; }
 .today-row a { color:var(--body); text-decoration:none; padding:5px 0; }
 .today-row a:first-child { font-weight:600; color:var(--ink); }
 .today-row a.live::before { content:"● "; color:#16a34a; }
+.today-row a.me { font-weight:600; color:var(--chip-ink); }
+.today-row a.me-first { padding-left:14px; border-left:1px solid var(--line); }
 .today-row a:hover { color:var(--link); text-decoration:underline; }
 .today-row a:focus-visible, .today-off:focus-visible { outline:2px solid var(--link); outline-offset:-2px; border-radius:4px; }
 .today-off { flex:none; font:inherit; font-size:13px; padding:5px 9px; border:0; background:none; color:var(--muted); cursor:pointer; }
@@ -122,6 +133,28 @@ dialog p { margin:0 0 12px; color:var(--body); overflow-wrap:anywhere; }
 :root[data-theme=dark] .backup-own { background:#422006; color:#fcd34d; border-color:#92400e; }
 .backup-warn { margin-top:12px; padding:8px 12px; border-left:3px solid #d97706; background:color-mix(in srgb, #d97706 10%, var(--panel)); }
 .backup-editor { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+.backup-meta { font-size:13px; color:var(--muted); margin:-4px 0 10px; }
+.backup-quota { margin:0 0 12px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); font-size:13px; }
+.backup-quota-text { color:var(--ink); font-weight:500; }
+.backup-quota-sub { color:var(--muted); font-size:12.5px; margin-top:4px; }
+.backup-meter { height:6px; margin-top:6px; border-radius:999px; background:var(--line); overflow:hidden; }
+.backup-meter-fill { height:100%; border-radius:999px; background:var(--acc); }
+.backup-meter-fill.warn { background:#d97706; }
+.backup-meter-fill.bad { background:#dc2626; }
+.backup-enc { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
+.backup-pw-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+.backup-pw-row input, .backup-pw-single { width:100%; font:inherit; font-size:14px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+.backup-pw-single { margin-bottom:12px; }
+.backup-remind { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:7px 12px; margin:-6px 0; border-radius:10px; border:1px solid #fcd34d; background:#fffbeb; color:#92400e; font-size:13px; }
+.backup-remind[hidden] { display:none; }
+.backup-remind span { flex:1 1 240px; }
+.backup-rem-go, .backup-rem-later { font:inherit; font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer; }
+.backup-rem-go { background:#c2410c; color:#fff; border:1px solid #c2410c; }
+.backup-rem-later { background:transparent; color:inherit; border:1px solid currentColor; }
+:root[data-theme=dark] .backup-remind { background:#422006; color:#fcd34d; border-color:#92400e; }
+:root[data-theme=dark] .backup-rem-go { background:#ea580c; border-color:#ea580c; }
+footer [data-backup].has-due::after { content:" •"; color:#d97706; font-weight:700; }
+@media (max-width:640px) { .backup-pw-row { grid-template-columns:1fr; } }
 #backup-say { margin:0 20px; } #backup-say:not(:empty) { margin-bottom:20px; }
 .backup-say.good { color:#15803d; } .backup-say.bad { color:#b91c1c; }
 :root[data-theme=dark] .backup-say.good { color:#86efac; } :root[data-theme=dark] .backup-say.bad { color:#fca5a5; }
@@ -130,6 +163,9 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
 @media (pointer:coarse) { .backup-line { min-height:44px; } }
 @media (pointer:coarse) { .give-main, .give-other, .give-samples .give-other { min-height:44px; padding:10px 16px; } }
 #results { grid-column:1/-1; margin-top:-8px; padding:6px; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 28px -12px var(--shadow-hover); }
+.res-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 10px 6px; margin-bottom:2px; border-bottom:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+.res-scope-btn { font:inherit; font-size:12px; font-weight:600; padding:2px 8px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--link); cursor:pointer; }
+.res-scope-btn:hover { border-color:var(--acc); }
 .res-row { display:flex; align-items:center; gap:8px; }
 .res { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:7px 10px; border-radius:8px; color:inherit; text-decoration:none; }
 .res[aria-selected="true"] { background:color-mix(in srgb, var(--acc) 14%, var(--panel)); }
@@ -138,8 +174,15 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
 .res-name { font-weight:600; } .res-tool { font-size:13px; color:var(--body); }
 .res-demo { flex:none; padding:4px 12px; border:1px solid var(--line); border-radius:999px; color:var(--link); font-size:13px; font-weight:600; text-decoration:none; }
 .res-demo:hover { border-color:var(--acc); } .res-demo:focus-visible { outline:2px solid var(--link); }
-@media (pointer:coarse) { .res { min-height:48px; } .res-demo { padding:10px 14px; } }
-.empty { grid-column:1/-1; margin:8px 0; text-align:center; color:var(--muted); }
+.res-pin { flex:none; font:inherit; font-size:16px; line-height:1; padding:4px 7px; border:0; border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
+.res-pin:hover, .res-pin[aria-pressed="true"] { color:#d97706; }
+.res-pin:focus-visible { outline:2px solid var(--link); }
+@media (pointer:coarse) { .res { min-height:48px; } .res-demo { padding:10px 14px; } .res-pin { min-width:44px; min-height:44px; } }
+.empty { grid-column:1/-1; margin:12px 0; text-align:center; color:var(--muted); display:grid; justify-items:center; gap:8px; }
+.empty[hidden] { display:none; }
+.empty p { margin:0; }
+.empty-reset { font:inherit; font-size:13px; font-weight:600; padding:5px 14px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--link); cursor:pointer; }
+.empty-reset:hover { border-color:var(--acc); }
 .card[hidden] { display:none; }
 .head-text { flex:1; min-width:0; display:grid; gap:5px; }
 .tags { display:flex; flex-wrap:wrap; gap:6px; }
@@ -170,18 +213,27 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
   & .head-text { gap:3px; }
   & .card-body { padding:6px 14px 10px; font-size:14px; line-height:1.45; }
 }
+@media (min-width:641px) {
+  :root[data-ui-size="small"] body { font-size:13.5px; }
+  :root[data-ui-size="small"] .card-head h2 { font-size:16.5px; }
+  :root[data-ui-size="small"] .card-body { gap:10px; padding:12px 16px 14px; }
+  :root[data-ui-size="large"] body { font-size:16.5px; }
+  :root[data-ui-size="large"] .card-head h2 { font-size:19.5px; }
+}
 @media (max-width:1100px) { .give-label { display:none; } }
 @media (max-width:640px) {
   .wrap { padding:0 16px; }
   .hero { padding-top:56px; }
   .lang-switch { right:16px; }
   .lang-switch button { padding:8px 12px; }
+  .lang-switch .ui-size-pick, #mask-btn .mask-label { display:none; }
   h1 { font-size:32px; }
   .facts { grid-template-columns:1fr; gap:12px; }
   .bar input { flex-basis:150px; font-size:16px; }
   .bar-row { display:flex; align-items:center; gap:10px; width:100%; overflow-x:auto; scrollbar-width:none; }
   .cats { flex-wrap:nowrap; } .cats button { white-space:nowrap; }
   #view, #give-open { padding-block:8px; }
+  #today-on { padding:7px 12px; }
   footer .wrap { grid-template-columns:auto 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -190,9 +242,13 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
 }
 </style>
 <script>
-// Theme: saved choice → system preference; set before first paint to avoid a flash.
-{ const mq = matchMedia("(prefers-color-scheme: dark)"), get = () => { try { return localStorage.getItem("web_tool.theme"); } catch { return null; } };
-  const set = () => document.documentElement.dataset.theme = get() || (mq.matches ? "dark" : "light");
+// Theme & UI size: saved choice → system preference; set before first paint to avoid a flash.
+{ const mq = matchMedia("(prefers-color-scheme: dark)"), get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const set = () => {
+    document.documentElement.dataset.theme = get("web_tool.theme") || (mq.matches ? "dark" : "light");
+    const sz = get("web-tool.ui-size");
+    document.documentElement.dataset.uiSize = sz === "small" || sz === "large" ? sz : "medium";
+  };
   set(); mq.addEventListener?.("change", set); addEventListener("home-reload", set); }
 // Compact view: saved choice → small screens; also before first paint. Checked again by HomeState later.
 { const mq = matchMedia("(max-width: 640px), (max-height: 480px) and (pointer: coarse)"), root = document.documentElement;
@@ -222,12 +278,12 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
 <a class="skip" href="#tools">Bỏ qua tới danh sách công cụ</a>
 <header>
   <div class="wrap hero">
-    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="mask-btn" title="Che dữ liệu nhạy cảm trong các công cụ" aria-pressed="false"><span aria-hidden="true">🛡</span><span class="mask-label">Che</span></button><select class="ui-size-pick" title="Cỡ chữ giao diện (dùng chung mọi công cụ)" data-i18n-skip><option value="small">A−</option><option value="medium" selected>A</option><option value="large">A+</option></select><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
     <h1>Web Tools</h1>
     <details class="intro" id="intro">
     <summary><span class="lead">Bộ công cụ xử lý dữ liệu ngay trong trình duyệt.</span><span class="facts-line">Không cần cài đặt · Dữ liệu ở lại trên máy · Dùng được offline</span><span class="facts-hide">Ẩn giới thiệu</span></summary>
     <ul class="facts">
-      <li><b>Không cần cài đặt</b>Mở trang là dùng được.<button type="button" id="today-on" hidden>Hiện dải Hôm nay</button><button type="button" data-backup>Đổi máy? Sao lưu dữ liệu…</button></li>
+      <li><b>Không cần cài đặt</b>Mở trang là dùng được.<button type="button" data-backup>Đổi máy? Sao lưu dữ liệu…</button></li>
       <li><b>Dữ liệu ở lại trên máy</b>Dữ liệu bạn dán hoặc mở chỉ xử lý trong trình duyệt. Công cụ chỉ gọi mạng khi cần: hai bảng giá tải dữ liệu thị trường công khai; Lịch vạn niên gửi toạ độ để lấy thời tiết (tỉnh / thành đã chọn, hoặc vị trí của bạn làm tròn khoảng 1 km khi bấm 📍); tab draw.io và One Editor chỉ gửi khi bạn bấm (dịch, từ điển, mở folder Drive / OneDrive công khai, gửi request API, hỏi AI). Có đếm lượt xem ẩn danh bằng GoatCounter: tên trang, trang vừa rời, độ rộng màn hình; không cookie.</li>
       <li><b>Dùng được offline</b>Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.</li>
     </ul>
@@ -242,10 +298,12 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
     <button type="button" id="view" title="Thẻ chỉ còn tên và mô tả">Gọn</button>
     <div class="bar-row">
     <div class="cats" role="group" title="Nhóm công cụ"><button type="button" data-cat="all" class="on">Tất cả</button><button type="button" data-cat="pin">★ Đã ghim</button><button type="button" data-cat="dev">Dữ liệu &amp; Dev</button><button type="button" data-cat="fin">Tài chính</button><button type="button" data-cat="util">Tiện ích</button></div>
+    <button type="button" id="today-on" title="Hiện dải Hôm nay" hidden>📅 Hôm nay</button>
     <a class="study" href="study.html">Ôn thi chứng chỉ →</a>
     </div>
   </div>
   <nav id="today" hidden data-i18n-skip></nav>
+  <div id="backup-remind" class="backup-remind" role="status" hidden data-i18n-skip></div>
   <div id="results" role="listbox" hidden data-i18n-skip></div>
   <a class="card" href="tools/vn-stock-price-board.html">
     <div class="card-head"><span class="mark" aria-hidden="true">▲▼</span><h2>Bảng giá chứng khoán</h2></div>
@@ -388,7 +446,7 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
 </main>
 <div id="veil" hidden><b>Thả vào đây để mở đúng công cụ</b></div>
 <dialog id="give" aria-labelledby="give-title"><div class="give-body" data-i18n-skip></div></dialog>
-<input type="file" id="give-file" hidden>
+<input type="file" id="give-file" hidden multiple>
 <dialog id="backup" aria-labelledby="backup-title"><div class="give-body" data-i18n-skip></div><p id="backup-say" role="status" data-i18n-skip></p></dialog>
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
 <footer>
@@ -681,6 +739,97 @@ const HOME_EN = {
   "Che dữ liệu nhạy cảm (tài khoản, mật khẩu, token…) — dùng chung mọi tool. Tắt ⇒ màn hình, file xuất và link chia sẻ mang nguyên dữ liệu": "Mask sensitive data (accounts, passwords, tokens…) — shared by every tool. Off ⇒ the screen, exports and share links carry the original data",
   "💾 Sao lưu, nhập lại dữ liệu": "💾 Back up or restore data",
   "Không có công cụ phù hợp.": "No matching tools.", "Ghim / bỏ ghim": "Pin / unpin",
+  "Chưa ghim công cụ nào — bấm ★ trên thẻ để ghim.": "No pinned tools yet — press ★ on a card to pin one.",
+  "Xem tất cả công cụ": "Show all tools",
+  "Xoá lọc": "Clear filter",
+  "Thử mẫu": "Try sample",
+  "📅 Hôm nay": "📅 Today",
+  "Che": "Mask",
+  "Cỡ chữ giao diện (dùng chung mọi công cụ)": "Interface text size (shared by every tool)",
+  "Đang che dữ liệu nhạy cảm — bấm để tắt": "Sensitive data masking is on — click to turn off",
+  "Đang tắt che dữ liệu nhạy cảm — bấm để bật": "Sensitive data masking is off — click to turn on",
+  "Kết quả trên tất cả công cụ": "Results across all tools",
+  "Hiện tất cả thẻ": "Show all cards",
+  "So sánh 2 cột bằng {tool}": "Compare side by side in {tool}",
+  "Mở nhiều tab bằng {tool}": "Open multiple tabs in {tool}",
+  "So sánh bảng bằng {tool}": "Compare tables in {tool}",
+  "So sánh bằng {tool}": "Compare in {tool}",
+  "Vẽ ERD bằng {tool}": "Draw ERD in {tool}",
+  "Gộp log bằng {tool}": "Merge logs in {tool}",
+  "Đọc chung bằng {tool}": "Read together in {tool}",
+  "địa chỉ web (URL)": "web address (URL)",
+  "Trong One Editor: bấm 🌐 Dịch để dịch trang web, hoặc mở API Test Studio.": "In One Editor: click 🌐 Translate to translate the page, or open API Test Studio.",
+  "bảng Markdown": "Markdown table",
+  "tài liệu PDF": "PDF document",
+  "Trong One Editor có thể xem, gộp, tách, nén, ký và khoá PDF offline.": "In One Editor you can view, merge, split, compress, sign and lock PDFs offline.",
+  "bảng tính Excel": "Excel spreadsheet",
+  "Data Workbench mở dạng bảng CSV / Pivot; One Editor xem bảng và chạy SQL.": "Data Workbench opens as a CSV grid / Pivot; One Editor previews tables and runs SQL.",
+  "bảng tính Excel cũ (.xls)": "legacy Excel spreadsheet (.xls)",
+  "Định dạng .xls nhị phân cũ chưa được hỗ trợ — hãy lưu thành .xlsx hoặc .csv rồi mở lại.": "The old binary .xls format is not supported — save as .xlsx or .csv and open again.",
+  "tài liệu Word": "Word document",
+  "One Editor xem và chuyển văn bản Word offline.": "One Editor reads and converts Word documents offline.",
+  "hình ảnh": "image",
+  "One Editor hỗ trợ xem ảnh, nhận chữ OCR và đổi định dạng offline.": "One Editor views images, runs offline OCR and converts formats.",
+  "cơ sở dữ liệu SQLite": "SQLite database",
+  "One Editor mở cơ sở dữ liệu SQLite và chạy truy vấn SQL offline.": "One Editor opens SQLite databases and runs SQL queries offline.",
+  "file nén": "archive file",
+  "2 điện SWIFT MT": "2 SWIFT MT messages",
+  "2 log FIX": "2 FIX logs",
+  "2 file bảng dữ liệu": "2 tabular data files",
+  "2 file dữ liệu": "2 data files",
+  "2 file văn bản": "2 text files",
+  "{n} điện SWIFT MT": "{n} SWIFT MT messages",
+  "{n} log FIX": "{n} FIX logs",
+  "{n} file văn bản": "{n} text files",
+  "{n} tài liệu PDF": "{n} PDF documents",
+  "Mở trong One Editor để xem hoặc gộp các file PDF offline.": "Open in One Editor to view or merge PDF files offline.",
+  "{n} hình ảnh": "{n} images",
+  "Mở trong One Editor để xem, OCR hoặc đổi định dạng.": "Open in One Editor to view, OCR or convert formats.",
+  "{n} bảng tính Excel": "{n} Excel spreadsheets",
+  "Mở nhiều tab trong One Editor; hoặc thả từng file vào Data Workbench để sửa bảng & Pivot.": "Open multiple tabs in One Editor; or drop each file into Data Workbench for grid editing & Pivot.",
+  "{n} mục": "{n} items",
+  "Các mục sẽ được chuyển sang One Editor.": "These items will be handed over to One Editor.",
+  "Trình duyệt chưa chuyển thẳng được cho Data Workbench — mở trang rồi thả lại file Excel vào tab Bảng CSV.": "The browser could not hand it straight to Data Workbench — open the page and drop the Excel file on the CSV Grid tab.",
+  "Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó.": "The tool may ask for read access again: click the message bar on that page.",
+  "Bạn thả {n} mục, trang này chỉ nhận {max} mục đầu.": "You dropped {n} items; this page takes the first {max}.",
+  "Bạn chọn {n} mục, trang này chỉ nhận {max} mục đầu.": "You picked {n} items; this page takes the first {max}.",
+  "Bạn dán {n} mục, trang này chỉ nhận {max} mục đầu.": "You pasted {n} items; this page takes the first {max}.",
+  "Bấm Ctrl+V, hoặc thả một hay nhiều file vào trang này. Trang cho biết đó là gì rồi mở công cụ phù hợp với nội dung đã nạp sẵn.": "Press Ctrl+V, or drop one or more files on this page. The page tells you what they are, then opens the right tool with the content loaded.",
+  "📝 Làm tiếp {code}": "📝 Resume {code}",
+  "🎓 Ôn {n} câu đến hạn": "🎓 Review {n} due questions",
+  "🧮 {n} dạng bài tập đến hạn": "🧮 {n} due exercise types",
+  "📅 {n} sự kiện cá nhân trong 7 ngày tới": "📅 {n} personal events in the next 7 days",
+  "{icon} {title}: hôm nay": "{icon} {title}: today",
+  "{icon} {title} (còn {n} ngày)": "{icon} {title} (in {n} days)",
+  "📝 {n} ghi chú hôm nay": "📝 {n} notes today",
+  "Ghim / bỏ ghim tác vụ": "Pin / unpin action",
+  "Tác vụ đã ghim & vừa dùng": "Pinned & recent actions",
+  "Xoá gần đây": "Clear recent",
+  "Bộ nhớ trình duyệt (localStorage): ~{used} / 5 MB ({pct}%)": "Browser storage (localStorage): ~{used} / 5 MB ({pct}%)",
+  "cache: {n}": "cache: {n}",
+  "Bộ nhớ IndexedDB trên trang này (One Editor…): ~{used}": "IndexedDB storage on this page (One Editor…): ~{used}",
+  "Chưa từng sao lưu trên trình duyệt này.": "Never backed up in this browser.",
+  "Lần sao lưu gần nhất: {date} ({n} ngày trước).": "Last backup: {date} ({n} days ago).",
+  "🔒 Đặt mật khẩu bảo vệ file sao lưu (AES-GCM)": "🔒 Protect backup file with a password (AES-GCM)",
+  "Mật khẩu (ít nhất 8 ký tự)": "Password (at least 8 characters)",
+  "Nhập lại mật khẩu": "Confirm password",
+  "File sẽ được mã hoá AES-GCM. Quên mật khẩu sẽ không khôi phục được dữ liệu.": "The file will be encrypted with AES-GCM. If you forget the password, the data cannot be recovered.",
+  "Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không mã hoá được.": "WebCrypto is unavailable in this mode, so encryption is disabled.",
+  "Mật khẩu cần ít nhất 8 ký tự.": "Password must be at least 8 characters.",
+  "Hai lần nhập không khớp.": "The two passwords do not match.",
+  "Sai mật khẩu hoặc dữ liệu đã hỏng.": "Wrong password or corrupted data.",
+  "Đang mã hoá và tạo file…": "Encrypting and creating the file…",
+  "Nhập mật khẩu đã đặt lúc sao lưu": "Enter the password used during backup",
+  "🔓 Giải mã": "🔓 Decrypt",
+  "Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không giải mã được.": "WebCrypto is unavailable in this mode, so decryption cannot run.",
+  "Hãy nhập mật khẩu.": "Please enter the password.",
+  "Đang giải mã…": "Decrypting…",
+  "File sao lưu có mật khẩu": "Password-protected backup",
+  "Nhập mật khẩu để giải mã và xem danh sách mục cần nhập lại.": "Enter the password to decrypt and review the items to restore.",
+  "Đã {n} ngày chưa sao lưu dữ liệu trên trình duyệt này.": "It has been {n} days since your last backup in this browser.",
+  "Bạn đang có dữ liệu cá nhân trong trình duyệt — nên sao lưu 1 bản dự phòng.": "You have personal data in this browser — consider downloading a backup.",
+  "⬇ Sao lưu ngay": "⬇ Back up now",
+  "Nhắc lại sau 7 ngày": "Remind me in 7 days",
 };
 I18n.add(HOME_EN);
 // Data masking on / off, off until switched on: one localStorage key shared by every tool; html[data-masking] shows or hides .mask-only controls, every input.masking-pick is bound.
@@ -706,14 +855,35 @@ const DataMasking = (() => {
   addEventListener("storage", e => { if (e.key === KEY || e.key === null) sync(); });
   return { on: () => now, set, sync, onChange: fn => listeners.push(fn) };
 })();
+// UI size small / medium / large: one localStorage key shared by every tool; sets html[data-ui-size] and binds every select.ui-size-pick.
+const UiSize = (() => {
+  const KEY = "web-tool.ui-size", SIZES = ["small", "medium", "large"], listeners = [];
+  const get = () => { try { const v = localStorage.getItem(KEY); return SIZES.includes(v) ? v : "medium"; } catch { return "medium"; } };
+  const picks = () => document.querySelectorAll("select.ui-size-pick");
+  function apply(v) {
+    document.documentElement.dataset.uiSize = v;
+    picks().forEach(s => { s.value = v; });
+    listeners.forEach(fn => fn(v));
+  }
+  function set(v) {
+    if (!SIZES.includes(v)) return;
+    try { localStorage.setItem(KEY, v); } catch { /* private mode: size lasts this page only */ }
+    apply(v);
+  }
+  const onChange = fn => listeners.push(fn);
+  apply(get());
+  picks().forEach(s => s.addEventListener("change", () => set(s.value)));
+  addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
+  return { SIZES, get, set, onChange };
+})();
 // One entry per card: group, network label, extra search words (no accents), sample key, launch date of a new tool.
 const TOOL_CARDS = {
   "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose upcom etf co phieu stock trai phieu chung quyen phai sinh gia", demo: "banks" },
   "crypto-market-board": { cat: "fin", net: "on", kw: "bitcoin btc eth defi whale futures coin", demo: "majors" },
   "vietnamese-lunar-calendar": { cat: "util", net: "part", kw: "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", demo: "tet" },
   "one-editor": { cat: "dev", net: "part", kw: "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky log sql git history blame symbol definition template mau doi soat reconcile sinh du lieu trace latency p95 dashboard bieu do chart ghi chu lien ket backlink wiki api test postman openapi har execution plan sqlplan explain so schema alter phep cua toi javascript function script custom huong dan guide co gi moi", demo: "markdown" },
-  "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc krx ky quy trai phieu dinh gia bang cong thuc formula luyen de trac nghiem drill lich on hom nay review", demo: "ato-hose" },
-  "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl tin phieu t-bill wac fifo gdkhq vn30f vgb cw etf inav xirr repo phi thue doi chieu reconcile ho so trai phieu bond book giai nguoc goal seek do nhay sensitivity hang loat batch dieu chinh cw ky han nam giu d-bond danh muc portfolio pnl xuat excel ics tra nguoc", demo: "bond-tpcp-price", since: "2026-12-23" },
+  "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc krx ky quy margin trai phieu dinh gia bang cong thuc formula luyen de trac nghiem drill lich on hom nay review", demo: "ato-hose" },
+  "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy margin co phieu trai phieu tpcp tpdn tprl tin phieu t-bill wac fifo gdkhq vn30f vgb cw etf inav xirr repo phi thue doi chieu reconcile ho so trai phieu bond book giai nguoc goal seek do nhay sensitivity hang loat batch dieu chinh cw ky han nam giu d-bond danh muc portfolio pnl xuat excel ics tra nguoc", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message gop log nhieu nguon merge logs", demo: "bcgd" },
   "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
   "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv excel xlsx format validate convert diff log payload explode tach mang sql insert markdown pivot group by tong hop dung sai tolerance anonymize redact pii fake data schema", demo: "json" },
@@ -1206,6 +1376,33 @@ const FEATURES_GENERATED = {
     ["?calc=law-ctck-invest-limits","Hạn mức đầu tư của công ty chứng khoán (TT 121/2020)","Securities company investment limits (Circular 121/2020)","han muc dau tu cong ty chung khoan 20% co phieu niem yet 15% chua niem yet 10% von gop tnhh du an 5% ctck khac 70% von chu so huu"],
     ["?calc=law-underwriting-limit","Hạn mức bảo lãnh phát hành theo hình thức cam kết chắc chắn","Firm-commitment underwriting limit","han muc bao lanh phat hanh cam ket chac chan von chu so huu 15 lan tai san ngan han no ngan han 50% to hop"],
   ],
+  "study": [
+    ["study.html","Ôn thi chứng chỉ hành nghề chứng khoán (11 môn, tìm câu hỏi)","Securities certificate exam study (11 subjects, question search)","on thi chung chi hanh nghe trac nghiem tim cau hoi study"],
+    ["study/review.html?mode=wrong","Ôn câu sai và lặp lại ngắt quãng xuyên 11 môn","Review wrong questions and spaced repetition across all 11 exams","cau sai lap lai ngat quang srs review bookmark on tap"],
+    ["study/game.html","12 trò chơi ôn tập chứng khoán (XP, chuỗi ngày, thử thách)","12 securities study games (XP, streak, daily challenge)","tro choi game on tap xp huy hieu thu thach hang ngay"],
+    ["study/CBTTCK.html","Ôn thi CBTTCK: Cơ bản về chứng khoán và TTCK","Exam practice CBTTCK: Fundamentals of Securities and the Securities Market","cbttck cbttck co ban ve chung khoan va ttck thi thu trac nghiem de thi on tap chung chi"],
+    ["study/CBTTCK-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: CBTTCK (Cơ bản về chứng khoán và TTCK)","Flowchart, matrix & key numbers: CBTTCK (Fundamentals of Securities and the Securities Market)","cbttck cbttck co ban ve chung khoan va ttck so do flowchart ma tran con so can nho timeline"],
+    ["study/PL-CK-TTCK.html","Ôn thi PL-CK-TTCK: Pháp luật về chứng khoán và TTCK","Exam practice PL-CK-TTCK: Securities and Securities Market Law","pl-ck-ttck pl-ck-ttck phap luat ve chung khoan va ttck thi thu trac nghiem de thi on tap chung chi"],
+    ["study/PL-CK-TTCK-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: PL-CK-TTCK (Pháp luật về chứng khoán và TTCK)","Flowchart, matrix & key numbers: PL-CK-TTCK (Securities and Securities Market Law)","pl-ck-ttck pl-ck-ttck phap luat ve chung khoan va ttck so do flowchart ma tran con so can nho timeline"],
+    ["study/MG-DT-CK.html","Ôn thi MG-DT-CK: Môi giới và Tư vấn đầu tư CK","Exam practice MG-DT-CK: Securities Brokerage and Investment Advisory","mg-dt-ck mg-dt-ck moi gioi va tu van dau tu ck thi thu trac nghiem de thi on tap chung chi"],
+    ["study/MG-DT-CK-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: MG-DT-CK (Môi giới và Tư vấn đầu tư CK)","Flowchart, matrix & key numbers: MG-DT-CK (Securities Brokerage and Investment Advisory)","mg-dt-ck mg-dt-ck moi gioi va tu van dau tu ck so do flowchart ma tran con so can nho timeline"],
+    ["study/PT-DT-CK.html","Ôn thi PT-DT-CK: Phân tích và đầu tư chứng khoán","Exam practice PT-DT-CK: Securities Analysis and Investment","pt-dt-ck pt-dt-ck phan tich va dau tu chung khoan thi thu trac nghiem de thi on tap chung chi"],
+    ["study/PT-DT-CK-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: PT-DT-CK (Phân tích và đầu tư chứng khoán)","Flowchart, matrix & key numbers: PT-DT-CK (Securities Analysis and Investment)","pt-dt-ck pt-dt-ck phan tich va dau tu chung khoan so do flowchart ma tran con so can nho timeline"],
+    ["study/QLQ.html","Ôn thi QLQ: Quản lý quỹ và tài sản","Exam practice QLQ: Fund and Asset Management","qlq qlq quan ly quy va tai san thi thu trac nghiem de thi on tap chung chi"],
+    ["study/QLQ-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: QLQ (Quản lý quỹ và tài sản)","Flowchart, matrix & key numbers: QLQ (Fund and Asset Management)","qlq qlq quan ly quy va tai san so do flowchart ma tran con so can nho timeline"],
+    ["study/PS.html","Ôn thi PS: Chứng khoán phái sinh và thị trường chứng khoán phái sinh","Exam practice PS: Derivatives and the Derivatives Market","ps ps chung khoan phai sinh va thi truong chung khoan phai sinh thi thu trac nghiem de thi on tap chung chi"],
+    ["study/PS-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: PS (Chứng khoán phái sinh và thị trường chứng khoán phái sinh)","Flowchart, matrix & key numbers: PS (Derivatives and the Derivatives Market)","ps ps chung khoan phai sinh va thi truong chung khoan phai sinh so do flowchart ma tran con so can nho timeline"],
+    ["study/PT-BC-TC-DN.html","Ôn thi PT-BC-TC-DN: Phân tích Báo Cáo Tài Chính Doanh Nghiệp","Exam practice PT-BC-TC-DN: Corporate Financial Statement Analysis","pt-bc-tc-dn pt-bc-tc-dn phan tich bao cao tai chinh doanh nghiep thi thu trac nghiem de thi on tap chung chi"],
+    ["study/PT-BC-TC-DN-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: PT-BC-TC-DN (Phân tích Báo Cáo Tài Chính Doanh Nghiệp)","Flowchart, matrix & key numbers: PT-BC-TC-DN (Corporate Financial Statement Analysis)","pt-bc-tc-dn pt-bc-tc-dn phan tich bao cao tai chinh doanh nghiep so do flowchart ma tran con so can nho timeline"],
+    ["study/TVTC-BLPHCK.html","Ôn thi TVTC-BLPHCK: Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán","Exam practice TVTC-BLPHCK: Financial Advisory and Securities Underwriting","tvtc-blphck tvtc-blphck tu van tai chinh va bao lanh phat hanh chung khoan thi thu trac nghiem de thi on tap chung chi"],
+    ["study/TVTC-BLPHCK-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: TVTC-BLPHCK (Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán)","Flowchart, matrix & key numbers: TVTC-BLPHCK (Financial Advisory and Securities Underwriting)","tvtc-blphck tvtc-blphck tu van tai chinh va bao lanh phat hanh chung khoan so do flowchart ma tran con so can nho timeline"],
+    ["study/CCHN-MGCK.html","Ôn thi CCHN-MGCK: Chứng chỉ hành nghề Môi giới chứng khoán","Exam practice CCHN-MGCK: Securities Brokerage Practising Certificate","cchn-mgck cchn-mgck chung chi hanh nghe moi gioi chung khoan thi thu trac nghiem de thi on tap chung chi"],
+    ["study/CCHN-MGCK-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: CCHN-MGCK (Chứng chỉ hành nghề Môi giới chứng khoán)","Flowchart, matrix & key numbers: CCHN-MGCK (Securities Brokerage Practising Certificate)","cchn-mgck cchn-mgck chung chi hanh nghe moi gioi chung khoan so do flowchart ma tran con so can nho timeline"],
+    ["study/CCHN-QLQ.html","Ôn thi CCHN-QLQ: Chứng chỉ hành nghề Quản lý quỹ","Exam practice CCHN-QLQ: Fund Management Practising Certificate","cchn-qlq cchn-qlq chung chi hanh nghe quan ly quy thi thu trac nghiem de thi on tap chung chi"],
+    ["study/CCHN-QLQ-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: CCHN-QLQ (Chứng chỉ hành nghề Quản lý quỹ)","Flowchart, matrix & key numbers: CCHN-QLQ (Fund Management Practising Certificate)","cchn-qlq cchn-qlq chung chi hanh nghe quan ly quy so do flowchart ma tran con so can nho timeline"],
+    ["study/CCHN-PTTC.html","Ôn thi CCHN-PTTC: Thi sát hạch chứng chỉ hành nghề Phân tích tài chính","Exam practice CCHN-PTTC: Financial Analysis Practising Certificate","cchn-pttc cchn-pttc thi sat hach chung chi hanh nghe phan tich tai chinh thi thu trac nghiem de thi on tap chung chi"],
+    ["study/CCHN-PTTC-flowchart.html","Sơ đồ, ma trận & con số cần nhớ: CCHN-PTTC (Thi sát hạch chứng chỉ hành nghề Phân tích tài chính)","Flowchart, matrix & key numbers: CCHN-PTTC (Financial Analysis Practising Certificate)","cchn-pttc cchn-pttc thi sat hach chung chi hanh nghe phan tich tai chinh so do flowchart ma tran con so can nho timeline"],
+  ],
 };
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -1563,7 +1760,8 @@ const FinHandoff = (() => {
 
   return { render, isFin, tabOf, finText, href };
 })();
-// Pure: what a pasted text or a dropped file is and which tool opens it. route(text, name) → { label, plain?, secret?, targets: [{ tool, search, payload }] }, best target first.
+// Pure: what pasted text, a file, or multiple files are and which tool opens them.
+// route(text, name) → { label, plain?, secret?, hint?, targets: [{ tool, search, payload, action? }] }, best target first.
 const ContentRouter = (() => {
   const DIAGRAMS = { Mermaid: "mermaid", PlantUML: "plantuml", DBML: "dbml", D2: "d2", Structurizr: "structurizr", Graphviz: "graphviz" };
   const WORKBENCH = { JSON: "format", XML: "format", HTML: "format", YAML: "convert", TOML: "convert", CSV: "csv", TSV: "csv" };
@@ -1574,20 +1772,30 @@ const ContentRouter = (() => {
   // Anywhere in the text: a key inside JSON or a longer dump, and KEY=value lines (code has spaces around "=").
   const SECRET = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|^[ \t]*(?:export )?[\w.-]*(?:password|passwd|secret|token|api_?key)[\w.-]*=\S/im;
   const ENV_NAME = /\.env(\.[\w-]+)?$/i;
+  const CREATE_TABLE = /(?:^|[\s;])create\s+(?:or\s+replace\s+)?(?:temp(?:orary)?\s+)?table\s+(?:if\s+not\s+exists\s+)?[\w"`[\].]+\s*\(/i;
+  const SQL_INSERT = /(?:^|[\s;])insert\s+into\s+[\w"`[\].]+[\s\S]{0,240}\bvalues\s*\(/i;
+  const MD_TABLE = /^\|.+\|\r?\n\|[\s:|-]+\|(?:\r?\n\|.+\|)/m;
+  const PLAIN_URL = /^https?:\/\/[^\s<>"{}|\\^`[\]]+$/i;
 
   const count = (text, re) => (text.match(re) || []).length;
   const parses = text => { try { JSON.parse(text); return true; } catch { return false; } };
 
-  const editor = (text, name, lang, run, opts) => ({ tool: "one-editor", search: "", payload: { v: 1, views: [[{ n: name, l: lang || "", t: text }], []], ...(run ? { run } : {}), ...(opts ? { opts } : {}) } });
-  const workbench = (tab, text) => ({ tool: "data-workbench", search: "?tab=" + tab, payload: { tab, text } });
-  const diagram = (tab, code) => ({ tool: "diagram-editor", search: tab === "mermaid" ? "" : "?tab=" + tab, payload: { tab, code } });
-  const fix = text => ({ tool: "fix-message-parser", search: "", payload: { text } });
-  const mt = text => { const fin = FinHandoff.finText(text), tab = FinHandoff.tabOf(fin); return { tool: "fin-message-workbench", search: "?tab=" + tab, payload: { tab, mode: "read", text: fin } }; };
+  const editor = (text, name, lang, run, opts, action) => ({ tool: "one-editor", search: "", ...(action ? { action } : {}), payload: { v: 1, views: [[{ n: name, l: lang || "", t: text }], []], ...(run ? { run } : {}), ...(opts ? { opts } : {}) } });
+  const editorCompare = (a, b) => ({ tool: "one-editor", search: "", action: "So sánh 2 cột bằng {tool}", payload: { v: 1, layout: "2col", compare: true, views: [[{ n: a.name, l: a.lang || "", t: a.text }], [{ n: b.name, l: b.lang || "", t: b.text }]] } });
+  const editorMany = items => ({ tool: "one-editor", search: "", action: "Mở nhiều tab bằng {tool}", payload: { v: 1, views: [items.map(x => ({ n: x.name, l: x.lang || "", t: x.text })), []] } });
+  const workbench = (tab, text, action) => ({ tool: "data-workbench", search: "?tab=" + tab, ...(action ? { action } : {}), payload: { tab, text } });
+  const workbenchDiff = (a, b, table = false) => ({ tool: "data-workbench", search: "?tab=diff", action: table ? "So sánh bảng bằng {tool}" : "So sánh bằng {tool}", payload: { tab: "diff", text: a, text2: b, ...(table ? { opts: { "df-mode": "table" } } : {}) } });
+  const diagram = (tab, code, extra = {}, action) => ({ tool: "diagram-editor", search: tab === "mermaid" ? "" : "?tab=" + tab, ...(action ? { action } : {}), payload: { tab, code, ...extra } });
+  const fix = (text, action) => ({ tool: "fix-message-parser", search: "", ...(action ? { action } : {}), payload: { text } });
+  const mt = (text, action) => { const fin = FinHandoff.finText(text), tab = FinHandoff.tabOf(fin); return { tool: "fin-message-workbench", search: "?tab=" + tab, ...(action ? { action } : {}), payload: { tab, mode: "read", text: fin } }; };
+  const mtDiff = (a, b) => { const fa = FinHandoff.finText(a), fb = FinHandoff.finText(b), tab = FinHandoff.tabOf(fa) || FinHandoff.tabOf(fb); return { tool: "fin-message-workbench", search: `?tab=${tab}&mode=diff`, action: "So sánh bằng {tool}", payload: { tab, mode: "diff", a: fa, b: fb } }; };
+
+  const hasSecret = (text, name = "") => SECRET.test(text) || ENV_NAME.test(name) || /\.har$/i.test(name);
 
   // A secret text only goes to One Editor, never through a link.
   function route(text, name = "") {
     const r = kindOf(text, name);
-    return r.secret || SECRET.test(text) || /\.har$/i.test(name) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
+    return r.secret || hasSecret(text, name) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
   }
 
   function kindOf(text, name) {
@@ -1612,13 +1820,79 @@ const ContentRouter = (() => {
     if (special && ["jsonl", "json", "xml"].includes(special.kind)) return found(special.label, workbench(special.kind === "jsonl" ? "convert" : "format", text));
     if (special && !["fix", "swift"].includes(special.kind)) return found(special.label, editor(text, name, special.lang, special.op, special.steps));
 
+    if (!byName && !/\r|\n/.test(head.trim()) && PLAIN_URL.test(head.trim())) {
+      return found("địa chỉ web (URL)", editor(text, name, ""), { hint: "Trong One Editor: bấm 🌐 Dịch để dịch trang web, hoặc mở API Test Studio." });
+    }
+
     const bracketLog = !byName && /^\[\d{1,4}[-/:.]\d{1,2}[-/:.]\d{1,4}/.test(head);
     let lang = bracketLog ? "Log" : byName || LangDetect.detect("", text).id;
     if (!byName && [LangDetect.PLAIN, "Properties files"].includes(lang) && Detect.data(text) === "toml" && /=\s*["'[{]/.test(text)) lang = "TOML";
     if (Object.hasOwn(DIAGRAMS, lang) && (byName || !text.includes("```"))) return found(lang, diagram(DIAGRAMS[lang], text));
     if (Object.hasOwn(WORKBENCH, lang)) return found(lang, workbench(WORKBENCH[lang], text));
+    if ((lang === "SQL" || (!byName && CREATE_TABLE.test(head.slice(0, 8000)))) && CREATE_TABLE.test(head.slice(0, 8000))) {
+      return { label: "SQL DDL (CREATE TABLE)", targets: [diagram("dbml", text, { fromSql: true }, "Vẽ ERD bằng {tool}"), editor(text, name, "SQL")] };
+    }
+    if ((lang === "SQL" || (!byName && SQL_INSERT.test(head.slice(0, 4000)))) && SQL_INSERT.test(head.slice(0, 4000))) {
+      return { label: "SQL INSERT", targets: [workbench("convert", text), editor(text, name, "SQL")] };
+    }
+    if ((!byName || lang === "Markdown") && MD_TABLE.test(head.slice(0, 4000)) && !head.includes("```")) {
+      return { label: "bảng Markdown", targets: [workbench("convert", text), editor(text, name, "Markdown")] };
+    }
     if (lang === LangDetect.PLAIN) return found("văn bản", editor(text, name, ""), { plain: true });
     return found(lang, editor(text, name, lang));
+  }
+
+  // Binary / large / non-UTF-8 file classification by extension.
+  function routeFile(name = "") {
+    const ext = (name.match(/\.([^./\\]+)$/) || [])[1]?.toLowerCase() || "";
+    if (ext === "pdf") return { label: "tài liệu PDF", kind: "pdf", hint: "Trong One Editor có thể xem, gộp, tách, nén, ký và khoá PDF offline." };
+    if (ext === "xlsx" || ext === "xlsm") return { label: "bảng tính Excel", kind: "xlsx", dwXlsx: true, hint: "Data Workbench mở dạng bảng CSV / Pivot; One Editor xem bảng và chạy SQL." };
+    if (ext === "xls") return { label: "bảng tính Excel cũ (.xls)", kind: "xls", unsupported: true, hint: "Định dạng .xls nhị phân cũ chưa được hỗ trợ — hãy lưu thành .xlsx hoặc .csv rồi mở lại." };
+    if (ext === "docx") return { label: "tài liệu Word", kind: "docx", hint: "One Editor xem và chuyển văn bản Word offline." };
+    if (["png", "jpg", "jpeg", "webp", "gif", "bmp", "ico", "avif"].includes(ext)) return { label: "hình ảnh", kind: "image", hint: "One Editor hỗ trợ xem ảnh, nhận chữ OCR và đổi định dạng offline." };
+    if (["db", "sqlite", "sqlite3"].includes(ext)) return { label: "cơ sở dữ liệu SQLite", kind: "sqlite", hint: "One Editor mở cơ sở dữ liệu SQLite và chạy truy vấn SQL offline." };
+    if (["zip", "tar", "gz", "tgz"].includes(ext)) return { label: "file nén", kind: "archive" };
+    if (ext === "eml") return { label: "email (.eml)", kind: "eml" };
+    if (ext === "sqlplan") return { label: "execution plan", kind: "sqlplan" };
+    return { label: "file", kind: "file" };
+  }
+
+  // Classify a group of >= 2 text files for diff / merge / multi-tab opening.
+  function routeMany(items) {
+    const tagged = items.map(it => {
+      const r = route(it.text, it.name), top = r.targets[0];
+      return { ...it, r, tool: top?.tool || "one-editor", tab: top?.payload?.tab || "", lang: top?.payload?.views?.[0]?.[0]?.l || "" };
+    });
+    const secret = tagged.some(x => x.r.secret);
+    const allMt = tagged.every(x => x.tool === "fin-message-workbench");
+    const allFix = tagged.every(x => x.tool === "fix-message-parser");
+    const allCsv = tagged.every(x => x.tool === "data-workbench" && x.tab === "csv");
+    const allData = tagged.every(x => x.tool === "data-workbench" && x.tab === "format");
+    const joinLogs = list => list.map(x => (x.name ? `// === ${x.name} ===\n` : "") + x.text).join("\n\n");
+
+    let label, targets;
+    if (tagged.length === 2) {
+      const [a, b] = tagged;
+      if (allMt) { label = "2 điện SWIFT MT"; targets = [mtDiff(a.text, b.text), mt(a.text + "\n\n" + b.text, "Đọc chung bằng {tool}"), editorCompare(a, b)]; }
+      else if (allFix) { label = "2 log FIX"; targets = [fix(joinLogs(tagged), "Gộp log bằng {tool}"), editorCompare(a, b)]; }
+      else if (allCsv) { label = "2 file bảng dữ liệu"; targets = [workbenchDiff(a.text, b.text, true), editorCompare(a, b)]; }
+      else if (allData) { label = "2 file dữ liệu"; targets = [workbenchDiff(a.text, b.text, false), editorCompare(a, b)]; }
+      else { label = "2 file văn bản"; targets = [editorCompare(a, b), workbenchDiff(a.text, b.text, false)]; }
+    } else {
+      if (allMt) { label = "{n} điện SWIFT MT"; targets = [mt(tagged.map(x => x.text).join("\n\n"), "Đọc chung bằng {tool}"), editorMany(tagged)]; }
+      else if (allFix) { label = "{n} log FIX"; targets = [fix(joinLogs(tagged), "Gộp log bằng {tool}"), editorMany(tagged)]; }
+      else { label = "{n} file văn bản"; targets = [editorMany(tagged)]; }
+    }
+    return secret ? { label, count: tagged.length, secret: true, targets: targets.filter(t => t.tool === "one-editor") } : { label, count: tagged.length, targets };
+  }
+
+  // Classify >= 2 binary / mixed files for One Editor multi-handle handoff.
+  function routeManyFiles(names) {
+    const kinds = names.map(n => routeFile(n).kind);
+    if (kinds.every(k => k === "pdf")) return { label: "{n} tài liệu PDF", hint: "Mở trong One Editor để xem hoặc gộp các file PDF offline." };
+    if (kinds.every(k => k === "image")) return { label: "{n} hình ảnh", hint: "Mở trong One Editor để xem, OCR hoặc đổi định dạng." };
+    if (kinds.every(k => k === "xlsx")) return { label: "{n} bảng tính Excel", hint: "Mở nhiều tab trong One Editor; hoặc thả từng file vào Data Workbench để sửa bảng & Pivot." };
+    return { label: "{n} mục", hint: "Các mục sẽ được chuyển sang One Editor." };
   }
 
   // First lines for the preview: control characters become visible, long lines are cut.
@@ -1630,32 +1904,63 @@ const ContentRouter = (() => {
     try { const t = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); return t.includes("\0") ? null : t; } catch { return null; }
   }
 
-  return { route, preview, decode };
+  return { route, routeFile, routeMany, routeManyFiles, preview, decode };
 })();
-// Passes a file or folder handle to One Editor (contract: docs/api-contracts/README.md). One Editor owns the database: it is never created or upgraded here.
+// Passes one or more file/folder handles to One Editor or Data Workbench (contract: docs/api-contracts/README.md).
+// One Editor owns its database: it is never created or upgraded here. Data Workbench's tiny handoff DB is created on demand.
 const FileHandoff = (() => {
-  const DB = "web_tool.one-editor", STORE = "meta", KEY = "handoff", MAX_AGE = 120000;
+  const DB = "web_tool.one-editor", DW_DB = "web_tool.dw-handoff", STORE = "meta", KEY = "handoff", MAX_AGE = 120000;
   const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("blocked")); });
+
+  async function writeEntry(db, record) {
+    if (!db.objectStoreNames.contains(STORE)) return "";
+    const t = db.transaction(STORE, "readwrite"), store = t.objectStore(STORE), now = Date.now();
+    const end = new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error || new Error("abort")); });
+    const old = await req(store.get(KEY));
+    store.put([...(Array.isArray(old) ? old.filter(x => x && now - x.at < MAX_AGE) : []), { ...record, at: now }], KEY);
+    await end;
+    return "?open=" + record.id;
+  }
+
+  async function openExisting(name, idb) {
+    if (typeof idb.databases !== "function" || !(await idb.databases()).some(d => d.name === name)) return null;
+    const opening = idb.open(name);
+    // The database vanished after the check: cancel instead of leaving an empty one behind.
+    opening.onupgradeneeded = () => opening.transaction.abort();
+    return req(opening);
+  }
 
   // → "?open=<id>", or "" when One Editor has never run here or the browser keeps no handles.
   async function send(handle, idb = indexedDB) {
-    if (!handle || typeof idb.databases !== "function" || !(await idb.databases()).some(d => d.name === DB)) return "";
-    const opening = idb.open(DB);
-    // The database vanished after the check: cancel instead of leaving an empty one behind.
-    opening.onupgradeneeded = () => opening.transaction.abort();
-    const db = await req(opening);
-    try {
-      if (!db.objectStoreNames.contains(STORE)) return "";
-      const t = db.transaction(STORE, "readwrite"), store = t.objectStore(STORE), id = crypto.randomUUID(), now = Date.now();
-      const end = new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error || new Error("abort")); });
-      const old = await req(store.get(KEY));
-      store.put([...(Array.isArray(old) ? old.filter(x => x && now - x.at < MAX_AGE) : []), { id, handle, dir: handle.kind === "directory", at: now }], KEY);
-      await end;
-      return "?open=" + id;
-    } finally { db.close(); }
+    if (!handle) return "";
+    const db = await openExisting(DB, idb);
+    if (!db) return "";
+    try { return await writeEntry(db, { id: crypto.randomUUID(), handle, dir: handle.kind === "directory" }); }
+    finally { db.close(); }
   }
 
-  return { send, DB, STORE, KEY, MAX_AGE };
+  // Multiple handles to One Editor → "?open=<id>", or "".
+  async function sendMany(handles, idb = indexedDB) {
+    const list = (handles || []).filter(Boolean).map(h => ({ handle: h, dir: h.kind === "directory" }));
+    if (!list.length) return "";
+    if (list.length === 1) return send(list[0].handle, idb);
+    const db = await openExisting(DB, idb);
+    if (!db) return "";
+    try { return await writeEntry(db, { id: crypto.randomUUID(), handles: list }); }
+    finally { db.close(); }
+  }
+
+  // One Excel handle to Data Workbench (?tab=csv&open=<id>) → "&open=<id>", or "".
+  async function sendToDw(handle, idb = indexedDB) {
+    if (!handle || typeof idb === "undefined") return "";
+    const opening = idb.open(DW_DB, 1);
+    opening.onupgradeneeded = () => { if (!opening.result.objectStoreNames.contains(STORE)) opening.result.createObjectStore(STORE); };
+    const db = await req(opening);
+    try { const s = await writeEntry(db, { id: crypto.randomUUID(), handle, dir: false }); return s ? "&" + s.slice(1) : ""; }
+    finally { db.close(); }
+  }
+
+  return { send, sendMany, sendToDw, DB, DW_DB, STORE, KEY, MAX_AGE };
 })();
 // Solar ↔ Vietnamese lunar date (Hồ Ngọc Đức's algorithm, UTC+7); jd = Julian day number of the civil date.
 const LunarCal = (() => {
@@ -1800,6 +2105,134 @@ const Holidays = (() => {
   }
 
   return { of };
+})();
+// Sự kiện lặp hằng năm theo Âm / Dương lịch (ngày giỗ, sinh nhật người thân, kỷ niệm) và xuất lịch .ics (RFC 5545).
+const AnnualEvents = (() => {
+  const KINDS = [
+    { id: "memorial", icon: "🕯️", label: "Ngày giỗ" },
+    { id: "birthday", icon: "🎂", label: "Sinh nhật" },
+    { id: "anniversary", icon: "💐", label: "Kỷ niệm" },
+    { id: "other", icon: "📌", label: "Khác" },
+  ];
+  const MAX_TITLE = 80, MAX_NOTE = 200;
+  const pad = n => String(n).padStart(2, "0");
+  const kindInfo = id => KINDS.find(k => k.id === id) || KINDS[3];
+
+  function sanitize(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const x of raw) {
+      if (!x || typeof x.id !== "string" || typeof x.title !== "string") continue;
+      const title = x.title.trim().slice(0, MAX_TITLE);
+      const calendar = x.calendar === "solar" ? "solar" : "lunar";
+      const d = Number(x.d), m = Number(x.m);
+      if (!title || !Number.isInteger(d) || !Number.isInteger(m) || m < 1 || m > 12) continue;
+      const maxD = calendar === "lunar" ? 30 : 31;
+      if (d < 1 || d > maxD) continue;
+      const kind = KINDS.some(k => k.id === x.kind) ? x.kind : "other";
+      out.push({ id: x.id, title, kind, calendar, d, m, note: String(x.note || "").trim().slice(0, MAX_NOTE) });
+    }
+    return out;
+  }
+
+  // Resolve all Julian Days an annual event falls on within a given solar year.
+  function resolveInSolarYear(ev, solarYear) {
+    if (solarYear < LunarCal.MIN_YEAR || solarYear > LunarCal.MAX_YEAR) return [];
+    if (ev.calendar === "solar") {
+      let d = ev.d, adjusted = false;
+      while (d > 28 && !LunarCal.validSolar(d, ev.m, solarYear)) { d--; adjusted = true; }
+      if (!LunarCal.validSolar(d, ev.m, solarYear)) return [];
+      return [{ jd: LunarCal.jdFromDate(d, ev.m, solarYear), adjusted, ev }];
+    }
+    const res = [];
+    for (const ly of [solarYear - 1, solarYear, solarYear + 1]) {
+      if (ly < LunarCal.MIN_YEAR || ly > LunarCal.MAX_YEAR) continue;
+      let jd = LunarCal.toJd(ev.d, ev.m, ly, false), adjusted = false;
+      if (jd === null && ev.d === 30) { jd = LunarCal.toJd(29, ev.m, ly, false); adjusted = true; }
+      if (jd === null) continue;
+      if (LunarCal.jdToDate(jd).y === solarYear) res.push({ jd, adjusted, ev });
+    }
+    return res;
+  }
+
+  // Fast map jd → Array<{ jd, adjusted, ev }> for one solar year.
+  function mapForYear(list, solarYear) {
+    const map = new Map();
+    for (const ev of list) {
+      for (const hit of resolveInSolarYear(ev, solarYear)) {
+        if (!map.has(hit.jd)) map.set(hit.jd, []);
+        map.get(hit.jd).push(hit);
+      }
+    }
+    return map;
+  }
+
+  function onJd(list, jd) {
+    const y = LunarCal.jdToDate(jd).y;
+    return mapForYear(list, y).get(jd) || [];
+  }
+
+  function upcoming(list, fromJd, withinDays = 60) {
+    const y0 = LunarCal.jdToDate(fromJd).y, y1 = LunarCal.jdToDate(fromJd + withinDays).y;
+    const out = [];
+    for (let y = y0; y <= y1; y++) {
+      for (const ev of list) {
+        for (const hit of resolveInSolarYear(ev, y)) {
+          const left = hit.jd - fromJd;
+          if (left >= 0 && left <= withinDays) out.push({ ...hit, daysLeft: left });
+        }
+      }
+    }
+    out.sort((a, b) => a.daysLeft - b.daysLeft || a.ev.title.localeCompare(b.ev.title));
+    return out;
+  }
+
+  // RFC 5545 escaping + 75-char line folding.
+  const icsEsc = s => String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+  const foldLine = line => line.length <= 75 ? line : line.replace(/(.{74})(?=.)/g, "$1\r\n ");
+  const ymd = jd => { const s = LunarCal.jdToDate(jd); return `${s.y}${pad(s.m)}${pad(s.d)}`; };
+
+  function toIcs(list, startYear, years = 3, opts = {}) {
+    const includeHolidays = !!opts.includeHolidays;
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//web_tool//Vietnamese Lunar Calendar//VI",
+      "CALSCALE:GREGORIAN",
+      "X-WR-CALNAME:Lich Van Nien",
+    ];
+    const addEvent = (uid, jd, summary, desc) => {
+      lines.push("BEGIN:VEVENT", `UID:${uid}@web-tool-lunar`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(jd)}`,
+        `DTEND;VALUE=DATE:${ymd(jd + 1)}`, foldLine(`SUMMARY:${icsEsc(summary)}`));
+      if (desc) lines.push(foldLine(`DESCRIPTION:${icsEsc(desc)}`));
+      lines.push("END:VEVENT");
+    };
+    const count = Math.max(1, Math.min(10, Number(years) || 3));
+    for (let y = startYear; y < startYear + count; y++) {
+      for (const ev of list) {
+        for (const hit of resolveInSolarYear(ev, y)) {
+          const calTag = ev.calendar === "lunar" ? `${ev.d}/${ev.m} AL` : `${ev.d}/${ev.m} DL`;
+          const desc = [calTag, hit.adjusted ? "Dieu chinh thang thieu" : "", ev.note].filter(Boolean).join(" - ");
+          addEvent(`${ev.id}-${hit.jd}`, hit.jd, `${kindInfo(ev.kind).icon} ${ev.title}`, desc);
+        }
+      }
+      if (includeHolidays) {
+        const from = LunarCal.jdFromDate(1, 1, y), to = LunarCal.jdFromDate(31, 12, y);
+        for (let jd = from; jd <= to; jd++) {
+          const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd);
+          for (const h of Holidays.of(s.d, s.m, l, y)) {
+            if (!h.lunar) continue;
+            addEvent(`hol-${jd}-${l.m}-${l.d}`, jd, h.name, `${l.d}/${l.m} AL`);
+          }
+        }
+      }
+    }
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  return { KINDS, kindInfo, sanitize, resolveInSolarYear, mapForYear, onJd, upcoming, toIcs };
 })();
 // Ngày giao dịch chứng khoán Việt Nam (HOSE/HNX): bảng nghỉ sàn chính thức 2025–2027, suy dự kiến theo Holidays cho năm khác, T+n, đếm phiên, adjust.
 const TradingDays = (() => {
@@ -2149,6 +2582,85 @@ const TodayFacts = (() => {
 
   return { of };
 })();
+// Pure: personal reminders for the "Today" strip read strictly from localStorage (no network, no DOM).
+const TodayPersonal = (() => {
+  const CAL = "web_tool.vietnamese-lunar-calendar.";
+  const WINDOW_DAYS = 7;
+
+  function parse(store, key) {
+    try { const raw = store.getItem(key); return raw == null ? null : JSON.parse(raw); } catch { return null; }
+  }
+
+  function keysOf(store) {
+    const out = [];
+    try { for (let i = 0; i < store.length; i++) { const k = store.key(i); if (typeof k === "string") out.push(k); } } catch { /* blocked */ }
+    return out;
+  }
+
+  function collect(store, now = new Date()) {
+    const empty = { studyDue: 0, studyResume: null, calcDue: 0, events: [], dayNotes: 0 };
+    if (!store) return empty;
+    const ts = now.getTime(), iso = QuoteModel.vnIso(now), jd = TradingDays.fromIso(iso);
+    if (!Number.isInteger(jd)) return empty;
+
+    const dueHashes = new Set();
+    let resume = null;
+    for (const k of keysOf(store)) {
+      const m = /^study\.([a-z0-9-]+)\.(wrong|srs|exam)$/.exec(k);
+      if (!m) continue;
+      const [, slug, kind] = m;
+      if (slug === "calc" || slug === "hub") continue;
+      const data = parse(store, k);
+      if (!data || typeof data !== "object" || Array.isArray(data)) continue;
+      if (kind === "wrong") {
+        for (const [h, v] of Object.entries(data)) if (v && typeof v === "object" && Number(v.miss) > 0 && (v.dueAt || 0) <= ts) dueHashes.add(h);
+      } else if (kind === "srs") {
+        for (const [h, v] of Object.entries(data)) if (v && typeof v === "object" && (v.dueAt || 0) <= ts) dueHashes.add(h);
+      } else if (kind === "exam" && Array.isArray(data.qs) && data.qs.length) {
+        const at = Number(data.startAt) || 0;
+        if (!resume || at > resume.at) resume = { code: slug.toUpperCase(), at };
+      }
+    }
+
+    let calcDue = 0;
+    const mastery = parse(store, "study.calc.mastery");
+    if (mastery && typeof mastery === "object" && !Array.isArray(mastery)) {
+      for (const v of Object.values(mastery)) if (v && typeof v.dueAt === "number" && Number.isFinite(v.dueAt) && v.dueAt <= ts) calcDue++;
+    }
+
+    const events = [];
+    const rawEvents = parse(store, CAL + "annualEvents");
+    if (Array.isArray(rawEvents) && rawEvents.length && typeof AnnualEvents !== "undefined") {
+      const list = AnnualEvents.sanitize(rawEvents);
+      const y0 = Number(iso.slice(0, 4)), yEnd = Number(TradingDays.toIso(jd + WINDOW_DAYS).slice(0, 4));
+      const years = yEnd > y0 ? [y0, yEnd] : [y0];
+      const seen = new Set();
+      for (const ev of list) {
+        for (const y of years) {
+          for (const hit of AnnualEvents.resolveInSolarYear(ev, y)) {
+            const days = hit.jd - jd;
+            if (days < 0 || days > WINDOW_DAYS) continue;
+            const idKey = `${ev.id}:${hit.jd}`;
+            if (seen.has(idKey)) continue;
+            seen.add(idKey);
+            events.push({ title: ev.title, kind: ev.kind, icon: AnnualEvents.kindInfo(ev.kind).icon, days, iso: TradingDays.toIso(hit.jd) });
+          }
+        }
+      }
+      events.sort((a, b) => a.days - b.days || a.title.localeCompare(b.title));
+    }
+
+    let dayNotes = 0;
+    const rawNotes = parse(store, CAL + "dayNotes");
+    if (Array.isArray(rawNotes)) {
+      for (const n of rawNotes) if (n && Number.isInteger(n.jd) && n.jd === jd && typeof n.text === "string" && n.text.trim()) dayNotes++;
+    }
+
+    return { studyDue: dueHashes.size, studyResume: resume ? resume.code : null, calcDue, events, dayNotes };
+  }
+
+  return { collect, WINDOW_DAYS };
+})();
 // Who owns which localStorage key: the longest matching prefix wins. A new tool must be listed here (tests/hub-backup.test.js scans the sources).
 // skip: caches that are downloaded again anyway. own: personal data, said so next to the size. idb: handled through One Editor's own profile file.
 const STORAGE_GROUPS = [
@@ -2166,14 +2678,79 @@ const STORAGE_GROUPS = [
   { id: "home", name: "Trang chủ, giao diện chung", prefixes: ["web_tool.home", "web_tool.theme", "web_tool.lang", "web-tool.ui-size", "web-tool.data-masking"] },
   { id: "other", name: "Khác", prefixes: ["web_tool."] },
 ];
+// Password protection (WebCrypto): PBKDF2-SHA-256 600 000 rounds → AES-GCM 256. Share link "#enc:" = base64url(version 1 | salt 16 | iv 12 | ciphertext of the "pako:…" payload); the password is never in the link or stored.
+const Crypt = (() => {
+  const ITER = 600000, te = new TextEncoder(), td = new TextDecoder();
+  const b64u = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const bad = () => new Error(T("Sai mật khẩu hoặc dữ liệu đã hỏng."));
+
+  async function key(pw, salt, iterations = ITER) {
+    const base = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  const salt = () => crypto.getRandomValues(new Uint8Array(16));
+
+  // Text ⇄ { iv, ct } with an already derived key (locked notes keep the key in memory while unlocked).
+  async function seal(text, k) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, te.encode(text)));
+    return { iv: b64u(iv), ct: b64u(ct) };
+  }
+  async function unseal(rec, k) {
+    try { return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(rec.iv) }, k, unb64u(rec.ct))); } catch { throw bad(); }
+  }
+
+  async function encodeLink(obj, pw) {
+    const s = salt(), iv = crypto.getRandomValues(new Uint8Array(12)), plain = te.encode(await ShareCodec.encode(obj));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(pw, s), plain)), all = new Uint8Array(29 + ct.length);
+    all[0] = 1; all.set(s, 1); all.set(iv, 17); all.set(ct, 29);
+    return "enc:" + b64u(all);
+  }
+  // Any failure (wrong password, cut link, tampering) is the same message: nothing about the content leaks.
+  async function decodeLink(hash, pw) {
+    let obj;
+    try {
+      const all = unb64u(hash.replace(/^enc:/, ""));
+      if (all[0] !== 1) throw bad();
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(17, 29) }, await key(pw, all.subarray(1, 17)), all.subarray(29));
+      obj = await ShareCodec.decode(td.decode(plain));
+    } catch { throw bad(); }
+    if (!obj) throw bad();
+    return obj;
+  }
+
+  // Password dialog → the password, or null when cancelled; confirm asks twice; at least 8 characters.
+  function ask({ title, confirm = false }) {
+    const dlg = $("pwDlg"), a = $("pwInput"), b = $("pwInput2"), msg = $("pwMsg");
+    $("pwTitle").textContent = title;
+    a.value = b.value = ""; msg.textContent = "";
+    b.hidden = !confirm;
+    return new Promise(done => {
+      dlg.querySelector("form").onsubmit = e => {
+        if (e.submitter && e.submitter.value === "cancel") return;
+        const err = a.value.length < 8 ? T("Mật khẩu cần ít nhất 8 ký tự.") : confirm && a.value !== b.value ? T("Hai lần nhập không khớp.") : "";
+        if (err) { e.preventDefault(); msg.textContent = err; }
+      };
+      dlg.onclose = () => { const pw = dlg.returnValue === "ok" ? a.value : null; a.value = b.value = ""; done(pw); };
+      dlg.returnValue = "";
+      dlg.showModal();
+      a.focus();
+    });
+  }
+
+  return { key, salt, seal, unseal, encodeLink, decodeLink, ask, b64u, unb64u, bad, ITER };
+})();
 // Pure: one backup file for every tool. Values stay the exact strings found in localStorage; they are never parsed here.
-// { app: "web_tool.hub", version: 1, exportedAt, origin, tools: { <group>: { <key>: "<string>" } }, oneEditor? }
+// Plain:     { app: "web_tool.hub", version: 1, exportedAt, origin, tools: { <group>: { <key>: "<string>" } }, oneEditor? }
+// Encrypted: { app: "web_tool.hub", version: 1, encrypted: true, kdf: "pbkdf2-sha256", iter, salt, iv, ct }
 const HubBackup = (() => {
   const APP = "web_tool.hub", VERSION = 1, STUDY = "web_tool.study", MAX_BYTES = 200 * 1024 * 1024, MAX_KEY = 300;
+  const DAY = 86400000, BACKUP_DAYS = 14, SNOOZE_DAYS = 7, LS_QUOTA = 5 * 1024 * 1024, MIN_ITER = 100000, MAX_ITER = 2000000;
   const fail = code => Object.assign(new Error(code), { code });
   const isBackup = head => /^\ufeff?\s*\{\s*"app"\s*:\s*"(?:web_tool\.(?:hub|study)|one-editor-(?:profile|library))"/.test(head);
   const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
   const PREFIXES = STORAGE_GROUPS.flatMap(g => g.prefixes.map(p => [p, g])).sort((a, b) => b[0].length - a[0].length);
+  const PERSONAL_IDS = new Set(STORAGE_GROUPS.filter(g => g.own || g.id === "study").map(g => g.id));
 
   // → the group a key belongs to, or null for a key of something else (or a cache).
   function groupOf(key) {
@@ -2191,10 +2768,38 @@ const HubBackup = (() => {
     return out;
   }
 
+  // Approximate UTF-16 byte footprint across all localStorage keys vs standard ~5 MB browser quota.
+  function storageUsage(store) {
+    let backupBytes = 0, cacheBytes = 0, otherBytes = 0;
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i), v = store.getItem(k);
+      if (typeof k !== "string" || typeof v !== "string") continue;
+      const b = (k.length + v.length) * 2;
+      const owner = PREFIXES.find(([p]) => k.startsWith(p))?.[1];
+      if (!owner) otherBytes += b;
+      else if (owner.skip?.test(k)) cacheBytes += b;
+      else backupBytes += b;
+    }
+    const totalBytes = backupBytes + cacheBytes + otherBytes;
+    const pct = Math.min(100, Math.round((totalBytes / LS_QUOTA) * 1000) / 10);
+    return { backupBytes, cacheBytes, otherBytes, totalBytes, quotaBytes: LS_QUOTA, pct };
+  }
+
+  // Should we gently remind the user to back up? Only when personal / study data exists.
+  function reminder({ tools = {}, hasEditor = false, backupAt = 0, snoozeUntil = 0, now = Date.now() }) {
+    const hasPersonal = hasEditor || Object.keys(tools).some(id => PERSONAL_IDS.has(id) && Object.keys(tools[id] || {}).length > 0);
+    const days = backupAt > 0 && now >= backupAt ? Math.floor((now - backupAt) / DAY) : null;
+    if (!hasPersonal) return { due: false, hasPersonal: false, days };
+    if (snoozeUntil > 0 && now < snoozeUntil) return { due: false, hasPersonal: true, days };
+    const due = !backupAt || now - backupAt >= BACKUP_DAYS * DAY;
+    return { due, hasPersonal: true, days };
+  }
+
   const build = ({ tools, oneEditor, origin = "", now = new Date() }) => ({ app: APP, version: VERSION, exportedAt: now.toISOString(), origin, tools, ...(oneEditor ? { oneEditor } : {}) });
   const size = items => Object.entries(items).reduce((n, [k, v]) => n + k.length + v.length, 0);
 
-  // Untrusted text → { exportedAt, tools, oneEditor, ignored }; keys are grouped again here, the file's own grouping is not trusted. Throws .code "big" | "json" | "format" | "newer" | "profile" | "empty".
+  // Untrusted text → { exportedAt, tools, oneEditor, ignored }; keys are grouped again here, the file's own grouping is not trusted.
+  // Throws .code "big" | "json" | "format" | "newer" | "profile" | "empty" | "encrypted".
   function parse(text) {
     if (text.length > MAX_BYTES) throw fail("big");
     let o;
@@ -2203,6 +2808,11 @@ const HubBackup = (() => {
     if (o?.app !== APP && o?.app !== STUDY) throw fail("format");
     if (!Number.isInteger(o.version) || o.version < 1) throw fail("format");
     if (o.version > VERSION) throw fail("newer");
+    if (o.app === APP && o.encrypted === true) {
+      if (o.kdf !== "pbkdf2-sha256" || !Number.isInteger(o.iter) || o.iter < MIN_ITER || o.iter > MAX_ITER
+        || typeof o.salt !== "string" || !o.salt || typeof o.iv !== "string" || !o.iv || typeof o.ct !== "string" || !o.ct) throw fail("format");
+      throw Object.assign(fail("encrypted"), { envelope: { salt: o.salt, iv: o.iv, ct: o.ct, iter: o.iter } });
+    }
     const sources = o.app === STUDY ? [o.data] : isObj(o.tools) ? Object.values(o.tools) : [];
     const tools = {};
     let ignored = 0;
@@ -2214,6 +2824,17 @@ const HubBackup = (() => {
     const oneEditor = isObj(o.oneEditor) && o.oneEditor.app === "one-editor-profile" ? o.oneEditor : null;
     if (!Object.keys(tools).length && !oneEditor) throw fail("empty");
     return { exportedAt: typeof o.exportedAt === "string" ? o.exportedAt.slice(0, 40) : "", tools, oneEditor, ignored };
+  }
+
+  async function encrypt(payload, pw, crypt = Crypt) {
+    const salt = crypt.salt(), k = await crypt.key(pw, salt, crypt.ITER), sealed = await crypt.seal(JSON.stringify(payload), k);
+    return { app: APP, version: VERSION, encrypted: true, kdf: "pbkdf2-sha256", iter: crypt.ITER, salt: crypt.b64u(salt), iv: sealed.iv, ct: sealed.ct };
+  }
+
+  async function decrypt(envelope, pw, crypt = Crypt) {
+    const k = await crypt.key(pw, crypt.unb64u(envelope.salt), envelope.iter);
+    const plain = await crypt.unseal(envelope, k);
+    return parse(plain);
   }
 
   // Items of one group against this browser → { fresh, same, diff } counts.
@@ -2253,7 +2874,7 @@ const HubBackup = (() => {
   // Values that could not be put back → a backup file the user can import again.
   const rescue = (lost, origin) => build({ tools: Object.entries(lost).reduce((o, [k, v]) => { (o[groupOf(k).id] ??= {})[k] = v; return o; }, {}), origin });
 
-  return { APP, VERSION, MAX_BYTES, isBackup, rescue, groupOf, collect, build, size, parse, compare, apply, undo };
+  return { APP, VERSION, MAX_BYTES, BACKUP_DAYS, SNOOZE_DAYS, LS_QUOTA, isBackup, rescue, groupOf, collect, storageUsage, reminder, build, size, parse, encrypt, decrypt, compare, apply, undo };
 })();
 // [[Note name]] links, pure (node test): name → key, names used in a text, front matter (aliases / tags), key → note ID kept per note ("refs"), and the ID remap of a profile import.
 const NoteRefs = (() => {
@@ -2678,7 +3299,9 @@ const OneEditorReader = (() => {
 })();
 // Home page choices in localStorage["web_tool.home"]; read again before every write so two open tabs do not undo each other.
 const HomeState = (() => {
-  const KEY = "web_tool.home";
+  const KEY = "web_tool.home", MAX_PIN_OPS = 8, MAX_RECENT_OPS = 6, MAX_OP_KEY = 120;
+
+  const validOpKey = k => typeof k === "string" && k.length > 1 && k.length <= MAX_OP_KEY && k.includes("|");
 
   function clean(raw, ids) {
     const o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, known = new Set(ids);
@@ -2690,6 +3313,22 @@ const HomeState = (() => {
     if (o.view === "compact" || o.view === "full") out.view = o.view;
     if (typeof o.facts === "boolean") out.facts = o.facts;
     if (o.today === false) out.today = false;
+    if (Array.isArray(o.pinOps)) {
+      const pinOps = [...new Set(o.pinOps.filter(validOpKey))].slice(0, MAX_PIN_OPS);
+      if (pinOps.length) out.pinOps = pinOps;
+    }
+    if (Array.isArray(o.recentOps)) {
+      const seenOp = new Set(), recentOps = [];
+      for (const item of o.recentOps) {
+        if (!Array.isArray(item) || !validOpKey(item[0]) || !Number.isFinite(item[1]) || seenOp.has(item[0])) continue;
+        seenOp.add(item[0]);
+        recentOps.push([item[0], item[1]]);
+      }
+      recentOps.sort((a, b) => b[1] - a[1]);
+      if (recentOps.length) out.recentOps = recentOps.slice(0, MAX_RECENT_OPS);
+    }
+    if (Number.isFinite(o.backupAt) && o.backupAt > 0) out.backupAt = o.backupAt;
+    if (Number.isFinite(o.backupSnooze) && o.backupSnooze > 0) out.backupSnooze = o.backupSnooze;
     return out;
   }
 
@@ -2701,14 +3340,15 @@ const HomeState = (() => {
     const update = fn => {
       const s = read();
       fn(s);
-      memory = s;
-      try { store().setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked: the choice lasts until reload */ }
-      return s;
+      const next = clean(s, ids);
+      memory = next;
+      try { store().setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked: the choice lasts until reload */ }
+      return next;
     };
     return { read, update };
   }
 
-  return { KEY, clean, create };
+  return { KEY, MAX_PIN_OPS, MAX_RECENT_OPS, clean, create };
 })();
 // Search over every feature: accents ignored, entries with every word win (else those with most of them), the sentence counts more than the extra search words.
 const FeatureSearch = (() => {
@@ -2716,12 +3356,18 @@ const FeatureSearch = (() => {
   const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
   const flat = s => " " + fold(s).replace(/[^\p{L}\p{N}#+]+/gu, " ").trim() + " ";
   const FILLER = new Set("toi muon can cach lam sao de cua cho mot cac nhung va how do i want to the a an in of my".split(" "));
+  const opKey = e => `${e.tool}|${e.go}`;
 
-  // lists: [{ tool: [[go, vi, en, words, demo, net]] }]; tools: { id: { vi, en, words, net } } — the tools themselves are entries too.
+  // lists: [{ tool: [[go, vi, en, words, demo, net]] }]; tools: { id: { vi, en, words, net, virtual? } } — non-virtual tools are entries too.
   function build(lists, tools) {
-    const entry = (tool, [go, vi, en, words = "", demo = "", net = ""], isTool = false) => ({ tool, go, vi, en, demo, isTool, net: net === "net" || tools[tool].net === "on", title: flat(vi + " " + en), more: flat(words) });
+    const entry = (tool, [go, vi, en, words = "", demo = "", net = ""], isTool = false) => ({
+      tool, go, vi, en, demo, isTool,
+      net: net === "net" || tools[tool]?.net === "on",
+      title: flat(vi + " " + en),
+      more: flat(words),
+    });
     return [
-      ...Object.entries(tools).map(([id, t]) => entry(id, ["", t.vi, t.en, t.words], true)),
+      ...Object.entries(tools).filter(([, t]) => !t.virtual).map(([id, t]) => entry(id, ["", t.vi, t.en, t.words], true)),
       ...lists.flatMap(l => Object.entries(l).flatMap(([tool, rows]) => rows.map(r => entry(tool, r)))),
     ];
   }
@@ -2751,42 +3397,76 @@ const FeatureSearch = (() => {
     return [...first, ...rest].slice(0, MAX);
   }
 
-  return { build, search, fold };
+  return { build, search, fold, opKey };
 })();
-// Result list under the search box (combobox + listbox): ↑ ↓ choose, Enter opens, Ctrl+Enter opens a new tab.
+// Result list under the search box (combobox + listbox): ↑ ↓ choose, Enter opens, Ctrl+Enter opens a new tab; also shows pinned & recent shortcuts when the box is focused empty.
 const FeatureResults = (() => {
   const box = document.getElementById("results"), q = document.getElementById("q");
   const PLAIN_HINT = "Trong One Editor: bấm 📖 “Tôi muốn…” rồi tìm việc này", TRANSLATE_HINT = "Trong One Editor: bôi đen chữ rồi bấm 🌐";
-  let entries = null, shown = [], at = 0, deps = null;
+  const STUDY_CARD = { id: "study", vi: "Ôn thi chứng chỉ", mark: "🎓" };
+  let entries = null, byKey = null, shown = [], at = -1, emptyMode = false, openEmpty = false, deps = null;
 
   // One Editor operations start from its share link format, on an empty temporary tab.
   const runHash = op => "#base64:" + btoa(JSON.stringify({ v: 1, views: [[{ n: "", t: "" }], []], run: op }));
-  const url = (e, go = e.go) => `tools/${e.tool}.html` + (go.startsWith("run:") ? runHash(go.slice(4)) : go);
+  const url = (e, go = e.go) => e.tool === "study" ? go : `tools/${e.tool}.html` + (go.startsWith("run:") ? runHash(go.slice(4)) : go);
 
-  function index() {
+  function ensureIndex() {
+    if (entries) return entries;
     const tools = Object.fromEntries(deps.cards.map(c => [c.id, { vi: c.vi, en: HOME_EN[c.vi] || c.vi, words: TOOL_CARDS[c.id].kw, net: TOOL_CARDS[c.id].net }]));
-    return FeatureSearch.build([FEATURES_OTHER, FEATURES_GENERATED], tools);
+    tools.study = { vi: STUDY_CARD.vi, en: HOME_EN[STUDY_CARD.vi] || STUDY_CARD.vi, words: "", net: "off", virtual: true };
+    entries = FeatureSearch.build([FEATURES_OTHER, FEATURES_GENERATED], tools);
+    byKey = new Map(entries.filter(e => !e.isTool).map(e => [FeatureSearch.opKey(e), e]));
+    return entries;
   }
 
+  const cardOf = tool => tool === "study" ? STUDY_CARD : deps.cards.find(c => c.id === tool);
   const span = (cls, text) => Object.assign(document.createElement("span"), { className: cls, textContent: text });
   const label = e => (I18n.lang === "en" ? e.en : e.vi);
 
-  function row(e, i) {
-    const wrap = document.createElement("div"), a = document.createElement("a"), text = span("res-text", ""), card = deps.cards.find(c => c.id === e.tool);
+  function recordOp(e) {
+    if (e.tool !== "study") deps.seen(e.tool);
+    if (e.isTool || !deps.state) return;
+    const k = FeatureSearch.opKey(e), now = Date.now();
+    deps.state.update(s => {
+      const rest = (s.recentOps || []).filter(([x]) => x !== k);
+      s.recentOps = [[k, now], ...rest].slice(0, HomeState.MAX_RECENT_OPS);
+    });
+  }
+
+  function togglePinOp(e) {
+    if (e.isTool || !deps.state) return;
+    const k = FeatureSearch.opKey(e);
+    deps.state.update(s => {
+      const list = s.pinOps || [];
+      s.pinOps = list.includes(k) ? list.filter(x => x !== k) : [...list, k].slice(-HomeState.MAX_PIN_OPS);
+    });
+    render(deps.state.read());
+  }
+
+  function row(e, i, pinSet) {
+    const wrap = document.createElement("div"), a = document.createElement("a"), text = span("res-text", ""), card = cardOf(e.tool);
     wrap.className = "res-row"; wrap.setAttribute("role", "presentation");
     a.className = "res"; a.id = "res" + i; a.href = url(e); a.dataset.tool = e.tool; a.tabIndex = -1; a.setAttribute("role", "option");
     const hint = e.tool === "one-editor" && !e.go && !e.isTool ? " · " + T(e.net ? TRANSLATE_HINT : PLAIN_HINT) : "";
     text.append(span("res-name", label(e)), span("res-tool", e.isTool ? T("Mở công cụ") : T(card.vi) + hint));
     a.append(span("mark", card.mark), text);
     if (e.net) a.append(span("net on", T("Cần mạng")));
-    a.onclick = () => deps.seen(e.tool);
+    a.onclick = () => recordOp(e);
     a.onmousemove = () => { if (at !== i) mark(i); };
     wrap.append(a);
     if (e.demo && e.go !== "?demo=" + e.demo) {
       const d = Object.assign(document.createElement("a"), { className: "res-demo", href: url(e, sampleLink(e)), textContent: T("Mẫu") });
       d.setAttribute("aria-label", T("Mở với dữ liệu mẫu") + ": " + label(e));
-      d.onclick = () => deps.seen(e.tool);
+      d.onclick = () => recordOp(e);
       wrap.append(d);
+    }
+    if (!e.isTool && deps.state) {
+      const pinned = pinSet.has(FeatureSearch.opKey(e));
+      const p = Object.assign(document.createElement("button"), { type: "button", className: "res-pin", textContent: pinned ? "★" : "☆", title: T("Ghim / bỏ ghim tác vụ") });
+      p.setAttribute("aria-pressed", String(pinned));
+      p.setAttribute("aria-label", T("Ghim / bỏ ghim tác vụ") + ": " + label(e));
+      p.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); togglePinOp(e); };
+      wrap.append(p);
     }
     return wrap;
   }
@@ -2795,29 +3475,78 @@ const FeatureResults = (() => {
   function mark(i) {
     at = i;
     box.querySelectorAll(".res").forEach((a, k) => a.setAttribute("aria-selected", k === i));
-    if (shown.length) q.setAttribute("aria-activedescendant", "res" + i); else q.removeAttribute("aria-activedescendant");
+    if (i >= 0 && i < shown.length) q.setAttribute("aria-activedescendant", "res" + i); else q.removeAttribute("aria-activedescendant");
   }
 
-  // → number of results shown
+  function shortcuts(prefer) {
+    ensureIndex();
+    const out = [], used = new Set();
+    for (const k of prefer.pinOps || []) { const e = byKey.get(k); if (e && !used.has(k)) { used.add(k); out.push(e); } }
+    for (const [k] of prefer.recentOps || []) { const e = byKey.get(k); if (e && !used.has(k)) { used.add(k); out.push(e); } }
+    return out.slice(0, 8);
+  }
+
+  // → number of search results shown (0 in empty shortcut mode so empty-filter card messages stay accurate)
   function render(prefer) {
     const text = q.value.trim(), closed = box.hidden;
+    const pinSet = new Set(prefer.pinOps || []);
     box.setAttribute("aria-label", T("Kết quả tìm"));
-    shown = text ? FeatureSearch.search(entries ??= index(), text, prefer) : [];
-    box.replaceChildren(...shown.map(row));
+    if (text) {
+      emptyMode = false;
+      shown = FeatureSearch.search(ensureIndex(), text, prefer);
+    } else if (openEmpty) {
+      emptyMode = true;
+      shown = shortcuts(prefer);
+    } else {
+      emptyMode = false;
+      shown = [];
+    }
+    const items = shown.map((e, i) => row(e, i, pinSet));
+    if (shown.length && emptyMode) {
+      const head = document.createElement("div");
+      head.className = "res-head"; head.setAttribute("role", "presentation");
+      head.append(span("res-scope-note", T("Tác vụ đã ghim & vừa dùng")));
+      if ((prefer.recentOps || []).length) {
+        const clr = Object.assign(document.createElement("button"), { type: "button", className: "res-scope-btn", textContent: T("Xoá gần đây") });
+        clr.onclick = ev => { ev.stopPropagation(); deps.state.update(s => { delete s.recentOps; }); render(deps.state.read()); };
+        head.append(clr);
+      }
+      items.unshift(head);
+    } else if (shown.length && deps.getCat?.() && deps.getCat() !== "all") {
+      const head = document.createElement("div"), btn = document.createElement("button");
+      head.className = "res-head"; head.setAttribute("role", "presentation");
+      btn.type = "button"; btn.className = "res-scope-btn"; btn.textContent = T("Hiện tất cả thẻ");
+      btn.onclick = () => deps.resetCat?.();
+      head.append(span("res-scope-note", T("Kết quả trên tất cả công cụ")), btn);
+      items.unshift(head);
+    }
+    box.replaceChildren(...items);
     box.hidden = !shown.length;
     q.setAttribute("aria-expanded", shown.length > 0);
     // The on-screen keyboard covers the lower half: bring the search box to the top.
-    if (closed && shown.length && matchMedia("(pointer: coarse)").matches) q.scrollIntoView({ block: "start" });
-    mark(0);
-    return shown.length;
+    if (closed && shown.length && !emptyMode && matchMedia("(pointer: coarse)").matches) q.scrollIntoView({ block: "start" });
+    mark(emptyMode ? -1 : shown.length ? 0 : -1);
+    return emptyMode ? 0 : shown.length;
+  }
+
+  function closeShortcuts() {
+    if (!openEmpty) return;
+    openEmpty = false;
+    if (!q.value.trim()) render(deps.state ? deps.state.read() : { pins: [], seen: {} });
   }
 
   function onKey(e) {
     if (!shown.length) return false;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { mark((at + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length); box.querySelector("#res" + at).scrollIntoView({ block: "nearest" }); }
-    else if (e.key === "Enter") {
-      deps.seen(shown[at].tool);
-      if (e.ctrlKey || e.metaKey) open(url(shown[at]), "_blank", "noopener"); else location.href = url(shown[at]);
+    if (e.key === "Escape" && emptyMode) { closeShortcuts(); e.preventDefault(); return true; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const next = at < 0 ? (e.key === "ArrowDown" ? 0 : shown.length - 1) : (at + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
+      mark(next);
+      box.querySelector("#res" + next)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      if (at < 0) return false;
+      const target = shown[at];
+      recordOp(target);
+      if (e.ctrlKey || e.metaKey) open(url(target), "_blank", "noopener"); else location.href = url(target);
     } else return false;
     e.preventDefault();
     return true;
@@ -2826,13 +3555,15 @@ const FeatureResults = (() => {
   // Built when the page is idle, so the first key does not wait for it.
   function init(d) {
     deps = d;
-    const early = () => { entries ??= index(); };
+    q.addEventListener("focus", () => { if (!q.value.trim()) { openEmpty = true; render(deps.state ? deps.state.read() : { pins: [], seen: {} }); } });
+    document.addEventListener("click", e => { if (openEmpty && e.target !== q && !box.contains(e.target)) closeShortcuts(); });
+    const early = () => { ensureIndex(); };
     if (window.requestIdleCallback) requestIdleCallback(early, { timeout: 3000 }); else setTimeout(early, 1500);
   }
 
   return { init, render, onKey, url };
 })();
-// One row under the search box: date, session, settlement, next closure, futures expiry. Computed here, no network.
+// One row under the search box: date, session, settlement, next closure, futures expiry, plus local personal reminders when present. No network.
 const TodayStrip = (() => {
   const bar = document.getElementById("today"), on = document.getElementById("today-on");
   const DAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -2842,35 +3573,57 @@ const TodayStrip = (() => {
 
   const dm = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7);
   const sure = (text, x) => text + (x.estimated ? " " + T("(dự kiến)") : "");
+  const safeStore = () => { try { return localStorage; } catch { return null; } };
 
-  function items(f) {
+  function items(f, me) {
     const cal = "vietnamese-lunar-calendar", out = [
-      [cal, "", `${T(DAYS[f.weekday])} ${dm(f.iso)}/${f.iso.slice(0, 4)} · ${T(f.lunar.leap ? "âm {d}/{m} nhuận" : "âm {d}/{m}", f.lunar)}`],
-      ["vn-stock-price-board", "", T(PHASES[f.phase]), LIVE.has(f.phase) ? "live" : ""],
+      [`tools/${cal}.html`, cal, `${T(DAYS[f.weekday])} ${dm(f.iso)}/${f.iso.slice(0, 4)} · ${T(f.lunar.leap ? "âm {d}/{m} nhuận" : "âm {d}/{m}", f.lunar)}`],
+      ["tools/vn-stock-price-board.html", "vn-stock-price-board", T(PHASES[f.phase]), LIVE.has(f.phase) ? "live" : ""],
     ];
-    if (f.buy) out.push([cal, "?trading=1", sure(T("Mua phiên {on} → hàng về {arrives}", { on: dm(f.buy.on), arrives: dm(f.buy.arrives) }), f.buy)]);
+    if (f.buy) out.push([`tools/${cal}.html?trading=1`, cal, sure(T("Mua phiên {on} → hàng về {arrives}", { on: dm(f.buy.on), arrives: dm(f.buy.arrives) }), f.buy)]);
     if (f.closure) {
       const c = f.closure, vars = { name: T(c.label), days: c.from === c.to ? dm(c.from) : `${dm(c.from)}–${dm(c.to)}`, reopen: dm(c.reopen) };
-      out.push([cal, "?trading=1", sure(T(c.now ? "Đang nghỉ {name} {days}, mở lại {reopen}" : "Nghỉ {name} {days}, mở lại {reopen}", vars), c)]);
+      out.push([`tools/${cal}.html?trading=1`, cal, sure(T(c.now ? "Đang nghỉ {name} {days}, mở lại {reopen}" : "Nghỉ {name} {days}, mở lại {reopen}", vars), c)]);
     }
-    if (f.expiry) out.push(["vn-securities-calculator", "?calc=dv-futures-basis-expiry",
+    if (f.expiry) out.push(["tools/vn-securities-calculator.html?calc=dv-futures-basis-expiry", "vn-securities-calculator",
       sure(f.expiry.days ? T("{contract} đáo hạn {on}, còn {n} ngày", { contract: f.expiry.contract, on: dm(f.expiry.on), n: f.expiry.days }) : T("{contract} đáo hạn hôm nay", { contract: f.expiry.contract }), f.expiry)]);
+
+    if (me) {
+      if (me.studyResume) out.push([`study/${me.studyResume}.html#resume`, "", T("📝 Làm tiếp {code}", { code: me.studyResume }), "me"]);
+      if (me.studyDue > 0) out.push(["study/review.html?mode=wrong", "", T("🎓 Ôn {n} câu đến hạn", { n: I18n.num(me.studyDue) }), "me"]);
+      if (me.calcDue > 0) out.push(["tools/securities-exam-calculator.html?review=1&subject=all", "securities-exam-calculator", T("🧮 {n} dạng bài tập đến hạn", { n: I18n.num(me.calcDue) }), "me"]);
+      if (me.events.length > 0) {
+        const masked = typeof DataMasking !== "undefined" && DataMasking.on();
+        let text;
+        if (masked) {
+          text = T("📅 {n} sự kiện cá nhân trong 7 ngày tới", { n: I18n.num(me.events.length) });
+        } else {
+          const e = me.events[0], more = me.events.length > 1 ? ` (+${me.events.length - 1})` : "";
+          text = (e.days === 0 ? T("{icon} {title}: hôm nay", { icon: e.icon, title: e.title }) : T("{icon} {title} (còn {n} ngày)", { icon: e.icon, title: e.title, n: e.days })) + more;
+        }
+        out.push([`tools/${cal}.html?panel=annual`, cal, text, "me"]);
+      }
+      if (me.dayNotes > 0) out.push([`tools/${cal}.html?tab=cal`, cal, T("📝 {n} ghi chú hôm nay", { n: I18n.num(me.dayNotes) }), "me"]);
+    }
     return out;
   }
 
   function render() {
-    const hidden = deps.state.read().today === false, facts = hidden ? null : TodayFacts.of(new Date());
+    const hidden = deps.state.read().today === false, now = new Date(), facts = hidden ? null : TodayFacts.of(now);
     bar.hidden = !facts || !!document.getElementById("q").value.trim();
     on.hidden = !hidden;
     if (!facts) return;
-    const list = items(facts), key = JSON.stringify(list);
+    const me = typeof TodayPersonal !== "undefined" ? TodayPersonal.collect(safeStore(), now) : null;
+    const list = items(facts, me), key = JSON.stringify(list);
     if (key === shown) return;
     shown = key;
     const row = document.createElement("div");
     row.className = "today-row";
-    row.append(...list.map(([tool, search, text, cls]) => {
-      const a = Object.assign(document.createElement("a"), { href: `tools/${tool}.html${search}`, textContent: text, className: cls || "" });
-      a.onclick = () => deps.seen(tool);
+    let firstMe = true;
+    row.append(...list.map(([href, tool, text, cls]) => {
+      const extra = cls === "me" && firstMe ? (firstMe = false, "me me-first") : cls || "";
+      const a = Object.assign(document.createElement("a"), { href, textContent: text, className: extra });
+      if (tool) a.onclick = () => deps.seen(tool);
       return a;
     }));
     const x = Object.assign(document.createElement("button"), { type: "button", className: "today-off", textContent: "✕", title: T("Ẩn dải Hôm nay") });
@@ -2883,6 +3636,7 @@ const TodayStrip = (() => {
   function init(d) {
     deps = d;
     on.onclick = () => { d.state.update(s => { delete s.today; }); render(); };
+    if (typeof DataMasking !== "undefined") DataMasking.onChange(render);
     setInterval(() => { if (!document.hidden) render(); }, 20000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
   }
@@ -2891,7 +3645,7 @@ const TodayStrip = (() => {
 })();
 // Paste or drop on the page → say what it is → open the right tool with it loaded. Never leaves the page before the user agrees.
 const ContentPanel = (() => {
-  const MAX_TEXT = 1.5 * 1024 * 1024, MAX_URL = 2e6, SEARCH_MAX = 120;
+  const MAX_TEXT = 1.5 * 1024 * 1024, MAX_MULTI_TEXT = 2 * 1024 * 1024, MAX_FILES = 20, MAX_URL = 2e6, SEARCH_MAX = 120;
   const dlg = document.getElementById("give"), body = dlg.querySelector(".give-body"), q = document.getElementById("q"), veil = document.getElementById("veil");
   const S = "\x01";
   const SAMPLES = [
@@ -2900,7 +3654,7 @@ const ContentPanel = (() => {
     ["JSON", '{ "order": "A-01", "items": [ { "code": "ABC", "qty": 100 }, ], "note": "extra comma" }'],
     ["Mermaid", "flowchart LR\n  A[Place order] --> B{Enough cash?}\n  B -->|Yes| C[Send to exchange]\n  B -->|No| D[Reject]"],
     ["CSV", "code,name,quantity\nABC,Sample Company A,100\nXYZ,Sample Company B,250\nDEF,Sample Company C,75"],
-    ["SQL", "SELECT a.id, a.name, SUM(o.amount) AS total\nFROM account a JOIN orders o ON o.account_id = a.id\nWHERE o.status = 'DONE'\nGROUP BY a.id, a.name ORDER BY total DESC;"],
+    ["SQL DDL", "CREATE TABLE accounts (\n  id INT PRIMARY KEY,\n  code VARCHAR(20) NOT NULL\n);\nCREATE TABLE orders (\n  id INT PRIMARY KEY,\n  account_id INT REFERENCES accounts(id),\n  qty INT NOT NULL\n);"],
   ];
   let deps = null, seq = 0, repaint = null;
 
@@ -2910,20 +3664,20 @@ const ContentPanel = (() => {
   const close = () => { seq++; repaint = null; if (dlg.open) dlg.close(); };
 
   // Same-tab link: Enter opens it, Ctrl+click opens a new tab.
-  function link(tool, href, cls) {
-    const a = el("a", cls, T("Mở bằng {tool}", { tool: T(card(tool).vi) }));
+  function link(tool, href, cls, action = "Mở bằng {tool}") {
+    const a = el("a", cls, T(action, { tool: T(card(tool).vi) }));
     a.href = href;
     a.onclick = () => deps.seen(tool);
     return a;
   }
 
-  // One Editor takes a handed-over file once, within 2 minutes: the link is renewed while the panel stays open.
-  function handleLink(handle, search) {
-    const a = link("one-editor", "tools/one-editor.html" + search, "give-main");
-    const renew = async () => { const s = await handOver(handle); if (s) a.href = "tools/one-editor.html" + s; };
+  // Handed-over files expire after 2 minutes: renew while the dialog stays open.
+  function renewLink(tool, base, sendFn, cls, action) {
+    const a = link(tool, base, cls, action);
+    const renew = async () => { const s = await sendFn(); if (s) a.href = base + s; };
     const timer = setInterval(() => { if (dlg.open && body.contains(a)) renew(); else clearInterval(timer); }, 60000);
     for (const type of ["click", "auxclick"]) a.addEventListener(type, e => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) setTimeout(renew, 1000); });
-    return a;
+    return { a, renew };
   }
 
   async function linkTo(t) {
@@ -2932,13 +3686,21 @@ const ContentPanel = (() => {
     try { return new URL(url, location.href).href.length > MAX_URL ? null : url; } catch { return null; }
   }
 
-  // → the ways to open: links carry the text; secrets and long texts go as a file handle or stay in the clipboard.
-  async function buttons(r, text, handle) {
+  // → the ways to open: links carry text; secrets and long texts go as file handles or stay in the clipboard.
+  async function buttons(r, text, handles) {
     const urls = r.secret ? [] : await Promise.all(r.targets.map(linkTo));
-    if (urls[0]) return { nodes: r.targets.map((t, i) => urls[i] && link(t.tool, urls[i], i ? "give-other" : "give-main")).filter(Boolean) };
+    if (urls[0]) return { nodes: r.targets.map((t, i) => urls[i] && link(t.tool, urls[i], i ? "give-other" : "give-main", t.action)).filter(Boolean) };
     const why = T(r.secret ? "Nội dung này có thể chứa mật khẩu hoặc khoá nên không đưa vào link." : "Nội dung quá dài để đưa vào link.");
-    const search = await handOver(handle);
-    if (search) return { nodes: [handleLink(handle, search)], note: why + " " + T("File được chuyển thẳng cho One Editor trên máy này.") };
+    const list = Array.isArray(handles) ? handles.filter(Boolean) : handles ? [handles] : [];
+    const search = list.length ? await handOverMany(list) : "";
+    if (search) {
+      const { a } = renewLink("one-editor", "tools/one-editor.html", () => handOverMany(list), "give-main");
+      a.href = "tools/one-editor.html" + search;
+      return { nodes: [a], note: why + " " + T("File được chuyển thẳng cho One Editor trên máy này.") };
+    }
+    if (typeof text !== "string") {
+      return { nodes: [link("one-editor", "tools/one-editor.html", "give-main")], note: why + " " + T("Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó.") };
+    }
     const b = el("button", "give-main", T("Chép rồi mở One Editor"));
     b.type = "button";
     b.onclick = async () => {
@@ -2951,9 +3713,15 @@ const ContentPanel = (() => {
   async function handOver(handle) {
     try { return await FileHandoff.send(handle); } catch (e) { console.warn("One Editor handoff:", e); return ""; }
   }
+  async function handOverMany(handles) {
+    try { return await FileHandoff.sendMany(handles); } catch (e) { console.warn("One Editor handoff:", e); return ""; }
+  }
+  async function handOverDw(handle) {
+    try { return await FileHandoff.sendToDw(handle); } catch (e) { console.warn("Data Workbench handoff:", e); return ""; }
+  }
 
   const note = msg => { const p = body.querySelector(".give-note") || body.appendChild(el("p", "give-note")); p.textContent = msg; };
-  const head = (label, name) => { const h = el("h2", "", T("Đã nhận ra: {label}", { label: T(label) })); return name ? [h, el("p", "give-name", name)] : [h]; };
+  const head = (label, name) => { const h = el("h2", "", T("Đã nhận ra: {label}", { label })); return name ? [h, el("p", "give-name", name)] : [h]; };
 
   function paint(nodes, notes) {
     const row = el("div", "give-row"), cancel = el("button", "give-other", T("Bỏ qua"));
@@ -2969,9 +3737,22 @@ const ContentPanel = (() => {
     if (HubBackup.isBackup(text.slice(0, 200))) return restore(new File([text], name || "backup.json"));
     const n = ++seq, r = ContentRouter.route(text, name);
     repaint = () => giveText(text, { name, handle, extra });
-    show(...head(r.label, name), el("pre", "give-preview", ContentRouter.preview(text)), el("p", "give-wait", T("Đang chuẩn bị…")));
+    show(...head(T(r.label), name), el("pre", "give-preview", ContentRouter.preview(text)), el("p", "give-wait", T("Đang chuẩn bị…")));
     let ways;
     try { ways = await buttons(r, text, handle); }
+    catch (e) { console.error(e); ways = { nodes: [link("one-editor", "tools/one-editor.html", "give-main")], note: T("Không tạo được link: {msg}. Hãy mở One Editor rồi dán vào.", { msg: e.message }) }; }
+    if (n === seq) paint(ways.nodes, [ways.note, r.hint && T(r.hint), extra]);
+  }
+
+  async function giveManyText(items, handles, extra = "") {
+    const n = ++seq, r = ContentRouter.routeMany(items);
+    repaint = () => giveManyText(items, handles, extra);
+    const label = T(r.label, { n: I18n.num(items.length) });
+    const names = items.map(x => x.name).filter(Boolean).join(" · ");
+    const prev = items.slice(0, 2).map(x => (x.name ? `[${x.name}]\n` : "") + ContentRouter.preview(x.text, 2)).join("\n\n");
+    show(...head(label, names), el("pre", "give-preview", prev), el("p", "give-wait", T("Đang chuẩn bị…")));
+    let ways;
+    try { ways = await buttons(r, null, handles); }
     catch (e) { console.error(e); ways = { nodes: [link("one-editor", "tools/one-editor.html", "give-main")], note: T("Không tạo được link: {msg}. Hãy mở One Editor rồi dán vào.", { msg: e.message }) }; }
     if (n === seq) paint(ways.nodes, [ways.note, extra]);
   }
@@ -2979,15 +3760,52 @@ const ContentPanel = (() => {
   // Our own backup files hold personal data: never offered as a link to a JSON tool.
   const restore = file => { close(); return BackupDialog.take(file); };
 
-  // PDF, image, Office, archive, folder, big or non-UTF-8 file.
+  // PDF, Excel, Word, image, SQLite, archive, folder, big or non-UTF-8 file.
   async function giveFile(name, handle, folder, extra) {
-    const n = ++seq;
+    const n = ++seq, info = folder ? { label: "folder", kind: "folder" } : ContentRouter.routeFile(name);
     repaint = () => giveFile(name, handle, folder, extra);
-    show(...head(folder ? "folder" : "file", name), el("p", "give-wait", T("Đang chuẩn bị…")));
-    const search = await handOver(handle);
+    show(...head(T(info.label), name), el("p", "give-wait", T("Đang chuẩn bị…")));
+    if (info.unsupported) { paint([], [T(info.hint), extra]); return; }
+    const [oeSearch, dwSearch] = await Promise.all([handOver(handle), info.dwXlsx ? handOverDw(handle) : ""]);
     if (n !== seq) return;
-    paint([search ? handleLink(handle, search) : link("one-editor", "tools/one-editor.html", "give-main")],
-      [T(search ? "One Editor có thể hỏi lại quyền đọc: bấm dòng thông báo ở cuối trang đó." : "Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."), extra]);
+    const nodes = [], notes = [];
+    if (info.dwXlsx) {
+      if (dwSearch) {
+        const { a } = renewLink("data-workbench", "tools/data-workbench.html?tab=csv", () => handOverDw(handle), "give-main");
+        a.href = "tools/data-workbench.html?tab=csv" + dwSearch;
+        nodes.push(a);
+      } else {
+        nodes.push(link("data-workbench", "tools/data-workbench.html?tab=csv", "give-main"));
+        notes.push(T("Trình duyệt chưa chuyển thẳng được cho Data Workbench — mở trang rồi thả lại file Excel vào tab Bảng CSV."));
+      }
+    }
+    const oeCls = nodes.length ? "give-other" : "give-main";
+    if (oeSearch) {
+      const { a } = renewLink("one-editor", "tools/one-editor.html", () => handOver(handle), oeCls);
+      a.href = "tools/one-editor.html" + oeSearch;
+      nodes.push(a);
+    } else {
+      nodes.push(link("one-editor", "tools/one-editor.html", oeCls));
+    }
+    if (info.hint) notes.push(T(info.hint));
+    if (oeSearch || dwSearch) notes.push(T("Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó."));
+    else if (!info.dwXlsx) notes.push(T("Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."));
+    paint(nodes, [...notes, extra]);
+  }
+
+  async function giveManyFiles(entries, extra = "") {
+    const n = ++seq, names = entries.map(x => x.name), info = ContentRouter.routeManyFiles(names);
+    repaint = () => giveManyFiles(entries, extra);
+    const label = T(info.label, { n: I18n.num(entries.length) });
+    const listName = names.slice(0, 5).join(" · ") + (names.length > 5 ? ` (+${names.length - 5})` : "");
+    show(...head(label, listName), el("p", "give-wait", T("Đang chuẩn bị…")));
+    const handles = entries.map(x => x.handle).filter(Boolean);
+    const search = handles.length ? await handOverMany(handles) : "";
+    if (n !== seq) return;
+    const node = search
+      ? (() => { const { a } = renewLink("one-editor", "tools/one-editor.html", () => handOverMany(handles), "give-main", "Mở nhiều tab bằng {tool}"); a.href = "tools/one-editor.html" + search; return a; })()
+      : link("one-editor", "tools/one-editor.html", "give-main");
+    paint([node], [T(info.hint), T(search ? "Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó." : "Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."), extra]);
   }
 
   function unreadable(name, e) { show(...head("file", name)); paint([], [T("Không đọc được file: {msg}", { msg: e.message })]); }
@@ -3005,23 +3823,66 @@ const ContentPanel = (() => {
     return giveFile(file.name, handle, false, extra);
   }
 
+  async function takeEntries(entries, extra = "") {
+    if (!entries.length) return;
+    if (entries.length === 1) {
+      const x = entries[0];
+      return x.dir ? giveFile(x.name, x.handle, true, extra) : takeFile(x.file, x.handle, extra);
+    }
+    const n = ++seq;
+    const allFiles = entries.every(x => !x.dir && x.file && x.file.size <= MAX_TEXT);
+    const total = allFiles ? entries.reduce((s, x) => s + x.file.size, 0) : Infinity;
+    if (allFiles && total <= MAX_MULTI_TEXT) {
+      try {
+        const decoded = [];
+        let ok = true;
+        for (const x of entries) {
+          const headText = await x.file.slice(0, 200).text();
+          if (HubBackup.isBackup(headText)) { ok = false; break; }
+          const text = ContentRouter.decode(await x.file.arrayBuffer());
+          if (text === null || !text.trim()) { ok = false; break; }
+          decoded.push({ name: x.name, text });
+        }
+        if (n !== seq) return;
+        if (ok) return giveManyText(decoded, entries.map(x => x.handle), extra);
+      } catch (e) { if (n !== seq) return; unreadable(entries[0].name, e); return; }
+    }
+    if (n !== seq) return;
+    return giveManyFiles(entries, extra);
+  }
+
   async function takeDrop(dt) {
-    const items = [...dt.items].filter(i => i.kind === "file"), extra = items.length > 1 ? T("Bạn thả {n} mục, trang này mở mục đầu tiên.", { n: items.length }) : "";
-    if (!items.length) { const t = dt.getData("text/plain"); if (t.trim()) await giveText(t); return; }
-    // Both must be asked for before the first await: the drop data disappears after it.
-    const entry = items[0].webkitGetAsEntry?.(), file = items[0].getAsFile(), asking = items[0].getAsFileSystemHandle?.();
-    const handle = await Promise.resolve(asking).catch(() => null);
-    if (entry?.isDirectory || handle?.kind === "directory") return giveFile(entry?.name || handle.name, handle, true, extra);
-    if (file) return takeFile(file, handle, extra);
+    const rawItems = [...dt.items].filter(i => i.kind === "file");
+    if (!rawItems.length) { const t = dt.getData("text/plain"); if (t.trim()) await giveText(t); return; }
+    const cut = rawItems.length > MAX_FILES;
+    const extra = cut ? T("Bạn thả {n} mục, trang này chỉ nhận {max} mục đầu.", { n: rawItems.length, max: MAX_FILES }) : "";
+    // Capture entry, file, and handle promise synchronously before any await (drop data disappears afterwards).
+    const sync = rawItems.slice(0, MAX_FILES).map(item => ({
+      entry: item.webkitGetAsEntry?.(),
+      file: item.getAsFile(),
+      asking: item.getAsFileSystemHandle?.(),
+    }));
+    const handles = await Promise.all(sync.map(x => Promise.resolve(x.asking).catch(() => null)));
+    const entries = sync.map((x, i) => {
+      const h = handles[i], dir = Boolean(x.entry?.isDirectory || h?.kind === "directory");
+      return { name: x.entry?.name || h?.name || x.file?.name || "", file: x.file, handle: h, dir };
+    }).filter(x => x.dir || x.file);
+    await takeEntries(entries, extra);
   }
 
   async function pick() {
     if (!window.showOpenFilePicker) { document.getElementById("give-file").click(); return; }
-    let handle;
-    try { [handle] = await showOpenFilePicker(); } catch (e) { if (e.name !== "AbortError") { console.warn(e); document.getElementById("give-file").click(); } return; }
-    let file;
-    try { file = await handle.getFile(); } catch (e) { console.warn(e); unreadable(handle.name, e); return; }
-    await takeFile(file, handle);
+    let handles;
+    try { handles = await showOpenFilePicker({ multiple: true }); }
+    catch (e) { if (e.name !== "AbortError") { console.warn(e); document.getElementById("give-file").click(); } return; }
+    const slice = handles.slice(0, MAX_FILES);
+    const extra = handles.length > MAX_FILES ? T("Bạn chọn {n} mục, trang này chỉ nhận {max} mục đầu.", { n: handles.length, max: MAX_FILES }) : "";
+    const entries = [];
+    for (const h of slice) {
+      try { entries.push({ name: h.name, file: await h.getFile(), handle: h, dir: false }); }
+      catch (e) { console.warn(e); unreadable(h.name, e); return; }
+    }
+    await takeEntries(entries, extra);
   }
 
   // Opened by the button: what can be given, a file picker and samples.
@@ -3031,15 +3892,21 @@ const ContentPanel = (() => {
     choose.type = cancel.type = "button"; choose.onclick = pick; cancel.onclick = close;
     row.append(choose, cancel);
     tries.append(el("span", "", T("Thử với mẫu:")), ...SAMPLES.map(([name, text]) => { const b = el("button", "give-other", name); b.type = "button"; b.onclick = () => giveText(text); return b; }));
-    show(el("h2", "", T("Dán hoặc thả để mở đúng công cụ")), el("p", "", T("Bấm Ctrl+V, hoặc thả file vào trang này. Trang cho biết đó là gì rồi mở công cụ phù hợp với nội dung đã nạp sẵn.")), row, tries);
+    show(el("h2", "", T("Dán hoặc thả để mở đúng công cụ")), el("p", "", T("Bấm Ctrl+V, hoặc thả một hay nhiều file vào trang này. Trang cho biết đó là gì rồi mở công cụ phù hợp với nội dung đã nạp sẵn.")), row, tries);
     choose.focus();
   }
 
   function onPaste(e) {
     if (document.querySelector("dialog[open]:not(#give)")) return;
-    const files = e.clipboardData?.files || [], file = files[0], text = e.clipboardData?.getData("text/plain") || "";
+    const files = [...(e.clipboardData?.files || [])], text = e.clipboardData?.getData("text/plain") || "";
     const typing = document.activeElement === q;
-    if (!text && file) { e.preventDefault(); takeFile(file, null, files.length > 1 ? T("Bạn dán {n} mục, trang này mở mục đầu tiên.", { n: files.length }) : ""); return; }
+    if (!text && files.length) {
+      e.preventDefault();
+      const slice = files.slice(0, MAX_FILES);
+      const extra = files.length > MAX_FILES ? T("Bạn dán {n} mục, trang này chỉ nhận {max} mục đầu.", { n: files.length, max: MAX_FILES }) : "";
+      takeEntries(slice.map(f => ({ name: f.name, file: f, handle: null, dir: false })), extra);
+      return;
+    }
     if (!text.trim() || (typing && !/[\r\n]/.test(text.trim()) && text.length <= SEARCH_MAX)) return;
     e.preventDefault();
     if (!typing && !dlg.open && !/[\r\n]/.test(text.trim()) && text.length <= SEARCH_MAX && ContentRouter.route(text).plain && !ContentRouter.route(text).secret) { q.value = text.trim(); q.focus(); deps.render(); return; }
@@ -3050,7 +3917,14 @@ const ContentPanel = (() => {
     deps = d;
     const input = document.getElementById("give-file");
     document.getElementById("give-open").onclick = intro;
-    input.onchange = () => { const f = input.files[0]; input.value = ""; if (f) takeFile(f, null); };
+    input.onchange = () => {
+      const files = [...input.files];
+      input.value = "";
+      if (!files.length) return;
+      const slice = files.slice(0, MAX_FILES);
+      const extra = files.length > MAX_FILES ? T("Bạn chọn {n} mục, trang này chỉ nhận {max} mục đầu.", { n: files.length, max: MAX_FILES }) : "";
+      takeEntries(slice.map(f => ({ name: f.name, file: f, handle: null, dir: false })), extra);
+    };
     dlg.addEventListener("cancel", () => { seq++; repaint = null; });
     dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
     addEventListener("paste", onPaste);
@@ -3068,21 +3942,22 @@ const ContentPanel = (() => {
 
   return { init, SAMPLES };
 })();
-// "Back up everything": tick tools → one JSON file; read a file → see new / same / different per tool → add or overwrite, with undo until the page closes.
+// "Back up everything": tick tools → one JSON file (plain or AES-GCM encrypted); storage quota meter; periodic reminder; restore with undo until the page closes.
 const BackupDialog = (() => {
-  const dlg = document.getElementById("backup"), body = dlg.querySelector(".give-body"), input = document.getElementById("backup-file"), status = document.getElementById("backup-say");
+  const dlg = document.getElementById("backup"), body = dlg.querySelector(".give-body"), input = document.getElementById("backup-file"), status = document.getElementById("backup-say"), remindBar = document.getElementById("backup-remind");
   const ERRORS = {
     big: "File quá lớn (tối đa 200 MB).", json: "File không phải JSON hợp lệ, có thể tải về chưa hết.", format: "Đây không phải file sao lưu của bộ công cụ này.",
     newer: "File này do bản mới hơn tạo ra. Hãy tải lại trang để cập nhật rồi thử lại.", empty: "File không có dữ liệu nào của bộ công cụ này.",
     profile: "Đây là file profile của One Editor. Hãy mở One Editor, bấm ⚙, chọn Dữ liệu đã lưu, rồi bấm ⬆ Nhập profile…", full: "Bộ nhớ của trình duyệt đã đầy. Không có gì bị thay đổi.",
     partial: "Bộ nhớ của trình duyệt đã đầy nên {n} mục chưa trả lại được. Các mục đó nằm trong file {name} vừa tải về: hãy xoá bớt dữ liệu rồi nhập lại file này.",
   };
-  let deps = null, last = null, repaint = null, seq = 0;
+  let deps = null, last = null, repaint = null, seq = 0, hasEditorDb = false;
 
   const el = (tag, cls, text = "") => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const button = (cls, text, onclick) => Object.assign(el("button", cls, text), { type: "button", onclick });
   const nameOf = id => T(STORAGE_GROUPS.find(g => g.id === id).name || deps.cards.find(c => c.id === id).vi);
   const kb = n => (n < 1048576 ? T("{n} KB", { n: I18n.num(Math.max(1, Math.round(n / 1024))) }) : T("{n} MB", { n: I18n.num(Math.round(n / 104857.6) / 10) }));
+  const canCrypto = () => Boolean(typeof Crypt !== "undefined" && globalThis.crypto?.subtle);
   function paint(title, ...nodes) {
     const h = Object.assign(el("h2", "", title), { id: "backup-title", tabIndex: -1 });
     say("");
@@ -3110,16 +3985,61 @@ const BackupDialog = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   const stamp = d => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+  const fmtDate = ts => { const d = new Date(ts), p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+
+  function quotaBox(usage, idbBytes) {
+    const box = el("div", "backup-quota"), cls = usage.pct >= 85 ? "bad" : usage.pct >= 70 ? "warn" : "";
+    const info = el("div", "backup-quota-text", T("Bộ nhớ trình duyệt (localStorage): ~{used} / 5 MB ({pct}%)", { used: kb(usage.totalBytes), pct: I18n.num(usage.pct) })
+      + (usage.cacheBytes >= 10240 ? " · " + T("cache: {n}", { n: kb(usage.cacheBytes) }) : ""));
+    const track = el("div", "backup-meter"), fill = el("div", "backup-meter-fill " + cls);
+    fill.style.width = Math.max(usage.totalBytes ? 2 : 0, Math.min(100, usage.pct)) + "%";
+    track.append(fill);
+    box.append(info, track);
+    if (idbBytes > 0) box.append(el("div", "backup-quota-sub", T("Bộ nhớ IndexedDB trên trang này (One Editor…): ~{used}", { used: kb(idbBytes) })));
+    return box;
+  }
+
+  function lastBackupNote() {
+    const at = deps.state?.read().backupAt;
+    if (!at) return el("p", "backup-meta", T("Chưa từng sao lưu trên trình duyệt này."));
+    const days = Math.max(0, Math.floor((Date.now() - at) / 864e5));
+    return el("p", "backup-meta", T("Lần sao lưu gần nhất: {date} ({n} ngày trước).", { date: fmtDate(at), n: I18n.num(days) }));
+  }
+
+  function encryptControls(warnEl) {
+    const wrap = el("div", "backup-enc"), ok = canCrypto();
+    const label = el("label", "backup-line"), chk = Object.assign(document.createElement("input"), { type: "checkbox", id: "backup-enc-on", disabled: !ok });
+    label.append(chk, el("span", "backup-name", T("🔒 Đặt mật khẩu bảo vệ file sao lưu (AES-GCM)")));
+    const fields = el("div", "backup-pw-row");
+    fields.hidden = true;
+    const pw1 = Object.assign(document.createElement("input"), { type: "password", id: "backup-pw1", autocomplete: "new-password", placeholder: T("Mật khẩu (ít nhất 8 ký tự)") });
+    const pw2 = Object.assign(document.createElement("input"), { type: "password", id: "backup-pw2", autocomplete: "new-password", placeholder: T("Nhập lại mật khẩu") });
+    fields.append(pw1, pw2);
+    chk.onchange = () => {
+      fields.hidden = !chk.checked;
+      warnEl.textContent = T(chk.checked
+        ? "File sẽ được mã hoá AES-GCM. Quên mật khẩu sẽ không khôi phục được dữ liệu."
+        : "File không được mã hoá: ai có file đều đọc được, kể cả vị thế, ngày sinh, ghi chú.");
+      if (chk.checked) pw1.focus(); else pw1.value = pw2.value = "";
+    };
+    wrap.append(label, fields);
+    if (!ok) wrap.append(el("p", "backup-quota-sub", T("Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không mã hoá được.")));
+    return wrap;
+  }
 
   async function open() {
     const n = ++seq;
     repaint = open;
-    let tools, editor = null, warn = "";
-    try { tools = HubBackup.collect(localStorage); }
+    let tools, editor = null, usage = null, idbBytes = 0, warn = "";
+    try { tools = HubBackup.collect(localStorage); usage = HubBackup.storageUsage(localStorage); }
     catch { paint(T("Sao lưu tất cả"), el("p", "", T("Trình duyệt đang chặn lưu trữ nên không có dữ liệu để sao lưu.")), row(button("give-other", T("Đóng"), close))); return; }
+    const est = navigator.storage?.estimate ? navigator.storage.estimate().catch(() => null) : Promise.resolve(null);
     try { editor = await OneEditorReader.read(); }
     catch (e) { console.error(e); warn = T("Không đọc được dữ liệu của One Editor: {msg}. File sẽ không có phần này.", { msg: e?.message || String(e) }); }
+    const quota = await est;
+    if (quota && Number.isFinite(quota.usage)) idbBytes = quota.usage;
     if (n !== seq) return;
+    hasEditorDb = Boolean(editor);
     const lines = STORAGE_GROUPS.filter(g => tools[g.id]).map(g => line(g.id, kb(HubBackup.size(tools[g.id])), g));
     if (editor) {
       lines.push(line("one-editor", T("{n} ghi chú", { n: I18n.num(editor.counts.notes) }) + " · " + kb(JSON.stringify(editor.profile).length), { own: true }), line("history", T("có thể rất lớn"), { checked: false, own: true }));
@@ -3130,10 +4050,14 @@ const BackupDialog = (() => {
       ].filter(Boolean).join(" ");
     }
     const apart = location.protocol === "file:" && /Firefox/.test(navigator.userAgent);
+    const warnEl = lines.length ? el("p", "backup-warn", T("File không được mã hoá: ai có file đều đọc được, kể cả vị thế, ngày sinh, ghi chú.")) : null;
     paint(T("Sao lưu tất cả"),
       el("p", "", T(apart ? "Firefox tách dữ liệu của từng trang mở từ file trên máy, nên trang này không thấy dữ liệu của các công cụ. Hãy dùng bản web hoặc Chrome." : lines.length ? "Tải về 1 file có dữ liệu của các công cụ bạn chọn, để chuyển sang máy hoặc trình duyệt khác." : "Chưa có dữ liệu nào để sao lưu.")),
+      lastBackupNote(),
+      usage ? quotaBox(usage, idbBytes) : null,
       ...lines,
-      lines.length ? el("p", "backup-warn", T("File không được mã hoá: ai có file đều đọc được, kể cả vị thế, ngày sinh, ghi chú.")) : null,
+      lines.length && !apart ? encryptControls(warnEl) : null,
+      warnEl,
       row(...(lines.length && !apart ? [button("give-main", T("⬇ Tải file sao lưu"), save)] : []), button("give-other", T("⬆ Nhập lại từ file…"), () => input.click()), button("give-other", T("Đóng"), close)));
     const parent = body.querySelector('[data-id="one-editor"]'), history = body.querySelector('[data-id="history"]');
     if (parent) parent.onchange = () => { history.disabled = !parent.checked; history.checked &&= parent.checked; };
@@ -3147,18 +4071,57 @@ const BackupDialog = (() => {
   async function save() {
     const on = ticked(), now = new Date();
     if (!on.size) { say(T("Hãy chọn ít nhất một công cụ."), "bad"); return; }
+    const encOn = body.querySelector("#backup-enc-on")?.checked === true;
+    let pw = "";
+    if (encOn) {
+      const p1 = body.querySelector("#backup-pw1"), p2 = body.querySelector("#backup-pw2");
+      pw = p1.value;
+      if (pw.length < 8) { say(T("Mật khẩu cần ít nhất 8 ký tự."), "bad"); p1.focus(); return; }
+      if (pw !== p2.value) { say(T("Hai lần nhập không khớp."), "bad"); p2.focus(); return; }
+    }
     const n = ++seq, go = body.querySelector(".give-main");
     go.disabled = true;
-    say(T("Đang tạo file…"));
+    say(T(encOn ? "Đang mã hoá và tạo file…" : "Đang tạo file…"));
     try {
       const tools = Object.fromEntries(Object.entries(HubBackup.collect(localStorage)).filter(([id]) => on.has(id)));
       const editor = on.has("one-editor") ? await OneEditorReader.read({ history: on.has("history") }) : null;
       if (n !== seq) return;
-      const name = `web-tool-backup-${stamp(now)}.json`;
-      download(HubBackup.build({ tools, oneEditor: editor?.profile, origin: origin(), now }), name);
+      const payload = HubBackup.build({ tools, oneEditor: editor?.profile, origin: origin(), now });
+      const out = encOn ? await HubBackup.encrypt(payload, pw) : payload;
+      if (n !== seq) return;
+      const name = `web-tool-backup-${stamp(now)}${encOn ? ".enc" : ""}.json`;
+      download(out, name);
+      if (encOn) { const p1 = body.querySelector("#backup-pw1"), p2 = body.querySelector("#backup-pw2"); if (p1) p1.value = ""; if (p2) p2.value = ""; }
+      deps.state?.update(s => { s.backupAt = now.getTime(); delete s.backupSnooze; });
+      renderReminder();
       say(T("✔ Đã tạo file {name}.", { name }) + (editor?.lost ? " " + T("{n} bản lịch sử mất nội dung nên không có trong file.", { n: I18n.num(editor.lost) }) : ""), "good");
     } catch (e) { console.error(e); if (n === seq) say(T("✖ Chưa tạo được file: {msg}", { msg: e?.message || String(e) }), "bad"); }
     if (n === seq) go.disabled = false;
+  }
+
+  function askDecrypt(envelope, name) {
+    repaint = () => askDecrypt(envelope, name);
+    const pw = Object.assign(document.createElement("input"), { type: "password", autocomplete: "current-password", placeholder: T("Nhập mật khẩu đã đặt lúc sao lưu") });
+    pw.className = "backup-pw-single";
+    const go = button("give-main", T("🔓 Giải mã"), async () => {
+      if (!canCrypto()) { say("✖ " + T("Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không giải mã được."), "bad"); return; }
+      const pass = pw.value;
+      if (!pass) { say(T("Hãy nhập mật khẩu."), "bad"); pw.focus(); return; }
+      go.disabled = true;
+      say(T("Đang giải mã…"));
+      try {
+        const data = await HubBackup.decrypt(envelope, pass);
+        pw.value = "";
+        review(data, name);
+      } catch (e) {
+        go.disabled = false;
+        say("✖ " + (ERRORS[e.code] ? T(ERRORS[e.code]) : e.message), "bad");
+        pw.focus(); pw.select();
+      }
+    });
+    pw.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
+    paint(T("File sao lưu có mật khẩu"), el("p", "give-name", name), el("p", "", T("Nhập mật khẩu để giải mã và xem danh sách mục cần nhập lại.")), pw, row(go, button("give-other", T("Quay lại"), open)));
+    pw.focus();
   }
 
   // A file dropped or picked anywhere on the page.
@@ -3175,6 +4138,7 @@ const BackupDialog = (() => {
       data = HubBackup.parse(await file.text());
     } catch (e) {
       if (n !== seq) return;
+      if (e.code === "encrypted") return askDecrypt(e.envelope, file.name);
       if (!ERRORS[e.code]) console.error(e);
       say("✖ " + (ERRORS[e.code] ? T(ERRORS[e.code]) : T("Không đọc được file: {msg}", { msg: e.message })), "bad");
       return;
@@ -3238,6 +4202,25 @@ const BackupDialog = (() => {
     })));
   }
 
+  function renderReminder() {
+    if (!remindBar || !deps?.state) return;
+    let tools = {};
+    try { tools = HubBackup.collect(localStorage); } catch { remindBar.hidden = true; return; }
+    const s = deps.state.read(), r = HubBackup.reminder({ tools, hasEditor: hasEditorDb, backupAt: s.backupAt || 0, snoozeUntil: s.backupSnooze || 0 });
+    document.querySelectorAll("footer [data-backup]").forEach(b => b.classList.toggle("has-due", r.due));
+    if (!r.due || document.getElementById("q").value.trim()) { remindBar.hidden = true; return; }
+    const msg = r.days != null
+      ? T("Đã {n} ngày chưa sao lưu dữ liệu trên trình duyệt này.", { n: I18n.num(r.days) })
+      : T("Bạn đang có dữ liệu cá nhân trong trình duyệt — nên sao lưu 1 bản dự phòng.");
+    const nowBtn = button("backup-rem-go", T("⬇ Sao lưu ngay"), open);
+    const laterBtn = button("backup-rem-later", T("Nhắc lại sau 7 ngày"), () => {
+      deps.state.update(x => { x.backupSnooze = Date.now() + HubBackup.SNOOZE_DAYS * 864e5; });
+      renderReminder();
+    });
+    remindBar.replaceChildren(el("span", "", msg), nowBtn, laterBtn);
+    remindBar.hidden = false;
+  }
+
   const close = () => { seq++; repaint = null; dlg.close(); };
 
   function init(d) {
@@ -3246,14 +4229,19 @@ const BackupDialog = (() => {
     input.onchange = () => { const f = input.files[0]; input.value = ""; if (f) read(f); };
     dlg.addEventListener("cancel", () => { seq++; repaint = null; });
     dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
-    I18n.onChange(() => { if (dlg.open && repaint) repaint(); });
+    I18n.onChange(() => { renderReminder(); if (dlg.open && repaint) repaint(); });
+    if (typeof indexedDB !== "undefined" && typeof indexedDB.databases === "function") {
+      indexedDB.databases().then(dbs => { hasEditorDb = dbs.some(x => x.name === "web_tool.one-editor"); renderReminder(); }).catch(() => renderReminder());
+    } else {
+      renderReminder();
+    }
   }
 
-  return { init, open, take };
+  return { init, open, take, renderReminder };
 })();
 // Cards: search, group filter, pins (first), then most recently opened.
 const HomeApp = (() => {
-  const main = document.querySelector("main"), q = document.getElementById("q"), theme = document.getElementById("theme");
+  const main = document.querySelector("main"), q = document.getElementById("q"), theme = document.getElementById("theme"), maskBtn = document.getElementById("mask-btn");
   const state = HomeState.create(Object.keys(TOOL_CARDS));
   const { fold } = FeatureSearch;
   const seen = id => state.update(s => { s.seen[id] = Date.now(); });
@@ -3285,12 +4273,13 @@ const HomeApp = (() => {
     const pin = button("pin", "★", () => { state.update(s => { s.pins = s.pins.includes(id) ? s.pins.filter(x => x !== id) : [...s.pins, id]; }); render(); });
     pin.title = "Ghim / bỏ ghim";
     head.append(pin);
-    el.querySelector(".card-body").append(button("demo", "Try sample", () => { seen(id); location.href = href + "?demo=" + meta.demo; }));
+    const demoBtn = button("demo", T("Thử mẫu"), () => { seen(id); location.href = href + "?demo=" + meta.demo; });
+    el.querySelector(".card-body").append(demoBtn);
     el.addEventListener("click", () => seen(id));
-    return { el, id, cat: meta.cat, pin, i, text, vi, mark };
+    return { el, id, cat: meta.cat, pin, demoBtn, i, text, vi, mark };
   });
-  main.insertAdjacentHTML("beforeend", '<p class="empty" role="status" hidden>Không có công cụ phù hợp.</p>');
-  const empty = main.querySelector(".empty");
+  main.insertAdjacentHTML("beforeend", '<div class="empty" role="status" hidden data-i18n-skip><p></p><button type="button" class="empty-reset"></button></div>');
+  const empty = main.querySelector(".empty"), emptyMsg = empty.querySelector("p"), emptyBtn = empty.querySelector("button");
 
   // The one list used both for painting and for Enter.
   function visible() {
@@ -3299,21 +4288,54 @@ const HomeApp = (() => {
       .sort((a, b) => rank(a) - rank(b) || (s.seen[b.id] || 0) - (s.seen[a.id] || 0) || a.i - b.i);
   }
 
+  function selectCat(next) {
+    cat = next;
+    groups.forEach(x => x.classList.toggle("on", x.dataset.cat === next));
+    render();
+  }
+
+  emptyBtn.onclick = () => { q.value = ""; selectCat("all"); };
+
   function render() {
     const { pins } = state.read(), show = visible();
     cards.forEach(c => { c.el.hidden = !show.includes(c); c.pin.setAttribute("aria-pressed", pins.includes(c.id)); });
     const order = show.map(c => c.id).join();
     if (order !== painted) { show.forEach(c => main.insertBefore(c.el, empty)); painted = order; }
     TodayStrip.render();
-    empty.hidden = FeatureResults.render(state.read()) + show.length > 0;
+    BackupDialog.renderReminder();
+    const hits = FeatureResults.render(state.read());
+    const none = hits + show.length === 0;
+    empty.hidden = !none;
+    if (none) {
+      const noPins = cat === "pin" && !q.value.trim();
+      emptyMsg.textContent = T(noPins ? "Chưa ghim công cụ nào — bấm ★ trên thẻ để ghim." : "Không có công cụ phù hợp.");
+      emptyBtn.textContent = T(noPins ? "Xem tất cả công cụ" : "Xoá lọc");
+    }
   }
 
   function labels() {
     q.setAttribute("aria-label", T("Tìm công cụ, tính năng"));
     document.getElementById("give-open").setAttribute("aria-label", T("Dán / mở file…"));
     theme.setAttribute("aria-label", T("Đổi giao diện sáng/tối"));
-    cards.forEach(c => c.pin.setAttribute("aria-label", T("Ghim / bỏ ghim") + ": " + c.el.querySelector("h2").textContent));
+    document.querySelector(".ui-size-pick")?.setAttribute("aria-label", T("Cỡ chữ giao diện (dùng chung mọi công cụ)"));
+    paintMask();
+    cards.forEach(c => {
+      c.pin.setAttribute("aria-label", T("Ghim / bỏ ghim") + ": " + c.el.querySelector("h2").textContent);
+      c.demoBtn.textContent = T("Thử mẫu");
+    });
   }
+
+  function paintMask() {
+    if (!maskBtn) return;
+    const on = DataMasking.on();
+    maskBtn.setAttribute("aria-pressed", String(on));
+    maskBtn.classList.toggle("on", on);
+    const tip = T(on ? "Đang che dữ liệu nhạy cảm — bấm để tắt" : "Đang tắt che dữ liệu nhạy cảm — bấm để bật");
+    maskBtn.title = tip;
+    maskBtn.setAttribute("aria-label", tip);
+  }
+  if (maskBtn) maskBtn.onclick = () => DataMasking.set(!DataMasking.on());
+  DataMasking.onChange(paintMask);
 
   const paintTheme = () => { theme.textContent = document.documentElement.dataset.theme === "dark" ? "☀" : "☾"; };
   theme.onclick = () => {
@@ -3331,7 +4353,7 @@ const HomeApp = (() => {
   intro.querySelector("summary").addEventListener("click", () => { const open = !intro.open; state.update(s => { s.facts = open; }); });
 
   const groups = [...document.querySelectorAll(".cats button")];
-  groups.forEach(b => { b.onclick = () => { cat = b.dataset.cat; groups.forEach(x => x.classList.toggle("on", x === b)); render(); }; });
+  groups.forEach(b => { b.onclick = () => selectCat(b.dataset.cat); });
   q.addEventListener("input", render);
   q.addEventListener("keydown", e => {
     if (e.isComposing || FeatureResults.onKey(e)) return;
@@ -3342,21 +4364,24 @@ const HomeApp = (() => {
     const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || "");
     if ((e.key === "/" && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); q.focus(); q.select(); }
   });
-  addEventListener("storage", e => { if (e.key === HomeState.KEY || e.key === null) render(); });
+  addEventListener("storage", e => {
+    if (!e.key || e.key === HomeState.KEY || e.key.startsWith("study.") || e.key.startsWith("web_tool.vietnamese-lunar-calendar.")) render();
+  });
 
   TodayStrip.init({ state, seen });
-  FeatureResults.init({ cards, seen });
+  FeatureResults.init({ cards, state, seen, getCat: () => cat, resetCat: () => selectCat("all") });
   // Storage changed under the page (import or undo of a backup).
   function refresh() {
     dispatchEvent(new Event("home-reload"));
     DataMasking.sync();
+    UiSize.set(UiSize.get());
     let lang = null;
     try { lang = localStorage.getItem("web_tool.lang"); } catch { /* storage blocked */ }
     if ((lang === "vi" || lang === "en") && lang !== I18n.lang) I18n.set(lang);
-    paintTheme(); paintView(); render();
+    paintTheme(); paintMask(); paintView(); render();
   }
 
-  BackupDialog.init({ cards, refresh });
+  BackupDialog.init({ cards, state, refresh });
   ContentPanel.init({ cards, seen, render });
   I18n.onChange(() => { labels(); render(); });
   I18n.init();
