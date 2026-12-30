@@ -396,16 +396,22 @@
         <button type="button" class="chip-btn" data-filter="spec" aria-pressed="false">Chứng chỉ chuyên môn (8)</button>
         <button type="button" class="chip-btn" data-filter="cchn" aria-pressed="false">Sát hạch CCHN (3)</button>
         <button type="button" class="chip-btn" data-filter="active" id="filter-active" aria-pressed="false">Đang học dở</button>
+        <button type="button" class="chip-btn" data-filter="path" id="filter-path" aria-pressed="false" hidden>Theo lộ trình</button>
       </div>
       <label class="sort-box">Sắp xếp<select id="sort" aria-label="Sắp xếp thẻ môn học"><option value="default">Mặc định</option><option value="low">Điểm thấp nhất trước</option><option value="recent">Học gần nhất</option><option value="wrong">Nhiều câu cần ôn</option></select></label>
+      <button type="button" class="btn sm" id="btn-density" aria-pressed="false" title="Thu gọn thẻ môn học">☰ Gọn</button>
       <div class="search-box">
         <input type="search" id="search" placeholder="Tìm môn hoặc chủ đề (không dấu)…" aria-label="Tìm nhanh môn học hoặc chủ đề">
       </div>
     </div>
-    <div class="gsearch-bar" role="search" aria-label="Tìm câu hỏi trong 11 đề">
-      <label class="gsearch-label" for="g-search">Tìm câu hỏi trong 11 đề</label>
+    <div class="gsearch-bar" role="search" aria-label="Tìm kiếm xuyên 11 đề">
+      <div class="gsearch-tabs" role="tablist" aria-label="Loại dữ liệu tìm kiếm">
+        <button type="button" class="chip-btn is-active" role="tab" aria-selected="true" data-gs-mode="questions">Câu hỏi</button>
+        <button type="button" class="chip-btn" role="tab" aria-selected="false" data-gs-mode="numbers">Con số</button>
+        <button type="button" class="chip-btn" role="tab" aria-selected="false" data-gs-mode="matrices">Ma trận</button>
+      </div>
       <div class="gsearch-input-wrap">
-        <input type="search" id="g-search" placeholder="Gõ ít nhất 2 ký tự (có dấu hoặc không dấu, Esc để xóa)…" aria-label="Tìm câu hỏi trong cả 11 đề">
+        <input type="search" id="g-search" placeholder="Tìm câu hỏi trong 11 đề (≥ 2 ký tự, / hoặc Ctrl+K, Esc xóa)…" aria-label="Tìm câu hỏi, con số hoặc ma trận trong cả 11 đề">
       </div>
       <span id="g-status" class="gsearch-status" role="status" aria-live="polite" hidden></span>
       <div id="g-error" class="gsearch-err" role="alert" hidden></div>
@@ -467,6 +473,7 @@
       <button type="button" class="btn" id="g-more" hidden>Xem thêm</button>
     </div>
   </section>
+  <section id="d-results" class="gsearch-panel" aria-label="Kết quả tra cứu con số và ma trận" hidden></section>
 
   <div class="tools" id="cards">
     <article class="card" id="card-CBTTCK" data-code="CBTTCK" data-slug="cbttck" data-group="spec" data-topics="11">
@@ -766,7 +773,8 @@
           <li>Định giá cổ phiếu · lợi suất &amp; rủi ro · hiệu quả quỹ</li>
           <li>BCTC · thẩm định dự án · BLPH · phân tích kỹ thuật</li>
         </ul>
-        <div class="chips"><span>100+ dạng bài</span><span>Lời giải từng bước</span></div>
+        <div class="chips"><span>184 dạng bài</span><span>Lời giải từng bước</span></div>
+        <div class="progress-box" id="calc-progress" hidden></div>
         <div class="card-actions">
           <a class="btn main" href="tools/securities-exam-calculator.html">🧮 Mở công cụ <i aria-hidden="true">→</i></a>
         </div>
@@ -806,6 +814,8 @@
 <script src="study/lib/study-calc-solution.js"></script>
 <script src="study/lib/study-global-search-view.js"></script>
 <script src="study/lib/study-global-search.js"></script>
+<script src="study/lib/study-diagram-search.js"></script>
+<script src="study/lib/study-diagram-search-view.js"></script>
 <script src="study/game/game-rewards-profile.js"></script>
 <script>
 const StudyHub = (() => {
@@ -882,23 +892,27 @@ const StudyHub = (() => {
         ? new Set(mastRaw.filter(x => typeof x === "string" && x.trim())).size
         : 0;
 
+      const gameRaw = readJson(`study.${slug}.game`);
+      const gamePlays = gameRaw && typeof gameRaw === "object"
+        ? Object.values(gameRaw).reduce((n, r) => n + (Number(r?.plays) || 0), 0)
+        : 0;
       const inBank = StudyHubWeakTopics.inBank(card.dataset.code), wrong = countWrong(slug, histArr, inBank), wrongCount = wrong.n;
       const reinforce = StudyProgress.countReinforce(`study.${slug}.wrong`, Date.now(), inBank);
       const item = {
         code: card.dataset.code, slug, name: card.querySelector("h2")?.textContent.trim() || card.dataset.code, hist: histArr,
         attempts: overall ? overall.count : 0, avg3: overall ? overall.avg3 : 0, lastAt: StudyHubStats.lastAt(histArr, exam),
         hasExam, answered: hasExam && Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0, total: hasExam ? exam.ids.length : 0,
-        mastered, wrong, reinforce, bookmarks: StudyBookmarks.count(slug, inBank)
+        mastered, wrong, reinforce, bookmarks: StudyBookmarks.count(slug, inBank), gamePlays
       };
       items.push(item);
       StudyHubWeakTopics.enrich(item, seenData);
       const chips = card.querySelector(".chips");
       if (chips) {
         chips.querySelectorAll(".chip-wrong").forEach(n => n.remove());
-        if (wrongCount > 0) chips.append(el("span", "chip-wrong", `${wrongCount} câu cần ôn lại` + (wrong.due < wrongCount ? ` · ${wrong.due} đến hạn` : "")));
+        if (wrongCount > 0) chips.append(el("span", "chip-wrong", `${wrongCount} câu cần ôn lại`));
       }
 
-      const isActive = hasExam || Boolean(overall) || mastered > 0 || wrongCount > 0 || reinforce.n > 0;
+      const isActive = hasExam || Boolean(overall) || mastered > 0 || wrongCount > 0 || reinforce.n > 0 || (item.coverage?.seen || 0) > 0 || item.bookmarks > 0 || gamePlays > 0;
       card.dataset.active = isActive ? "1" : "0";
       if (isActive) activeCount++;
 
@@ -971,9 +985,36 @@ const StudyHub = (() => {
 
     const activeBtn = $("filter-active");
     if (activeBtn) activeBtn.textContent = `Đang học dở (${activeCount})`;
-    StudyHubNav.update(items, StudyHubView.render(items));
+    const target = StudyHubView.render(items);
+    syncPathFilterChip();
+    StudyHubNav.update(items, target);
     renderGameProfile();
+    renderCalcProgress();
     if (typeof StudyStorageDialog !== "undefined") StudyStorageDialog.updateBadge($("btn-storage"));
+  }
+
+  function renderCalcProgress() {
+    const box = $("calc-progress");
+    if (!box) return;
+    box.replaceChildren();
+    const mastery = readJson("study.calc.mastery");
+    const sessions = readJson("study.calc.sessions");
+    const now = Date.now();
+    const mVals = mastery && typeof mastery === "object" && !Array.isArray(mastery) ? Object.values(mastery) : [];
+    const seen = mVals.length;
+    const due = mVals.filter(v => v && typeof v.dueAt === "number" && Number.isFinite(v.dueAt) && v.dueAt <= now).length;
+    const sesCount = Array.isArray(sessions) ? sessions.length : 0;
+    if (seen > 0 || sesCount > 0) {
+      const line = el("div", "pg-line");
+      line.textContent = [seen > 0 ? `Đã luyện ${seen} dạng` : "", sesCount > 0 ? `${sesCount} phiên` : ""].filter(Boolean).join(" · ");
+      box.append(line);
+    }
+    if (due > 0) {
+      const a = el("a", "btn warn sm", `🔁 ${due} dạng đến hạn ôn`);
+      a.href = "tools/securities-exam-calculator.html?review=1&subject=all";
+      box.append(a);
+    }
+    box.hidden = box.childElementCount === 0;
   }
 
   function renderGameProfile() {
@@ -982,7 +1023,10 @@ const StudyHub = (() => {
     if (!GameRewardsProfile.exists()) { bar.hidden = true; return; }
     const p = GameRewardsProfile.read();
     const lv = GameRewardsProfile.levelOf(p.xp);
-    $("game-xp-text").textContent = `🎮 Cấp ${lv.level} · ${p.xp} XP`;
+    const badgeCount = Object.keys(p.badges || {}).length;
+    const badgeTotal = Array.isArray(GameRewardsProfile.BADGES) ? GameRewardsProfile.BADGES.length : 10;
+    const dailyDone = typeof GameRewardsProfile.isDailyDone === "function" && GameRewardsProfile.isDailyDone();
+    $("game-xp-text").textContent = `🎮 Cấp ${lv.level} · ${p.xp} XP · 🏅 ${badgeCount}/${badgeTotal} huy hiệu · ⚡ Thử thách ngày: ${dailyDone ? "Xong" : "Chưa làm"}`;
     bar.hidden = false;
   }
 
@@ -999,15 +1043,34 @@ const StudyHub = (() => {
     });
   }
 
+  function currentGoalPath() {
+    const g = readJson("study.hub.goal");
+    if (!g || g.path === "all" || g.path == null) return null;
+    return StudyHubNav.readPaths().find(p => p.id === String(g.path)) || null;
+  }
+
+  function syncPathFilterChip() {
+    const btn = $("filter-path");
+    if (!btn) return;
+    const p = currentGoalPath();
+    btn.hidden = !p;
+    if (p) btn.textContent = `Lộ trình: ${p.label.replace(/^CCHN\s+/i, "")}`;
+    else if (currentFilter === "path") setFilter("all");
+  }
+
   function applyFilters() {
     const terms = norm($("search").value).split(/\s+/).filter(Boolean);
+    const activePath = currentFilter === "path" ? currentGoalPath() : null;
+    const pathSet = activePath ? new Set(activePath.codes) : null;
     let shown = 0;
 
     document.querySelectorAll(".card").forEach(card => {
       const grp = card.dataset.group;
       const matchGroup =
         currentFilter === "all" ||
-        (currentFilter === "active" ? card.dataset.active === "1" : grp === currentFilter);
+        (currentFilter === "active" ? card.dataset.active === "1"
+          : currentFilter === "path" ? (grp === "tool" || (pathSet && pathSet.has(card.dataset.code)))
+          : grp === currentFilter);
       const hay = card.dataset.search || "";
       const matchSearch = terms.every(t => hay.includes(t));
       const vis = matchGroup && matchSearch;
@@ -1158,7 +1221,22 @@ const StudyHub = (() => {
     indexCards();
     renderProgress();
     applyFilters();
-    StudyHubWeakTopics.load(renderProgress);
+    StudyHubWeakTopics.load(() => { renderProgress(); applyFilters(); });
+
+    document.addEventListener("keydown", e => {
+      const tag = (e.target && e.target.tagName || "").toLowerCase();
+      const inField = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable) || document.querySelector("dialog[open]");
+      if (inField) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const gs = $("g-search");
+        if (gs) { gs.focus(); gs.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === "/") {
+        e.preventDefault();
+        const gs = $("g-search");
+        if (gs) { gs.focus(); gs.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      }
+    });
 
     document.querySelectorAll(".chip-btn[data-filter]").forEach(btn => {
       btn.addEventListener("click", () => setFilter(btn.dataset.filter));
@@ -1197,8 +1275,10 @@ const StudyHub = (() => {
     });
 
     const examCodes = [...document.querySelectorAll(".card[data-code][data-slug]")].map(c => c.dataset.code);
+    const paths = StudyHubNav.readPaths();
+    let gsCtrl = null, dsCtrl = null, searchMode = "questions";
     if (typeof GlobalSearch !== "undefined") {
-      GlobalSearch.mount({
+      gsCtrl = GlobalSearch.mount({
         input: $("g-search"),
         status: $("g-status"),
         errorBox: $("g-error"),
@@ -1206,9 +1286,56 @@ const StudyHub = (() => {
         summary: $("g-summary"),
         list: $("g-list"),
         moreBtn: $("g-more"),
-        codes: examCodes
+        codes: examCodes,
+        paths
       });
     }
+    if (typeof StudyDiagramSearchView !== "undefined") {
+      dsCtrl = StudyDiagramSearchView.mount({
+        panel: $("d-results"),
+        status: $("g-status"),
+        errorBox: $("g-error"),
+        input: $("g-search"),
+        codes: examCodes,
+        paths
+      });
+    }
+    const placeholders = {
+      questions: "Tìm câu hỏi trong 11 đề (≥ 2 ký tự, / hoặc Ctrl+K, Esc xóa)…",
+      numbers: "Lọc con số cần nhớ (để trống để duyệt tất cả)…",
+      matrices: "Lọc ma trận so sánh theo tên, tiêu chí hoặc nội dung…"
+    };
+    document.querySelectorAll("[data-gs-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        searchMode = btn.dataset.gsMode;
+        document.querySelectorAll("[data-gs-mode]").forEach(b => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        $("g-search").placeholder = placeholders[searchMode] || placeholders.questions;
+        if (searchMode === "questions") {
+          dsCtrl?.setMode("questions");
+          gsCtrl?.runSearch();
+        } else {
+          $("g-results").hidden = true;
+          dsCtrl?.setMode(searchMode);
+        }
+      });
+    });
+    let dsTimer = 0;
+    $("g-search").addEventListener("input", () => {
+      if (searchMode === "questions") return;
+      clearTimeout(dsTimer);
+      dsTimer = setTimeout(() => dsCtrl?.render(), 150);
+    });
+    $("g-search").addEventListener("keydown", e => {
+      if (e.key === "Escape" && searchMode !== "questions") {
+        clearTimeout(dsTimer);
+        $("g-search").value = "";
+        dsCtrl?.render();
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", init);

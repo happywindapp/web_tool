@@ -106,4 +106,24 @@ describe("GlobalSearch", () => {
     assert.equal(GlobalSearch.search(index, " đ ").length, 0);
     assert.ok(GlobalSearch.search(index, "ck").length > 0);
   });
+
+  it("lọc onlyUnseen và lọc theo mảng codes của lộ trình", () => {
+    const rAll = GlobalSearch.search(index, "trai phieu");
+    const sampleSeen = { [rAll[0].key]: 1 };
+    const rUnseen = GlobalSearch.search(index, "trai phieu", { onlyUnseen: true, seenObj: sampleSeen });
+    assert.equal(rUnseen.length, rAll.length - 1);
+    const rPath = GlobalSearch.search(index, "trai phieu", { codes: ["CBTTCK", "PS"] });
+    assert.ok(rPath.length > 0 && rPath.every(it => it.codes.some(c => c === "CBTTCK" || c === "PS")));
+  });
+
+  it("highlightParts khớp không dấu và an toàn với ký tự đặc biệt", () => {
+    const ctx = {};
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "study", "lib", "study-global-search-view.js"), "utf8") + "\nthis.GlobalSearchView = GlobalSearchView;", ctx);
+    const parts = ctx.GlobalSearchView.highlightParts("Định giá trái phiếu riêng lẻ [TP]", ["trai phieu", "rieng"]);
+    assert.equal(parts.filter(p => p.hit).map(p => p.text).join("|"), "trái phiếu|riêng");
+    assert.equal(parts.map(p => p.text).join(""), "Định giá trái phiếu riêng lẻ [TP]");
+    const safe = ctx.GlobalSearchView.highlightParts("Test <script>(a+b)", ["<script>", "(a+b)"]);
+    assert.equal(safe.filter(p => p.hit).map(p => p.text).join("|"), "<script>(a+b)");
+  });
 });

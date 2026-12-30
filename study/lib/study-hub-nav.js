@@ -1,8 +1,39 @@
-// Roadmap trạng thái, sắp xếp thẻ, chip phụ trên thẻ môn (trang Ôn tập).
+// Roadmap trạng thái, sắp xếp thẻ, ghim môn, chế độ gọn/đầy đủ, chip phụ trên thẻ môn (trang Ôn tập).
 const StudyHubNav = (() => {
-  const SORT_KEY = "study.hub.sort";
+  const SORT_KEY = "study.hub.sort", PINS_KEY = "study.hub.pins", DENSITY_KEY = "study.hub.density";
   const S = StudyHubStats;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function readPins() {
+    try {
+      const a = JSON.parse(localStorage.getItem(PINS_KEY));
+      return Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
+    } catch { return []; }
+  }
+
+  function togglePin(code) {
+    const cur = readPins();
+    const idx = cur.indexOf(code);
+    if (idx >= 0) cur.splice(idx, 1);
+    else cur.push(code);
+    try { localStorage.setItem(PINS_KEY, JSON.stringify(cur)); } catch { /* ignore */ }
+    return cur;
+  }
+
+  function readDensity() {
+    try { return localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "full"; } catch { return "full"; }
+  }
+
+  function applyDensity(mode, btn) {
+    const compact = mode === "compact";
+    const cards = document.getElementById("cards");
+    if (cards) cards.classList.toggle("is-compact", compact);
+    if (btn) {
+      btn.textContent = compact ? "▤ Đầy đủ" : "☰ Gọn";
+      btn.setAttribute("aria-pressed", String(compact));
+      btn.title = compact ? "Chuyển sang hiển thị đầy đủ" : "Thu gọn thẻ môn học";
+    }
+  }
 
   function readPaths() {
     return [...document.querySelectorAll(".rm-row")].map((row, i) => ({
@@ -29,6 +60,25 @@ const StudyHubNav = (() => {
     });
   }
 
+  function paintPins(items, onChange) {
+    const pinSet = new Set(readPins());
+    for (const s of items) {
+      const head = document.querySelector(`#card-${s.code} .card-head`);
+      if (!head) continue;
+      let btn = head.querySelector(".pin-btn");
+      if (!btn) {
+        btn = el("button", "pin-btn", "📌");
+        btn.type = "button";
+        btn.onclick = () => { togglePin(s.code); onChange(); };
+        head.append(btn);
+      }
+      const on = pinSet.has(s.code);
+      btn.classList.toggle("is-pinned", on);
+      btn.setAttribute("aria-pressed", String(on));
+      btn.title = on ? "Bỏ ghim môn này" : "Ghim môn lên đầu danh sách";
+    }
+  }
+
   function paintChips(items) {
     for (const s of items) {
       const chips = document.querySelector(`#card-${s.code} .chips`);
@@ -53,7 +103,7 @@ const StudyHubNav = (() => {
     const host = document.getElementById("cards");
     if (!host) return;
     const pinnedTail = [...host.querySelectorAll(".card:not([data-slug])")];
-    for (const s of S.sortItems(items, mode)) {
+    for (const s of S.sortItems(items, mode, readPins())) {
       const card = document.getElementById(`card-${s.code}`);
       if (card) host.append(card);
     }
@@ -64,24 +114,38 @@ const StudyHubNav = (() => {
     try { return localStorage.getItem(SORT_KEY) || "default"; } catch { return "default"; }
   }
 
+  let rerenderCb = () => {};
   function init(onChange) {
+    rerenderCb = onChange;
     const sel = document.getElementById("sort");
-    if (!sel) return;
-    sel.value = currentSort();
-    if (sel.value !== currentSort()) sel.value = "default";
-    sel.addEventListener("change", () => {
-      try { localStorage.setItem(SORT_KEY, sel.value); } catch { /* ignore */ }
-      onChange();
-    });
+    if (sel) {
+      sel.value = currentSort();
+      if (sel.value !== currentSort()) sel.value = "default";
+      sel.addEventListener("change", () => {
+        try { localStorage.setItem(SORT_KEY, sel.value); } catch { /* ignore */ }
+        onChange();
+      });
+    }
+    const densBtn = document.getElementById("btn-density");
+    applyDensity(readDensity(), densBtn);
+    if (densBtn) {
+      densBtn.addEventListener("click", () => {
+        const next = readDensity() === "compact" ? "full" : "compact";
+        try { localStorage.setItem(DENSITY_KEY, next); } catch { /* ignore */ }
+        applyDensity(next, densBtn);
+      });
+    }
   }
 
   function update(items, target) {
     document.querySelectorAll("#cards .card").forEach((c, i) => { if (!c.dataset.ord) c.dataset.ord = String(i); });
     const ordered = items.map(s => ({ ...s, ord: Number(document.getElementById(`card-${s.code}`)?.dataset.ord) || 0 }));
     paintRoadmap(items, target);
+    paintPins(items, rerenderCb);
     paintChips(items);
     sortCards(ordered, currentSort());
+    applyDensity(readDensity(), document.getElementById("btn-density"));
   }
 
-  return { readPaths, init, update };
+  return { readPaths, readPins, readDensity, init, update };
 })();

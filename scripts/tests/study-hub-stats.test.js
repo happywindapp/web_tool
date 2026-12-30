@@ -90,6 +90,24 @@ describe("StudyHubStats", () => {
     assert.deepEqual(H.sortItems(l, "recent").map(s => s.code), ["C", "A", "B"]);
     assert.deepEqual(H.sortItems(l, "wrong").map(s => s.code), ["C", "A", "B"]);
     assert.deepEqual(H.sortItems(l, "default").map(s => s.code), ["A", "B", "C"]);
+    assert.deepEqual(H.sortItems(l, "default", ["C", "B"]).map(s => s.code), ["B", "C", "A"]);
+  });
+
+  it("heatmapCells chia mức 0..4 và recentRecords sắp mới nhất trước", () => {
+    const now = D(2026, 12, 30);
+    const byDay = { [H.dayKey(now)]: { attempts: 1, answered: 40, scoreSum: 8, scoreCount: 1 }, [H.dayKey(now - H.DAY)]: { attempts: 1, answered: 10, scoreSum: 6, scoreCount: 1 } };
+    const cells = H.heatmapCells(byDay, 7, now);
+    assert.equal(cells.length, 7);
+    assert.equal(cells[6].level, 4);
+    assert.equal(cells[5].level, 1);
+    assert.equal(cells[0].level, 0);
+    const items = [
+      { code: "A", hist: [{ startAt: 100, endedAt: 200, score: 7, answers: [0] }] },
+      { code: "B", hist: [{ startAt: 300, endedAt: 500, mode: "practice", score: 9, answers: [1] }] }
+    ];
+    const recs = H.recentRecords(items, 5);
+    assert.deepEqual(recs.map(r => r.code), ["B", "A"]);
+    assert.equal(recs[0].mode, "practice");
   });
 
   it("validGoal kẹp điểm ≥ ngưỡng đậu, goalInfo đếm ngược và gợi ý câu/ngày", () => {

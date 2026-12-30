@@ -113,14 +113,44 @@ const StudyHubStats = (() => {
     return out;
   }
 
-  function sortItems(items, mode) {
+  function sortItems(items, mode, pins = []) {
+    const pinSet = new Set(Array.isArray(pins) ? pins : []);
     const ord = (a, b) => a.ord - b.ord;
     const cmp = {
       low: (a, b) => (a.attempts > 0 ? a.avg3 : 99) - (b.attempts > 0 ? b.avg3 : 99) || ord(a, b),
       recent: (a, b) => b.lastAt - a.lastAt || ord(a, b),
       wrong: (a, b) => (b.wrong.n + b.reinforce.n) - (a.wrong.n + a.reinforce.n) || ord(a, b)
     }[mode] || ord;
-    return items.slice().sort(cmp);
+    return items.slice().sort((a, b) => (pinSet.has(b.code) ? 1 : 0) - (pinSet.has(a.code) ? 1 : 0) || cmp(a, b));
+  }
+
+  function heatmapCells(byDay, days = 90, now = Date.now()) {
+    const list = lastDays(byDay, days, now);
+    const max = Math.max(1, ...list.map(d => d.answered));
+    return list.map(d => ({
+      ...d,
+      level: d.answered <= 0 ? 0 : Math.min(4, Math.ceil((d.answered / max) * 4))
+    }));
+  }
+
+  function recentRecords(items, limit = 15) {
+    const out = [];
+    for (const s of (items || [])) {
+      for (const r of (s.hist || [])) {
+        const ts = recTs(r);
+        if (!ts) continue;
+        out.push({
+          code: s.code,
+          mode: r.mode || "exam",
+          part: r.part || "",
+          startAt: r.startAt || ts,
+          endedAt: r.endedAt || ts,
+          score: scoreOf(r),
+          total: Array.isArray(r.qs) ? r.qs.length : (Array.isArray(r.answers) ? r.answers.length : 0)
+        });
+      }
+    }
+    return out.sort((a, b) => b.endedAt - a.endedAt).slice(0, limit);
   }
 
   function validGoal(g) {
@@ -143,7 +173,7 @@ const StudyHubStats = (() => {
     return Boolean(hasData) && now - (Number(last) || 0) > BACKUP_EVERY_DAYS * DAY && now > (Number(snooze) || 0);
   }
 
-  const api = { PASS, DAY, dayKey, scoreOf, summarizeHistory, countWrong, activity, streak, lastDays, recentAvg, lastAt, isStarted, roadmapStatus, dueTotal, suggest, sortItems, validGoal, goalInfo, backupDue };
+  const api = { PASS, DAY, dayKey, scoreOf, summarizeHistory, countWrong, activity, streak, lastDays, heatmapCells, recentRecords, recentAvg, lastAt, isStarted, roadmapStatus, dueTotal, suggest, sortItems, validGoal, goalInfo, backupDue };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

@@ -86,9 +86,16 @@ const StudyExam = (() => {
       $("p-topic").replaceChildren(...$("b-topic").cloneNode(true).children); $("p-topic").value = "";
     }
 
-    // #practice&topic=<chủ đề> và #resume; gỡ link sau khi dùng để tải lại trang không mở thêm bài mới.
+    // #practice&topic=<chủ đề>, #resume, và #review=<startAt>; gỡ link sau khi dùng để tải lại trang không mở thêm bài mới.
     function applyLink() {
       if (browse.applyLink()) return;
+      const rev = /^#review=(\d+)$/.exec(location.hash);
+      if (rev) {
+        try { window.history.replaceState(null, "", location.pathname + location.search); } catch { /* trình duyệt chặn đổi địa chỉ */ }
+        const rec = core.history().find(x => String(x?.startAt) === rev[1]);
+        if (rec) result.show(rec);
+        return;
+      }
       const [, action, rest] = /^#(practice|resume)(?:&(.*))?$/.exec(location.hash) || [];
       if (!action) return;
       try { window.history.replaceState(null, "", location.pathname + location.search); } catch { /* trình duyệt chặn đổi địa chỉ */ }

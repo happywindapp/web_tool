@@ -61,4 +61,12 @@ describe("StudyTopicStats", () => {
     near(by["Luật CK"].gain, 10 * (.9 - by["Luật CK"].rate));
     assert.deepEqual([by["Luật CK"].part, by["Bài tập A"].part], ["law", "pro"]);
   });
+  it("uniqueCoverage loại trùng câu giữa các môn trong lộ trình", () => {
+    const indexMap = {
+      A: { T1: "k1 k2 k3" },
+      B: { T2: "k2 k3 k4 k5" }
+    };
+    const seen = { k1: 1, k2: 1 };
+    assert.deepEqual(T.uniqueCoverage(indexMap, ["A", "B"], seen), { n: 5, seen: 2, rawTotal: 7 });
+  });
 });

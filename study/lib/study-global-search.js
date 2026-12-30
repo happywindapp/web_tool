@@ -35,23 +35,39 @@ const GlobalSearch = (() => {
     if (nq.length < 2) return [];
     const words = nq.split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    const { code = "", onlyWrong = false, onlyBookmarked = false, wrongSet = null, bookmarkSet = null } = opts;
+    const {
+      code = "", codes = null,
+      onlyWrong = false, onlyBookmarked = false, onlyUnseen = false,
+      wrongSet = null, bookmarkSet = null, seenObj = null
+    } = opts;
+    const allow = Array.isArray(codes) && codes.length ? new Set(codes) : null;
     return index.filter(it => {
       if (code && !it.codes.includes(code)) return false;
+      if (allow && !it.codes.some(c => allow.has(c))) return false;
       if (onlyWrong && (!wrongSet || !wrongSet.has(it.key))) return false;
       if (onlyBookmarked && (!bookmarkSet || !bookmarkSet.has(it.key))) return false;
+      if (onlyUnseen && seenObj && (it.key in seenObj)) return false;
       return words.every(w => it.hay.includes(w));
     });
   }
 
-  function readWrongSet(codes) {
-    const out = new Set();
+  function readWrongMapAll(codes) {
+    const out = new Map();
     if (typeof StudyProgress === "undefined") return out;
     for (const c of codes || []) {
       const m = StudyProgress.readWrongMap(`study.${c.toLowerCase()}.wrong`);
-      if (m) for (const [k, v] of Object.entries(m)) if (v && Number(v.miss) > 0) out.add(k);
+      if (!m) continue;
+      for (const [k, v] of Object.entries(m)) {
+        if (!v || !(Number(v.miss) > 0)) continue;
+        const prev = out.get(k);
+        if (!prev || v.miss > prev.miss || (v.miss === prev.miss && !v.unsure && prev.unsure)) out.set(k, v);
+      }
     }
     return out;
+  }
+
+  function readWrongSet(codes) {
+    return new Set(readWrongMapAll(codes).keys());
   }
 
   function readBookmarkSet(codes) {
@@ -92,29 +108,69 @@ const GlobalSearch = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   function mount(cfg) {
-    const { input, status, errorBox, panel, summary, list, moreBtn, codes } = cfg;
+    const { input, status, errorBox, panel, summary, list, moreBtn, codes, paths = [] } = cfg;
     const pageSize = cfg.pageSize || 50, debounceMs = cfg.debounceMs == null ? 200 : cfg.debounceMs;
-    let index = null, loadPromise = null, matches = [], shown = 0, activeQuery = "", timer = 0;
-    const fState = { code: "", onlyWrong: false, onlyBookmarked: false };
+    let index = null, loadPromise = null, matches = [], shown = 0, activeQuery = "", activeWords = [], activeStatus = null, timer = 0;
+    const fState = { code: "", codes: null, onlyWrong: false, onlyBookmarked: false, onlyUnseen: false };
 
     const fBar = el("div", "gs-filters");
-    const selCode = el("select"); selCode.setAttribute("aria-label", "Lọc kết quả theo môn");
-    selCode.append(new Option("Tất cả môn", ""), ...codes.map(c => new Option(c, c)));
+    const selCode = el("select"); selCode.setAttribute("aria-label", "Lọc kết quả theo môn hoặc lộ trình");
+    selCode.append(new Option("Tất cả môn", ""));
+    if (paths.length) {
+      const og = document.createElement("optgroup");
+      og.label = "Theo lộ trình";
+      paths.forEach(p => og.append(new Option(p.label, "path:" + p.id)));
+      selCode.append(og);
+    }
+    const ogCode = document.createElement("optgroup");
+    ogCode.label = "Theo môn";
+    codes.forEach(c => ogCode.append(new Option(c, c)));
+    selCode.append(ogCode);
     const mkChk = (label, key) => {
       const l = el("label", "gs-fchk"), i = el("input"); i.type = "checkbox";
       i.onchange = () => { fState[key] = i.checked; runSearch(); };
       l.append(i, " " + label);
       return l;
     };
-    selCode.onchange = () => { fState.code = selCode.value; runSearch(); };
-    fBar.append(selCode, mkChk("Chỉ câu từng sai", "onlyWrong"), mkChk("Chỉ câu đã lưu", "onlyBookmarked"));
+    selCode.onchange = () => {
+      const v = selCode.value;
+      if (v.startsWith("path:")) {
+        const p = paths.find(x => "path:" + x.id === v);
+        fState.code = "";
+        fState.codes = p ? p.codes : null;
+      } else {
+        fState.code = v;
+        fState.codes = null;
+      }
+      runSearch();
+    };
+    const quickBtn = el("button", "btn main sm gs-quick-btn", "▶ Luyện nhanh");
+    quickBtn.type = "button";
+    quickBtn.hidden = true;
+    quickBtn.onclick = () => {
+      const seenObj = activeStatus?.seen || {};
+      const wrongMap = activeStatus?.wrong || new Map();
+      const sorted = matches.slice().sort((a, b) => {
+        const wa = wrongMap.has(a.key) ? 0 : !(a.key in seenObj) ? 1 : 2;
+        const wb = wrongMap.has(b.key) ? 0 : !(b.key in seenObj) ? 1 : 2;
+        return wa - wb;
+      }).slice(0, 30);
+      try {
+        sessionStorage.setItem("study.search.queue", JSON.stringify({
+          title: activeQuery,
+          items: sorted.map(it => ({ key: it.key, codes: it.codes }))
+        }));
+      } catch { /* ignore */ }
+      location.href = "study/review.html?mode=custom";
+    };
+    fBar.append(selCode, mkChk("Chỉ câu từng sai", "onlyWrong"), mkChk("Chỉ câu đã lưu", "onlyBookmarked"), mkChk("Chỉ câu chưa gặp", "onlyUnseen"), quickBtn);
     summary.parentElement?.append(fBar);
 
-    function resetView() { panel.hidden = moreBtn.hidden = true; list.replaceChildren(); matches = []; shown = 0; }
+    function resetView() { panel.hidden = moreBtn.hidden = quickBtn.hidden = true; list.replaceChildren(); matches = []; shown = 0; }
 
     function appendMore() {
       const next = matches.slice(shown, shown + pageSize), frag = document.createDocumentFragment();
-      for (const item of next) frag.append(GlobalSearchView.renderItem(item, activeQuery));
+      for (const item of next) frag.append(GlobalSearchView.renderItem(item, activeQuery, { words: activeWords, status: activeStatus }));
       list.append(frag);
       shown += next.length;
       const rem = matches.length - shown;
@@ -131,12 +187,20 @@ const GlobalSearch = (() => {
       }
       if (!index) { ensureLoaded(); return; }
       activeQuery = raw;
+      activeWords = norm(raw).split(/\s+/).filter(Boolean);
+      const wrongMap = readWrongMapAll(codes);
+      const bookmarkSet = readBookmarkSet(codes);
+      const seenObj = typeof StudySeen !== "undefined" ? StudySeen.load().seen : {};
+      activeStatus = { wrong: wrongMap, bookmarks: bookmarkSet, seen: seenObj };
       matches = search(index, raw, {
         ...fState,
-        wrongSet: fState.onlyWrong ? readWrongSet(codes) : null,
-        bookmarkSet: fState.onlyBookmarked ? readBookmarkSet(codes) : null
+        wrongSet: fState.onlyWrong ? new Set(wrongMap.keys()) : null,
+        bookmarkSet: fState.onlyBookmarked ? bookmarkSet : null,
+        seenObj
       });
       shown = 0; list.replaceChildren(); panel.hidden = false; status.hidden = true;
+      quickBtn.hidden = matches.length === 0;
+      if (matches.length) quickBtn.textContent = `▶ Luyện nhanh ${Math.min(30, matches.length)} câu`;
       summary.textContent = matches.length
         ? `Tìm thấy ${matches.length} câu khớp (trong ${index.length} câu duy nhất)`
         : `Không tìm thấy câu hỏi nào khớp với "${raw}".`;
@@ -159,12 +223,17 @@ const GlobalSearch = (() => {
       return loadPromise;
     }
 
-    input.addEventListener("focus", () => { ensureLoaded(); });
-    input.addEventListener("input", () => { ensureLoaded(); clearTimeout(timer); if (!input.value.trim()) runSearch(); else timer = setTimeout(runSearch, debounceMs); });
+    input.addEventListener("input", () => {
+      const raw = input.value.trim();
+      clearTimeout(timer);
+      if (!raw) { runSearch(); return; }
+      ensureLoaded();
+      timer = setTimeout(runSearch, debounceMs);
+    });
     input.addEventListener("keydown", e => { if (e.key === "Escape") { clearTimeout(timer); input.value = ""; runSearch(); } });
     moreBtn.addEventListener("click", appendMore);
     return { ensureLoaded, runSearch };
   }
 
-  return { norm, buildIndex, search, readWrongSet, readBookmarkSet, mount };
+  return { norm, buildIndex, search, readWrongMapAll, readWrongSet, readBookmarkSet, mount };
 })();

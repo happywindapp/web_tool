@@ -1,7 +1,7 @@
 // Dashboard tổng quan, gợi ý hôm nay, mục tiêu thi, nhắc sao lưu (trang Ôn tập).
 const StudyHubView = (() => {
   const S = StudyHubStats;
-  const GOAL_KEY = "study.hub.goal", BACKUP_KEY = "study.hub.lastBackup", SNOOZE_KEY = "study.hub.backupSnooze", REVIEW_LOG_KEY = "study.hub.reviewLog";
+  const GOAL_KEY = "study.hub.goal", BACKUP_KEY = "study.hub.lastBackup", SNOOZE_KEY = "study.hub.backupSnooze", REVIEW_LOG_KEY = "study.hub.reviewLog", CHART_RANGE_KEY = "study.hub.chartRange";
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const rd = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -66,19 +66,69 @@ const StudyHubView = (() => {
     return box;
   }
 
-  function renderChart(byDay, now) {
-    const days = S.lastDays(byDay, 14, now), max = Math.max(1, ...days.map(d => d.answered));
-    const chart = el("div", "chart");
+  function currentRange() {
+    try {
+      const v = localStorage.getItem(CHART_RANGE_KEY);
+      return v === "30" || v === "90" ? v : "14";
+    } catch { return "14"; }
+  }
+
+  function renderChart(byDay, now, range) {
+    if (range === "90") {
+      const cells = S.heatmapCells(byDay, 90, now);
+      const grid = el("div", "heatmap");
+      for (const d of cells) {
+        const c = el("div", `hm-cell lv-${d.level}`);
+        c.title = `${fmtDate(d.key)}: ${d.answered} câu · ${d.attempts} lượt` + (d.avgScore != null ? ` · Điểm TB ${d.avgScore}` : "");
+        grid.append(c);
+      }
+      return grid;
+    }
+    const n = Number(range) || 14;
+    const days = S.lastDays(byDay, n, now), max = Math.max(1, ...days.map(d => d.answered));
+    const chart = el("div", "chart" + (n === 30 ? " is-30" : ""));
     for (const d of days) {
       const col = el("div", "chart-col");
-      const scoreTag = el("span", "chart-sc" + (d.avgScore == null ? "" : d.avgScore >= S.PASS ? " is-pass" : " is-fail"), d.avgScore == null ? "" : String(d.avgScore));
+      const scoreTag = el("span", "chart-sc" + (d.avgScore == null ? "" : d.avgScore >= S.PASS ? " is-pass" : " is-fail"), n === 30 || d.avgScore == null ? "" : String(d.avgScore));
       const bar = el("div", "chart-bar" + (d.attempts ? (d.avgScore == null ? "" : d.avgScore >= S.PASS ? " is-pass" : " is-fail") : " is-empty"));
       bar.style.height = `${d.answered ? Math.max(8, Math.round(d.answered / max * 100)) : 2}%`;
       col.title = `${fmtDate(d.key)}: ${d.answered} câu · ${d.attempts} lượt` + (d.avgScore != null ? ` · Điểm TB ${d.avgScore}` : "");
-      col.append(scoreTag, bar, el("span", "chart-day", String(d.day)));
+      col.append(scoreTag, bar, el("span", "chart-day", n === 30 && d.day % 2 !== 0 ? "" : String(d.day)));
       chart.append(col);
     }
     return chart;
+  }
+
+  function renderRecent(items) {
+    const recs = S.recentRecords(items, 15);
+    if (!recs.length) return null;
+    const det = el("details", "recent-box");
+    const sum = el("summary", "", `📋 Lịch sử thi gần đây (${recs.length})`);
+    const wrap = el("div", "recent-wrap");
+    const tbl = el("table", "recent-tbl");
+    const thead = document.createElement("thead"), htr = document.createElement("tr");
+    htr.append(el("th", "", "Thời gian"), el("th", "", "Môn"), el("th", "", "Chế độ"), el("th", "", "Điểm"), el("th", "", ""));
+    thead.append(htr);
+    const tbody = document.createElement("tbody");
+    const modeLabel = r => r.mode === "drill" ? "Ôn câu sai" : r.mode === "practice" ? "Luyện tập" : r.mode === "custom" ? "Tùy chỉnh" : (r.part === "law" ? "Thi · Luật" : r.part === "pro" ? "Thi · Chuyên môn" : "Thi thử");
+    for (const r of recs) {
+      const tr = document.createElement("tr");
+      const dt = new Date(r.endedAt);
+      const when = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+      const scTd = document.createElement("td");
+      if (r.score != null) scTd.append(el("span", "sc " + (r.score >= S.PASS ? "pass" : "fail"), String(r.score)));
+      else scTd.textContent = "—";
+      const actTd = document.createElement("td");
+      const a = el("a", "btn sm", "Xem lại →");
+      a.href = `study/${encodeURIComponent(r.code)}.html#review=${encodeURIComponent(r.startAt)}`;
+      actTd.append(a);
+      tr.append(el("td", "", when), el("td", "recent-code", r.code), el("td", "", modeLabel(r)), scTd, actTd);
+      tbody.append(tr);
+    }
+    tbl.append(thead, tbody);
+    wrap.append(tbl);
+    det.append(sum, wrap);
+    return det;
   }
 
   function countCalcDue(now) {
@@ -105,13 +155,21 @@ const StudyHubView = (() => {
       }
     }
     const calcDue = countCalcDue(now);
+    const dailyRow = el("div", "suggest-more");
     if (calcDue > 0) {
-      const row = el("div", "suggest-more");
       const link = el("a", "btn sm", `🧮 Bài tập: ${calcDue} dạng đến hạn ôn`);
       link.href = "tools/securities-exam-calculator.html?review=1&subject=all";
-      row.append(link);
-      box.append(row);
+      dailyRow.append(link);
     }
+    if (typeof GameRewardsProfile !== "undefined" && typeof GameRewardsProfile.isDailyDone === "function" && !GameRewardsProfile.isDailyDone(now)) {
+      const pick = scope.filter(s => s.attempts > 0).sort((a, b) => a.avg3 - b.avg3)[0] || scope[0];
+      const examCode = pick ? pick.code : "CBTTCK";
+      const gLink = el("a", "btn sm", "⚡ Thử thách ngày 5 phút (+30 XP)");
+      gLink.href = `study/game.html?exam=${encodeURIComponent(examCode)}`;
+      gLink.title = `Mở trò chơi ôn tập môn ${examCode}`;
+      dailyRow.append(gLink);
+    }
+    if (dailyRow.childElementCount) box.append(dailyRow);
     return box;
   }
 
@@ -128,6 +186,13 @@ const StudyHubView = (() => {
     if (info.unmet.length) line(`Chưa đạt mục tiêu ${goal.target} (${info.unmet.length}/${scope.length} môn): ${info.unmet.map(s => s.code).join(", ")}`);
     else if (scope.length) line("🎉 Mọi môn trong lộ trình đã đạt mục tiêu.", "dash-ok");
     if (info.belowPass.length) line(`⚠ Dưới ngưỡng đậu ${S.PASS}: ${info.belowPass.map(s => `${s.code} (${s.avg3})`).join(", ")}`, "dash-warn");
+    if (typeof StudyHubWeakTopics !== "undefined" && typeof StudyHubWeakTopics.uniqueCoverage === "function" && typeof StudySeen !== "undefined") {
+      const uc = StudyHubWeakTopics.uniqueCoverage(scope.map(s => s.code), StudySeen.load().seen);
+      if (uc && uc.n > 0) {
+        const pct = Math.floor((uc.seen / uc.n) * 100);
+        line(`Độ phủ duy nhất (${scope.length} môn): đã gặp ${uc.seen.toLocaleString("vi")}/${uc.n.toLocaleString("vi")} câu (${pct}%) · gộp trùng từ ${uc.rawTotal.toLocaleString("vi")} câu`);
+      }
+    }
   }
 
   function render(items, now = Date.now()) {
@@ -148,15 +213,27 @@ const StudyHubView = (() => {
       tile("⚠", "Môn yếu nhất", weakest ? weakest.code : "—", weakest ? `Điểm TB ${weakest.avg3}` : "Chưa có điểm")
     );
     const links = el("div", "dash-links");
-    const aDue = el("a", "btn" + (due ? " warn" : ""), `🔁 Ôn câu sai toàn bộ (${due} đến hạn)`), aMark = el("a", "btn", `★ Câu đã đánh dấu (${marks})`), aFc = el("a", "btn", "🃏 Flashcard & Anki");
+    const aDue = el("a", "btn" + (due ? " warn" : ""), `🔁 Ôn câu sai toàn bộ (${due} đến hạn)`), aMark = el("a", "btn", `★ Câu đã đánh dấu (${marks})`), aFc = el("a", "btn", "🃏 Flashcard & Anki"), aSprint = el("a", "btn", "🔥 Ôn nước rút");
     aDue.href = "study/review.html?mode=wrong"; aMark.href = "study/review.html?mode=bookmark"; aFc.href = "study/flashcard.html";
-    links.append(aDue, aMark, aFc);
+    aSprint.href = "study/review.html?mode=sprint" + (path ? `&codes=${encodeURIComponent(path.codes.join(","))}` : "");
+    links.append(aDue, aMark, aFc, aSprint);
     const grid = el("div", "dash-grid");
     grid.append(renderSuggest(items, scope, goal, now), tiles);
+    const range = currentRange();
     const chartBox = el("div", "chart-box");
-    chartBox.append(el("div", "dash-muted", "14 ngày gần nhất — số câu đã làm & điểm TB mỗi ngày"), renderChart(act.byDay, now));
+    const chartHead = el("div", "chart-head");
+    const rangeBtns = el("div", "chart-ranges");
+    [["14", "14 ngày"], ["30", "30 ngày"], ["90", "90 ngày"]].forEach(([v, lbl]) => {
+      const b = el("button", "chip-btn" + (range === v ? " is-active" : ""), lbl);
+      b.type = "button";
+      b.onclick = () => { try { localStorage.setItem(CHART_RANGE_KEY, v); } catch { /* ignore */ } rerender(); };
+      rangeBtns.append(b);
+    });
+    chartHead.append(el("div", "dash-muted", `${range} ngày gần nhất — số câu đã làm` + (range === "90" ? " (Heatmap)" : " & điểm TB mỗi ngày")), rangeBtns);
+    chartBox.append(chartHead, renderChart(act.byDay, now, range));
+    const recent = renderRecent(items);
     const banner = renderBackup(items, now);
-    live.replaceChildren(...[banner, grid, StudyHubWeakTopics.panel(scope), links, chartBox].filter(Boolean));
+    live.replaceChildren(...[banner, grid, StudyHubWeakTopics.panel(scope), links, chartBox, recent].filter(Boolean));
     renderGoalInfo(goal, scope, act, now);
     return goal.target;
   }

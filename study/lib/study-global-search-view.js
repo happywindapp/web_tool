@@ -1,4 +1,4 @@
-// Dựng thẻ kết quả cho Tìm kiếm toàn bộ 11 đề trên study.html: hiện đủ A/B/C/D tự thử, đáp án, giải thích, StudyCalcSolution và nhảy đúng 1 câu theo qHash.
+// Dựng thẻ kết quả cho Tìm kiếm toàn bộ 11 đề trên study.html: highlight từ khóa, nhãn trạng thái, A–D tự thử, StudyCalcSolution và nhảy đúng 1 câu theo qHash.
 const GlobalSearchView = (() => {
   const LETTERS = "ABCDEF";
   const el = (tag, cls, text) => {
@@ -7,11 +7,78 @@ const GlobalSearchView = (() => {
     if (text != null) e.textContent = text;
     return e;
   };
+  const foldChar = ch => ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
 
-  function renderItem(item) {
+  // Trả mảng đoạn { text, hit } khớp không dấu, an toàn tuyệt đối (không regex từ input, không innerHTML).
+  function highlightParts(text, words) {
+    const src = String(text || "");
+    const clean = (words || []).map(w => String(w || "").trim().toLowerCase()).filter(Boolean);
+    if (!src || !clean.length) return [{ text: src, hit: false }];
+    let folded = "";
+    const map = [];
+    for (let i = 0; i < src.length; i++) {
+      const f = foldChar(src[i]);
+      for (let j = 0; j < f.length; j++) { folded += f[j]; map.push(i); }
+    }
+    const ranges = [];
+    for (const w of clean) {
+      let from = 0, at;
+      while ((at = folded.indexOf(w, from)) >= 0) {
+        const s = map[at], e = map[at + w.length - 1] + 1;
+        ranges.push([s, e]);
+        from = at + w.length;
+      }
+    }
+    if (!ranges.length) return [{ text: src, hit: false }];
+    ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    const merged = [ranges[0]];
+    for (let i = 1; i < ranges.length; i++) {
+      const last = merged[merged.length - 1], cur = ranges[i];
+      if (cur[0] <= last[1]) last[1] = Math.max(last[1], cur[1]);
+      else merged.push(cur);
+    }
+    const out = [];
+    let pos = 0;
+    for (const [s, e] of merged) {
+      if (s > pos) out.push({ text: src.slice(pos, s), hit: false });
+      out.push({ text: src.slice(s, e), hit: true });
+      pos = e;
+    }
+    if (pos < src.length) out.push({ text: src.slice(pos), hit: false });
+    return out;
+  }
+
+  function appendHighlighted(node, text, words) {
+    for (const part of highlightParts(text, words)) {
+      if (part.hit) node.append(el("mark", "gs-hit", part.text));
+      else node.append(document.createTextNode(part.text));
+    }
+  }
+
+  function statusChips(item, status) {
+    const out = [];
+    if (!status) return out;
+    const w = status.wrong?.get(item.key);
+    const seenVal = status.seen?.[item.key];
+    if (w && w.miss > 0) {
+      out.push(el("span", w.unsure ? "gs-st is-warn" : "gs-st is-bad", w.unsure ? "🤔 Chưa chắc" : `Sai ${w.miss}×`));
+    } else if (seenVal !== undefined) {
+      out.push(el("span", "gs-st is-ok", "Đã gặp"));
+    } else {
+      out.push(el("span", "gs-st is-new", "Chưa gặp"));
+    }
+    if (status.bookmarks?.has(item.key)) out.push(el("span", "gs-st is-star", "★ Đã lưu"));
+    return out;
+  }
+
+  function renderItem(item, rawQuery, opts = {}) {
+    const words = opts.words || [];
+    const status = opts.status || null;
     const card = el("article", "gs-item");
     const meta = el("div", "gs-meta");
-    if (item.topic) meta.append(el("span", "gs-topic", item.topic));
+    const leftMeta = el("div", "gs-meta-left");
+    if (item.topic) leftMeta.append(el("span", "gs-topic", item.topic));
+    leftMeta.append(...statusChips(item, status));
     const chips = el("div", "gs-chips");
     const keyParam = encodeURIComponent(item.key);
     for (const code of item.codes) {
@@ -20,8 +87,10 @@ const GlobalSearchView = (() => {
       a.title = `Mở đúng câu này trong Ngân hàng đề ${code}`;
       chips.append(a);
     }
-    meta.append(chips);
-    card.append(meta, el("div", "gs-q", item.q));
+    meta.append(leftMeta, chips);
+    const qEl = el("div", "gs-q");
+    appendHighlighted(qEl, item.q, words);
+    card.append(meta, qEl);
 
     const valid = Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length;
     const optsWrap = el("div", "gs-opts");
@@ -56,7 +125,9 @@ const GlobalSearchView = (() => {
     item.options.forEach((text, idx) => {
       const b = el("button", "gs-opt");
       b.type = "button";
-      b.append(el("b", null, LETTERS[idx] || String(idx + 1)), el("span", null, text));
+      const span = el("span");
+      appendHighlighted(span, text, words);
+      b.append(el("b", null, LETTERS[idx] || String(idx + 1)), span);
       b.onclick = () => {
         picked = idx;
         setOpen(true);
@@ -71,5 +142,5 @@ const GlobalSearchView = (() => {
     return card;
   }
 
-  return { renderItem };
+  return { highlightParts, renderItem };
 })();

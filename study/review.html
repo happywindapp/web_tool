@@ -101,6 +101,7 @@
 <nav class="tabs" aria-label="Chế độ"><div class="wrap">
   <a class="tab" id="tab-wrong" href="?mode=wrong">🔁 Ôn câu sai toàn bộ</a>
   <a class="tab" id="tab-bookmark" href="?mode=bookmark">★ Câu đã đánh dấu</a>
+  <a class="tab" id="tab-sprint" href="?mode=sprint">🔥 Ôn nước rút</a>
 </div></nav>
 <main class="wrap" id="root"></main>
 <div class="author">
@@ -118,18 +119,25 @@
 <script src="lib/study-calc-solution.js"></script>
 <script src="lib/study-review.js"></script>
 <script src="lib/study-review-wrong.js"></script>
+<script src="lib/study-review-custom.js"></script>
+<script src="lib/study-review-sprint.js"></script>
 <script src="lib/study-review-bookmark-quiz.js"></script>
 <script src="lib/study-review-bookmarks.js"></script>
 <script>
 {
   const qs = new URLSearchParams(location.search);
-  const mode = qs.get("mode") === "bookmark" ? "bookmark" : "wrong";
+  const rawMode = qs.get("mode");
+  const mode = rawMode === "bookmark" ? "bookmark" : rawMode === "custom" ? "custom" : rawMode === "sprint" ? "sprint" : "wrong";
   const code = qs.get("code") || "";
-  document.getElementById("tab-" + mode).classList.add("is-active");
-  document.getElementById("title").textContent = mode === "wrong" ? "Ôn câu sai toàn bộ" : "Câu đã đánh dấu";
+  const codes = (qs.get("codes") || "").split(",").map(s => s.trim()).filter(Boolean);
+  const tab = document.getElementById("tab-" + mode);
+  if (tab) tab.classList.add("is-active");
+  document.getElementById("title").textContent = mode === "bookmark" ? "Câu đã đánh dấu" : mode === "custom" ? "Luyện nhanh từ kết quả tìm" : mode === "sprint" ? "Ôn nước rút trước kỳ thi" : "Ôn câu sai toàn bộ";
   const root = document.getElementById("root");
   if (typeof StudyTheme !== "undefined") StudyTheme.init("btn-theme");
   if (mode === "wrong") ReviewWrong.start(root, { code, topic: qs.get("topic") || "", all: qs.get("all") === "1", n: Math.min(100, Math.max(5, Number(qs.get("n")) || 30)) });
+  else if (mode === "custom") ReviewCustom.start(root);
+  else if (mode === "sprint") ReviewSprint.start(root, { codes: codes.length ? codes : (code ? [code] : []) });
   else ReviewBookmarks.start(root, { code });
 }
 </script>

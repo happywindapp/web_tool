@@ -73,5 +73,10 @@ const StudyHubWeakTopics = (() => {
     box.append(d);
   }
 
-  return { load, inBank, enrich, panel, paintCard, href };
+  function uniqueCoverage(codes, seen) {
+    if (!window.STUDY_QUESTION_INDEX || typeof T.uniqueCoverage !== "function") return null;
+    return T.uniqueCoverage(window.STUDY_QUESTION_INDEX, codes, seen);
+  }
+
+  return { load, inBank, enrich, panel, paintCard, href, uniqueCoverage };
 })();

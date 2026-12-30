@@ -59,5 +59,22 @@ const StudyTopicStats = (() => {
   // Chỉ xếp hạng chủ đề đủ dữ liệu và còn tăng được ít nhất 0,05 điểm.
   const weakest = (list, n) => list.filter(t => t.enough && t.gain >= .05).sort((a, b) => b.gain - a.gain).slice(0, n);
 
-  return { MIN_SEEN, allKeys, coverage, rates, topics, weakest };
+  // Độ phủ tổng của nhiều môn (đã loại trùng qHash giữa các môn).
+  function uniqueCoverage(indexMap, codes, seen) {
+    const uniq = new Set();
+    let rawTotal = 0;
+    for (const code of (codes || [])) {
+      const idx = indexMap && indexMap[code];
+      if (!idx) continue;
+      for (const [, ks] of keysOf(idx)) {
+        rawTotal += ks.length;
+        for (const k of ks) uniq.add(k);
+      }
+    }
+    let met = 0;
+    for (const k of uniq) if (seen && (k in seen)) met++;
+    return { n: uniq.size, seen: met, rawTotal };
+  }
+
+  return { MIN_SEEN, allKeys, coverage, uniqueCoverage, rates, topics, weakest };
 })();
