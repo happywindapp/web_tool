@@ -1179,6 +1179,7 @@ I18n.add({
   "“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.": "“{name}” is larger than 4 GB — not supported by this ZIP writer.",
   "ZIP lớn hơn 4 GB — chưa hỗ trợ.": "ZIP larger than 4 GB is not supported.",
   "✔ Đã chuyển sang DBML: {t} bảng, {f} quan hệ.": "✔ Converted to DBML: {t} tables, {f} relationships.",
+  "theo biểu thức": "on an expression",
   "⚠ Không chuyển được: {list}": "⚠ Not converted: {list}",
   "Tab khác vừa sửa nháp này — bản của tab đó đã được cất vào Lịch sử.": "Another tab changed this draft — its version is now in History.",
   "Ảnh / icon từ Internet bị chặn — tool không gọi mạng.": "Images / icons from the Internet are blocked — this tool makes no network calls.",
@@ -1457,6 +1458,7 @@ I18n.add({
   "File đã thay đổi trên đĩa": "File changed on disk",
   "File “{name}” đã bị sửa ở nơi khác so với bản gốc. Không tự ghi đè — hãy chọn cách xử lý.": "File “{name}” was modified externally since it was opened. Refusing to overwrite automatically — choose how to proceed.",
   "Có nhiều khối giống hệt nhau": "Multiple identical blocks found",
+  "“{name}” vừa đổi trên đĩa nên chưa ghi gì. Hãy chọn lại khối muốn ghi đè hoặc lưu sang file mới.": "“{name}” has just changed on disk, so nothing was written. Pick the block to overwrite again or save to a new file.",
   "Tìm thấy {n} khối có nội dung gốc giống hệt nhau trong “{name}”. Hãy chọn đúng khối muốn ghi đè hoặc lưu sang file mới.": "Found {n} blocks with the exact same original content in “{name}”. Choose which block to overwrite or save to a new file.",
   "Ghi vào khối #{n} (dòng {line})": "Write to block #{n} (line {line})",
   "Không tìm thấy khối gốc": "Original block not found",
@@ -2568,15 +2570,12 @@ const LinkedFilePure = (() => {
     const force = !!opts.forceOverwrite;
 
     if (state.block) {
-      let target = opts.explicitBlock || null;
-      let targetIndex = opts.explicitIndex !== undefined ? opts.explicitIndex : state.block.index;
-      if (!target) {
-        const loc = locateBlock(disk.raw, state.block, mdApi);
-        if (loc.status === "ambiguous") return { action: "ambiguous", matches: loc.matches, disk };
-        if (loc.status === "missing") return { action: "missing", disk };
-        target = loc.match.block;
-        targetIndex = loc.match.index;
-      }
+      const loc = locateBlock(disk.raw, state.block, mdApi), picked = opts.explicitIndex !== undefined;
+      if (loc.status === "missing") return { action: "missing", disk };
+      // A picked block counts only in the very text the user picked it from.
+      const match = !picked ? loc.match : opts.pickedFrom === disk.raw ? loc.matches.find(m => m.index === opts.explicitIndex) : null;
+      if (!match) return { action: "ambiguous", matches: loc.matches, disk, again: picked };
+      const target = match.block, targetIndex = match.index;
       const { nextRaw, nextBlockRawBody, bodyStart } = patchMdRaw(disk.raw, target, norm, state.base, state.block, disk.eol);
       const nextBytes = encodeText(nextRaw, disk.bom);
       const nextCode = norm.replace(/\n+$/, "");
@@ -4240,7 +4239,9 @@ const SchemaAlter = (() => {
     let n = 0, risky = 0;
     const note = s => "-- " + line(s), hold = (where, why, sql) => held[where].push([...(why ? [note(why)] : []), ...sql.split("\n").map(x => "-- " + x)].join("\n"));
 
-    const defSql = c => c.def.kind === "string" ? (!pg && !my && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
+    // MySQL takes an expression, and any default of a TEXT, BLOB or JSON column, only in brackets.
+    const bracketed = c => my && (/^(?:(?:tiny|medium|long)?(?:text|blob)|json|geometry)\b/i.test(c.type) || (c.def.kind === "expr" && !/^(?:current_timestamp|now|localtimestamp|localtime)(?:\(\d?\))?$/i.test(c.def.v)));
+    const defSql = c => bracketed(c) ? `(${c.def.kind === "string" ? text(c.def.v) : c.def.v})` : c.def.kind === "string" ? (!pg && !my && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
     const collate = c => c.collate && SchemaNorm.chars(c.norm) ? " COLLATE " + c.collate : "";
     const hasDef = c => !!c.defKey;
     const typeSql = c => c.auto && (pg || my) ? c.type.replace(/^(big|small)?serial\d?$/i, (m, k) => (k || "").toLowerCase() + (k ? "int" : pg ? "integer" : "int")) : c.type;
@@ -4249,6 +4250,9 @@ const SchemaAlter = (() => {
       const autoSql = c.auto ? (pg ? ` GENERATED ${c.always ? "ALWAYS" : "BY DEFAULT"} AS IDENTITY` : my ? " AUTO_INCREMENT" : ` IDENTITY(${c.seed || "1,1"})`) : "";
       return `${id(c.name)} ${typeSql(c)}${collate(c)}${autoSql}${c.notNull && !nullable ? " NOT NULL" : pg ? "" : " NULL"}${hasDef(c) && !c.auto ? " DEFAULT " + defSql(c) : ""}`;
     }
+    // Names in use, without the ones a replaced index gives back.
+    const taken = new Set(diff.tables.flatMap(x => { const back = new Set(x.keys.filter(k => k.state === "change").map(k => k.a.name)); return [...(x.a?.indexes || []).filter(i => !back.has(i.name)), ...(x.b?.indexes || [])]; }).map(i => (i.name || "").toLowerCase()));
+    function freshName(base) { let name = base; for (let i = 2; taken.has(name.toLowerCase()); i++) name = base + "_" + i; taken.add(name.toLowerCase()); return name; }
     const named = x => x.name ? "CONSTRAINT " + id(x.name) + " " : "";
     const colList = x => x.cols.map(c => (c.name !== undefined ? id(c.name) : "(" + c.expr + ")") + (c.ops ? " " + c.ops : "") + (c.desc ? " DESC" : "") + (c.nulls ? " NULLS " + c.nulls : "")).join(", "), mode = x => x.mode ? x.mode + " " : "";
     const pkSql = x => `${named(x)}PRIMARY KEY ${mode(x)}(${list(x.cols)})`, ukSql = x => `${named(x)}UNIQUE ${mode(x)}(${colList(x)})`;
@@ -4256,7 +4260,7 @@ const SchemaAlter = (() => {
       if (x.kind === "pk") return `ALTER TABLE ${T1(t)} ADD ${pkSql(x)};`;
       if (x.kind === "unique") return `ALTER TABLE ${T1(t)} ADD ${ukSql(x)};`;
       if (x.kind === "fk") return `ALTER TABLE ${T1(t)} ADD ${named(x)}FOREIGN KEY (${list(x.cols)}) REFERENCES ${full(my ? (x.toSchema && !/^(?:dbo|public)$/i.test(x.toSchema) ? x.toSchema : "") : x.toSchema || (pg ? "" : "dbo"), x.toTable)} (${list(x.toCols)})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""};`;
-      const name = x.name || ("ix_" + t.name + "_" + x.cols.map(c => c.name ?? "expr").join("_")).slice(0, 60);
+      const name = x.name || freshName(("ix_" + t.name + "_" + x.cols.map(c => c.name ?? "expr").join("_")).slice(0, 60));
       return `CREATE ${x.unique ? "UNIQUE " : ""}${mode(x)}INDEX ${id(name)} ON ${T1(t)} ${x.using ? "USING " + x.using + " " : ""}(${colList(x)})${x.include?.length ? ` INCLUDE (${list(x.include)})` : ""}${x.where ? " WHERE " + x.where : ""};`;
     }
     const dropKey = (t, x) => x.kind === "index" ? pg ? `DROP INDEX ${x.name ? full(schemaOf(t), x.name) : "<" + T("tên index") + ">"};` : `DROP INDEX ${x.name ? id(x.name) : "<" + T("tên index") + ">"} ON ${T1(t)};`
@@ -4384,14 +4388,17 @@ const AlterTypeMap = (() => {
   }
 
   const NOW = /^(?:now|getdate|sysdatetime|getutcdate|sysutcdatetime|current_timestamp|localtimestamp)(?:\(\d*\))?$/i, UUID = /^(?:gen_random_uuid|uuid_generate_v4|newid|newsequentialid|uuid)\(\)$/i;
+  // Functions the target has under that very name.
+  const OWN = { tsql: /^(?:getdate|sysdatetime|getutcdate|sysutcdatetime|newid|newsequentialid)\(\)$/i, pg: /^(?:localtimestamp|uuid_generate_v4\(\))$/i };
   function def(d, target, colType) {
     if (!d) return d;
-    const v = String(d.v), yes = /^(?:true|1)$/i.test(v);
-    if (/^(?:true|false)$/i.test(v) && d.kind !== "string") return target === "tsql" ? { kind: "number", v: yes ? "1" : "0" } : { kind: "word", v: v.toLowerCase() };
+    const v = String(d.v), bare = v.replace(/^\((.*)\)$/, "$1"), yes = /^(?:true|1)$/i.test(v);
+    if (/^(?:true|false)$/i.test(v) && d.kind !== "string") return target !== "pg" ? { kind: "number", v: yes ? "1" : "0" } : { kind: "word", v: v.toLowerCase() };
     if (target === "pg" && colType === "boolean" && /^[01]$/.test(v)) return { kind: "word", v: String(yes) };
     if (d.kind !== "expr") return d;
-    if (NOW.test(v)) return { kind: "expr", v: target === "tsql" ? "sysdatetime()" : target === "pg" ? "now()" : "CURRENT_TIMESTAMP" + (/\((\d)\)$/.exec(colType)?.[0] || "") };
-    if (UUID.test(v)) return { kind: "expr", v: target === "tsql" ? "newid()" : target === "pg" ? "gen_random_uuid()" : "uuid()" };
+    if (OWN[target]?.test(bare)) return d;
+    if (NOW.test(bare)) return { kind: "expr", v: target === "tsql" ? "sysdatetime()" : target === "pg" ? "now()" : "CURRENT_TIMESTAMP" + (/\((\d)\)$/.exec(colType || "")?.[0] || "") };
+    if (UUID.test(bare)) return { kind: "expr", v: target === "tsql" ? "newid()" : target === "pg" ? "gen_random_uuid()" : "uuid()" };
     return d;
   }
 
@@ -4400,6 +4407,24 @@ const AlterTypeMap = (() => {
     if (!c || !c.from || c.from === target || c.calc) return c;
     const t = c.enumValues ? (target === "mysql" ? `ENUM(${c.enumValues.map(v => quote(v.replace(/\\/g, "\\\\"))).join(", ")})` : target === "tsql" ? "nvarchar(64)" : c.type) : type(c.type, target, c.from);
     return { ...c, type: t, def: def(c.def, target, t), collate: "" };
+  }
+
+  // What MySQL stores for a default: quotes round numbers and a character set before a text are its own.
+  function mysqlDef(d, t) {
+    if (d?.kind === "string" && /^(?:(?:tiny|small|medium|big)?int|decimal|numeric|float|double|year)\b/i.test(t) && /^[-+]?\d*\.?\d+$/.test(d.v)) return { kind: "number", v: d.v };
+    return d?.kind === "expr" ? { ...d, v: d.v.replace(/\b_utf8(?:mb[34])?\s*(?=')/gi, "") } : d;
+  }
+  // Compares the columns of a schema as the database `target` would hold them, so that boolean and tinyint(1) are one type on MySQL.
+  function compareAs(model, target, cross) {
+    const d = target === "tsql" ? "tsql" : "pg";
+    for (const t of model.tables) for (const c of t.cols) {
+      if (c.calc || (c.from === target && target !== "mysql")) continue;
+      const as = col(c, target), name = target === "mysql" ? as.type.replace(/^tinyint\((?!1\))\d+\)/i, "tinyint") : as.type;
+      if (!c.enumValues || target === "tsql") c.norm = SchemaNorm.type(name, d, { cross });
+      const v = target === "mysql" ? mysqlDef(def(c.def, target, name), name) : as.def;
+      c.defKey = c.auto ? "" : SchemaNorm.def(v, c.norm, d, cross);
+    }
+    return model;
   }
 
   function forDialect(diff, target) {
@@ -4422,7 +4447,7 @@ const AlterTypeMap = (() => {
     return { diff: { ...diff, tables: out, enums: target === "tsql" ? [] : diff.enums, renames: diff.renames.map(r => ({ ...r, t: X(r.t) })) }, checks };
   }
 
-  return { type, def, forDialect };
+  return { type, def, compareAs, forDialect };
 })();
 if (typeof module !== "undefined") module.exports = { AlterTypeMap };
 // Wraps SchemaAlter.write(diff, dialect) with draft banner, dialect transaction rules (PG/MSSQL ROLLBACK, MySQL no txn), and held comments.
@@ -5119,7 +5144,7 @@ const DbMetaToSchema = (() => {
         if (colNames.length === 1) { const c = findCol(colNames[0]); if (c) c.uk = true; }
       } else if (colNames.every(Boolean)) {
         t.indexes.push({ name: g.name, cols: colNames, unique: g.unique });
-      }
+      } else skipped.push(`INDEX ${g.name} (${T("theo biểu thức")})`);
     }
 
     const fks = [];
@@ -5390,6 +5415,8 @@ const DbmlAstToSchema = (() => {
 
   function toModel(db, dialect = "pg", cross = false, against = "") {
     const model = sign(SchemaRead.model({ source: "raw", raw: fromDbml(db, { junctions: true }) }, dialect, cross), "dbml");
+    model.dialect = "dbml";
+    if (/^(?:pg|tsql|mysql)$/.test(against)) AlterTypeMap.compareAs(model, against, cross);
     return against === "mysql" ? inlineEnums(model) : model;
   }
 
@@ -5406,7 +5433,7 @@ const DbmlAstToSchema = (() => {
       model.dialect = d;
       if (d !== "mysql") return model;
       raw.tables.forEach((t, i) => t.cols.forEach((c, k) => { if (c.enum) model.tables[i].cols[k].enumValues = c.enum; }));
-      return inlineEnums(model);
+      return inlineEnums(AlterTypeMap.compareAs(model, d, cross));
     } catch (e) { throw readError(e, sql); }
   }
 
@@ -17509,6 +17536,7 @@ const DbImportDialog = (() => {
       const done = T("✔ Đã tạo DBML từ database: {t} bảng, {f} quan hệ.", { t: schema.tables.length, f: fkCount });
       $("sqlDlg").close();
       setState({ code: text, config: "{}" }, "from-database.dbml");
+      dropped = [...schema.skipped, ...dropped];
       if (dropped.length) holdFlash(done + " " + T("⚠ Không chuyển được: {list}", { list: dropped.slice(0, 8).join(" · ") + (dropped.length > 8 ? " …" : "") }), "warn");
       else holdFlash(done, "good");
     } catch (e) {
@@ -19171,6 +19199,13 @@ const LinkedFile = (() => {
   }
 
   function showConflictDialog(ctx) {
+    // The dialog talks about the tab the save came from, so that tab comes back with the text it had.
+    if (ctx.id !== engine.id) {
+      switchEngine(ctx.id, false);
+      if ($("src").value !== ctx.text) { $("src").value = ctx.text; paint(); saveDraft(); }
+      syncUi();
+      render();
+    }
     conflictCtx = ctx;
     const dlg = $("fileConflictDlg");
     const msg = $("fcMsg"), diffBox = $("fcDiff"), choices = $("fcChoices");
@@ -19187,7 +19222,8 @@ const LinkedFile = (() => {
       msg.textContent = T("File “{name}” đã bị sửa ở nơi khác so với bản gốc. Không tự ghi đè — hãy chọn cách xử lý.", { name: ctx.state.name });
     } else if (ctx.kind === "ambiguous") {
       $("fcTitle").textContent = T("Có nhiều khối giống hệt nhau");
-      msg.textContent = T("Tìm thấy {n} khối có nội dung gốc giống hệt nhau trong “{name}”. Hãy chọn đúng khối muốn ghi đè hoặc lưu sang file mới.", { n: ctx.matches.length, name: ctx.state.name });
+      msg.textContent = ctx.again ? T("“{name}” vừa đổi trên đĩa nên chưa ghi gì. Hãy chọn lại khối muốn ghi đè hoặc lưu sang file mới.", { name: ctx.state.name })
+        : T("Tìm thấy {n} khối có nội dung gốc giống hệt nhau trong “{name}”. Hãy chọn đúng khối muốn ghi đè hoặc lưu sang file mới.", { n: ctx.matches.length, name: ctx.state.name });
       choices.hidden = false;
       for (const m of ctx.matches) {
         const li = document.createElement("li");
@@ -19197,7 +19233,7 @@ const LinkedFile = (() => {
         b.onclick = () => {
           const picked = ctx;
           closeConflict();
-          save({ explicitBlock: m.block, explicitIndex: m.index, id: picked.id });
+          save({ explicitIndex: m.index, pickedFrom: picked.disk.raw, id: picked.id });
         };
         li.appendChild(b);
         choices.appendChild(li);
@@ -19252,15 +19288,15 @@ const LinkedFile = (() => {
       const { bytes: diskBytes } = await readHandleBytes(st.handle);
       const plan = LinkedFilePure.planSave(st, editorText, diskBytes, MdBlocks, opts);
       if (plan.action === "conflict") {
-        showConflictDialog({ kind: "conflict", id, state: st, diskText: plan.diskEditorText, disk: plan.disk });
+        showConflictDialog({ kind: "conflict", id, text: editorText, state: st, diskText: plan.diskEditorText, disk: plan.disk });
         return false;
       }
       if (plan.action === "ambiguous") {
-        showConflictDialog({ kind: "ambiguous", id, state: st, matches: plan.matches, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
+        showConflictDialog({ kind: "ambiguous", id, text: editorText, state: st, matches: plan.matches, again: plan.again, disk: plan.disk, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
         return false;
       }
       if (plan.action === "missing") {
-        showConflictDialog({ kind: "missing", id, state: st, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
+        showConflictDialog({ kind: "missing", id, text: editorText, state: st, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
         return false;
       }
       const confirmStat = await writeAndVerify(st.handle, plan.nextBytes);

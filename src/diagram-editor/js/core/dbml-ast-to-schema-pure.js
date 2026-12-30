@@ -148,6 +148,8 @@ const DbmlAstToSchema = (() => {
 
   function toModel(db, dialect = "pg", cross = false, against = "") {
     const model = sign(SchemaRead.model({ source: "raw", raw: fromDbml(db, { junctions: true }) }, dialect, cross), "dbml");
+    model.dialect = "dbml";
+    if (/^(?:pg|tsql|mysql)$/.test(against)) AlterTypeMap.compareAs(model, against, cross);
     return against === "mysql" ? inlineEnums(model) : model;
   }
 
@@ -164,7 +166,7 @@ const DbmlAstToSchema = (() => {
       model.dialect = d;
       if (d !== "mysql") return model;
       raw.tables.forEach((t, i) => t.cols.forEach((c, k) => { if (c.enum) model.tables[i].cols[k].enumValues = c.enum; }));
-      return inlineEnums(model);
+      return inlineEnums(AlterTypeMap.compareAs(model, d, cross));
     } catch (e) { throw readError(e, sql); }
   }
 

@@ -182,15 +182,12 @@ const LinkedFilePure = (() => {
     const force = !!opts.forceOverwrite;
 
     if (state.block) {
-      let target = opts.explicitBlock || null;
-      let targetIndex = opts.explicitIndex !== undefined ? opts.explicitIndex : state.block.index;
-      if (!target) {
-        const loc = locateBlock(disk.raw, state.block, mdApi);
-        if (loc.status === "ambiguous") return { action: "ambiguous", matches: loc.matches, disk };
-        if (loc.status === "missing") return { action: "missing", disk };
-        target = loc.match.block;
-        targetIndex = loc.match.index;
-      }
+      const loc = locateBlock(disk.raw, state.block, mdApi), picked = opts.explicitIndex !== undefined;
+      if (loc.status === "missing") return { action: "missing", disk };
+      // A picked block counts only in the very text the user picked it from.
+      const match = !picked ? loc.match : opts.pickedFrom === disk.raw ? loc.matches.find(m => m.index === opts.explicitIndex) : null;
+      if (!match) return { action: "ambiguous", matches: loc.matches, disk, again: picked };
+      const target = match.block, targetIndex = match.index;
       const { nextRaw, nextBlockRawBody, bodyStart } = patchMdRaw(disk.raw, target, norm, state.base, state.block, disk.eol);
       const nextBytes = encodeText(nextRaw, disk.bom);
       const nextCode = norm.replace(/\n+$/, "");

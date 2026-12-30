@@ -289,7 +289,7 @@ const DbMetaToSchema = (() => {
         if (colNames.length === 1) { const c = findCol(colNames[0]); if (c) c.uk = true; }
       } else if (colNames.every(Boolean)) {
         t.indexes.push({ name: g.name, cols: colNames, unique: g.unique });
-      }
+      } else skipped.push(`INDEX ${g.name} (${T("theo biểu thức")})`);
     }
 
     const fks = [];

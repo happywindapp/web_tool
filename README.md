@@ -2,7 +2,7 @@
 
 Ten browser tools for developers and for people who work with Vietnamese securities, plus a practice hub for the securities certificate exams. There is nothing to install and no account, and most tools work offline.
 
-**Open the tools: <https://happywindapp.github.io/web_tool/>**
+**Open the tools: <https://onebox.page/>**
 
 The interface is available in Vietnamese and English (**VI | EN** at the top right), on desktop and mobile. The exam hub is in Vietnamese only.
 
@@ -16,32 +16,32 @@ Click a name to open the tool. **Offline** tools need no connection, **Partly** 
 
 | Tool | What it does | Network | Docs |
 | --- | --- | --- | --- |
-| [Data Workbench](https://happywindapp.github.io/web_tool/tools/data-workbench.html) | Check, auto-fix and format JSON, XML and HTML. Convert between JSON, CSV, XML, YAML, TOML, SQL and more. Open Excel files, edit CSV as a grid, build pivots, compare two versions. | Offline | [Docs](docs/tools/data-workbench.md) |
-| [Diagram Editor](https://happywindapp.github.io/web_tool/tools/diagram-editor.html) | Turn text into diagrams with Mermaid, PlantUML, DBML, D2, Structurizr or Graphviz, or draw in draw.io. Compare database schemas and draft `ALTER` scripts. Export PNG, SVG, PDF, HTML or `.drawio`. | Partly (draw.io) | [Docs](docs/tools/diagram-editor.md) |
-| [One Editor](https://happywindapp.github.io/web_tool/tools/one-editor.html) | Edit code, text and notes from local files and folders with live preview. Includes PDF tools, image text recognition (OCR), log and SQL analysis, table comparison, Git history and API tests. | Partly | [Docs](docs/tools/one-editor.md) |
-| [FIX Parser](https://happywindapp.github.io/web_tool/tools/fix-message-parser.html) | Read FIX 4.4 and exchange server messages and logs. Merge logs by time, follow each order's life, diagnose sessions and find missing or wrong tags. | Offline | [Docs](docs/tools/fix-message-parser.md) |
-| [MT Messages (.fin)](https://happywindapp.github.io/web_tool/tools/fin-message-workbench.html) | Read, check, compose and reconcile the SWIFT MT messages of the Vietnam securities depository (VSD) for bonds, carbon and central clearing (CCP). | Offline | [Docs](docs/tools/fin-message-workbench.md) |
+| [Data Workbench](https://onebox.page/tools/data-workbench) | Check, auto-fix and format JSON, XML and HTML. Convert between JSON, CSV, XML, YAML, TOML, SQL and more. Open Excel files, edit CSV as a grid, build pivots, compare two versions. | Offline | [Docs](docs/tools/data-workbench.md) |
+| [Diagram Editor](https://onebox.page/tools/diagram-editor) | Turn text into diagrams with Mermaid, PlantUML, DBML, D2, Structurizr or Graphviz, or draw in draw.io. Compare database schemas and draft `ALTER` scripts. Export PNG, SVG, PDF, HTML or `.drawio`. | Partly (draw.io) | [Docs](docs/tools/diagram-editor.md) |
+| [One Editor](https://onebox.page/tools/one-editor) | Edit code, text and notes from local files and folders with live preview. Includes PDF tools, image text recognition (OCR), log and SQL analysis, table comparison, Git history and API tests. | Partly | [Docs](docs/tools/one-editor.md) |
+| [FIX Parser](https://onebox.page/tools/fix-message-parser) | Read FIX 4.4 and exchange server messages and logs. Merge logs by time, follow each order's life, diagnose sessions and find missing or wrong tags. | Offline | [Docs](docs/tools/fix-message-parser.md) |
+| [MT Messages (.fin)](https://onebox.page/tools/fin-message-workbench) | Read, check, compose and reconcile the SWIFT MT messages of the Vietnam securities depository (VSD) for bonds, carbon and central clearing (CCP). | Offline | [Docs](docs/tools/fin-message-workbench.md) |
 
 ### Finance
 
 | Tool | What it does | Network | Docs |
 | --- | --- | --- | --- |
-| [Vietnam Stock Price Board](https://happywindapp.github.io/web_tool/tools/vn-stock-price-board.html) | Live prices for stocks, ETFs, bonds, covered warrants and futures, with charts, news, financial reports, price alerts and a trade ledger. | Online | [Docs](docs/tools/vn-stock-price-board.md) |
-| [Crypto Market & On-chain Board](https://happywindapp.github.io/web_tool/tools/crypto-market-board.html) | Live coin prices, futures and options, DeFi, Bitcoin on-chain indicators, wallet lookup, alerts and a trade journal. | Online | [Docs](docs/tools/crypto-market-board.md) |
-| [VN Securities Calculator](https://happywindapp.github.io/web_tool/tools/vn-securities-calculator.html) | Calculations for daily securities work: bonds, equities, derivatives, funds, ETFs and repo. Uses real dates, exchange holidays and fee schedules. | Offline | [Docs](docs/tools/vn-securities-calculator.md) |
-| [Securities Exercises](https://happywindapp.github.io/web_tool/tools/securities-exam-calculator.html) | Step-by-step solutions for 184 types of exam calculation, with a printable formula sheet and multiple-choice drills. | Offline | [Docs](docs/tools/securities-exam-calculator.md) |
+| [Vietnam Stock Price Board](https://onebox.page/tools/vn-stock-price-board) | Live prices for stocks, ETFs, bonds, covered warrants and futures, with charts, news, financial reports, price alerts and a trade ledger. | Online | [Docs](docs/tools/vn-stock-price-board.md) |
+| [Crypto Market & On-chain Board](https://onebox.page/tools/crypto-market-board) | Live coin prices, futures and options, DeFi, Bitcoin on-chain indicators, wallet lookup, alerts and a trade journal. | Online | [Docs](docs/tools/crypto-market-board.md) |
+| [VN Securities Calculator](https://onebox.page/tools/vn-securities-calculator) | Calculations for daily securities work: bonds, equities, derivatives, funds, ETFs and repo. Uses real dates, exchange holidays and fee schedules. | Offline | [Docs](docs/tools/vn-securities-calculator.md) |
+| [Securities Exercises](https://onebox.page/tools/securities-exam-calculator) | Step-by-step solutions for 184 types of exam calculation, with a printable formula sheet and multiple-choice drills. | Offline | [Docs](docs/tools/securities-exam-calculator.md) |
 
 ### Everyday use
 
 | Tool | What it does | Network | Docs |
 | --- | --- | --- | --- |
-| [Vietnamese Lunar Calendar](https://happywindapp.github.io/web_tool/tools/vietnamese-lunar-calendar.html) | Solar and lunar calendar for 1800–2199, date conversion, holidays, good days and hours, horoscopes, weather and exchange trading days. | Partly (weather) | [Docs](docs/tools/vietnamese-lunar-calendar.md) |
+| [Vietnamese Lunar Calendar](https://onebox.page/tools/vietnamese-lunar-calendar) | Solar and lunar calendar for 1800–2199, date conversion, holidays, good days and hours, horoscopes, weather and exchange trading days. | Partly (weather) | [Docs](docs/tools/vietnamese-lunar-calendar.md) |
 
 The price boards and calculators are for reference only. They do not place orders and are not investment advice.
 
 ## Exam practice
 
-The [exam hub](https://happywindapp.github.io/web_tool/study.html) helps you prepare for the Vietnamese securities certificate exams:
+The [exam hub](https://onebox.page/study) helps you prepare for the Vietnamese securities certificate exams:
 
 - 11 exams with more than 14,000 questions
 - Timed mock exams, review of wrong answers and spaced repetition
@@ -54,16 +54,16 @@ See the [exam guide](docs/study/README.md) for how the question banks are built.
 
 ### Use it online
 
-1. Open the [home page](https://happywindapp.github.io/web_tool/).
+1. Open the [home page](https://onebox.page/).
 2. Search for what you want to do, or paste or drop your content and let the page suggest a tool.
 3. To try a tool first, pick an entry from its **Samples** list. The two price boards and the calendar's month view have no such list, so use a `?demo=` link there.
 
 These links open a tool with sample data:
 
-- [Fix broken JSON](https://happywindapp.github.io/web_tool/tools/data-workbench.html?demo=json)
-- [Draw a flowchart](https://happywindapp.github.io/web_tool/tools/diagram-editor.html?tab=mermaid&demo=flowchart)
-- [Read a FIX log](https://happywindapp.github.io/web_tool/tools/fix-message-parser.html?demo=bcgd)
-- [Price a government bond](https://happywindapp.github.io/web_tool/tools/vn-securities-calculator.html?demo=bond-tpcp-price)
+- [Fix broken JSON](https://onebox.page/tools/data-workbench?demo=json)
+- [Draw a flowchart](https://onebox.page/tools/diagram-editor?tab=mermaid&demo=flowchart)
+- [Read a FIX log](https://onebox.page/tools/fix-message-parser?demo=bcgd)
+- [Price a government bond](https://onebox.page/tools/vn-securities-calculator?demo=bond-tpcp-price)
 
 Each tool's docs list its other `?demo=` keys.
 
@@ -78,7 +78,7 @@ Some local file features, such as saving back to the original file, need Chrome 
 ### Good to know
 
 - **Auto-fix is a guess.** Check the list of changes before you use the result.
-- **Your work is stored in this browser only.** To move to another computer, use the backup button on the home page. The backup file is not encrypted.
+- **Your work is stored in this browser only, separately for each web address.** To move to another computer, or from the older address `happywindapp.github.io/web_tool` to `onebox.page`, use the backup button on the home page. The backup file is not encrypted.
 
 ## Privacy and network use
 
@@ -136,7 +136,7 @@ A tool has the same name everywhere: `src/fix-message-parser/` builds `tools/fix
 
    If a page is reported as `STALE`, run the script without `-Tool` and `-Check` to rebuild everything.
 
-4. Commit the source together with the generated files. GitHub Pages publishes the `main` branch as it is and does not run the build.
+4. Commit the source together with the generated files. The website serves the committed files as they are and does not run the build. The main address is <https://onebox.page/> (behind Cloudflare). GitHub Pages also serves the `main` branch at <https://happywindapp.github.io/web_tool/>.
 
 ### Extra steps for some changes
 

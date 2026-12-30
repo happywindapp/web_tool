@@ -201,8 +201,8 @@ test("markdown: ambiguous duplicate blocks and missing block stop and ask", () =
 
   // Explicit choice lets user pick one of the identical blocks
   const chosen = LinkedFilePure.planSave(stDup, "flowchart LR\n  A --> Z", dupMd, MdBlocks, {
-    explicitBlock: amb.matches[1].block,
     explicitIndex: amb.matches[1].index,
+    pickedFrom: amb.disk.raw,
   });
   assert.equal(chosen.action, "write");
   assert.equal(
@@ -256,4 +256,14 @@ test("the tab follows the file extension", () => {
   const E = { mermaid: { accept: ".mmd,.md,.txt" }, plantuml: { accept: ".puml,.txt" }, dbml: { accept: ".dbml,.sql,.txt" } };
   const tab = (n, cur = "mermaid") => LinkedFilePure.tabForName(n, E, cur);
   assert.deepEqual([tab("a.DBML"), tab("b.puml"), tab("c.mmd"), tab("d.txt", "dbml"), tab("e.md"), tab("noext"), tab("f.zip")], ["dbml", "plantuml", "mermaid", "", "", "", ""]);
+});
+
+test("markdown: a block picked from an older text of the file is asked for again", () => {
+  const block = "```mermaid\nflowchart LR\n  A --> B\n```\n", md = "# T\n\n" + block + "\n" + block, blocks = MdBlocks.extract(md);
+  const st = LinkedFilePure.createState({ name: "dup.md", mtime: 1, bytes: enc(md), block: blocks[1], blockIndex: 1 });
+  const first = LinkedFilePure.planSave(st, "flowchart LR\n  A --> Z", enc(md), MdBlocks), moved = md.replace("# T", "# A longer title\n\nMore text");
+  const late = LinkedFilePure.planSave(st, "flowchart LR\n  A --> Z", enc(moved), MdBlocks, { explicitIndex: 1, pickedFrom: first.disk.raw });
+  assert.deepEqual([late.action, late.again, late.nextRaw], ["ambiguous", true, undefined]);
+  const again = LinkedFilePure.planSave(st, "flowchart LR\n  A --> Z", enc(moved), MdBlocks, { explicitIndex: 1, pickedFrom: late.disk.raw });
+  assert.equal(again.nextRaw, moved.slice(0, moved.lastIndexOf("A --> B")) + "A --> Z\n```\n");
 });

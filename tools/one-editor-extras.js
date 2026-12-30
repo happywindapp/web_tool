@@ -33626,7 +33626,9 @@ const SchemaAlter = (() => {
     let n = 0, risky = 0;
     const note = s => "-- " + line(s), hold = (where, why, sql) => held[where].push([...(why ? [note(why)] : []), ...sql.split("\n").map(x => "-- " + x)].join("\n"));
 
-    const defSql = c => c.def.kind === "string" ? (!pg && !my && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
+    // MySQL takes an expression, and any default of a TEXT, BLOB or JSON column, only in brackets.
+    const bracketed = c => my && (/^(?:(?:tiny|medium|long)?(?:text|blob)|json|geometry)\b/i.test(c.type) || (c.def.kind === "expr" && !/^(?:current_timestamp|now|localtimestamp|localtime)(?:\(\d?\))?$/i.test(c.def.v)));
+    const defSql = c => bracketed(c) ? `(${c.def.kind === "string" ? text(c.def.v) : c.def.v})` : c.def.kind === "string" ? (!pg && !my && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
     const collate = c => c.collate && SchemaNorm.chars(c.norm) ? " COLLATE " + c.collate : "";
     const hasDef = c => !!c.defKey;
     const typeSql = c => c.auto && (pg || my) ? c.type.replace(/^(big|small)?serial\d?$/i, (m, k) => (k || "").toLowerCase() + (k ? "int" : pg ? "integer" : "int")) : c.type;
@@ -33635,6 +33637,9 @@ const SchemaAlter = (() => {
       const autoSql = c.auto ? (pg ? ` GENERATED ${c.always ? "ALWAYS" : "BY DEFAULT"} AS IDENTITY` : my ? " AUTO_INCREMENT" : ` IDENTITY(${c.seed || "1,1"})`) : "";
       return `${id(c.name)} ${typeSql(c)}${collate(c)}${autoSql}${c.notNull && !nullable ? " NOT NULL" : pg ? "" : " NULL"}${hasDef(c) && !c.auto ? " DEFAULT " + defSql(c) : ""}`;
     }
+    // Names in use, without the ones a replaced index gives back.
+    const taken = new Set(diff.tables.flatMap(x => { const back = new Set(x.keys.filter(k => k.state === "change").map(k => k.a.name)); return [...(x.a?.indexes || []).filter(i => !back.has(i.name)), ...(x.b?.indexes || [])]; }).map(i => (i.name || "").toLowerCase()));
+    function freshName(base) { let name = base; for (let i = 2; taken.has(name.toLowerCase()); i++) name = base + "_" + i; taken.add(name.toLowerCase()); return name; }
     const named = x => x.name ? "CONSTRAINT " + id(x.name) + " " : "";
     const colList = x => x.cols.map(c => (c.name !== undefined ? id(c.name) : "(" + c.expr + ")") + (c.ops ? " " + c.ops : "") + (c.desc ? " DESC" : "") + (c.nulls ? " NULLS " + c.nulls : "")).join(", "), mode = x => x.mode ? x.mode + " " : "";
     const pkSql = x => `${named(x)}PRIMARY KEY ${mode(x)}(${list(x.cols)})`, ukSql = x => `${named(x)}UNIQUE ${mode(x)}(${colList(x)})`;
@@ -33642,7 +33647,7 @@ const SchemaAlter = (() => {
       if (x.kind === "pk") return `ALTER TABLE ${T1(t)} ADD ${pkSql(x)};`;
       if (x.kind === "unique") return `ALTER TABLE ${T1(t)} ADD ${ukSql(x)};`;
       if (x.kind === "fk") return `ALTER TABLE ${T1(t)} ADD ${named(x)}FOREIGN KEY (${list(x.cols)}) REFERENCES ${full(my ? (x.toSchema && !/^(?:dbo|public)$/i.test(x.toSchema) ? x.toSchema : "") : x.toSchema || (pg ? "" : "dbo"), x.toTable)} (${list(x.toCols)})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""};`;
-      const name = x.name || ("ix_" + t.name + "_" + x.cols.map(c => c.name ?? "expr").join("_")).slice(0, 60);
+      const name = x.name || freshName(("ix_" + t.name + "_" + x.cols.map(c => c.name ?? "expr").join("_")).slice(0, 60));
       return `CREATE ${x.unique ? "UNIQUE " : ""}${mode(x)}INDEX ${id(name)} ON ${T1(t)} ${x.using ? "USING " + x.using + " " : ""}(${colList(x)})${x.include?.length ? ` INCLUDE (${list(x.include)})` : ""}${x.where ? " WHERE " + x.where : ""};`;
     }
     const dropKey = (t, x) => x.kind === "index" ? pg ? `DROP INDEX ${x.name ? full(schemaOf(t), x.name) : "<" + T("tên index") + ">"};` : `DROP INDEX ${x.name ? id(x.name) : "<" + T("tên index") + ">"} ON ${T1(t)};`

@@ -172,3 +172,20 @@ test("interactive HTML viewer: clicks look under the pointer, not at the event t
   assert.match(click, /under\(e, "g\.node"\)/);
   assert.ok(!/e\.target\.closest\("g\./.test(src));
 });
+
+test("linked file: a conflict found after leaving the tab brings the tab and its text back", async () => {
+  const p = await linked("graph LR\n  A --> B\n"), mermaid = p.ctx.engine;
+  let open; p.file.gate = new Promise(r => { open = r; });
+  p.$("src").value = "mine";
+  p.file.text = "theirs"; p.file.mtime = 9;
+  p.ctx.switchEngine = id => { p.ctx.engine = id === "mermaid" ? mermaid : { id, ext: ".d2" }; p.$("src").value = "text of " + id; };
+  p.ctx.LinkedFile.bind();
+  const save = p.ctx.LinkedFile.save();
+  p.ctx.switchEngine("d2");
+  open(); p.file.gate = null;
+  assert.equal(await save, false);
+  assert.deepEqual([p.ctx.engine.id, p.$("src").value, p.$("fileConflictDlg").open], ["mermaid", "mine", true]);
+  p.$("fcBtnOverwrite").onclick();
+  for (let i = 0; i < 20 && !p.file.writes; i++) await tick();
+  assert.equal(p.file.text, "mine");
+});

@@ -22,6 +22,7 @@ vm.runInContext([
   read("../one-editor/js/core/sql-schema-read-pure.js"),
   read("../one-editor/js/core/schema-diff-pure.js"),
   read("js/core/dbml-sql-converter.js"),
+  read("js/core/alter-type-map-pure.js"),
   read("js/core/dbml-ast-to-schema-pure.js"),
   read("js/engines/dbml-schema-to-dot.js"),
   read("js/samples/dbml-samples.js"),

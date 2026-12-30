@@ -223,3 +223,10 @@ test("fk-guess: suggests unambiguous singular/PascalCase FK and skips ambiguous 
   const appended = FkGuess.appendToDbml("Table a { id int }", list, schema.tables);
   assert.match(appended, /\/\/ đoán theo tên cột/);
 });
+
+test("metadata: an index on an expression is listed as not read", () => {
+  const rows = [row(3, "table", "app", "t", 0), row(3, "column", "app", "t", 1, "id", "int", "0"), row(3, "index", "app", "t", 1, "ix_lower", "")];
+  const schema = DbMetaToSchema.parse(rows.map(r => r.join("\t")).join("\n"));
+  assert.equal(schema.tables[0].indexes.length, 0);
+  assert.match(schema.skipped.join(), /ix_lower/);
+});

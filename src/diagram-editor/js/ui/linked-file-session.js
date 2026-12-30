@@ -246,6 +246,13 @@ const LinkedFile = (() => {
   }
 
   function showConflictDialog(ctx) {
+    // The dialog talks about the tab the save came from, so that tab comes back with the text it had.
+    if (ctx.id !== engine.id) {
+      switchEngine(ctx.id, false);
+      if ($("src").value !== ctx.text) { $("src").value = ctx.text; paint(); saveDraft(); }
+      syncUi();
+      render();
+    }
     conflictCtx = ctx;
     const dlg = $("fileConflictDlg");
     const msg = $("fcMsg"), diffBox = $("fcDiff"), choices = $("fcChoices");
@@ -262,7 +269,8 @@ const LinkedFile = (() => {
       msg.textContent = T("File “{name}” đã bị sửa ở nơi khác so với bản gốc. Không tự ghi đè — hãy chọn cách xử lý.", { name: ctx.state.name });
     } else if (ctx.kind === "ambiguous") {
       $("fcTitle").textContent = T("Có nhiều khối giống hệt nhau");
-      msg.textContent = T("Tìm thấy {n} khối có nội dung gốc giống hệt nhau trong “{name}”. Hãy chọn đúng khối muốn ghi đè hoặc lưu sang file mới.", { n: ctx.matches.length, name: ctx.state.name });
+      msg.textContent = ctx.again ? T("“{name}” vừa đổi trên đĩa nên chưa ghi gì. Hãy chọn lại khối muốn ghi đè hoặc lưu sang file mới.", { name: ctx.state.name })
+        : T("Tìm thấy {n} khối có nội dung gốc giống hệt nhau trong “{name}”. Hãy chọn đúng khối muốn ghi đè hoặc lưu sang file mới.", { n: ctx.matches.length, name: ctx.state.name });
       choices.hidden = false;
       for (const m of ctx.matches) {
         const li = document.createElement("li");
@@ -272,7 +280,7 @@ const LinkedFile = (() => {
         b.onclick = () => {
           const picked = ctx;
           closeConflict();
-          save({ explicitBlock: m.block, explicitIndex: m.index, id: picked.id });
+          save({ explicitIndex: m.index, pickedFrom: picked.disk.raw, id: picked.id });
         };
         li.appendChild(b);
         choices.appendChild(li);
@@ -327,15 +335,15 @@ const LinkedFile = (() => {
       const { bytes: diskBytes } = await readHandleBytes(st.handle);
       const plan = LinkedFilePure.planSave(st, editorText, diskBytes, MdBlocks, opts);
       if (plan.action === "conflict") {
-        showConflictDialog({ kind: "conflict", id, state: st, diskText: plan.diskEditorText, disk: plan.disk });
+        showConflictDialog({ kind: "conflict", id, text: editorText, state: st, diskText: plan.diskEditorText, disk: plan.disk });
         return false;
       }
       if (plan.action === "ambiguous") {
-        showConflictDialog({ kind: "ambiguous", id, state: st, matches: plan.matches, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
+        showConflictDialog({ kind: "ambiguous", id, text: editorText, state: st, matches: plan.matches, again: plan.again, disk: plan.disk, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
         return false;
       }
       if (plan.action === "missing") {
-        showConflictDialog({ kind: "missing", id, state: st, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
+        showConflictDialog({ kind: "missing", id, text: editorText, state: st, diskText: LinkedFilePure.normalizeEol(plan.disk.raw) });
         return false;
       }
       const confirmStat = await writeAndVerify(st.handle, plan.nextBytes);

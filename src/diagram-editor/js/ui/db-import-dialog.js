@@ -77,6 +77,7 @@ const DbImportDialog = (() => {
       const done = T("✔ Đã tạo DBML từ database: {t} bảng, {f} quan hệ.", { t: schema.tables.length, f: fkCount });
       $("sqlDlg").close();
       setState({ code: text, config: "{}" }, "from-database.dbml");
+      dropped = [...schema.skipped, ...dropped];
       if (dropped.length) holdFlash(done + " " + T("⚠ Không chuyển được: {list}", { list: dropped.slice(0, 8).join(" · ") + (dropped.length > 8 ? " …" : "") }), "warn");
       else holdFlash(done, "good");
     } catch (e) {

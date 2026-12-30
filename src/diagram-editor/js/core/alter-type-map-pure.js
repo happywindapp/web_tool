@@ -32,14 +32,17 @@ const AlterTypeMap = (() => {
   }
 
   const NOW = /^(?:now|getdate|sysdatetime|getutcdate|sysutcdatetime|current_timestamp|localtimestamp)(?:\(\d*\))?$/i, UUID = /^(?:gen_random_uuid|uuid_generate_v4|newid|newsequentialid|uuid)\(\)$/i;
+  // Functions the target has under that very name.
+  const OWN = { tsql: /^(?:getdate|sysdatetime|getutcdate|sysutcdatetime|newid|newsequentialid)\(\)$/i, pg: /^(?:localtimestamp|uuid_generate_v4\(\))$/i };
   function def(d, target, colType) {
     if (!d) return d;
-    const v = String(d.v), yes = /^(?:true|1)$/i.test(v);
-    if (/^(?:true|false)$/i.test(v) && d.kind !== "string") return target === "tsql" ? { kind: "number", v: yes ? "1" : "0" } : { kind: "word", v: v.toLowerCase() };
+    const v = String(d.v), bare = v.replace(/^\((.*)\)$/, "$1"), yes = /^(?:true|1)$/i.test(v);
+    if (/^(?:true|false)$/i.test(v) && d.kind !== "string") return target !== "pg" ? { kind: "number", v: yes ? "1" : "0" } : { kind: "word", v: v.toLowerCase() };
     if (target === "pg" && colType === "boolean" && /^[01]$/.test(v)) return { kind: "word", v: String(yes) };
     if (d.kind !== "expr") return d;
-    if (NOW.test(v)) return { kind: "expr", v: target === "tsql" ? "sysdatetime()" : target === "pg" ? "now()" : "CURRENT_TIMESTAMP" + (/\((\d)\)$/.exec(colType)?.[0] || "") };
-    if (UUID.test(v)) return { kind: "expr", v: target === "tsql" ? "newid()" : target === "pg" ? "gen_random_uuid()" : "uuid()" };
+    if (OWN[target]?.test(bare)) return d;
+    if (NOW.test(bare)) return { kind: "expr", v: target === "tsql" ? "sysdatetime()" : target === "pg" ? "now()" : "CURRENT_TIMESTAMP" + (/\((\d)\)$/.exec(colType || "")?.[0] || "") };
+    if (UUID.test(bare)) return { kind: "expr", v: target === "tsql" ? "newid()" : target === "pg" ? "gen_random_uuid()" : "uuid()" };
     return d;
   }
 
@@ -48,6 +51,24 @@ const AlterTypeMap = (() => {
     if (!c || !c.from || c.from === target || c.calc) return c;
     const t = c.enumValues ? (target === "mysql" ? `ENUM(${c.enumValues.map(v => quote(v.replace(/\\/g, "\\\\"))).join(", ")})` : target === "tsql" ? "nvarchar(64)" : c.type) : type(c.type, target, c.from);
     return { ...c, type: t, def: def(c.def, target, t), collate: "" };
+  }
+
+  // What MySQL stores for a default: quotes round numbers and a character set before a text are its own.
+  function mysqlDef(d, t) {
+    if (d?.kind === "string" && /^(?:(?:tiny|small|medium|big)?int|decimal|numeric|float|double|year)\b/i.test(t) && /^[-+]?\d*\.?\d+$/.test(d.v)) return { kind: "number", v: d.v };
+    return d?.kind === "expr" ? { ...d, v: d.v.replace(/\b_utf8(?:mb[34])?\s*(?=')/gi, "") } : d;
+  }
+  // Compares the columns of a schema as the database `target` would hold them, so that boolean and tinyint(1) are one type on MySQL.
+  function compareAs(model, target, cross) {
+    const d = target === "tsql" ? "tsql" : "pg";
+    for (const t of model.tables) for (const c of t.cols) {
+      if (c.calc || (c.from === target && target !== "mysql")) continue;
+      const as = col(c, target), name = target === "mysql" ? as.type.replace(/^tinyint\((?!1\))\d+\)/i, "tinyint") : as.type;
+      if (!c.enumValues || target === "tsql") c.norm = SchemaNorm.type(name, d, { cross });
+      const v = target === "mysql" ? mysqlDef(def(c.def, target, name), name) : as.def;
+      c.defKey = c.auto ? "" : SchemaNorm.def(v, c.norm, d, cross);
+    }
+    return model;
   }
 
   function forDialect(diff, target) {
@@ -70,6 +91,6 @@ const AlterTypeMap = (() => {
     return { diff: { ...diff, tables: out, enums: target === "tsql" ? [] : diff.enums, renames: diff.renames.map(r => ({ ...r, t: X(r.t) })) }, checks };
   }
 
-  return { type, def, forDialect };
+  return { type, def, compareAs, forDialect };
 })();
 if (typeof module !== "undefined") module.exports = { AlterTypeMap };
