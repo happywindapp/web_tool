@@ -123,30 +123,78 @@ test("every storage prefix in the sources is registered", () => {
   assert.ok(STORAGE_GROUPS.every(g => g.name || fs.existsSync(path.join(ROOT, "../../tools", g.id + ".html"))));
 });
 
-test("storageUsage separates backup data, caches and foreign keys", () => {
+test("storageUsage counts characters (not UTF-16 bytes) separating backup data, caches and foreign keys", () => {
   const s = storage({
     "study.a": "x".repeat(100),
     "web_tool.vn-stock-price-board.universe": "y".repeat(200),
     "foreign": "z".repeat(50),
   });
   const u = plain(H.storageUsage(s));
-  assert.equal(u.backupBytes, ("study.a".length + 100) * 2);
-  assert.equal(u.cacheBytes, ("web_tool.vn-stock-price-board.universe".length + 200) * 2);
-  assert.equal(u.otherBytes, ("foreign".length + 50) * 2);
-  assert.equal(u.totalBytes, u.backupBytes + u.cacheBytes + u.otherBytes);
+  assert.equal(u.backupChars, "study.a".length + 100);
+  assert.equal(u.cacheChars, "web_tool.vn-stock-price-board.universe".length + 200);
+  assert.equal(u.otherChars, "foreign".length + 50);
+  assert.equal(u.totalChars, u.backupChars + u.cacheChars + u.otherChars);
+  assert.equal(u.quotaChars, 5 * 1024 * 1024);
   assert.ok(u.pct >= 0 && u.pct <= 100);
+  const half = storage({ "study.a": "x".repeat(2.5 * 1024 * 1024) });
+  const uh = plain(H.storageUsage(half));
+  assert.ok(uh.pct > 45 && uh.pct < 55, `expected ~50%, got ${uh.pct}%`);
 });
 
-test("reminder fires only when personal data exists, respects backupAt and snooze", () => {
+test("reminder fires only when real personal data exists (ignores UI prefs and empty values), respects backupAt and snooze", () => {
   const now = Date.UTC(2026, 11, 30), day = 864e5;
   const tools = { home: { "web_tool.home": "{}" } };
   assert.equal(H.reminder({ tools, now }).due, false);
-  const personal = { study: { "study.qlq.history": "[]" } };
+  const prefsOnly = H.collect(storage({
+    "study.hub.theme": "dark",
+    "study.hub.sort": "name",
+    "study.hub.density": "compact",
+    "study.game.theme": "light",
+    "study.qlq.flowchart.theme": "dark",
+    "web_tool.data-workbench.tab": '"format"',
+    "web_tool.fix-message-parser.cols3": "false",
+    "web_tool.fix-message-parser.wrap": "true",
+    "web_tool.vietnamese-lunar-calendar.tab": '"cal"',
+    "web_tool.vn-stock-price-board.tab": '"watch"',
+    "web_tool.vn-stock-price-board.opts": '{"rate":"5"}',
+    "web_tool.crypto-market-board.tab": '"watch"',
+    "web_tool.crypto-market-board.dtab": '"overview"',
+    "web_tool.crypto-market-board.sel": '"BTC"',
+    "web_tool.crypto-market-board.opts": '{"cur":"USD"}',
+    "study.qlq.wrong": "{}",
+    "study.qlq.history": "[]",
+    "web_tool.vietnamese-lunar-calendar.dayNotes": "[]",
+    "web_tool.data-workbench.draft.format": "",
+    "web_tool.vn-stock-price-board.notes": "null",
+  }));
+  // Backup still keeps all preference keys.
+  assert.ok(prefsOnly.study["study.hub.theme"] === "dark");
+  assert.ok(prefsOnly["data-workbench"]["web_tool.data-workbench.tab"] === '"format"');
+  // Reminder does NOT fire for prefs or empty values.
+  assert.equal(H.reminder({ tools: prefsOnly, now }).due, false);
+  assert.equal(H.hasEditorData({ counts: { prefs: 3, notes: 0, snippets: 0 }, left: 0, unsaved: 0 }), false);
+  assert.equal(H.hasEditorData({ counts: { prefs: 0, notes: 1 }, left: 0, unsaved: 0 }), true);
+  assert.equal(H.hasEditorData({ counts: { prefs: 0, notes: 0 }, left: 1, unsaved: 0 }), true);
+  assert.equal(H.hasEditorData({ counts: { prefs: 0, notes: 0 }, left: 0, unsaved: 2 }), true);
+
+  const personal = { study: { "study.qlq.history": '[{"score":8}]' } };
   assert.equal(H.reminder({ tools: personal, now }).due, true);
   assert.equal(H.reminder({ tools: personal, backupAt: now - 5 * day, now }).due, false);
   assert.equal(H.reminder({ tools: personal, backupAt: now - 15 * day, now }).due, true);
   assert.equal(H.reminder({ tools: personal, backupAt: now - 15 * day, snoozeUntil: now + 3 * day, now }).due, false);
   assert.equal(H.reminder({ tools, hasEditor: true, now }).due, true);
+});
+
+test("L6: isCompleteBackup requires every group with real personal data (excluding history)", () => {
+  const tools = {
+    study: { "study.qlq.history": '[{"score":8}]' },
+    "vn-stock-price-board": { "web_tool.vn-stock-price-board.watch": '["AAA"]' },
+    "data-workbench": { "web_tool.data-workbench.tab": '"format"' },
+  };
+  assert.equal(H.isCompleteBackup({ tools, hasEditor: false, selected: new Set(["study"]) }), false);
+  assert.equal(H.isCompleteBackup({ tools, hasEditor: false, selected: new Set(["study", "vn-stock-price-board"]) }), true);
+  assert.equal(H.isCompleteBackup({ tools, hasEditor: true, selected: new Set(["study", "vn-stock-price-board"]) }), false);
+  assert.equal(H.isCompleteBackup({ tools, hasEditor: true, selected: new Set(["study", "vn-stock-price-board", "one-editor"]) }), true);
 });
 
 test("encrypted backup round-trips byte-for-byte and rejects wrong password or tampered data", async () => {

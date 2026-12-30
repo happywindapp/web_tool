@@ -38,15 +38,16 @@ test("pinOps, recentOps and backup timestamps are sanitized, deduplicated and ca
   const store = fakeStore();
   const s = HomeState.create(IDS, () => store);
   s.update(x => {
-    x.pinOps = ["bad", "a|?1", "a|?1", "b|?2", "c|?3", "d|?4", "e|?5", "f|?6", "g|?7", "h|?8", "i|?9"];
-    x.recentOps = [["a|?1", 10], ["b|?2", 30], ["a|?1", 20], ["bad", 50], ["c|?3", 40], ["d|?4", 5], ["e|?5", 15], ["f|?6", 25], ["g|?7", 35]];
+    x.pinOps = ["bad", "a|?1", "a|?1|m1", "a|?1|m1", "b|?2|m2", "c|?3|m3", "d|?4|m4", "e|?5|m5", "f|?6|m6", "g|?7|m7", "h|?8|m8", "i|?9|m9"];
+    x.recentOps = [["a|?1|m1", 10], ["b|?2|m2", 30], ["a|?1|m1", 20], ["bad", 50], ["a|?1", 60], ["c|?3|m3", 40], ["d|?4|m4", 5], ["e|?5|m5", 15], ["f|?6|m6", 25], ["g|?7|m7", 35]];
     x.backupAt = 123456;
     x.backupSnooze = -5;
   });
   const r = plain(s.read());
   assert.equal(r.pinOps.length, HomeState.MAX_PIN_OPS);
+  assert.ok(!r.pinOps.includes("a|?1"));
   assert.equal(r.recentOps.length, HomeState.MAX_RECENT_OPS);
-  assert.equal(r.recentOps[0][0], "c|?3");
+  assert.equal(r.recentOps[0][0], "c|?3|m3");
   assert.equal(r.backupAt, 123456);
   assert.equal(r.backupSnooze, undefined);
 });

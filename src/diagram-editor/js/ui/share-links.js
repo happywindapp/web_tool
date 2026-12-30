@@ -10,12 +10,21 @@ const ShareLink = (() => {
     if (typeof p !== "object" || p === null) throw new Error(T("thiếu dữ liệu"));
     const id = Object.hasOwn(ENGINES, p.tab) ? p.tab : "mermaid";
     if (id !== engine.id) switchEngine(id, false);
-    let code = String(p.code ?? "");
+    let code = String(p.code ?? ""), sqlMsg = null;
     if (id === "dbml" && p.fromSql === true && typeof DbmlSql !== "undefined") {
-      try { code = DbmlSql.fromSql(code); }
-      catch (e) { flash(T("✖ Không chuyển được SQL sang DBML: {msg}", { msg: e.message }), true); }
+      try {
+        const r = DbmlSql.importSql(code);
+        code = r.dbml;
+        const done = T("✔ Đã chuyển sang DBML: {t} bảng, {f} quan hệ.", { t: r.tables, f: r.refs });
+        sqlMsg = r.skipped.length
+          ? [done + " " + T("⚠ Không chuyển được: {list}", { list: r.skipped.slice(0, 8).join(" · ") + (r.skipped.length > 8 ? " …" : "") }), "warn"]
+          : [done, "good"];
+      } catch (e) {
+        sqlMsg = [T("✖ Không chuyển được SQL sang DBML: {msg}", { msg: e.message }), "bad"];
+      }
     }
     setState({ code, config: config(p) }, from);
+    if (sqlMsg) holdFlash(sqlMsg[0], sqlMsg[1]);
   }
 
   async function open(hash, from) {

@@ -1,7 +1,7 @@
 // Hai hộp thoại trên study.html: (1) chọn Gộp 2 máy / Ghi đè khi khôi phục, (2) Quản lý dung lượng localStorage study.*.
 const StudyStorageDialog = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const fmtKb = b => `${Math.max(0.1, b / 1024).toFixed(b < 10240 ? 1 : 0)} KB`;
+  const fmtKb = b => b >= 1000000 ? `${(b / 1000000).toFixed(2).replace(".", ",")} triệu ký tự` : b >= 1000 ? `${Math.round(b / 1000)} nghìn ký tự` : `${b} ký tự`;
   let importDlg = null, storageDlg = null;
 
   function readLocalStudy() {
@@ -30,10 +30,14 @@ const StudyStorageDialog = (() => {
     }
     if (!failed) return { ok: true, count: keys.length };
 
-    // Rollback: xóa hết mọi khóa đã đụng trước để giải phóng chỗ, sau đó mới ghi lại bản cũ.
-    for (const k of written) try { localStorage.removeItem(k); } catch { /* ignore */ }
+    // Rollback: xóa hết mọi khóa đã đụng (gồm cả history bị freeSpace rút gọn) trước để giải phóng chỗ, rồi mới ghi lại bản cũ.
+    const touched = new Set([...written, ...removed]);
+    for (const k of Object.keys(prevMap)) {
+      try { if (localStorage.getItem(k) !== prevMap[k]) touched.add(k); } catch { touched.add(k); }
+    }
+    for (const k of touched) try { localStorage.removeItem(k); } catch { /* ignore */ }
     const lost = [];
-    for (const k of [...written, ...removed]) {
+    for (const k of touched) {
       if (!(k in prevMap)) continue;
       try { localStorage.setItem(k, prevMap[k]); } catch { lost.push(k); }
     }
@@ -125,7 +129,7 @@ const StudyStorageDialog = (() => {
     head.append(closeBtn);
     box.append(head);
 
-    box.append(el("p", "dlg-desc", `Đang dùng ${fmtKb(info.totalBytes)} / ~5.000 KB (${pct}%). Lịch sử thi chiếm nhiều nhất — nén lịch sử chỉ rút gọn văn bản câu cũ, vẫn giữ đủ điểm số và biểu đồ.`));
+    box.append(el("p", "dlg-desc", `Đang dùng ${fmtKb(info.totalBytes)} / ~5,24 triệu ký tự (${pct}%). Lịch sử thi chiếm nhiều nhất — nén lịch sử chỉ rút gọn văn bản câu cũ, vẫn giữ đủ điểm số và biểu đồ.`));
     const bar = el("div", "st-bar");
     for (const c of Object.values(info.categories)) {
       if (!c.bytes) continue;
@@ -201,8 +205,8 @@ const StudyStorageDialog = (() => {
     const { totalBytes } = StudyBackupMerge.estimateUsage(localStorage);
     const high = totalBytes > 3.5 * 1024 * 1024;
     btn.textContent = high ? `⚠ Bộ nhớ (${fmtKb(totalBytes)})` : "💾 Bộ nhớ";
-    btn.title = `Quản lý dung lượng localStorage study.* (đang dùng ${fmtKb(totalBytes)} / ~5.000 KB)`;
+    btn.title = `Quản lý dung lượng localStorage study.* (đang dùng ${fmtKb(totalBytes)} / ~5,24 triệu ký tự)`;
   }
 
-  return { openImport, openStorage, updateBadge };
+  return { openImport, openStorage, updateBadge, commitSafe };
 })();

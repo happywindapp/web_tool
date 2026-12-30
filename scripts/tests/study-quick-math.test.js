@@ -19,6 +19,26 @@ describe("Phase 05 — StudyQuickMath (parser thuần, không eval)", () => {
     assert.equal(M.evaluate("100 * 8%").value, 8);
     assert.ok(Math.abs(M.evaluate("1000/(1+0,08)^5").value - 680.583197) < 1e-4);
     assert.equal(M.evaluate("1.200,5 + 0,5").value, 1201);
+    assert.equal(M.evaluate("1.234,5 + 1").value, 1235.5);
+    assert.equal(M.evaluate("0,08").value, 0.08);
+    assert.equal(M.evaluate("1.000.000 + 2").value, 1000002);
+    assert.equal(M.evaluate("1,000,000 + 2").value, 1000002);
+    assert.equal(M.evaluate("1.000.000").warning, undefined);
+    assert.equal(M.evaluate("0.125").warning, undefined);
+  });
+
+  it("M3: cảnh báo khi có một nhóm 3 chữ số mơ hồ nhưng giữ cách hiểu thập phân", () => {
+    const r1 = M.evaluate("100.000*5");
+    assert.equal(r1.ok, true);
+    assert.equal(r1.value, 500);
+    assert.match(r1.warning || "", /100\.000/);
+    assert.match(r1.warning || "", /100000/);
+    const r2 = M.evaluate("1,000*5");
+    assert.equal(r2.ok, true);
+    assert.equal(r2.value, 5);
+    assert.match(r2.warning || "", /1,000/);
+    assert.equal(M.evaluate("1.125").value, 1.125);
+    assert.ok(M.evaluate("1.125").warning);
   });
 
   it("hỗ trợ sqrt, ln, log, e, pi và Ans", () => {

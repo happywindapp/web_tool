@@ -14,27 +14,32 @@ const StudyCrossSync = (() => {
 
   const isAmbiguous = k => diffSet().has(k);
 
-  function listTrackedSlugs(excludeSlug) {
+  function listTrackedSlugs(exclude) {
+    const skip = exclude instanceof Set ? exclude : new Set(exclude ? [String(exclude).toLowerCase()] : []);
     const slugs = new Set();
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const m = KEY_RE.exec(localStorage.key(i) || "");
-        if (m && m[1] !== excludeSlug) slugs.add(m[1]);
+        if (m && !skip.has(m[1])) slugs.add(m[1]);
       }
     } catch { /* bị chặn */ }
     return [...slugs];
   }
 
   // Lan truyền kết quả sang các môn KHÁC đang theo dõi cùng qHash (không tự thêm câu sai vào môn chưa học).
-  function propagate(sourceWkey, entries, ts = Date.now()) {
+  function propagate(sourceWkey, entries, ts = Date.now(), excludeSlugs = null) {
     if (!Array.isArray(entries) || !entries.length || typeof StudyProgress === "undefined") return 0;
     const m = /^study\.([a-z0-9-]+)\.wrong$/.exec(sourceWkey || "");
-    const srcSlug = m ? m[1] : "";
+    const skip = new Set();
+    if (m) skip.add(m[1]);
+    if (Array.isArray(excludeSlugs) || excludeSlugs instanceof Set) {
+      for (const s of excludeSlugs) if (s) skip.add(String(s).toLowerCase());
+    }
     const usable = entries.filter(e => e && e.k && !isAmbiguous(e.k));
     if (!usable.length) return 0;
 
     let touched = 0;
-    for (const slug of listTrackedSlugs(srcSlug)) {
+    for (const slug of listTrackedSlugs(skip)) {
       const wkey = `study.${slug}.wrong`;
       const map = StudyProgress.readWrongMap(wkey);
       const srs = StudyProgress.readSrs(wkey);

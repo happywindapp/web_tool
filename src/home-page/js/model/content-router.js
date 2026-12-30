@@ -7,13 +7,83 @@ const ContentRouter = (() => {
   const LOGLIKE = new Set(["", "Log", "FIX", "SWIFT MT"]);
   const FIX = /8=FIXT?\.\d\.\d[\s\S]{1,80}?35=\w/g;
 
-  // Anywhere in the text: a key inside JSON or a longer dump, and KEY=value lines (code has spaces around "=").
+  // Anywhere in the text: a private key header or KEY=value lines (code has spaces around "=").
   const SECRET = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|^[ \t]*(?:export )?[\w.-]*(?:password|passwd|secret|token|api_?key)[\w.-]*=\S/im;
+  const SENS_NAME = /(?:password|passwd|secret|token|api[_-]?key)|(?:^|[_.-])pwd$/i;
+  const JSON_KEY_OPEN = /"([^"\\\r\n]{1,80})"[ \t]*:[ \t]*"/g;
+  const YAML_KV = /^[ \t]*(?:-[ \t]+)?(["']?)([\w.-]{1,80})\1[ \t]*:[ \t]*([^\r\n]*)/gm;
+  const CONN_SECRET = /;\s*(?:password|passwd|pwd)\s*=\s*("[^"\r\n]*"|'[^'\r\n]*'|[^;\r\n"']+)/gi;
   const ENV_NAME = /\.env(\.[\w-]+)?$/i;
   const CREATE_TABLE = /(?:^|[\s;])create\s+(?:or\s+replace\s+)?(?:temp(?:orary)?\s+)?table\s+(?:if\s+not\s+exists\s+)?[\w"`[\].]+\s*\(/i;
+  const SQL_LEAD = /^(?:CREATE\s+(?:OR\s+REPLACE\s+|TEMP(?:ORARY)?\s+|UNIQUE\s+)?(?:TABLE|VIEW|INDEX|SCHEMA|DATABASE|TYPE|FUNCTION|PROCEDURE|TRIGGER|SEQUENCE|EXTENSION|DOMAIN)\b|DROP\s+(?:TABLE|VIEW|INDEX|SCHEMA|DATABASE|TYPE|FUNCTION|PROCEDURE|TRIGGER|SEQUENCE|IF)\b|ALTER\s+(?:TABLE|VIEW|INDEX|SCHEMA|DATABASE|TYPE|SEQUENCE)\b|INSERT\s+(?:INTO|OR\s+|IGNORE\s+)|TRUNCATE\s+TABLE\b|DELETE\s+FROM\b|UPDATE\s+[\w"`[\].]+\s+SET\b|USE\s+[\w"`[\]]+\s*;|SET\s+(?:[@\w"']+\s*=|(?:NAMES|SEARCH_PATH|CHARACTER|FOREIGN_KEY_CHECKS|SQL_MODE|NOCOUNT|ANSI_NULLS|QUOTED_IDENTIFIER|TRANSACTION|TIME\s+ZONE)\b)|BEGIN\s*(?:;|TRANSACTION|WORK|$)|START\s+TRANSACTION\b|COMMENT\s+ON\b|PRAGMA\b|DECLARE\s+@|EXEC(?:UTE)?\s+)/i;
   const SQL_INSERT = /(?:^|[\s;])insert\s+into\s+[\w"`[\].]+[\s\S]{0,240}\bvalues\s*\(/i;
   const MD_TABLE = /^\|.+\|\r?\n\|[\s:|-]+\|(?:\r?\n\|.+\|)/m;
   const PLAIN_URL = /^https?:\/\/[^\s<>"{}|\\^`[\]]+$/i;
+
+  const stripSqlComments = s => s.replace(/^(?:\s+|(?:--[^\n]*(?:\n|$))|\/\*[\s\S]*?\*\/)+/, "");
+  const looksLikeSql = s => SQL_LEAD.test(stripSqlComments(s));
+
+  function isRealSecretValue(raw) {
+    if (typeof raw !== "string") return false;
+    let v = raw.trim();
+    if (v.length >= 2 && ((v[0] === '"' && v.at(-1) === '"') || (v[0] === "'" && v.at(-1) === "'"))) v = v.slice(1, -1).trim();
+    if (!v || /^null$/i.test(v) || v === "~") return false;
+    if (/^\$\{[^}\r\n]+\}$/.test(v) || /^\{\{[^}\r\n]+\}\}$/.test(v) || /^\*+$/.test(v)) return false;
+    return true;
+  }
+
+  function hasSecretUrl(text) {
+    const u = text.trim();
+    if (!u || /[\r\n]/.test(u) || !PLAIN_URL.test(u)) return false;
+    let parsed;
+    try { parsed = new URL(u); } catch { return false; }
+    const check = qs => {
+      if (!qs) return false;
+      for (const [k, v] of new URLSearchParams(qs)) if (SENS_NAME.test(k) && isRealSecretValue(v)) return true;
+      return false;
+    };
+    if (check(parsed.search.slice(1))) return true;
+    const h = parsed.hash.slice(1);
+    if (!h) return false;
+    const qAt = h.indexOf("?");
+    return check(qAt >= 0 ? h.slice(qAt + 1) : h);
+  }
+
+  function hasJsonSecret(text) {
+    JSON_KEY_OPEN.lastIndex = 0;
+    let m;
+    while ((m = JSON_KEY_OPEN.exec(text))) {
+      if (!SENS_NAME.test(m[1])) continue;
+      let i = JSON_KEY_OPEN.lastIndex;
+      while (i < text.length) {
+        const ch = text[i];
+        if (ch === "\\") { i += 2; continue; }
+        if (ch === '"' || ch === "\n" || ch === "\r") break;
+        i++;
+      }
+      if (text[i] === '"' && isRealSecretValue(text.slice(JSON_KEY_OPEN.lastIndex, i))) return true;
+    }
+    return false;
+  }
+
+  function hasYamlSecret(text) {
+    YAML_KV.lastIndex = 0;
+    let m;
+    while ((m = YAML_KV.exec(text))) {
+      if (!SENS_NAME.test(m[2])) continue;
+      let v = m[3].trim();
+      if (v && v[0] !== '"' && v[0] !== "'") v = v.replace(/[ \t]+#.*$/, "").trim();
+      if (isRealSecretValue(v)) return true;
+    }
+    return false;
+  }
+
+  function hasConnSecret(text) {
+    CONN_SECRET.lastIndex = 0;
+    let m;
+    while ((m = CONN_SECRET.exec(text))) if (isRealSecretValue(m[1])) return true;
+    return false;
+  }
 
   const count = (text, re) => (text.match(re) || []).length;
   const parses = text => { try { JSON.parse(text); return true; } catch { return false; } };
@@ -29,11 +99,18 @@ const ContentRouter = (() => {
   const mtDiff = (a, b) => { const fa = FinHandoff.finText(a), fb = FinHandoff.finText(b), tab = FinHandoff.tabOf(fa) || FinHandoff.tabOf(fb); return { tool: "fin-message-workbench", search: `?tab=${tab}&mode=diff`, action: "So sánh bằng {tool}", payload: { tab, mode: "diff", a: fa, b: fb } }; };
 
   const hasSecret = (text, name = "") => SECRET.test(text) || ENV_NAME.test(name) || /\.har$/i.test(name);
+  const hasExtraSecret = (text, r, specialKind) => {
+    // cURL, JWT and OpenAPI schemas keep their previous rules (ADR #42 / user spec).
+    if (specialKind === "curl" || specialKind === "jwt" || specialKind === "openapi") return false;
+    const isYaml = r.label === "YAML" || (!!r.plain && Detect.data(text) === "yaml");
+    return hasSecretUrl(text) || hasConnSecret(text) || hasJsonSecret(text) || (isYaml && hasYamlSecret(text));
+  };
 
   // A secret text only goes to One Editor, never through a link.
   function route(text, name = "") {
+    const specialKind = PasteDetect.detect(TextUtil.stripBom(text))?.kind || "";
     const r = kindOf(text, name);
-    return r.secret || hasSecret(text, name) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
+    return r.secret || hasSecret(text, name) || hasExtraSecret(text, r, specialKind) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
   }
 
   function kindOf(text, name) {
@@ -67,7 +144,7 @@ const ContentRouter = (() => {
     if (!byName && [LangDetect.PLAIN, "Properties files"].includes(lang) && Detect.data(text) === "toml" && /=\s*["'[{]/.test(text)) lang = "TOML";
     if (Object.hasOwn(DIAGRAMS, lang) && (byName || !text.includes("```"))) return found(lang, diagram(DIAGRAMS[lang], text));
     if (Object.hasOwn(WORKBENCH, lang)) return found(lang, workbench(WORKBENCH[lang], text));
-    if ((lang === "SQL" || (!byName && CREATE_TABLE.test(head.slice(0, 8000)))) && CREATE_TABLE.test(head.slice(0, 8000))) {
+    if ((byName ? lang === "SQL" : !head.includes("```") && looksLikeSql(head)) && CREATE_TABLE.test(head.slice(0, 8000))) {
       return { label: "SQL DDL (CREATE TABLE)", targets: [diagram("dbml", text, { fromSql: true }, "Vẽ ERD bằng {tool}"), editor(text, name, "SQL")] };
     }
     if ((lang === "SQL" || (!byName && SQL_INSERT.test(head.slice(0, 4000)))) && SQL_INSERT.test(head.slice(0, 4000))) {

@@ -26,31 +26,59 @@ const HubBackup = (() => {
     return out;
   }
 
-  // Approximate UTF-16 byte footprint across all localStorage keys vs standard ~5 MB browser quota.
+  // Character count (UTF-16 code units, matching Chrome's ~5.2M-char localStorage quota) across all keys.
   function storageUsage(store) {
-    let backupBytes = 0, cacheBytes = 0, otherBytes = 0;
+    let backupChars = 0, cacheChars = 0, otherChars = 0;
     for (let i = 0; i < store.length; i++) {
       const k = store.key(i), v = store.getItem(k);
       if (typeof k !== "string" || typeof v !== "string") continue;
-      const b = (k.length + v.length) * 2;
+      const n = k.length + v.length;
       const owner = PREFIXES.find(([p]) => k.startsWith(p))?.[1];
-      if (!owner) otherBytes += b;
-      else if (owner.skip?.test(k)) cacheBytes += b;
-      else backupBytes += b;
+      if (!owner) otherChars += n;
+      else if (owner.skip?.test(k)) cacheChars += n;
+      else backupChars += n;
     }
-    const totalBytes = backupBytes + cacheBytes + otherBytes;
-    const pct = Math.min(100, Math.round((totalBytes / LS_QUOTA) * 1000) / 10);
-    return { backupBytes, cacheBytes, otherBytes, totalBytes, quotaBytes: LS_QUOTA, pct };
+    const totalChars = backupChars + cacheChars + otherChars;
+    const pct = Math.min(100, Math.round((totalChars / LS_QUOTA) * 1000) / 10);
+    return { backupChars, cacheChars, otherChars, totalChars, quotaChars: LS_QUOTA, pct };
   }
 
-  // Should we gently remind the user to back up? Only when personal / study data exists.
+  const isEmptyValue = raw => {
+    if (typeof raw !== "string") return true;
+    const s = raw.trim();
+    return !s || s === "null" || s === '""' || s === "[]" || s === "{}";
+  };
+
+  // One Editor counts as having personal data only when something beyond prefs exists (notes, library, unsaved, pending unload).
+  const hasEditorData = editor => !!editor && (!!editor.left || !!editor.unsaved || Object.entries(editor.counts || {}).some(([k, v]) => k !== "prefs" && v > 0));
+
+  function personalGroupIds({ tools = {}, hasEditor = false }) {
+    const ids = new Set();
+    if (hasEditor) ids.add("one-editor");
+    for (const g of STORAGE_GROUPS) {
+      if (!PERSONAL_IDS.has(g.id) || g.idb) continue;
+      const items = tools[g.id];
+      if (!items) continue;
+      if (Object.entries(items).some(([k, v]) => !g.prefs?.test(k) && !isEmptyValue(v))) ids.add(g.id);
+    }
+    return ids;
+  }
+
+  // Should we gently remind the user to back up? Only when real personal / study data exists.
   function reminder({ tools = {}, hasEditor = false, backupAt = 0, snoozeUntil = 0, now = Date.now() }) {
-    const hasPersonal = hasEditor || Object.keys(tools).some(id => PERSONAL_IDS.has(id) && Object.keys(tools[id] || {}).length > 0);
+    const hasPersonal = personalGroupIds({ tools, hasEditor }).size > 0;
     const days = backupAt > 0 && now >= backupAt ? Math.floor((now - backupAt) / DAY) : null;
     if (!hasPersonal) return { due: false, hasPersonal: false, days };
     if (snoozeUntil > 0 && now < snoozeUntil) return { due: false, hasPersonal: true, days };
     const due = !backupAt || now - backupAt >= BACKUP_DAYS * DAY;
     return { due, hasPersonal: true, days };
+  }
+
+  // True only when every group holding real personal data is selected (history is optional).
+  function isCompleteBackup({ tools = {}, hasEditor = false, selected = new Set() }) {
+    const need = personalGroupIds({ tools, hasEditor });
+    for (const id of need) if (!selected.has(id)) return false;
+    return need.size > 0;
   }
 
   const build = ({ tools, oneEditor, origin = "", now = new Date() }) => ({ app: APP, version: VERSION, exportedAt: now.toISOString(), origin, tools, ...(oneEditor ? { oneEditor } : {}) });
@@ -132,5 +160,5 @@ const HubBackup = (() => {
   // Values that could not be put back → a backup file the user can import again.
   const rescue = (lost, origin) => build({ tools: Object.entries(lost).reduce((o, [k, v]) => { (o[groupOf(k).id] ??= {})[k] = v; return o; }, {}), origin });
 
-  return { APP, VERSION, MAX_BYTES, BACKUP_DAYS, SNOOZE_DAYS, LS_QUOTA, isBackup, rescue, groupOf, collect, storageUsage, reminder, build, size, parse, encrypt, decrypt, compare, apply, undo };
+  return { APP, VERSION, MAX_BYTES, BACKUP_DAYS, SNOOZE_DAYS, LS_QUOTA, isBackup, rescue, groupOf, collect, storageUsage, hasEditorData, personalGroupIds, isCompleteBackup, reminder, build, size, parse, encrypt, decrypt, compare, apply, undo };
 })();

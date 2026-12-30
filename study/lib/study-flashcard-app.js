@@ -5,7 +5,7 @@ const StudyFlashcardApp = (() => {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const loaded = {};
   let curCode = "CBTTCK", curSource = "all", curTopic = "", dueOnly = true;
-  let allCards = [], deck = [], idx = 0, flipped = false, state = {};
+  let allCards = [], deck = [], idx = 0, flipped = false, state = {}, countedSession = false;
   let stats = { rated: 0, forgot: 0, fuzzy: 0, known: 0 }, touchX = 0;
 
   function loadScript(src, ready) {
@@ -60,13 +60,14 @@ const StudyFlashcardApp = (() => {
     state = C.readState();
     let list = C.filterCards(allCards, { source: curSource, topic: curTopic, dueOnly, state });
     if (doShuffle) list = C.shuffle(list);
-    deck = list; idx = 0; flipped = false;
+    deck = list; idx = 0; flipped = false; countedSession = false;
     stats = { rated: 0, forgot: 0, fuzzy: 0, known: 0 };
     syncUrl(); render();
   }
 
-  function renderCard() {
+  function renderCard(keepFocus = false) {
     const stage = $("fc-stage"), card = deck[idx];
+    const hadFocus = keepFocus || stage.contains(document.activeElement);
     const meta = $("fc-meta"), prog = $("fc-prog");
     if (!deck.length) {
       meta.textContent = "0 thẻ khớp bộ lọc"; prog.style.width = "0%";
@@ -82,7 +83,6 @@ const StudyFlashcardApp = (() => {
     }
     if (idx >= deck.length) {
       meta.textContent = `Hoàn thành ${stats.rated} lượt đánh giá`; prog.style.width = "100%";
-      if (stats.rated > 0 && typeof StudyActivity !== "undefined") StudyActivity.record({ ts: Date.now(), attempts: 1, answered: Math.min(50, stats.rated) });
       const box = el("div", "card fc-done");
       box.append(el("h2", "", "🎉 Hoàn thành phiên Flashcard!"));
       box.append(el("p", "", `Đã ôn ${stats.rated} thẻ · Thuộc: ${stats.known} · Nhớ mờ: ${stats.fuzzy} · Quên: ${stats.forgot}.`));
@@ -91,7 +91,9 @@ const StudyFlashcardApp = (() => {
       again.type = shuf.type = "button";
       again.onclick = () => rebuildDeck(false);
       shuf.onclick = () => rebuildDeck(true);
-      row.append(again, shuf); box.append(row); stage.replaceChildren(box); return;
+      row.append(again, shuf); box.append(row); stage.replaceChildren(box);
+      if (hadFocus) again.focus({ preventScroll: true });
+      return;
     }
     const pct = Math.round((idx / deck.length) * 100);
     meta.textContent = `Thẻ ${idx + 1} / ${deck.length} · Thuộc ${stats.known} · Nhớ mờ ${stats.fuzzy} · Quên ${stats.forgot}`;
@@ -119,7 +121,10 @@ const StudyFlashcardApp = (() => {
       body.append(a);
     }
     face.append(head, body);
-    face.onclick = () => { flipped = !flipped; renderCard(); };
+    face.onclick = () => { flipped = !flipped; renderCard(true); };
+    face.onkeydown = e => {
+      if (e.key === "Enter") { e.preventDefault(); flipped = !flipped; renderCard(true); }
+    };
     face.addEventListener("touchstart", e => { touchX = e.changedTouches[0]?.clientX || 0; }, { passive: true });
     face.addEventListener("touchend", e => {
       const dx = (e.changedTouches[0]?.clientX || 0) - touchX;
@@ -129,7 +134,7 @@ const StudyFlashcardApp = (() => {
     const ctrl = el("div", "fc-controls");
     if (!flipped) {
       const btnFlip = el("button", "main lg", "🔄 Lật xem đáp án (Space)");
-      btnFlip.type = "button"; btnFlip.onclick = () => { flipped = true; renderCard(); };
+      btnFlip.type = "button"; btnFlip.onclick = () => { flipped = true; renderCard(true); };
       ctrl.append(btnFlip);
     } else {
       const mkRate = (lvl, cls, label, sub) => {
@@ -147,11 +152,12 @@ const StudyFlashcardApp = (() => {
     const nav = el("div", "fc-nav");
     const prev = el("button", "sm", "← Thẻ trước"), next = el("button", "sm", "Bỏ qua / Sau →");
     prev.type = next.type = "button"; prev.disabled = idx === 0;
-    prev.onclick = () => { if (idx > 0) { idx--; flipped = false; renderCard(); } };
-    next.onclick = () => { idx = Math.min(deck.length, idx + 1); flipped = false; renderCard(); };
+    prev.onclick = () => { if (idx > 0) { idx--; flipped = false; renderCard(true); } };
+    next.onclick = () => { idx = Math.min(deck.length, idx + 1); flipped = false; renderCard(true); };
     nav.append(prev, next);
     wrap.append(face, ctrl, nav);
     stage.replaceChildren(wrap);
+    if (hadFocus) face.focus({ preventScroll: true });
   }
 
   function rateCurrent(lvl) {
@@ -160,10 +166,14 @@ const StudyFlashcardApp = (() => {
     state = C.rate(state, card.id, lvl);
     C.writeState(state);
     stats.rated++;
+    if (typeof StudyActivity !== "undefined" && stats.rated <= 50) {
+      StudyActivity.record({ ts: Date.now(), attempts: countedSession ? 0 : 1, answered: 1 });
+      countedSession = true;
+    }
     if (lvl === 1) { stats.forgot++; deck.push(card); }
     else if (lvl === 2) stats.fuzzy++;
     else stats.known++;
-    idx++; flipped = false; renderCard();
+    idx++; flipped = false; renderCard(true);
   }
 
   function render() {
@@ -218,12 +228,16 @@ const StudyFlashcardApp = (() => {
 
     document.addEventListener("keydown", e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "")) return;
+      const active = document.activeElement;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(active?.tagName || "")) return;
       if (!deck.length || idx >= deck.length) return;
-      if (e.code === "Space") { e.preventDefault(); flipped = !flipped; renderCard(); }
+      if (e.code === "Space") {
+        if (active?.closest?.("button, a")) return;
+        e.preventDefault(); flipped = !flipped; renderCard(true);
+      }
       else if (flipped && (e.key === "1" || e.key === "2" || e.key === "3")) { e.preventDefault(); rateCurrent(Number(e.key)); }
-      else if (e.key === "ArrowLeft" && idx > 0) { e.preventDefault(); idx--; flipped = false; renderCard(); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); idx = Math.min(deck.length, idx + 1); flipped = false; renderCard(); }
+      else if (e.key === "ArrowLeft" && idx > 0) { e.preventDefault(); idx--; flipped = false; renderCard(true); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); idx = Math.min(deck.length, idx + 1); flipped = false; renderCard(true); }
     });
     loadExam(curCode);
   }

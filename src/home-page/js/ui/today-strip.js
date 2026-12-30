@@ -44,10 +44,12 @@ const TodayStrip = (() => {
   }
 
   function render() {
-    const hidden = deps.state.read().today === false, now = new Date(), facts = hidden ? null : TodayFacts.of(now);
-    bar.hidden = !facts || !!document.getElementById("q").value.trim();
+    const hidden = deps.state.read().today === false, searching = !!document.getElementById("q").value.trim();
+    bar.hidden = hidden || searching;
     on.hidden = !hidden;
-    if (!facts) return;
+    if (hidden || searching) return;
+    const now = new Date(), facts = TodayFacts.of(now);
+    if (!facts) { bar.hidden = true; return; }
     const me = typeof TodayPersonal !== "undefined" ? TodayPersonal.collect(safeStore(), now) : null;
     const list = items(facts, me), key = JSON.stringify(list);
     if (key === shown) return;

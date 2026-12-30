@@ -117,4 +117,22 @@ describe("StudyExamCore", () => {
     assert.deepEqual(Opt.orderOf(q("Vì phương án B trái luật.")), [0, 1, 2, 3]);
     assert.ok(Array.from({ length: 40 }, () => Opt.orderOf(q("Theo luật.")).join()).some(x => x !== "0,1,2,3"));
   });
+
+  it("M2: newCustom và submit giữ nguyên cấu hình custom trong draft và bản ghi lịch sử", () => {
+    const { core, json } = setup();
+    const cfg = { topics: ["Chủ đề 0", "Chủ đề 1"], source: "all", count: 10, mode: "practice", minutes: 30 };
+    const d = core.newCustom([0, 1, 2], { mode: cfg.mode, minutes: cfg.minutes, label: "2 chủ đề", custom: cfg });
+    assert.deepEqual(d.custom, cfg);
+    core.saveDraft(d);
+    assert.deepEqual(core.loadDraft().custom, cfg);
+    const { rec } = core.submit(d);
+    assert.deepEqual(rec.custom, cfg);
+    assert.deepEqual(json("study.ps.history")[0].custom, cfg);
+  });
+
+  it("L6: StudyBlankPrint không dùng setTimeout 300ms để dọn và có cơ chế dọn bản cũ + afterprint", () => {
+    const src = fs.readFileSync(path.join(LIB, "study-blank-print.js"), "utf8");
+    assert.ok(!/setTimeout\s*\(\s*cleanup\s*,\s*300\s*\)/.test(src), "phải bỏ setTimeout(cleanup, 300)");
+    assert.match(src, /afterprint/);
+  });
 });

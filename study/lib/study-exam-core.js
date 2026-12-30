@@ -114,17 +114,17 @@ const StudyExamCore = (() => {
       return ids.length ? draft("practice", { topic }, ids, 864e5) : null;
     }
 
-    function newCustom(ids, { mode = "custom", minutes = 30, label = "" } = {}) {
+    function newCustom(ids, { mode = "custom", minutes = 30, label = "", custom = null } = {}) {
       if (!Array.isArray(ids) || !ids.length) return null;
       const ms = mode === "practice" ? 864e5 : Math.max(5, Number(minutes) || 30) * 60000;
-      return draft(mode, { topic: label }, ids, ms);
+      return draft(mode, { topic: label, ...(custom ? { custom } : {}) }, ids, ms);
     }
 
     // Kết quả lưu bản chụp nội dung câu hỏi để xem lại đúng như lúc thi dù ngân hàng đề thay đổi sau này.
     function submit(s) {
       const sent = history().find(r => r.startAt === s.startAt);
       if (sent) { clearDraft(s); return { rec: sent, saved: true, duplicate: true }; }
-      const rec = { mode: s.mode || "exam", topic: s.topic, part: s.part, startAt: s.startAt, endedAt: s.pausedLeft != null ? Date.now() : Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers, unsure: s.unsure.some((u, i) => u && s.answers[i] != null) ? s.unsure : undefined,
+      const rec = { mode: s.mode || "exam", topic: s.topic, part: s.part, ...(s.custom ? { custom: s.custom } : {}), startAt: s.startAt, endedAt: s.pausedLeft != null ? Date.now() : Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers, unsure: s.unsure.some((u, i) => u && s.answers[i] != null) ? s.unsure : undefined,
         timeSpent: Array.isArray(s.timeSpent) && s.timeSpent.some(t => t > 0) ? s.timeSpent.map(t => Math.round(t)) : undefined,
         qs: s.ids.map(id => { const { topic, q, options, answer, explain } = bank[id]; return { topic, q, options, answer, explain }; }) };
       const drillInfo = updateWrong(rec);

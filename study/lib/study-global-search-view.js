@@ -129,9 +129,10 @@ const GlobalSearchView = (() => {
       appendHighlighted(span, text, words);
       b.append(el("b", null, LETTERS[idx] || String(idx + 1)), span);
       b.onclick = () => {
+        const shouldRecord = picked === -1 && ans.hidden;
         picked = idx;
         setOpen(true);
-        if (valid && typeof StudySeen !== "undefined") StudySeen.record([{ k: item.key, ok: idx === item.answer }]);
+        if (shouldRecord && valid && typeof StudySeen !== "undefined") StudySeen.record([{ k: item.key, ok: idx === item.answer }]);
       };
       optBtns.push(b);
       optsWrap.append(b);

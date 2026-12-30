@@ -1,19 +1,7 @@
 // Phiên ôn câu sai toàn cục: thanh lọc môn/chủ đề/số câu/chưa đến hạn, gộp câu trùng giữa các môn và ghi kết quả về từng môn.
 const ReviewWrong = (() => {
-  const { el } = ReviewCommon, SP = StudyProgress;
+  const { el, readWrongOrHistory, answerKey } = ReviewCommon, SP = StudyProgress;
   let root, queue = [], idx = 0, right = 0, cleared = 0, countedSession = false, params, nextBtn = null, keysOn = false;
-
-  function readWrongOrHistory(slug, now) {
-    const wkey = `study.${slug}.wrong`, raw = SP.readWrongMap(wkey);
-    if (raw !== null) return raw;
-    try {
-      const h = JSON.parse(localStorage.getItem(`study.${slug}.history`) || "null");
-      return Array.isArray(h) ? SP.deriveWrongMap(h, now) : {};
-    } catch { return {}; }
-  }
-
-  // So đáp án đúng, bỏ qua khác biệt hoa thường, khoảng trắng, dấu câu nhưng giữ dấu tiếng Việt và ký hiệu so sánh.
-  const answerKey = q => String(q.options[q.answer]).toLowerCase().normalize("NFC").replace(/[−–]/g, "-").replace(/[^\p{L}\p{N}<>≤≥=+\-%/]+/gu, "");
 
   function splitByAnswer({ k, entries }, banks) {
     const groups = new Map();
@@ -66,8 +54,21 @@ const ReviewWrong = (() => {
 
   function apply(it, ok) {
     const now = Date.now();
+    const entrySlugs = new Set(it.entries.map(e => e.slug));
     it.before = it.entries.map(e => { const wkey = `study.${e.slug}.wrong`; return { wrong: readWrongOrHistory(e.slug, now)[it.k], srs: SP.readSrs(wkey)[it.k] }; });
+    it.syncedBefore = [];
+    if (typeof StudyCrossSync !== "undefined" && !StudyCrossSync.isAmbiguous(it.k)) {
+      for (const slug of ReviewCommon.slugsWithData()) {
+        if (entrySlugs.has(slug)) continue;
+        const wk = `study.${slug}.wrong`, wm = SP.readWrongMap(wk), sr = SP.readSrs(wk);
+        const wv = wm && wm[it.k], sv = sr[it.k];
+        if ((wv && Number(wv.miss) > 0) || sv) {
+          it.syncedBefore.push({ slug, hasWrongKey: wm !== null, wrong: wv ? { ...wv } : undefined, srs: sv ? { ...sv } : undefined });
+        }
+      }
+    }
     const results = it.entries.map(e => applyEntry(it.k, e, ok, now));
+    if (typeof StudyCrossSync !== "undefined") StudyCrossSync.propagate("", [{ k: it.k, ok, unsure: false }], now, [...entrySlugs]);
     StudySeen.record([{ k: it.k, ok }], now);
     StudyActivity.record({ ts: now, attempts: countedSession ? 0 : 1, answered: 1 });
     countedSession = true;
@@ -78,8 +79,20 @@ const ReviewWrong = (() => {
 
   function markGuess(it) {
     const now = Date.now();
+    const entrySlugs = new Set(it.entries.map(e => e.slug));
     it.entries.forEach((e, i) => SP.restoreEntry(`study.${e.slug}.wrong`, it.k, it.before[i]));
+    for (const s of (it.syncedBefore || [])) {
+      const wk = `study.${s.slug}.wrong`;
+      if (s.hasWrongKey || s.wrong) SP.restoreEntry(wk, it.k, s);
+      else {
+        const smap = SP.readSrs(wk);
+        if (s.srs) smap[it.k] = s.srs; else delete smap[it.k];
+        if (Object.keys(smap).length) SP.writeRaw(wk, smap);
+        else try { localStorage.removeItem(SP.srsKey(wk)); } catch { /* ignore */ }
+      }
+    }
     const results = it.entries.map(e => applyEntry(it.k, e, true, now, true));
+    if (typeof StudyCrossSync !== "undefined") StudyCrossSync.propagate("", [{ k: it.k, ok: true, unsure: true }], now, [...entrySlugs]);
     StudySeen.record([{ k: it.k, ok: true, unsure: true }], now);
     if (it.done) { it.done = false; cleared--; }
     return results[0].msg;

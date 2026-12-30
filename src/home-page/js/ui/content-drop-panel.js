@@ -143,6 +143,7 @@ const ContentPanel = (() => {
       nodes.push(link("one-editor", "tools/one-editor.html", oeCls));
     }
     if (info.hint) notes.push(T(info.hint));
+    if (info.dwXlsx && !oeSearch && dwSearch) notes.push(T("One Editor chưa chạy lần nào trên trình duyệt này — nếu chọn One Editor, hãy thả lại file vào đó."));
     if (oeSearch || dwSearch) notes.push(T("Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó."));
     else if (!info.dwXlsx) notes.push(T("Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."));
     paint(nodes, [...notes, extra]);

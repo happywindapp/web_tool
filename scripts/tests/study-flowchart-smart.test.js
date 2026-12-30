@@ -26,5 +26,15 @@ describe("Phase 08 — FlowchartSmart overlay", () => {
       const res = FlowchartSmart.statsByTopicId(c, tl, idx, seen, wrong);
       assert.ok(Object.keys(res).length >= 1, `${c} phải ánh xạ được ít nhất 1 chủ đề từ TOPIC_LINKS`);
     }
+    // L4: CCHN-PTTC t7-t12 khớp nhiều chủ đề phải trả về đủ matchedTopics
+    const pttcTl = sb.window.STUDY_DATA["CCHN-PTTC"].topicLinks;
+    const pttcRes = FlowchartSmart.statsByTopicId("CCHN-PTTC", pttcTl, idx, {}, {});
+    for (const tid of ["t7", "t8", "t9", "t10", "t11"]) assert.equal(pttcRes[tid].matchedTopics.length, 2, `${tid} phải có 2 chủ đề`);
+    assert.equal(pttcRes.t12.matchedTopics.length, 3, "t12 phải có 3 chủ đề");
+
+    // L3: CBTTCK có overview riêng đã khôi phục, flowchart-mind-concept.js giữ câu chung làm dự phòng
+    assert.equal(sb.window.STUDY_DATA.CBTTCK.diagram.concept.overview?.title, "Bức tranh dòng vốn TTCK");
+    const mcSrc = fs.readFileSync(path.join(ROOT, "study/lib/flowchart-mind-concept.js"), "utf8");
+    assert.match(mcSrc, /Mạng lưới khái niệm/);
   });
 });

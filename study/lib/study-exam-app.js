@@ -41,9 +41,33 @@ const StudyExam = (() => {
       session.begin(core.newDrill(scope, ids));
     }
 
+    function startCustom(cfg) {
+      if (!canLeave("đề tùy chỉnh")) return;
+      const topicSet = Array.isArray(cfg.topics) && cfg.topics.length ? new Set(cfg.topics) : null;
+      const { seen } = StudySeen.load();
+      const bm = typeof StudyBookmarks !== "undefined" ? (StudyBookmarks.readAll ? StudyBookmarks.readAll() : StudyBookmarks.read(core.slug)) : {};
+      const pool = typeof StudyCustomQuiz !== "undefined"
+        ? StudyCustomQuiz.filterPool(bank, core.keys, { topics: topicSet, source: cfg.source || "all", seen, wrongMap: core.loadWrong(), bookmarkMap: bm })
+        : [];
+      if (!pool.length) {
+        alert("Bộ lọc đề tùy chỉnh hiện không còn câu nào phù hợp. Trang sẽ quay về màn bắt đầu.");
+        showStart();
+        return;
+      }
+      const want = Number(cfg.count) || 20;
+      const ids = StudyOptions.shuffle(pool).slice(0, Math.min(want, pool.length));
+      const label = topicSet ? `${topicSet.size} chủ đề` : "Toàn môn";
+      session.begin(core.newCustom(ids, { mode: cfg.mode || "custom", minutes: Number(cfg.minutes) || 30, label, custom: cfg }));
+    }
+
     function again() {
       const r = result.current();
-      if (r?.mode === "practice") return startPractice(r.topic || "");
+      if (r?.custom) return startCustom(r.custom);
+      if (r?.mode === "custom") return showStart();
+      if (r?.mode === "practice") {
+        if (r.topic && !bank.some(q => q.topic === r.topic)) return showStart();
+        return startPractice(r.topic || "");
+      }
       if (r?.mode === "drill") {
         const pref = r.part || "all";
         if (core.wrongIds(undefined, pref).length) return startDrill(pref);

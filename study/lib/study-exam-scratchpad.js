@@ -32,8 +32,10 @@ const StudyScratchpad = (() => {
       b.onclick = () => { exprIn.value += k; exprIn.focus(); preview(); };
       pad.append(b);
     });
+    const warnEl = el("div", "sc-warn");
+    warnEl.hidden = true;
     const histEl = el("div", "sc-hist");
-    calcPane.append(exprIn, outRow, pad, histEl);
+    calcPane.append(exprIn, outRow, warnEl, pad, histEl);
 
     const notePane = el("div", "sc-pane");
     notePane.hidden = true;
@@ -50,6 +52,8 @@ const StudyScratchpad = (() => {
       const r = StudyQuickMath.evaluate(exprIn.value, ans);
       resEl.textContent = r.ok ? "= " + StudyQuickMath.format(r.value) : (exprIn.value.trim() ? r.error : "= " + StudyQuickMath.format(ans));
       resEl.classList.toggle("is-err", !r.ok && Boolean(exprIn.value.trim()));
+      warnEl.textContent = r.ok && r.warning ? r.warning : "";
+      warnEl.hidden = !(r.ok && r.warning);
     }
 
     function commit() {
@@ -62,6 +66,8 @@ const StudyScratchpad = (() => {
       hist.unshift({ expr: raw, val: ans, fmt });
       if (hist.length > 10) hist.pop();
       resEl.textContent = "= " + fmt; resEl.classList.remove("is-err");
+      warnEl.textContent = r.warning || "";
+      warnEl.hidden = !r.warning;
       renderHist();
     }
 

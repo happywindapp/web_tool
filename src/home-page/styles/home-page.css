@@ -227,6 +227,7 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
   #today-on { padding:7px 12px; }
   footer .wrap { grid-template-columns:auto 1fr; }
 }
+@media (max-width:400px) { .gc-views { display:none; } }
 @media (prefers-reduced-motion: reduce) {
   a.card, .open i { transition:none; }
   a.card:hover, a.card:active, a.card:hover .open i { transform:none; }

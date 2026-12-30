@@ -120,10 +120,17 @@ const StudyCustomQuiz = (() => {
     fSrc.s.onchange = fCnt.s.onchange = fMode.s.onchange = refresh;
 
     bGo.onclick = () => {
-      const ids = pickIds(), selN = chks.filter(c => c.checked).length;
+      const ids = pickIds(), selected = chks.filter(c => c.checked).map(c => c.value);
       if (!ids.length) return;
-      const label = selN === chks.length ? "Toàn môn" : `${selN} chủ đề`;
-      onStart(ids, { mode: fMode.s.value, minutes: Number(fMin.s.value) || 30, label });
+      const label = selected.length === chks.length ? "Toàn môn" : `${selected.length} chủ đề`;
+      const custom = {
+        topics: selected.length === chks.length ? null : selected,
+        source: fSrc.s.value,
+        count: Number(fCnt.s.value) || 20,
+        mode: fMode.s.value,
+        minutes: Number(fMin.s.value) || 30
+      };
+      onStart(ids, { mode: custom.mode, minutes: custom.minutes, label, custom });
     };
     bPrt.onclick = () => {
       const ids = pickIds();

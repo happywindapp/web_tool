@@ -37,7 +37,7 @@ const FlowchartSmart = (() => {
       }
       const accPct = seenN ? Math.round((rightN / seenN) * 100) : null;
       const tone = !seenN ? "none" : (accPct < 50 || wrongN >= 3) ? "bad" : accPct < 75 ? "warn" : "ok";
-      out[tid] = { total: hashSet.size, seen: seenN, right: rightN, wrongCount: wrongN, accPct, tone, matchedTopic: matched[0] };
+      out[tid] = { total: hashSet.size, seen: seenN, right: rightN, wrongCount: wrongN, accPct, tone, matchedTopic: matched[0], matchedTopics: matched };
     }
     return out;
   }
@@ -78,12 +78,13 @@ const FlowchartSmart = (() => {
     ctx.makeTopicActions = topicId => {
       const spec = ctx.TOPIC_LINKS && ctx.TOPIC_LINKS[topicId];
       const st = stats[topicId];
-      const practiceTopic = st?.matchedTopic || (spec?.topic || "");
+      const topics = st?.matchedTopics?.length ? st.matchedTopics : (spec?.topic ? [spec.topic] : []);
       const out = [];
-      if (practiceTopic) {
-        const p = el("a", "practice-link", "🎯 Luyện 20 câu →");
-        p.href = `${ctx.EXAM_FILE}#practice&topic=${encodeURIComponent(practiceTopic)}`;
-        p.title = "Bắt đầu luyện tập 20 câu chấm điểm ngay cho chủ đề này";
+      for (const t of topics) {
+        const shortLbl = topics.length > 1 ? t.split(" – ")[0] : "";
+        const p = el("a", "practice-link", shortLbl ? `🎯 Luyện 20 câu (${shortLbl}) →` : "🎯 Luyện 20 câu →");
+        p.href = `${ctx.EXAM_FILE}#practice&topic=${encodeURIComponent(t)}`;
+        p.title = `Bắt đầu luyện tập 20 câu chấm điểm ngay cho chủ đề: ${t}`;
         out.push(p);
       }
       const b = el("a", "fc-browse-link", "Xem ngân hàng câu");

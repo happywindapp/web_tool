@@ -13,6 +13,8 @@ const BackupDialog = (() => {
   const button = (cls, text, onclick) => Object.assign(el("button", cls, text), { type: "button", onclick });
   const nameOf = id => T(STORAGE_GROUPS.find(g => g.id === id).name || deps.cards.find(c => c.id === id).vi);
   const kb = n => (n < 1048576 ? T("{n} KB", { n: I18n.num(Math.max(1, Math.round(n / 1024))) }) : T("{n} MB", { n: I18n.num(Math.round(n / 104857.6) / 10) }));
+  const fmtChars = n => (n < 1000 ? T("{n} ký tự", { n: I18n.num(n) }) : n < 1000000 ? T("{n}k ký tự", { n: I18n.num(Math.round(n / 100) / 10) }) : T("{n} triệu ký tự", { n: I18n.num(Math.round(n / 100000) / 10) }));
+  const clearPasswords = () => body.querySelectorAll('input[type="password"]').forEach(el => { el.value = ""; });
   const canCrypto = () => Boolean(typeof Crypt !== "undefined" && globalThis.crypto?.subtle);
   function paint(title, ...nodes) {
     const h = Object.assign(el("h2", "", title), { id: "backup-title", tabIndex: -1 });
@@ -45,10 +47,10 @@ const BackupDialog = (() => {
 
   function quotaBox(usage, idbBytes) {
     const box = el("div", "backup-quota"), cls = usage.pct >= 85 ? "bad" : usage.pct >= 70 ? "warn" : "";
-    const info = el("div", "backup-quota-text", T("Bộ nhớ trình duyệt (localStorage): ~{used} / 5 MB ({pct}%)", { used: kb(usage.totalBytes), pct: I18n.num(usage.pct) })
-      + (usage.cacheBytes >= 10240 ? " · " + T("cache: {n}", { n: kb(usage.cacheBytes) }) : ""));
+    const info = el("div", "backup-quota-text", T("Bộ nhớ trình duyệt (localStorage): ~{used} / 5,2 triệu ký tự ({pct}%)", { used: fmtChars(usage.totalChars), pct: I18n.num(usage.pct) })
+      + (usage.cacheChars >= 10240 ? " · " + T("cache: {n}", { n: fmtChars(usage.cacheChars) }) : ""));
     const track = el("div", "backup-meter"), fill = el("div", "backup-meter-fill " + cls);
-    fill.style.width = Math.max(usage.totalBytes ? 2 : 0, Math.min(100, usage.pct)) + "%";
+    fill.style.width = Math.max(usage.totalChars ? 2 : 0, Math.min(100, usage.pct)) + "%";
     track.append(fill);
     box.append(info, track);
     if (idbBytes > 0) box.append(el("div", "backup-quota-sub", T("Bộ nhớ IndexedDB trên trang này (One Editor…): ~{used}", { used: kb(idbBytes) })));
@@ -95,7 +97,7 @@ const BackupDialog = (() => {
     const quota = await est;
     if (quota && Number.isFinite(quota.usage)) idbBytes = quota.usage;
     if (n !== seq) return;
-    hasEditorDb = Boolean(editor);
+    hasEditorDb = HubBackup.hasEditorData(editor);
     const lines = STORAGE_GROUPS.filter(g => tools[g.id]).map(g => line(g.id, kb(HubBackup.size(tools[g.id])), g));
     if (editor) {
       lines.push(line("one-editor", T("{n} ghi chú", { n: I18n.num(editor.counts.notes) }) + " · " + kb(JSON.stringify(editor.profile).length), { own: true }), line("history", T("có thể rất lớn"), { checked: false, own: true }));
@@ -139,7 +141,8 @@ const BackupDialog = (() => {
     go.disabled = true;
     say(T(encOn ? "Đang mã hoá và tạo file…" : "Đang tạo file…"));
     try {
-      const tools = Object.fromEntries(Object.entries(HubBackup.collect(localStorage)).filter(([id]) => on.has(id)));
+      const allTools = HubBackup.collect(localStorage);
+      const tools = Object.fromEntries(Object.entries(allTools).filter(([id]) => on.has(id)));
       const editor = on.has("one-editor") ? await OneEditorReader.read({ history: on.has("history") }) : null;
       if (n !== seq) return;
       const payload = HubBackup.build({ tools, oneEditor: editor?.profile, origin: origin(), now });
@@ -147,8 +150,9 @@ const BackupDialog = (() => {
       if (n !== seq) return;
       const name = `web-tool-backup-${stamp(now)}${encOn ? ".enc" : ""}.json`;
       download(out, name);
-      if (encOn) { const p1 = body.querySelector("#backup-pw1"), p2 = body.querySelector("#backup-pw2"); if (p1) p1.value = ""; if (p2) p2.value = ""; }
-      deps.state?.update(s => { s.backupAt = now.getTime(); delete s.backupSnooze; });
+      if (encOn) clearPasswords();
+      const complete = HubBackup.isCompleteBackup({ tools: allTools, hasEditor: hasEditorDb, selected: on });
+      if (complete) deps.state?.update(s => { s.backupAt = now.getTime(); delete s.backupSnooze; });
       renderReminder();
       say(T("✔ Đã tạo file {name}.", { name }) + (editor?.lost ? " " + T("{n} bản lịch sử mất nội dung nên không có trong file.", { n: I18n.num(editor.lost) }) : ""), "good");
     } catch (e) { console.error(e); if (n === seq) say(T("✖ Chưa tạo được file: {msg}", { msg: e?.message || String(e) }), "bad"); }
@@ -163,13 +167,16 @@ const BackupDialog = (() => {
       if (!canCrypto()) { say("✖ " + T("Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không giải mã được."), "bad"); return; }
       const pass = pw.value;
       if (!pass) { say(T("Hãy nhập mật khẩu."), "bad"); pw.focus(); return; }
+      const n = ++seq;
       go.disabled = true;
       say(T("Đang giải mã…"));
       try {
         const data = await HubBackup.decrypt(envelope, pass);
+        if (n !== seq) return;
         pw.value = "";
         review(data, name);
       } catch (e) {
+        if (n !== seq) return;
         go.disabled = false;
         say("✖ " + (ERRORS[e.code] ? T(ERRORS[e.code]) : e.message), "bad");
         pw.focus(); pw.select();
@@ -277,20 +284,24 @@ const BackupDialog = (() => {
     remindBar.hidden = false;
   }
 
-  const close = () => { seq++; repaint = null; dlg.close(); };
+  const close = () => { seq++; repaint = null; clearPasswords(); dlg.close(); };
 
   function init(d) {
     deps = d;
     document.querySelectorAll("[data-backup]").forEach(b => { b.onclick = open; });
     input.onchange = () => { const f = input.files[0]; input.value = ""; if (f) read(f); };
-    dlg.addEventListener("cancel", () => { seq++; repaint = null; });
+    dlg.addEventListener("cancel", () => { seq++; repaint = null; clearPasswords(); });
+    dlg.addEventListener("close", clearPasswords);
     dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
     I18n.onChange(() => { renderReminder(); if (dlg.open && repaint) repaint(); });
-    if (typeof indexedDB !== "undefined" && typeof indexedDB.databases === "function") {
-      indexedDB.databases().then(dbs => { hasEditorDb = dbs.some(x => x.name === "web_tool.one-editor"); renderReminder(); }).catch(() => renderReminder());
-    } else {
-      renderReminder();
-    }
+    renderReminder();
+    // Inspect One Editor contents only after the page is idle; OneEditorReader never creates or upgrades its DB.
+    const checkEditor = () => {
+      if (typeof OneEditorReader === "undefined" || typeof indexedDB === "undefined") return;
+      OneEditorReader.read().then(ed => { hasEditorDb = HubBackup.hasEditorData(ed); renderReminder(); }).catch(() => {});
+    };
+    if (window.requestIdleCallback) requestIdleCallback(checkEditor, { timeout: 3000 });
+    else setTimeout(checkEditor, 1500);
   }
 
   return { init, open, take, renderReminder };

@@ -10,7 +10,7 @@ const included = [...template.matchAll(/^\/\/ @include (\S+\.js)/gm)].map(m => m
 
 // names: consts to hand back, e.g. load(["js/data/tool-cards.js"], ["TOOL_CARDS"]).
 function load(files, names, globals = {}) {
-  const ctx = vm.createContext({ localStorage: { getItem: () => null, setItem() {} }, console, TextEncoder, TextDecoder, URL, btoa, atob, ...globals });
+  const ctx = vm.createContext({ localStorage: { getItem: () => null, setItem() {} }, console, TextEncoder, TextDecoder, URL, URLSearchParams, btoa, atob, ...globals });
   vm.runInContext(files.map(read).join("\n;\n") + `\n;globalThis.__out = { ${names.join(", ")} };`, ctx);
   return ctx.__out;
 }

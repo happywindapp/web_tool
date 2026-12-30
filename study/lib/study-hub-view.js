@@ -73,64 +73,6 @@ const StudyHubView = (() => {
     } catch { return "14"; }
   }
 
-  function renderChart(byDay, now, range) {
-    if (range === "90") {
-      const cells = S.heatmapCells(byDay, 90, now);
-      const grid = el("div", "heatmap");
-      for (const d of cells) {
-        const c = el("div", `hm-cell lv-${d.level}`);
-        c.title = `${fmtDate(d.key)}: ${d.answered} câu · ${d.attempts} lượt` + (d.avgScore != null ? ` · Điểm TB ${d.avgScore}` : "");
-        grid.append(c);
-      }
-      return grid;
-    }
-    const n = Number(range) || 14;
-    const days = S.lastDays(byDay, n, now), max = Math.max(1, ...days.map(d => d.answered));
-    const chart = el("div", "chart" + (n === 30 ? " is-30" : ""));
-    for (const d of days) {
-      const col = el("div", "chart-col");
-      const scoreTag = el("span", "chart-sc" + (d.avgScore == null ? "" : d.avgScore >= S.PASS ? " is-pass" : " is-fail"), n === 30 || d.avgScore == null ? "" : String(d.avgScore));
-      const bar = el("div", "chart-bar" + (d.attempts ? (d.avgScore == null ? "" : d.avgScore >= S.PASS ? " is-pass" : " is-fail") : " is-empty"));
-      bar.style.height = `${d.answered ? Math.max(8, Math.round(d.answered / max * 100)) : 2}%`;
-      col.title = `${fmtDate(d.key)}: ${d.answered} câu · ${d.attempts} lượt` + (d.avgScore != null ? ` · Điểm TB ${d.avgScore}` : "");
-      col.append(scoreTag, bar, el("span", "chart-day", n === 30 && d.day % 2 !== 0 ? "" : String(d.day)));
-      chart.append(col);
-    }
-    return chart;
-  }
-
-  function renderRecent(items) {
-    const recs = S.recentRecords(items, 15);
-    if (!recs.length) return null;
-    const det = el("details", "recent-box");
-    const sum = el("summary", "", `📋 Lịch sử thi gần đây (${recs.length})`);
-    const wrap = el("div", "recent-wrap");
-    const tbl = el("table", "recent-tbl");
-    const thead = document.createElement("thead"), htr = document.createElement("tr");
-    htr.append(el("th", "", "Thời gian"), el("th", "", "Môn"), el("th", "", "Chế độ"), el("th", "", "Điểm"), el("th", "", ""));
-    thead.append(htr);
-    const tbody = document.createElement("tbody");
-    const modeLabel = r => r.mode === "drill" ? "Ôn câu sai" : r.mode === "practice" ? "Luyện tập" : r.mode === "custom" ? "Tùy chỉnh" : (r.part === "law" ? "Thi · Luật" : r.part === "pro" ? "Thi · Chuyên môn" : "Thi thử");
-    for (const r of recs) {
-      const tr = document.createElement("tr");
-      const dt = new Date(r.endedAt);
-      const when = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
-      const scTd = document.createElement("td");
-      if (r.score != null) scTd.append(el("span", "sc " + (r.score >= S.PASS ? "pass" : "fail"), String(r.score)));
-      else scTd.textContent = "—";
-      const actTd = document.createElement("td");
-      const a = el("a", "btn sm", "Xem lại →");
-      a.href = `study/${encodeURIComponent(r.code)}.html#review=${encodeURIComponent(r.startAt)}`;
-      actTd.append(a);
-      tr.append(el("td", "", when), el("td", "recent-code", r.code), el("td", "", modeLabel(r)), scTd, actTd);
-      tbody.append(tr);
-    }
-    tbl.append(thead, tbody);
-    wrap.append(tbl);
-    det.append(sum, wrap);
-    return det;
-  }
-
   function countCalcDue(now) {
     try {
       const m = JSON.parse(localStorage.getItem("study.calc.mastery"));
@@ -230,8 +172,8 @@ const StudyHubView = (() => {
       rangeBtns.append(b);
     });
     chartHead.append(el("div", "dash-muted", `${range} ngày gần nhất — số câu đã làm` + (range === "90" ? " (Heatmap)" : " & điểm TB mỗi ngày")), rangeBtns);
-    chartBox.append(chartHead, renderChart(act.byDay, now, range));
-    const recent = renderRecent(items);
+    chartBox.append(chartHead, StudyHubChart.renderChart(act.byDay, now, range));
+    const recent = StudyHubChart.renderRecent(items);
     const banner = renderBackup(items, now);
     live.replaceChildren(...[banner, grid, StudyHubWeakTopics.panel(scope), links, chartBox, recent].filter(Boolean));
     renderGoalInfo(goal, scope, act, now);

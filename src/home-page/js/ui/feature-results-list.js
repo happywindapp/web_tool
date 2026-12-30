@@ -3,7 +3,15 @@ const FeatureResults = (() => {
   const box = document.getElementById("results"), q = document.getElementById("q");
   const PLAIN_HINT = "Trong One Editor: bấm 📖 “Tôi muốn…” rồi tìm việc này", TRANSLATE_HINT = "Trong One Editor: bôi đen chữ rồi bấm 🌐";
   const STUDY_CARD = { id: "study", vi: "Ôn thi chứng chỉ", mark: "🎓" };
-  let entries = null, byKey = null, shown = [], at = -1, emptyMode = false, openEmpty = false, deps = null;
+  let entries = null, byKey = null, shown = [], at = -1, emptyMode = false, openEmpty = false, deps = null, qWasFocused = false;
+  const keepQ = btn => {
+    btn.addEventListener("pointerdown", () => { qWasFocused = document.activeElement === q; });
+    btn.addEventListener("mousedown", ev => { if (document.activeElement === q) ev.preventDefault(); });
+  };
+  const restoreQ = () => {
+    if (document.activeElement !== q && (!matchMedia("(pointer: coarse)").matches || qWasFocused)) q.focus({ preventScroll: true });
+    qWasFocused = false;
+  };
 
   // One Editor operations start from its share link format, on an empty temporary tab.
   const runHash = op => "#base64:" + btoa(JSON.stringify({ v: 1, views: [[{ n: "", t: "" }], []], run: op }));
@@ -25,21 +33,24 @@ const FeatureResults = (() => {
   function recordOp(e) {
     if (e.tool !== "study") deps.seen(e.tool);
     if (e.isTool || !deps.state) return;
+    ensureIndex();
     const k = FeatureSearch.opKey(e), now = Date.now();
     deps.state.update(s => {
-      const rest = (s.recentOps || []).filter(([x]) => x !== k);
+      const rest = (s.recentOps || []).filter(([x]) => x !== k && byKey.has(x));
       s.recentOps = [[k, now], ...rest].slice(0, HomeState.MAX_RECENT_OPS);
     });
   }
 
   function togglePinOp(e) {
     if (e.isTool || !deps.state) return;
+    ensureIndex();
     const k = FeatureSearch.opKey(e);
     deps.state.update(s => {
-      const list = s.pinOps || [];
+      const list = (s.pinOps || []).filter(x => byKey.has(x));
       s.pinOps = list.includes(k) ? list.filter(x => x !== k) : [...list, k].slice(-HomeState.MAX_PIN_OPS);
     });
     render(deps.state.read());
+    restoreQ();
   }
 
   function row(e, i, pinSet) {
@@ -64,6 +75,7 @@ const FeatureResults = (() => {
       const p = Object.assign(document.createElement("button"), { type: "button", className: "res-pin", textContent: pinned ? "★" : "☆", title: T("Ghim / bỏ ghim tác vụ") });
       p.setAttribute("aria-pressed", String(pinned));
       p.setAttribute("aria-label", T("Ghim / bỏ ghim tác vụ") + ": " + label(e));
+      keepQ(p);
       p.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); togglePinOp(e); };
       wrap.append(p);
     }
@@ -107,7 +119,8 @@ const FeatureResults = (() => {
       head.append(span("res-scope-note", T("Tác vụ đã ghim & vừa dùng")));
       if ((prefer.recentOps || []).length) {
         const clr = Object.assign(document.createElement("button"), { type: "button", className: "res-scope-btn", textContent: T("Xoá gần đây") });
-        clr.onclick = ev => { ev.stopPropagation(); deps.state.update(s => { delete s.recentOps; }); render(deps.state.read()); };
+        keepQ(clr);
+        clr.onclick = ev => { ev.stopPropagation(); deps.state.update(s => { delete s.recentOps; }); render(deps.state.read()); restoreQ(); };
         head.append(clr);
       }
       items.unshift(head);
@@ -136,7 +149,11 @@ const FeatureResults = (() => {
 
   function onKey(e) {
     if (!shown.length) return false;
-    if (e.key === "Escape" && emptyMode) { closeShortcuts(); e.preventDefault(); return true; }
+    if (e.key === "Escape") {
+      if (emptyMode) { closeShortcuts(); e.preventDefault(); return true; }
+      openEmpty = false;
+      return false;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const next = at < 0 ? (e.key === "ArrowDown" ? 0 : shown.length - 1) : (at + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
       mark(next);

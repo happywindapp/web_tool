@@ -1,8 +1,8 @@
 // Home page choices in localStorage["web_tool.home"]; read again before every write so two open tabs do not undo each other.
 const HomeState = (() => {
-  const KEY = "web_tool.home", MAX_PIN_OPS = 8, MAX_RECENT_OPS = 6, MAX_OP_KEY = 120;
+  const KEY = "web_tool.home", MAX_PIN_OPS = 8, MAX_RECENT_OPS = 6, MAX_OP_KEY = 240;
 
-  const validOpKey = k => typeof k === "string" && k.length > 1 && k.length <= MAX_OP_KEY && k.includes("|");
+  const validOpKey = k => typeof k === "string" && k.length > 2 && k.length <= MAX_OP_KEY && k.split("|").length >= 3;
 
   function clean(raw, ids) {
     const o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, known = new Set(ids);

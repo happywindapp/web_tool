@@ -9,10 +9,32 @@ const ReviewCommon = (() => {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const m = /^study\.([a-z0-9-]+)\.(wrong|srs|bookmarks|history)$/.exec(localStorage.key(i) || "");
-        if (m) out.add(m[1]);
+        if (m && m[1] !== "hub") out.add(m[1]);
       }
     } catch { /* ignore */ }
     return [...out].sort();
+  }
+
+  function readWrongOrHistory(slug, now = Date.now()) {
+    const wkey = `study.${slug}.wrong`, raw = StudyProgress.readWrongMap(wkey);
+    if (raw !== null) return raw;
+    try {
+      const h = JSON.parse(localStorage.getItem(`study.${slug}.history`) || "null");
+      return Array.isArray(h) ? StudyProgress.deriveWrongMap(h, now) : {};
+    } catch { return {}; }
+  }
+
+  const answerKey = q => StudyProgress.answerKey(q);
+
+  function codesForHash(k, fallbackSlug) {
+    const idx = window.STUDY_QUESTION_INDEX || null, out = [];
+    if (idx) {
+      for (const [c, topics] of Object.entries(idx)) {
+        if (Object.values(topics).some(ks => (" " + ks + " ").includes(" " + k + " "))) out.push(c);
+      }
+    }
+    if (!out.length && fallbackSlug && fallbackSlug.toLowerCase() !== "hub") out.push(fallbackSlug.toUpperCase());
+    return out;
   }
 
   // Trả về Map qHash → câu hỏi của đề; null nếu không nạp được.
@@ -58,5 +80,5 @@ const ReviewCommon = (() => {
     if (linked) StudyCalcSolution.attach(ex, q);
     return ex;
   };
-  return { el, LETTERS, keepOrder, shuffle, slugsWithData, loadBank, optionsList, reveal, explainBox, codeOf: slug => slug.toUpperCase() };
+  return { el, LETTERS, keepOrder, shuffle, slugsWithData, readWrongOrHistory, answerKey, codesForHash, loadBank, optionsList, reveal, explainBox, codeOf: slug => slug.toUpperCase() };
 })();

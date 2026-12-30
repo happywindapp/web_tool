@@ -4,11 +4,25 @@ const StudyQuickMath = (() => {
   const FUNCS = { sqrt: Math.sqrt, ln: Math.log, log: Math.log10, abs: Math.abs };
 
   function normalize(raw) {
-    let s = String(raw || "").trim().replace(/[×x]/gi, "*").replace(/÷/g, "/").replace(/[−–]/g, "-");
-    // Chuyển số kiểu VN (1.234,5 hoặc 0,08) sang dấu chấm thập phân chuẩn.
+    let s = String(raw || "").trim();
+    if (s.length > MAX_LEN) return { s, warnings: [], tooLong: true };
+    s = s.replace(/[×x]/gi, "*").replace(/÷/g, "/").replace(/[−–]/g, "-");
+    // Chuyển số có nhiều nhóm nghìn (1.234,5 | 1,234.5 | 1.000.000 | 1,000,000).
     s = s.replace(/\b\d{1,3}(?:\.\d{3})+,\d+\b/g, m => m.replace(/\./g, "").replace(",", "."));
+    s = s.replace(/\b\d{1,3}(?:,\d{3})+\.\d+\b/g, m => m.replace(/,/g, ""));
+    s = s.replace(/(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])/g, m => m.replace(/\./g, ""));
+    s = s.replace(/(?<![\d.,])\d{1,3}(?:,\d{3}){2,}(?![\d.,])/g, m => m.replace(/,/g, ""));
+    // Một nhóm 3 chữ số (vd 100.000, 1,000) là mơ hồ: giữ cách hiểu thập phân nhưng cảnh báo.
+    const warnings = [], seen = new Set();
+    s.replace(/(?<![\d.,])([1-9]\d{0,2})([.,])(\d{3})(?![\d.,])/g, (m, intP, _sep, frac) => {
+      if (!seen.has(m)) {
+        seen.add(m);
+        warnings.push(`Đang hiểu ${m} là ${Number(`${intP}.${frac}`)}. Gõ ${intP}${frac} nếu là hàng nghìn.`);
+      }
+      return m;
+    });
     s = s.replace(/(\d),(\d)/g, "$1.$2");
-    return s;
+    return { s, warnings, tooLong: false };
   }
 
   function tokenize(src) {
@@ -41,9 +55,10 @@ const StudyQuickMath = (() => {
   }
 
   function evaluate(raw, ans = 0) {
-    const src = normalize(raw);
-    if (!src) return { ok: false, error: "Nhập biểu thức cần tính" };
-    if (src.length > MAX_LEN) return { ok: false, error: "Biểu thức quá dài (tối đa 200 ký tự)" };
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return { ok: false, error: "Nhập biểu thức cần tính" };
+    if (trimmed.length > MAX_LEN) return { ok: false, error: "Biểu thức quá dài (tối đa 200 ký tự)" };
+    const { s: src, warnings } = normalize(trimmed);
     let tokens;
     try { tokens = tokenize(src); } catch (e) { return { ok: false, error: e.message }; }
     if (!tokens.length) return { ok: false, error: "Biểu thức rỗng" };
@@ -127,7 +142,9 @@ const StudyQuickMath = (() => {
       const val = parseExpr();
       if (pos < tokens.length) return { ok: false, error: "Thừa ký tự cuối biểu thức" };
       if (!Number.isFinite(val)) return { ok: false, error: "Kết quả không xác định" };
-      return { ok: true, value: Math.abs(val) < 1e-12 ? 0 : val };
+      const out = { ok: true, value: Math.abs(val) < 1e-12 ? 0 : val };
+      if (warnings.length) out.warning = warnings.join(" ");
+      return out;
     } catch (e) {
       return { ok: false, error: e.message || "Biểu thức không hợp lệ" };
     }

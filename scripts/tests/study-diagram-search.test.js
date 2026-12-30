@@ -52,4 +52,38 @@ describe("StudyDiagramSearch (Con số cần nhớ & Ma trận so sánh xuyên 1
     const hit = S.filterMatrices(mats, "quyen chon", { code: "PS" });
     assert.ok(hit.length >= 1);
   });
+
+  it("M2: mọi q của từng môn trong con số gộp đều khớp qHash của bank môn đó", () => {
+    const spCtx = {};
+    vm.createContext(spCtx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "study", "lib", "study-progress-store.js"), "utf8") + "\nthis.SP = StudyProgress;", spCtx);
+    const SP = spCtx.SP;
+    const banks = {};
+    for (const c of Object.keys(diagrams)) {
+      const win = {};
+      vm.runInNewContext(fs.readFileSync(path.join(DATA_DIR, `${c}-bank.js`), "utf8"), { window: win });
+      banks[c] = new Set(win.STUDY_DATA[c].bank.filter(q => q && q.q).map(q => SP.qHash(q)));
+    }
+    const nums = S.buildNumbersIndex(diagrams);
+    let checked = 0;
+    for (const n of nums) {
+      for (const c of n.codes) {
+        const ref = n.refs && n.refs[c];
+        assert.ok(ref, `thiếu refs[${c}] cho mục ${n.value} (${n.meaning})`);
+        if (ref.q) {
+          assert.ok(banks[c].has(ref.q), `q ${ref.q} của ${c} không khớp bank (${n.value})`);
+          checked++;
+        }
+      }
+    }
+    assert.ok(checked >= 1350, `số link q kiểm tra quá ít: ${checked}`);
+  });
+
+  it("L1: maskMeaningParts che trọn con số trong mô tả, không che 5% bên trong 25%", () => {
+    const p1 = S.maskMeaningParts("Rủi ro hoạt động: 25% chi phí duy trì", "25%");
+    assert.deepEqual([...p1.filter(p => p.masked).map(p => p.text)], ["25%"]);
+    const p2 = S.maskMeaningParts("Tỷ lệ 25% và thêm 5% dự phòng", "5%");
+    assert.deepEqual([...p2.filter(p => p.masked).map(p => p.text)], ["5%"]);
+    assert.equal(p2.map(p => p.text).join(""), "Tỷ lệ 25% và thêm 5% dự phòng");
+  });
 });

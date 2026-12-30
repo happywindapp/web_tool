@@ -12,7 +12,205 @@ function loadMerge() {
   return vm.runInContext("StudyBackupMerge", ctx);
 }
 
+function loadStorageDialog(fakeStorage, progress) {
+  const ctx = vm.createContext({
+    localStorage: fakeStorage,
+    StudyProgress: progress,
+    StudyBackupMerge: loadMerge(),
+    JSON, Math, Set, Map, Array, Object, Number, String, Boolean,
+    document: { createElement: () => ({}), body: { append() {} } }
+  });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "study/lib/study-storage-dialog.js"), "utf8"), ctx);
+  return vm.runInContext("StudyStorageDialog", ctx);
+}
+
+function loadProgress(fakeStorage) {
+  const ctx = vm.createContext({
+    localStorage: fakeStorage,
+    Date, Math, Set, Map, Array, Object, Number, String, Boolean, JSON, RegExp,
+    alert: () => {}
+  });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "study/lib/study-progress-store.js"), "utf8"), ctx);
+  return vm.runInContext("StudyProgress", ctx);
+}
+
+function makeQuotaStorage(initial, maxChars) {
+  const map = new Map(Object.entries(initial));
+  const used = () => [...map.entries()].reduce((s, [k, v]) => s + k.length + v.length, 0);
+  return {
+    map,
+    get length() { return map.size; },
+    key: i => [...map.keys()][i] ?? null,
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    removeItem: k => { map.delete(k); },
+    setItem: (k, v) => {
+      const s = String(v);
+      const cur = map.has(k) ? k.length + map.get(k).length : 0;
+      if (used() - cur + k.length + s.length > maxChars) {
+        const e = new Error("QuotaExceededError");
+        e.name = "QuotaExceededError";
+        throw e;
+      }
+      map.set(k, s);
+    }
+  };
+}
+
 describe("Phase 10 — StudyBackupMerge", () => {
+  it("H1: giữ khóa .wrong rỗng khi có ở local hoặc khi máy mới nhập file có history + .wrong={}", () => {
+    const M = loadMerge();
+    const localWithEmpty = {
+      "study.ps.wrong": "{}",
+      "study.ps.history": JSON.stringify([{ startAt: 1, endedAt: 2, answers: [1], qs: [{ q: "Câu 1", answer: 0 }] }])
+    };
+    const r1 = M.mergeEntries(localWithEmpty, { "study.hub.goal": JSON.stringify({ targetScore: 8 }) });
+    assert.equal(r1.merged["study.ps.wrong"], "{}");
+
+    const r2 = M.mergeEntries({}, {
+      "study.ps.wrong": "{}",
+      "study.ps.history": JSON.stringify([{ startAt: 1, endedAt: 2, answers: [1], qs: [{ q: "Câu 1", answer: 0 }] }])
+    });
+    assert.equal(r2.merged["study.ps.wrong"], "{}");
+
+    // Local có history nhưng CHƯA có khóa .wrong thì không ghi {} để loadWrong dựng từ history còn chạy
+    const r3 = M.mergeEntries({
+      "study.ps.history": JSON.stringify([{ startAt: 1, endedAt: 2, answers: [1], qs: [{ q: "Câu 1", answer: 0 }] }])
+    }, { "study.ps.wrong": "{}" });
+    assert.equal(r3.merged["study.ps.wrong"], undefined);
+  });
+
+  it("H2: gộp study.calc.mastery, study.calc.favs, study.calc.sessions và giữ bản local với khóa lạ", () => {
+    const M = loadMerge();
+    const local = {
+      "study.calc.mastery": JSON.stringify({
+        a: { ok: 2, fail: 0, ts: 200, streak: 0, step: 0, dueAt: null },
+        b: { ok: 1, fail: 1, ts: 100, streak: 0, step: 0, dueAt: 0 }
+      }),
+      "study.calc.favs": JSON.stringify(["f1", "f2"]),
+      "study.calc.sessions": JSON.stringify(Array.from({ length: 20 }, (_, i) => ({ ts: 1000 + i, subject: "PS", n: 10, ok: 5, sec: 60, mode: "mcq" }))),
+      "study.unknown.custom": JSON.stringify({ from: "local" })
+    };
+    const incoming = {
+      "study.calc.mastery": JSON.stringify({
+        a: { ok: 1, fail: 0, ts: 150, streak: 0, step: 0, dueAt: null },
+        b: { ok: 2, fail: 1, ts: 300, streak: 1, step: 0, dueAt: 999 },
+        c: { ok: 1, fail: 0, ts: 50, streak: 0, step: 0, dueAt: null }
+      }),
+      "study.calc.favs": JSON.stringify(["f2", "f3"]),
+      "study.calc.sessions": JSON.stringify([
+        { ts: 1000, subject: "PS", n: 10, ok: 5, sec: 60, mode: "mcq" },
+        ...Array.from({ length: 15 }, (_, i) => ({ ts: 2000 + i, subject: "QLQ", n: 10, ok: 8, sec: 40, mode: "type" }))
+      ]),
+      "study.unknown.custom": JSON.stringify({ from: "incoming" })
+    };
+    const r1 = M.mergeEntries(local, incoming);
+    const mast = JSON.parse(r1.merged["study.calc.mastery"]);
+    assert.equal(mast.a.ts, 200);
+    assert.equal(mast.b.ts, 300);
+    assert.equal(mast.c.ts, 50);
+    assert.deepEqual(JSON.parse(r1.merged["study.calc.favs"]), ["f1", "f2", "f3"]);
+    const sess = JSON.parse(r1.merged["study.calc.sessions"]);
+    assert.equal(sess.length, 30);
+    assert.equal(sess[0].ts, 2014);
+    assert.deepEqual(JSON.parse(r1.merged["study.unknown.custom"]), { from: "local" });
+    const r2 = M.mergeEntries(r1.merged, incoming);
+    assert.deepEqual({ ...r2.merged }, { ...r1.merged });
+  });
+
+  it("M4: bỏ câu đã xong cả vòng củng cố khi đủ mọi điều kiện, không làm mất câu đang sai thật", () => {
+    const M = loadMerge();
+    const EPOCH = Date.UTC(2026, 0, 1), DAY = 86400000;
+    const d10 = EPOCH + 10 * DAY + 3600000;
+    const seenDay12Ok = 12 * 8 + 1;
+    const seenDay12FirstOk = 12 * 8 + 2 + 1;
+    const seenDay12Unsure = 12 * 8 + 4 + 1;
+    const seenDay10Ok = 10 * 8 + 1;
+    const local = {
+      "study.ps.wrong": "{}",
+      "study.hub.seen": JSON.stringify({ qDone: seenDay12Ok, qFirst: seenDay12FirstOk, qUnsure: seenDay12Unsure, qSameDay: seenDay10Ok })
+    };
+    const incoming = {
+      "study.ps.wrong": JSON.stringify({
+        qDone: { miss: 1, streak: 0, lastAt: d10, dueAt: 0 },
+        qFirst: { miss: 1, streak: 0, lastAt: d10, dueAt: 0 },
+        qUnsure: { miss: 1, streak: 0, lastAt: d10, dueAt: 0 },
+        qSameDay: { miss: 1, streak: 0, lastAt: d10, dueAt: 0 }
+      })
+    };
+    const w = JSON.parse(M.mergeEntries(local, incoming).merged["study.ps.wrong"]);
+    assert.equal(w.qDone, undefined, "đủ điều kiện phải bỏ khỏi wrong");
+    assert.ok(w.qFirst, "có FIRST_OK phải giữ");
+    assert.ok(w.qUnsure, "trạng thái unsure phải giữ");
+    assert.ok(w.qSameDay, "cùng ngày phải giữ");
+
+    // Bên kia không có khóa .wrong => giữ câu sai
+    const rNoKey = M.mergeEntries({ "study.hub.seen": JSON.stringify({ qDone: seenDay12Ok }) }, {
+      "study.ps.wrong": JSON.stringify({ qDone: { miss: 1, streak: 0, lastAt: d10, dueAt: 0 } })
+    });
+    assert.ok(JSON.parse(rNoKey.merged["study.ps.wrong"]).qDone);
+
+    // Câu có trong wrong của CẢ HAI bên => giữ câu sai
+    const rBoth = M.mergeEntries({
+      "study.ps.wrong": JSON.stringify({ qDone: { miss: 2, streak: 0, lastAt: d10, dueAt: 0 } }),
+      "study.hub.seen": JSON.stringify({ qDone: seenDay12Ok })
+    }, {
+      "study.ps.wrong": JSON.stringify({ qDone: { miss: 1, streak: 0, lastAt: d10, dueAt: 0 } })
+    });
+    assert.ok(JSON.parse(rBoth.merged["study.ps.wrong"]).qDone);
+  });
+
+  it("L1: không thêm .exam từ file nếu startAt đã có trong history sau gộp", () => {
+    const M = loadMerge();
+    const hist = JSON.stringify([{ startAt: 500, endedAt: 600, mode: "exam", answers: [0] }]);
+    const draftOld = JSON.stringify({ startAt: 500, ids: [0], answers: [0] });
+    const draftLocal = JSON.stringify({ startAt: 400, ids: [0], answers: [0] });
+    const r1 = M.mergeEntries({ "study.ps.history": hist }, { "study.ps.exam": draftOld });
+    assert.equal(r1.merged["study.ps.exam"], undefined);
+    const r2 = M.mergeEntries({ "study.ps.history": hist, "study.ps.exam": draftLocal }, { "study.ps.exam": draftOld });
+    assert.equal(JSON.parse(r2.merged["study.ps.exam"]).startAt, 400);
+  });
+
+  it("L2: rollback commitSafe khôi phục cả history bị freeSpace() rút gọn khi ghi thất bại", () => {
+    const makeRec = (startAt, pad) => ({ startAt, endedAt: startAt + 10, order: [[0]], answers: [0], qs: [{ q: "Q" + pad, options: ["a"], answer: 0, explain: "" }] });
+    const bigHist = JSON.stringify([makeRec(1, "a".repeat(80)), makeRec(2, "b".repeat(80)), makeRec(3, "c".repeat(80))]);
+    const prev = { "study.ps.history": bigHist, "study.hub.note": JSON.stringify("ok") };
+    const maxChars = [...Object.entries(prev)].reduce((s, [k, v]) => s + k.length + v.length, 0) + 120;
+    const fakeStorage = makeQuotaStorage(prev, maxChars);
+    const SP = loadProgress(fakeStorage);
+    const Dlg = loadStorageDialog(fakeStorage, SP);
+    const target = { "study.ps.history": bigHist, "study.hub.note": JSON.stringify("x".repeat(400)) };
+    const res = Dlg.commitSafe(target, prev);
+    assert.equal(res.ok, false);
+    assert.deepEqual([...res.lost], []);
+    assert.equal(fakeStorage.getItem("study.ps.history"), bigHist);
+    assert.equal(fakeStorage.getItem("study.hub.note"), prev["study.hub.note"]);
+  });
+
+  it("M7: estimateUsage tính theo số ký tự (không nhân đôi UTF-16) theo từng nhóm và từng môn", () => {
+    const M = loadMerge();
+    const hVal = JSON.stringify([{ startAt: 1, qs: [{ q: "abc" }] }]);
+    const sVal = JSON.stringify({ q1: 11 });
+    const map = new Map([
+      ["study.cbttck.history", hVal],
+      ["study.hub.seen", sVal],
+      ["other.key", "ignored"]
+    ]);
+    const fakeStorage = {
+      get length() { return map.size; },
+      key: i => [...map.keys()][i],
+      getItem: k => map.get(k)
+    };
+    const u = M.estimateUsage(fakeStorage);
+    const expH = "study.cbttck.history".length + hVal.length;
+    const expS = "study.hub.seen".length + sVal.length;
+    assert.equal(u.totalBytes, expH + expS);
+    assert.equal(u.categories.history.bytes, expH);
+    assert.equal(u.categories.seen.bytes, expS);
+    assert.equal(u.limitBytes, 5 * 1024 * 1024);
+    assert.equal(u.bySlug.cbttck.historyCount, 1);
+    assert.equal(u.bySlug.cbttck.fullCount, 1);
+  });
+
   it("gộp đầy đủ mọi nhóm key study.* và giữ tính lũy đẳng khi gộp lại cùng dữ liệu", () => {
     const M = loadMerge();
     const DAY = 86400000, t1 = 1770000000000, t2 = t1 + 100000;
@@ -80,23 +278,24 @@ describe("Phase 10 — StudyBackupMerge", () => {
     assert.deepEqual({ ...r2.merged }, { ...m });
   });
 
-  it("estimateUsage tính đúng byte UTF-16 theo từng nhóm và từng môn", () => {
+  it("M5: gộp chartRange, density, pins đúng khi máy này đã có hoặc chưa có", () => {
     const M = loadMerge();
-    const map = new Map([
-      ["study.cbttck.history", JSON.stringify([{ startAt: 1, qs: [{ q: "abc" }] }])],
-      ["study.hub.seen", JSON.stringify({ q1: 11 })],
-      ["other.key", "ignored"]
-    ]);
-    const fakeStorage = {
-      get length() { return map.size; },
-      key: i => [...map.keys()][i],
-      getItem: k => map.get(k)
-    };
-    const u = M.estimateUsage(fakeStorage);
-    assert.ok(u.totalBytes > 0);
-    assert.ok(u.categories.history.bytes > 0);
-    assert.ok(u.categories.seen.bytes > 0);
-    assert.equal(u.bySlug.cbttck.historyCount, 1);
-    assert.equal(u.bySlug.cbttck.fullCount, 1);
+    const rKeep = M.mergeEntries(
+      { "study.hub.chartRange": "30", "study.hub.density": "full", "study.hub.pins": JSON.stringify(["PS"]) },
+      { "study.hub.chartRange": "90", "study.hub.density": "compact", "study.hub.pins": JSON.stringify(["QLQ"]) }
+    );
+    assert.equal(rKeep.merged["study.hub.chartRange"], "30");
+    assert.equal(rKeep.merged["study.hub.density"], "full");
+    assert.equal(rKeep.merged["study.hub.pins"], JSON.stringify(["PS"]));
+    assert.equal(rKeep.stats.invalid, 0);
+
+    const rTake = M.mergeEntries(
+      {},
+      { "study.hub.chartRange": "90", "study.hub.density": "compact", "study.hub.pins": JSON.stringify(["CBTTCK"]) }
+    );
+    assert.equal(rTake.merged["study.hub.chartRange"], "90");
+    assert.equal(rTake.merged["study.hub.density"], "compact");
+    assert.equal(rTake.merged["study.hub.pins"], JSON.stringify(["CBTTCK"]));
+    assert.equal(rTake.stats.invalid, 0);
   });
 });

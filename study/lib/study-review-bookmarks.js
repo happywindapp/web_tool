@@ -7,25 +7,19 @@ const ReviewBookmarks = (() => {
     root.replaceChildren(el("p", "muted", "Đang tải câu đã đánh dấu…"));
     const bmMap = StudyBookmarks.readAll();
     const bmKeys = Object.keys(bmMap);
-    const idx = window.STUDY_QUESTION_INDEX || null;
-    const codesForHash = (k, fallbackSlug) => {
-      const out = [];
-      if (idx) {
-        for (const [c, topics] of Object.entries(idx)) {
-          if (Object.values(topics).some(ks => (" " + ks + " ").includes(" " + k + " "))) out.push(c);
-        }
-      }
-      if (!out.length && fallbackSlug) out.push(ReviewCommon.codeOf(fallbackSlug));
-      return out;
-    };
+    const diffSet = new Set(Array.isArray(window.STUDY_QUESTION_DIFF_ANSWER) ? window.STUDY_QUESTION_DIFF_ANSWER : []);
     const allMeta = bmKeys.map(k => {
-      const v = bmMap[k], codes = codesForHash(k, v.slug);
-      return { k, at: v.at || 0, note: v.note || "", slug: v.slug || (codes[0] || "").toLowerCase(), codes };
+      const v = bmMap[k], rawCodes = ReviewCommon.codesForHash(k, v.slug);
+      const savedCode = v.slug ? ReviewCommon.codeOf(v.slug) : "";
+      const pickedCode = (savedCode && rawCodes.includes(savedCode)) ? savedCode : (rawCodes[0] || "");
+      // Câu trùng lời dẫn khác đáp án chỉ giữ môn đã chọn để chip và bộ lọc không gắn sai đáp án.
+      const codes = (diffSet.has(k) && pickedCode) ? [pickedCode] : rawCodes;
+      return { k, at: v.at || 0, note: v.note || "", slug: (pickedCode || v.slug || "").toLowerCase(), pickedCode, codes };
     });
-    const neededCodes = [...new Set(allMeta.map(m => m.codes[0]).filter(Boolean))];
+    const neededCodes = [...new Set(allMeta.map(m => m.pickedCode).filter(Boolean))];
     const banks = {};
     await Promise.all(neededCodes.map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
-    const all = allMeta.map(m => ({ ...m, q: banks[m.codes[0]]?.get(m.k) }));
+    const all = allMeta.map(m => ({ ...m, q: banks[m.pickedCode]?.get(m.k) }));
     all.sort((a, b) => b.at - a.at);
     let filter = code ? code.toUpperCase() : "all", topicFilter = "", query = "", showAll = false;
 

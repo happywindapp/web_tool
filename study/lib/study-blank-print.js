@@ -1,9 +1,11 @@
 // In PDF đề thi trắng (không lộ đáp án) kèm Phiếu đáp án tách sang trang cuối.
 const StudyBlankPrint = (() => {
   const { el, LETTERS } = StudyExamUi;
+  let activeCleanup = null;
 
   function print(core, ids, { minutes = 60, withExplain = false } = {}) {
     if (!ids?.length) return;
+    if (activeCleanup) activeCleanup();
     const old = document.getElementById("print-blank");
     if (old) old.remove();
 
@@ -64,11 +66,13 @@ const StudyBlankPrint = (() => {
       document.title = origTitle;
       host.remove();
       window.removeEventListener("afterprint", cleanup);
+      if (activeCleanup === cleanup) activeCleanup = null;
     };
+    activeCleanup = cleanup;
     window.addEventListener("afterprint", cleanup);
     document.body.classList.add("printing-blank");
     document.title = `${core.code}-de-trang-${StudyExamUi.fileStamp(Date.now())}`;
-    try { window.print(); } finally { setTimeout(cleanup, 300); }
+    window.print();
   }
 
   return { print };

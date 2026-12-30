@@ -82,4 +82,19 @@ describe("Phase 09 — StudyFlashcardCore", () => {
     assert.ok(cards[0].back.includes("Đáp án B: Không đổi VĐL"));
     assert.ok(cards[0].extra.includes("Nhớ kỹ!"));
   });
+
+  it("M6 & L7: ghi StudyActivity ngay mỗi lần chấm (1 lượt, trần 50) và bảo vệ phím Space/Enter", () => {
+    const src = fs.readFileSync(path.join(ROOT, "study/lib/study-flashcard-app.js"), "utf8");
+    // Không ghi StudyActivity ở màn hoàn thành nữa
+    const doneBlock = src.slice(src.indexOf("if (idx >= deck.length)"), src.indexOf("Hoàn thành phiên Flashcard!"));
+    assert.ok(!doneBlock.includes("StudyActivity.record"), "không được chỉ ghi StudyActivity ở màn hoàn thành");
+    // Ghi trong rateCurrent với countedSession và trần 50
+    const rateBlock = src.slice(src.indexOf("function rateCurrent("), src.indexOf("function render("));
+    assert.match(rateBlock, /StudyActivity\.record/);
+    assert.match(rateBlock, /stats\.rated\s*<=\s*50/);
+    assert.match(rateBlock, /countedSession/);
+    // Space bỏ qua khi focus trên button/a; Enter lật khi focus trên thẻ
+    assert.match(src, /closest\?\.\(["']button,\s*a["']\)|closest\(["']button,\s*a["']\)/);
+    assert.match(src, /face\.onkeydown/);
+  });
 });

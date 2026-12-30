@@ -1,6 +1,6 @@
 // Logic thuần cho Phase 10: gộp sao lưu 2 máy (lũy đẳng) và ước lượng dung lượng localStorage nhóm study.*.
 const StudyBackupMerge = (() => {
-  const DAY = 86400000, HMAX = 50, PMAX = 20, LIMIT_BYTES = 5 * 1024 * 1024;
+  const DAY = 86400000, EPOCH = Date.UTC(2026, 0, 1), HMAX = 50, PMAX = 20, LIMIT_BYTES = 5 * 1024 * 1024, CALC_SESSIONS_MAX = 30;
   const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
   const LEGACY_BM_RE = /^study\.([a-z0-9-]+)\.bookmarks$/;
   const HIST_RE = /^study\.([a-z0-9-]+)\.history$/;
@@ -9,11 +9,12 @@ const StudyBackupMerge = (() => {
   const EXAM_RE = /^study\.([a-z0-9-]+)\.exam$/;
   const GAME_RE = /^study\.([a-z0-9-]+)\.game$/;
   const MAST_RE = /^study\.([a-z0-9-]+)\.flowchart\.mastered$/;
-  const PREF_RE = /^study\.(hub\.(goal|sort|theme|lastBackup|backupSnooze)|[a-z0-9-]+\.preferNew)$/;
+  const PREF_RE = /^study\.(hub\.(goal|sort|theme|lastBackup|backupSnooze|chartRange|density|pins)|[a-z0-9-]+\.preferNew)$/;
   const isObj = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
   const num = v => Math.max(0, Number(v) || 0);
   const safeParse = raw => { try { return JSON.parse(raw); } catch { return null; } };
   const safeEntries = obj => isObj(obj) ? Object.entries(obj).filter(([k]) => !BAD_KEYS.has(k)) : [];
+  const dayOf = ts => { const d = new Date(ts); return Math.max(0, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / DAY)); };
 
   function mergeHistory(a, b) {
     const map = new Map();
@@ -35,10 +36,25 @@ const StudyBackupMerge = (() => {
     });
   }
 
-  function mergeWrongAndSrs(lw, iw, ls, is) {
+  function resolvedInSeen(seenMap, k, entry) {
+    if (!isObj(seenMap) || !isObj(entry)) return false;
+    const lastAt = num(entry.lastAt);
+    if (!lastAt) return false;
+    const sv = seenMap[k];
+    // state "r" = (sv & 1) === 1 && !(sv & 4); không có FIRST_OK = !(sv & 2).
+    return typeof sv === "number" && (sv & 1) === 1 && !(sv & 4) && !(sv & 2) && Math.floor(sv / 8) > dayOf(lastAt);
+  }
+
+  function mergeWrongAndSrs(lw, iw, ls, is, opts = {}) {
+    const { hasLocWrong = false, hasIncWrong = false, locSeen = null, incSeen = null } = opts;
+    const lwMap = isObj(lw) ? lw : {}, iwMap = isObj(iw) ? iw : {};
     const w = {}, s = {};
-    for (const [k, v] of [...safeEntries(lw), ...safeEntries(iw)]) {
+    for (const [k, v] of [...safeEntries(lwMap), ...safeEntries(iwMap)]) {
       if (!isObj(v)) continue;
+      const inL = Object.prototype.hasOwnProperty.call(lwMap, k) && isObj(lwMap[k]);
+      const inI = Object.prototype.hasOwnProperty.call(iwMap, k) && isObj(iwMap[k]);
+      if (inL && !inI && hasIncWrong && resolvedInSeen(incSeen, k, lwMap[k])) continue;
+      if (inI && !inL && hasLocWrong && resolvedInSeen(locSeen, k, iwMap[k])) continue;
       const p = w[k];
       if (!p || num(v.lastAt) > num(p.lastAt) || (num(v.lastAt) === num(p.lastAt) && num(v.miss) > num(p.miss))) w[k] = { ...v };
     }
@@ -163,6 +179,44 @@ const StudyBackupMerge = (() => {
     return num(b.startAt) > num(a.startAt) || (num(b.startAt) === num(a.startAt) && ans(b) > ans(a)) ? b : a;
   }
 
+  function mergeCalcMastery(a, b) {
+    const out = {};
+    const turns = x => num(x.ok) + num(x.fail);
+    for (const [k, v] of [...safeEntries(a), ...safeEntries(b)]) {
+      if (!isObj(v)) continue;
+      const p = out[k];
+      if (!p || num(v.ts) > num(p.ts) || (num(v.ts) === num(p.ts) && turns(v) > turns(p))) out[k] = { ...v };
+    }
+    return out;
+  }
+
+  function mergeCalcFavs(a, b) {
+    const seen = new Set(), out = [];
+    for (const list of [Array.isArray(a) ? a : [], Array.isArray(b) ? b : []]) {
+      for (const id of list) {
+        if (typeof id === "string" && id && !seen.has(id)) { seen.add(id); out.push(id); }
+      }
+    }
+    return out;
+  }
+
+  function mergeCalcSessions(a, b) {
+    const map = new Map();
+    for (const list of [Array.isArray(a) ? a : [], Array.isArray(b) ? b : []]) {
+      for (const r of list) {
+        if (!isObj(r) || !num(r.ts)) continue;
+        const mode = r.mode === "type" ? "type" : "mcq";
+        const ts = Math.floor(num(r.ts)), subject = String(r.subject || ""), n = num(r.n), ok = num(r.ok), sec = Math.round(num(r.sec));
+        const id = `${ts}|${subject}|${mode}|${n}|${ok}|${sec}`;
+        if (!map.has(id)) map.set(id, { ts, subject, n, ok, sec, mode });
+      }
+    }
+    return [...map.entries()]
+      .sort((x, y) => (y[1].ts - x[1].ts) || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0))
+      .slice(0, CALC_SESSIONS_MAX)
+      .map(e => e[1]);
+  }
+
   function mergeEntries(localMap, incomingMap) {
     const loc = {}, inc = {}, merged = {};
     const stats = { added: 0, updated: 0, kept: 0, invalid: 0 };
@@ -183,6 +237,7 @@ const StudyBackupMerge = (() => {
       if (Object.keys(bm).length) merged["study.hub.bookmarks"] = JSON.stringify(bm);
     }
 
+    const locSeen = safeParse(loc["study.hub.seen"]), incSeen = safeParse(inc["study.hub.seen"]);
     const wsSlugs = new Set();
     const allKeys = new Set([...Object.keys(loc), ...Object.keys(inc)]);
     for (const k of allKeys) {
@@ -190,33 +245,68 @@ const StudyBackupMerge = (() => {
       if (m) wsSlugs.add(m[1]);
     }
     for (const slug of wsSlugs) {
-      const wk = `study.${slug}.wrong`, sk = `study.${slug}.srs`;
-      const { w, s } = mergeWrongAndSrs(safeParse(loc[wk]), safeParse(inc[wk]), safeParse(loc[sk]), safeParse(inc[sk]));
+      const wk = `study.${slug}.wrong`, sk = `study.${slug}.srs`, hk = `study.${slug}.history`;
+      const hasLocWrong = wk in loc, hasIncWrong = wk in inc;
+      const { w, s } = mergeWrongAndSrs(safeParse(loc[wk]), safeParse(inc[wk]), safeParse(loc[sk]), safeParse(inc[sk]), { hasLocWrong, hasIncWrong, locSeen, incSeen });
       if (Object.keys(w).length) merged[wk] = JSON.stringify(w);
+      else if (hasLocWrong || (hasIncWrong && !(hk in loc))) merged[wk] = "{}";
       if (Object.keys(s).length) merged[sk] = JSON.stringify(s);
     }
 
-    for (const k of allKeys) {
+    const histStartAts = new Map();
+    const recordHistStarts = (slug, arr) => {
+      if (!Array.isArray(arr)) return;
+      let set = histStartAts.get(slug);
+      if (!set) { set = new Set(); histStartAts.set(slug, set); }
+      for (const r of arr) if (isObj(r) && num(r.startAt) > 0) set.add(num(r.startAt));
+    };
+    // Xử lý history trước exam để L1 luôn kiểm theo tập startAt sau gộp.
+    const orderedKeys = [...allKeys].sort((a, b) => (HIST_RE.test(b) ? 1 : 0) - (HIST_RE.test(a) ? 1 : 0));
+
+    for (const k of orderedKeys) {
       if (k === "study.hub.bookmarks" || LEGACY_BM_RE.test(k) || WRONG_RE.test(k) || SRS_RE.test(k)) continue;
-      if (!(k in inc)) { merged[k] = loc[k]; stats.kept++; continue; }
+      const hm = HIST_RE.exec(k), em = EXAM_RE.exec(k);
+      if (!(k in inc)) {
+        merged[k] = loc[k];
+        if (hm) recordHistStarts(hm[1], safeParse(loc[k]));
+        stats.kept++;
+        continue;
+      }
       if (!(k in loc)) {
-        if (safeParse(inc[k]) === null && !PREF_RE.test(k)) { stats.invalid++; continue; }
-        merged[k] = inc[k]; stats.added++; continue;
+        const ib = safeParse(inc[k]);
+        if (ib === null && !PREF_RE.test(k)) { stats.invalid++; continue; }
+        if (em && isObj(ib) && num(ib.startAt) > 0 && histStartAts.get(em[1])?.has(num(ib.startAt))) { stats.kept++; continue; }
+        merged[k] = inc[k];
+        if (hm) recordHistStarts(hm[1], ib);
+        stats.added++;
+        continue;
       }
       if (PREF_RE.test(k)) { merged[k] = loc[k]; stats.kept++; continue; }
       const la = safeParse(loc[k]), ib = safeParse(inc[k]);
-      if (ib === null) { merged[k] = loc[k]; stats.invalid++; continue; }
-      if (la === null) { merged[k] = inc[k]; stats.updated++; continue; }
-      let res = ib;
-      if (HIST_RE.test(k)) res = mergeHistory(la, ib);
+      if (ib === null) { merged[k] = loc[k]; if (hm) recordHistStarts(hm[1], la); stats.invalid++; continue; }
+      if (la === null) {
+        if (em && isObj(ib) && num(ib.startAt) > 0 && histStartAts.get(em[1])?.has(num(ib.startAt))) { stats.kept++; continue; }
+        merged[k] = inc[k]; if (hm) recordHistStarts(hm[1], ib); stats.updated++; continue;
+      }
+      let res = la;
+      if (hm) res = mergeHistory(la, ib);
       else if (k === "study.hub.seen") res = mergeSeen(la, ib);
       else if (k === "study.hub.recall") res = mergeMaxObj(la, ib, ["rr", "rw", "ur", "uw", "wr", "ww"]);
       else if (k === "study.hub.daily") res = mergeDaily(la, ib);
       else if (k === "study.hub.flashcards") res = mergeFlashcards(la, ib);
+      else if (k === "study.calc.mastery") res = mergeCalcMastery(la, ib);
+      else if (k === "study.calc.favs") res = mergeCalcFavs(la, ib);
+      else if (k === "study.calc.sessions") res = mergeCalcSessions(la, ib);
       else if (MAST_RE.test(k)) res = [...new Set([...(Array.isArray(la) ? la : []), ...(Array.isArray(ib) ? ib : [])])];
       else if (GAME_RE.test(k)) res = mergeGame(la, ib);
       else if (k === "study.game.profile") res = mergeGameProfile(la, ib);
-      else if (EXAM_RE.test(k)) res = mergeExamDraft(la, ib);
+      else if (em) {
+        const doneSet = histStartAts.get(em[1]);
+        const ibDone = isObj(ib) && num(ib.startAt) > 0 && doneSet?.has(num(ib.startAt));
+        const laDone = isObj(la) && num(la.startAt) > 0 && doneSet?.has(num(la.startAt));
+        res = ibDone ? la : laDone ? ib : mergeExamDraft(la, ib);
+      }
+      if (hm) recordHistStarts(hm[1], res);
       const out = JSON.stringify(res);
       merged[k] = out;
       if (out === loc[k]) stats.kept++; else stats.updated++;
@@ -247,7 +337,7 @@ const StudyBackupMerge = (() => {
       const k = storage.key(i);
       if (!k || !k.startsWith("study.")) continue;
       const v = storage.getItem(k) || "";
-      const bytes = (k.length + v.length) * 2;
+      const bytes = k.length + v.length;
       totalBytes += bytes;
       let cat = "other";
       if (HIST_RE.test(k)) cat = "history";

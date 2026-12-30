@@ -13,6 +13,9 @@ const StudyProgress = (() => {
     return (h1 >>> 0).toString(36) + "-" + (h2 >>> 0).toString(36) + "-" + t.length.toString(36);
   };
 
+  // So đáp án đúng, bỏ qua hoa thường, khoảng trắng, dấu câu nhưng giữ dấu tiếng Việt và ký hiệu so sánh.
+  const answerKey = q => String(q && q.options && q.options[q.answer] != null ? q.options[q.answer] : "").toLowerCase().normalize("NFC").replace(/[−–]/g, "-").replace(/[^\p{L}\p{N}<>≤≥=+\-%/]+/gu, "");
+
   const nextDay = ts => { const d = new Date(ts); d.setHours(24, 0, 0, 0); return d.getTime(); };
   const isDue = (v, now = Date.now()) => (v?.dueAt || 0) <= now;
 
@@ -188,5 +191,5 @@ const StudyProgress = (() => {
     return map;
   }
 
-  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, clearWrongMap, recordAnswer, deriveWrongMap, saveHistory, compactHistory, hydrateRecord, saveDraft, freeSpace, writeRaw, restoreItem, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, restoreEntry, countReinforce };
+  return { qHash, answerKey, nextDay, isDue, bump, readWrongMap, saveWrongMap, clearWrongMap, recordAnswer, deriveWrongMap, saveHistory, compactHistory, hydrateRecord, saveDraft, freeSpace, writeRaw, restoreItem, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, restoreEntry, countReinforce };
 })();

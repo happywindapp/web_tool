@@ -4,7 +4,7 @@ const FeatureSearch = (() => {
   const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
   const flat = s => " " + fold(s).replace(/[^\p{L}\p{N}#+]+/gu, " ").trim() + " ";
   const FILLER = new Set("toi muon can cach lam sao de cua cho mot cac nhung va how do i want to the a an in of my".split(" "));
-  const opKey = e => `${e.tool}|${e.go}`;
+  const opKey = e => `${e.tool}|${e.go}|${e.vi}`;
 
   // lists: [{ tool: [[go, vi, en, words, demo, net]] }]; tools: { id: { vi, en, words, net, virtual? } } — non-virtual tools are entries too.
   function build(lists, tools) {

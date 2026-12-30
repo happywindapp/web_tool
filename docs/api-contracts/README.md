@@ -18,7 +18,7 @@ Trang chủ mở `tools/<tool>.html<search>#pako:<base64url(zlib(JSON))>`. Đổ
 | Tool | `search` | JSON |
 |---|---|---|
 | Data Workbench | `?tab=format\|convert\|csv\|diff` | `{ tab, text, text2?, opts? }` |
-| Diagram Editor | `?tab=<engine>`, Mermaid bỏ trống | `{ tab, code, fromSql? }` (`fromSql: true` trên `dbml` tự đổi SQL DDL sang DBML) |
+| Diagram Editor | `?tab=<engine>`, Mermaid bỏ trống | `{ tab, code, fromSql? }` (`fromSql: true` trên `dbml` gọi `DbmlSql.importSql()` đổi SQL DDL sang DBML và giữ thông báo số bảng/quan hệ/mục bỏ qua qua `holdFlash`; lỗi cú pháp giữ nguyên SQL và báo lỗi) |
 | FIX Parser | trống | `{ text }` |
 | Điện MT | `?tab=<bond\|carbon\|ccp>` (+ `&mode=diff`) | `{ tab, mode: "read", text }` hoặc `{ tab, mode: "diff", a, b }` |
 | One Editor | trống | `{ v: 1, views: [[{ n, l, t }], ...], layout?, compare?, run?, opts? }` |

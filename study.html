@@ -807,14 +807,17 @@
 <script src="study/lib/study-hub-stats.js"></script>
 <script src="study/lib/study-hub-weak-topics.js"></script>
 <script src="study/lib/study-hub-nav.js"></script>
+<script src="study/lib/study-hub-chart.js"></script>
 <script src="study/lib/study-hub-view.js"></script>
 <script src="study/lib/study-backup-merge.js"></script>
 <script src="study/lib/study-storage-dialog.js"></script>
 <script src="study/data/calc-links.js"></script>
 <script src="study/lib/study-calc-solution.js"></script>
 <script src="study/lib/study-global-search-view.js"></script>
+<script src="study/lib/study-global-search-mount.js"></script>
 <script src="study/lib/study-global-search.js"></script>
 <script src="study/lib/study-diagram-search.js"></script>
+<script src="study/lib/study-diagram-search-render.js"></script>
 <script src="study/lib/study-diagram-search-view.js"></script>
 <script src="study/game/game-rewards-profile.js"></script>
 <script>
@@ -1217,7 +1220,7 @@ const StudyHub = (() => {
   function init() {
     if (typeof StudyTheme !== "undefined") StudyTheme.init("btn-theme");
     StudyHubNav.init(renderProgress);
-    StudyHubView.mount($("dash"), { paths: StudyHubNav.readPaths(), onExport: exportProgress, onChange: renderProgress });
+    StudyHubView.mount($("dash"), { paths: StudyHubNav.readPaths(), onExport: exportProgress, onChange: () => { renderProgress(); applyFilters(); } });
     indexCards();
     renderProgress();
     applyFilters();
@@ -1316,9 +1319,9 @@ const StudyHub = (() => {
         $("g-search").placeholder = placeholders[searchMode] || placeholders.questions;
         if (searchMode === "questions") {
           dsCtrl?.setMode("questions");
-          gsCtrl?.runSearch();
+          gsCtrl?.setActive(true);
         } else {
-          $("g-results").hidden = true;
+          gsCtrl?.setActive(false);
           dsCtrl?.setMode(searchMode);
         }
       });

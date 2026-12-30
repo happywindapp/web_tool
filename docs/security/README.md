@@ -32,9 +32,9 @@ payload thật (log UAT, điện, dữ liệu khách hàng) làm file mẫu.
 
 | Điểm | Luật |
 |---|---|
-| Nội dung trong link `#pako:` | Không gửi lên máy chủ, bộ đếm lượt xem không nhận phần sau `#`, nhưng **còn trong lịch sử trình duyệt**. `.env`, khoá riêng PEM và HAR (kể cả lẫn trong nhóm nhiều file thả cùng lúc) không bao giờ vào link |
+| Nội dung trong link `#pako:` | Không gửi lên máy chủ, bộ đếm lượt xem không nhận phần sau `#`, nhưng **còn trong lịch sử trình duyệt**. `.env`, khoá riêng PEM, HAR, dòng `KEY=…`, URL có tham số nhạy cảm sau `?`/`&`/`#`, JSON khoá nhạy cảm chuỗi khác rỗng, YAML khoá nhạy cảm (khi nhận là YAML) và connection string `;Password=`/`;Pwd=` (kể cả lẫn trong nhóm nhiều file) không bao giờ vào link. Không chặn nhầm giá trị rỗng/`null`, `${BIẾN}`, `{{biến}}`, toàn `*`, tên cột CSV, `<input type="password">`, OpenAPI. cURL và JWT giữ nguyên luật cũ |
 | Xem trước nội dung dán / thả & nhắc việc cá nhân | Chỉ `textContent`, không `innerHTML`. Khi công tắc `Che dữ liệu nhạy cảm` (ADR #50) bật, tiêu đề sự kiện cá nhân trên dải Hôm nay được ẩn thành số đếm chung |
-| File sao lưu | Mặc định JSON không mã hoá (có cảnh báo); có tuỳ chọn opt-in đặt mật khẩu AES-GCM 256 / PBKDF2-SHA-256 600.000 vòng (mật khẩu chỉ ở RAM, xoá ngay sau khi mã hoá/giải mã). Không chứa key Google Drive của One Editor |
+| File sao lưu | Mặc định JSON không mã hoá (có cảnh báo); có tuỳ chọn opt-in đặt mật khẩu AES-GCM 256 / PBKDF2-SHA-256 600.000 vòng (mật khẩu chỉ ở RAM, xoá ngay sau khi mã hoá/giải mã và xoá khỏi mọi ô password khi hộp thoại đóng bằng Esc, bấm nền hoặc nút Đóng). Không chứa key Google Drive của One Editor |
 | Nhập file sao lưu | Coi là dữ liệu lạ: tối đa 200 MB, khoá phải thuộc `STORAGE_GROUPS`, giá trị phải là chuỗi, trang chủ không tự parse; bản mã hoá giới hạn `iter` trong `[100.000, 2.000.000]`. Bộ nhớ đầy thì trả lại nguyên trạng |
 | Tool đọc dữ liệu đã nhập | Tool không được tin `localStorage` của mình: chuỗi đọc ra vẫn phải escape trước khi vào `innerHTML`. `backup-check.mjs` mở từng tool với dữ liệu có mã độc |
 | CSP của `index.html` | `default-src 'none'`, `connect-src` chỉ có GoatCounter |

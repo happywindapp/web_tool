@@ -236,6 +236,7 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
   #today-on { padding:7px 12px; }
   footer .wrap { grid-template-columns:auto 1fr; }
 }
+@media (max-width:400px) { .gc-views { display:none; } }
 @media (prefers-reduced-motion: reduce) {
   a.card, .open i { transition:none; }
   a.card:hover, a.card:active, a.card:hover .open i { transform:none; }
@@ -806,6 +807,11 @@ const HOME_EN = {
   "Tác vụ đã ghim & vừa dùng": "Pinned & recent actions",
   "Xoá gần đây": "Clear recent",
   "Bộ nhớ trình duyệt (localStorage): ~{used} / 5 MB ({pct}%)": "Browser storage (localStorage): ~{used} / 5 MB ({pct}%)",
+  "Bộ nhớ trình duyệt (localStorage): ~{used} / 5,2 triệu ký tự ({pct}%)": "Browser storage (localStorage): ~{used} / 5.2M characters ({pct}%)",
+  "{n} ký tự": "{n} chars",
+  "{n}k ký tự": "{n}k chars",
+  "{n} triệu ký tự": "{n}M chars",
+  "One Editor chưa chạy lần nào trên trình duyệt này — nếu chọn One Editor, hãy thả lại file vào đó.": "One Editor has not run in this browser yet — if you choose One Editor, drop the file there again.",
   "cache: {n}": "cache: {n}",
   "Bộ nhớ IndexedDB trên trang này (One Editor…): ~{used}": "IndexedDB storage on this page (One Editor…): ~{used}",
   "Chưa từng sao lưu trên trình duyệt này.": "Never backed up in this browser.",
@@ -1769,13 +1775,83 @@ const ContentRouter = (() => {
   const LOGLIKE = new Set(["", "Log", "FIX", "SWIFT MT"]);
   const FIX = /8=FIXT?\.\d\.\d[\s\S]{1,80}?35=\w/g;
 
-  // Anywhere in the text: a key inside JSON or a longer dump, and KEY=value lines (code has spaces around "=").
+  // Anywhere in the text: a private key header or KEY=value lines (code has spaces around "=").
   const SECRET = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|^[ \t]*(?:export )?[\w.-]*(?:password|passwd|secret|token|api_?key)[\w.-]*=\S/im;
+  const SENS_NAME = /(?:password|passwd|secret|token|api[_-]?key)|(?:^|[_.-])pwd$/i;
+  const JSON_KEY_OPEN = /"([^"\\\r\n]{1,80})"[ \t]*:[ \t]*"/g;
+  const YAML_KV = /^[ \t]*(?:-[ \t]+)?(["']?)([\w.-]{1,80})\1[ \t]*:[ \t]*([^\r\n]*)/gm;
+  const CONN_SECRET = /;\s*(?:password|passwd|pwd)\s*=\s*("[^"\r\n]*"|'[^'\r\n]*'|[^;\r\n"']+)/gi;
   const ENV_NAME = /\.env(\.[\w-]+)?$/i;
   const CREATE_TABLE = /(?:^|[\s;])create\s+(?:or\s+replace\s+)?(?:temp(?:orary)?\s+)?table\s+(?:if\s+not\s+exists\s+)?[\w"`[\].]+\s*\(/i;
+  const SQL_LEAD = /^(?:CREATE\s+(?:OR\s+REPLACE\s+|TEMP(?:ORARY)?\s+|UNIQUE\s+)?(?:TABLE|VIEW|INDEX|SCHEMA|DATABASE|TYPE|FUNCTION|PROCEDURE|TRIGGER|SEQUENCE|EXTENSION|DOMAIN)\b|DROP\s+(?:TABLE|VIEW|INDEX|SCHEMA|DATABASE|TYPE|FUNCTION|PROCEDURE|TRIGGER|SEQUENCE|IF)\b|ALTER\s+(?:TABLE|VIEW|INDEX|SCHEMA|DATABASE|TYPE|SEQUENCE)\b|INSERT\s+(?:INTO|OR\s+|IGNORE\s+)|TRUNCATE\s+TABLE\b|DELETE\s+FROM\b|UPDATE\s+[\w"`[\].]+\s+SET\b|USE\s+[\w"`[\]]+\s*;|SET\s+(?:[@\w"']+\s*=|(?:NAMES|SEARCH_PATH|CHARACTER|FOREIGN_KEY_CHECKS|SQL_MODE|NOCOUNT|ANSI_NULLS|QUOTED_IDENTIFIER|TRANSACTION|TIME\s+ZONE)\b)|BEGIN\s*(?:;|TRANSACTION|WORK|$)|START\s+TRANSACTION\b|COMMENT\s+ON\b|PRAGMA\b|DECLARE\s+@|EXEC(?:UTE)?\s+)/i;
   const SQL_INSERT = /(?:^|[\s;])insert\s+into\s+[\w"`[\].]+[\s\S]{0,240}\bvalues\s*\(/i;
   const MD_TABLE = /^\|.+\|\r?\n\|[\s:|-]+\|(?:\r?\n\|.+\|)/m;
   const PLAIN_URL = /^https?:\/\/[^\s<>"{}|\\^`[\]]+$/i;
+
+  const stripSqlComments = s => s.replace(/^(?:\s+|(?:--[^\n]*(?:\n|$))|\/\*[\s\S]*?\*\/)+/, "");
+  const looksLikeSql = s => SQL_LEAD.test(stripSqlComments(s));
+
+  function isRealSecretValue(raw) {
+    if (typeof raw !== "string") return false;
+    let v = raw.trim();
+    if (v.length >= 2 && ((v[0] === '"' && v.at(-1) === '"') || (v[0] === "'" && v.at(-1) === "'"))) v = v.slice(1, -1).trim();
+    if (!v || /^null$/i.test(v) || v === "~") return false;
+    if (/^\$\{[^}\r\n]+\}$/.test(v) || /^\{\{[^}\r\n]+\}\}$/.test(v) || /^\*+$/.test(v)) return false;
+    return true;
+  }
+
+  function hasSecretUrl(text) {
+    const u = text.trim();
+    if (!u || /[\r\n]/.test(u) || !PLAIN_URL.test(u)) return false;
+    let parsed;
+    try { parsed = new URL(u); } catch { return false; }
+    const check = qs => {
+      if (!qs) return false;
+      for (const [k, v] of new URLSearchParams(qs)) if (SENS_NAME.test(k) && isRealSecretValue(v)) return true;
+      return false;
+    };
+    if (check(parsed.search.slice(1))) return true;
+    const h = parsed.hash.slice(1);
+    if (!h) return false;
+    const qAt = h.indexOf("?");
+    return check(qAt >= 0 ? h.slice(qAt + 1) : h);
+  }
+
+  function hasJsonSecret(text) {
+    JSON_KEY_OPEN.lastIndex = 0;
+    let m;
+    while ((m = JSON_KEY_OPEN.exec(text))) {
+      if (!SENS_NAME.test(m[1])) continue;
+      let i = JSON_KEY_OPEN.lastIndex;
+      while (i < text.length) {
+        const ch = text[i];
+        if (ch === "\\") { i += 2; continue; }
+        if (ch === '"' || ch === "\n" || ch === "\r") break;
+        i++;
+      }
+      if (text[i] === '"' && isRealSecretValue(text.slice(JSON_KEY_OPEN.lastIndex, i))) return true;
+    }
+    return false;
+  }
+
+  function hasYamlSecret(text) {
+    YAML_KV.lastIndex = 0;
+    let m;
+    while ((m = YAML_KV.exec(text))) {
+      if (!SENS_NAME.test(m[2])) continue;
+      let v = m[3].trim();
+      if (v && v[0] !== '"' && v[0] !== "'") v = v.replace(/[ \t]+#.*$/, "").trim();
+      if (isRealSecretValue(v)) return true;
+    }
+    return false;
+  }
+
+  function hasConnSecret(text) {
+    CONN_SECRET.lastIndex = 0;
+    let m;
+    while ((m = CONN_SECRET.exec(text))) if (isRealSecretValue(m[1])) return true;
+    return false;
+  }
 
   const count = (text, re) => (text.match(re) || []).length;
   const parses = text => { try { JSON.parse(text); return true; } catch { return false; } };
@@ -1791,11 +1867,18 @@ const ContentRouter = (() => {
   const mtDiff = (a, b) => { const fa = FinHandoff.finText(a), fb = FinHandoff.finText(b), tab = FinHandoff.tabOf(fa) || FinHandoff.tabOf(fb); return { tool: "fin-message-workbench", search: `?tab=${tab}&mode=diff`, action: "So sánh bằng {tool}", payload: { tab, mode: "diff", a: fa, b: fb } }; };
 
   const hasSecret = (text, name = "") => SECRET.test(text) || ENV_NAME.test(name) || /\.har$/i.test(name);
+  const hasExtraSecret = (text, r, specialKind) => {
+    // cURL, JWT and OpenAPI schemas keep their previous rules (ADR #42 / user spec).
+    if (specialKind === "curl" || specialKind === "jwt" || specialKind === "openapi") return false;
+    const isYaml = r.label === "YAML" || (!!r.plain && Detect.data(text) === "yaml");
+    return hasSecretUrl(text) || hasConnSecret(text) || hasJsonSecret(text) || (isYaml && hasYamlSecret(text));
+  };
 
   // A secret text only goes to One Editor, never through a link.
   function route(text, name = "") {
+    const specialKind = PasteDetect.detect(TextUtil.stripBom(text))?.kind || "";
     const r = kindOf(text, name);
-    return r.secret || hasSecret(text, name) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
+    return r.secret || hasSecret(text, name) || hasExtraSecret(text, r, specialKind) ? { ...r, secret: true, targets: r.targets.filter(t => t.tool === "one-editor") } : r;
   }
 
   function kindOf(text, name) {
@@ -1829,7 +1912,7 @@ const ContentRouter = (() => {
     if (!byName && [LangDetect.PLAIN, "Properties files"].includes(lang) && Detect.data(text) === "toml" && /=\s*["'[{]/.test(text)) lang = "TOML";
     if (Object.hasOwn(DIAGRAMS, lang) && (byName || !text.includes("```"))) return found(lang, diagram(DIAGRAMS[lang], text));
     if (Object.hasOwn(WORKBENCH, lang)) return found(lang, workbench(WORKBENCH[lang], text));
-    if ((lang === "SQL" || (!byName && CREATE_TABLE.test(head.slice(0, 8000)))) && CREATE_TABLE.test(head.slice(0, 8000))) {
+    if ((byName ? lang === "SQL" : !head.includes("```") && looksLikeSql(head)) && CREATE_TABLE.test(head.slice(0, 8000))) {
       return { label: "SQL DDL (CREATE TABLE)", targets: [diagram("dbml", text, { fromSql: true }, "Vẽ ERD bằng {tool}"), editor(text, name, "SQL")] };
     }
     if ((lang === "SQL" || (!byName && SQL_INSERT.test(head.slice(0, 4000)))) && SQL_INSERT.test(head.slice(0, 4000))) {
@@ -2662,19 +2745,19 @@ const TodayPersonal = (() => {
   return { collect, WINDOW_DAYS };
 })();
 // Who owns which localStorage key: the longest matching prefix wins. A new tool must be listed here (tests/hub-backup.test.js scans the sources).
-// skip: caches that are downloaded again anyway. own: personal data, said so next to the size. idb: handled through One Editor's own profile file.
+// skip: caches that are downloaded again anyway. prefs: UI-only settings kept in backups but ignored by backup reminders. own: personal data, said so next to the size. idb: handled through One Editor's own profile file.
 const STORAGE_GROUPS = [
-  { id: "vn-stock-price-board", prefixes: ["web_tool.vn-stock-price-board."], skip: /\.(?:universe|market\..*)$/, own: true },
-  { id: "crypto-market-board", prefixes: ["web_tool.crypto-market-board."], own: true },
-  { id: "vietnamese-lunar-calendar", prefixes: ["web_tool.vietnamese-lunar-calendar."], own: true },
+  { id: "vn-stock-price-board", prefixes: ["web_tool.vn-stock-price-board."], skip: /\.(?:universe|market\..*)$/, prefs: /\.(?:tab|dtab|opts|flowDays|flowFloor|flowMode|heatEx|heatN|ptMin|posNetFee|allocMode|corrPeriod|alertSound)$/, own: true },
+  { id: "crypto-market-board", prefixes: ["web_tool.crypto-market-board."], prefs: /\.(?:tab|dtab|sel|opts|onchain\.chart|trend|net|corr\.(?:u|d|sort)|deriv\.period|alertSound)$/, own: true },
+  { id: "vietnamese-lunar-calendar", prefixes: ["web_tool.vietnamese-lunar-calendar."], prefs: /\.(?:tab|cc|moon|trading|readsTab|wx|wxPlace)$/, own: true },
   { id: "one-editor", prefixes: ["web_tool.one-editor."], own: true, idb: true },
   { id: "securities-exam-calculator", prefixes: ["web_tool.data-workbench.securities-exam-calculator."] },
   { id: "vn-securities-calculator", prefixes: ["vn-securities-calculator."] },
-  { id: "fix-message-parser", prefixes: ["web_tool.fix-message-parser."], own: true },
-  { id: "fin-message-workbench", prefixes: ["web_tool.fin-message-workbench."], own: true },
-  { id: "data-workbench", prefixes: ["web_tool.data-workbench."], own: true },
+  { id: "fix-message-parser", prefixes: ["web_tool.fix-message-parser."], prefs: /\.(?:cols3|wrap|tab|view|lifecycleRulesOff)$/, own: true },
+  { id: "fin-message-workbench", prefixes: ["web_tool.fin-message-workbench."], prefs: /\.(?:tab|watchSec)$/, own: true },
+  { id: "data-workbench", prefixes: ["web_tool.data-workbench."], prefs: /\.(?:tab|theme|opts)$/, own: true },
   { id: "diagram-editor", prefixes: ["mermaid-editor:", "diagram-editor:"] },
-  { id: "study", name: "Ôn thi chứng chỉ", prefixes: ["study."] },
+  { id: "study", name: "Ôn thi chứng chỉ", prefixes: ["study."], prefs: /^study\.(?:hub\.(?:theme|sort|density|chartRange|preferNew|lastBackup|backupSnooze)|game\.theme|[^.]+\.flowchart\.theme)$/ },
   { id: "home", name: "Trang chủ, giao diện chung", prefixes: ["web_tool.home", "web_tool.theme", "web_tool.lang", "web-tool.ui-size", "web-tool.data-masking"] },
   { id: "other", name: "Khác", prefixes: ["web_tool."] },
 ];
@@ -2768,31 +2851,59 @@ const HubBackup = (() => {
     return out;
   }
 
-  // Approximate UTF-16 byte footprint across all localStorage keys vs standard ~5 MB browser quota.
+  // Character count (UTF-16 code units, matching Chrome's ~5.2M-char localStorage quota) across all keys.
   function storageUsage(store) {
-    let backupBytes = 0, cacheBytes = 0, otherBytes = 0;
+    let backupChars = 0, cacheChars = 0, otherChars = 0;
     for (let i = 0; i < store.length; i++) {
       const k = store.key(i), v = store.getItem(k);
       if (typeof k !== "string" || typeof v !== "string") continue;
-      const b = (k.length + v.length) * 2;
+      const n = k.length + v.length;
       const owner = PREFIXES.find(([p]) => k.startsWith(p))?.[1];
-      if (!owner) otherBytes += b;
-      else if (owner.skip?.test(k)) cacheBytes += b;
-      else backupBytes += b;
+      if (!owner) otherChars += n;
+      else if (owner.skip?.test(k)) cacheChars += n;
+      else backupChars += n;
     }
-    const totalBytes = backupBytes + cacheBytes + otherBytes;
-    const pct = Math.min(100, Math.round((totalBytes / LS_QUOTA) * 1000) / 10);
-    return { backupBytes, cacheBytes, otherBytes, totalBytes, quotaBytes: LS_QUOTA, pct };
+    const totalChars = backupChars + cacheChars + otherChars;
+    const pct = Math.min(100, Math.round((totalChars / LS_QUOTA) * 1000) / 10);
+    return { backupChars, cacheChars, otherChars, totalChars, quotaChars: LS_QUOTA, pct };
   }
 
-  // Should we gently remind the user to back up? Only when personal / study data exists.
+  const isEmptyValue = raw => {
+    if (typeof raw !== "string") return true;
+    const s = raw.trim();
+    return !s || s === "null" || s === '""' || s === "[]" || s === "{}";
+  };
+
+  // One Editor counts as having personal data only when something beyond prefs exists (notes, library, unsaved, pending unload).
+  const hasEditorData = editor => !!editor && (!!editor.left || !!editor.unsaved || Object.entries(editor.counts || {}).some(([k, v]) => k !== "prefs" && v > 0));
+
+  function personalGroupIds({ tools = {}, hasEditor = false }) {
+    const ids = new Set();
+    if (hasEditor) ids.add("one-editor");
+    for (const g of STORAGE_GROUPS) {
+      if (!PERSONAL_IDS.has(g.id) || g.idb) continue;
+      const items = tools[g.id];
+      if (!items) continue;
+      if (Object.entries(items).some(([k, v]) => !g.prefs?.test(k) && !isEmptyValue(v))) ids.add(g.id);
+    }
+    return ids;
+  }
+
+  // Should we gently remind the user to back up? Only when real personal / study data exists.
   function reminder({ tools = {}, hasEditor = false, backupAt = 0, snoozeUntil = 0, now = Date.now() }) {
-    const hasPersonal = hasEditor || Object.keys(tools).some(id => PERSONAL_IDS.has(id) && Object.keys(tools[id] || {}).length > 0);
+    const hasPersonal = personalGroupIds({ tools, hasEditor }).size > 0;
     const days = backupAt > 0 && now >= backupAt ? Math.floor((now - backupAt) / DAY) : null;
     if (!hasPersonal) return { due: false, hasPersonal: false, days };
     if (snoozeUntil > 0 && now < snoozeUntil) return { due: false, hasPersonal: true, days };
     const due = !backupAt || now - backupAt >= BACKUP_DAYS * DAY;
     return { due, hasPersonal: true, days };
+  }
+
+  // True only when every group holding real personal data is selected (history is optional).
+  function isCompleteBackup({ tools = {}, hasEditor = false, selected = new Set() }) {
+    const need = personalGroupIds({ tools, hasEditor });
+    for (const id of need) if (!selected.has(id)) return false;
+    return need.size > 0;
   }
 
   const build = ({ tools, oneEditor, origin = "", now = new Date() }) => ({ app: APP, version: VERSION, exportedAt: now.toISOString(), origin, tools, ...(oneEditor ? { oneEditor } : {}) });
@@ -2874,7 +2985,7 @@ const HubBackup = (() => {
   // Values that could not be put back → a backup file the user can import again.
   const rescue = (lost, origin) => build({ tools: Object.entries(lost).reduce((o, [k, v]) => { (o[groupOf(k).id] ??= {})[k] = v; return o; }, {}), origin });
 
-  return { APP, VERSION, MAX_BYTES, BACKUP_DAYS, SNOOZE_DAYS, LS_QUOTA, isBackup, rescue, groupOf, collect, storageUsage, reminder, build, size, parse, encrypt, decrypt, compare, apply, undo };
+  return { APP, VERSION, MAX_BYTES, BACKUP_DAYS, SNOOZE_DAYS, LS_QUOTA, isBackup, rescue, groupOf, collect, storageUsage, hasEditorData, personalGroupIds, isCompleteBackup, reminder, build, size, parse, encrypt, decrypt, compare, apply, undo };
 })();
 // [[Note name]] links, pure (node test): name → key, names used in a text, front matter (aliases / tags), key → note ID kept per note ("refs"), and the ID remap of a profile import.
 const NoteRefs = (() => {
@@ -3299,9 +3410,9 @@ const OneEditorReader = (() => {
 })();
 // Home page choices in localStorage["web_tool.home"]; read again before every write so two open tabs do not undo each other.
 const HomeState = (() => {
-  const KEY = "web_tool.home", MAX_PIN_OPS = 8, MAX_RECENT_OPS = 6, MAX_OP_KEY = 120;
+  const KEY = "web_tool.home", MAX_PIN_OPS = 8, MAX_RECENT_OPS = 6, MAX_OP_KEY = 240;
 
-  const validOpKey = k => typeof k === "string" && k.length > 1 && k.length <= MAX_OP_KEY && k.includes("|");
+  const validOpKey = k => typeof k === "string" && k.length > 2 && k.length <= MAX_OP_KEY && k.split("|").length >= 3;
 
   function clean(raw, ids) {
     const o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, known = new Set(ids);
@@ -3356,7 +3467,7 @@ const FeatureSearch = (() => {
   const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
   const flat = s => " " + fold(s).replace(/[^\p{L}\p{N}#+]+/gu, " ").trim() + " ";
   const FILLER = new Set("toi muon can cach lam sao de cua cho mot cac nhung va how do i want to the a an in of my".split(" "));
-  const opKey = e => `${e.tool}|${e.go}`;
+  const opKey = e => `${e.tool}|${e.go}|${e.vi}`;
 
   // lists: [{ tool: [[go, vi, en, words, demo, net]] }]; tools: { id: { vi, en, words, net, virtual? } } — non-virtual tools are entries too.
   function build(lists, tools) {
@@ -3404,7 +3515,15 @@ const FeatureResults = (() => {
   const box = document.getElementById("results"), q = document.getElementById("q");
   const PLAIN_HINT = "Trong One Editor: bấm 📖 “Tôi muốn…” rồi tìm việc này", TRANSLATE_HINT = "Trong One Editor: bôi đen chữ rồi bấm 🌐";
   const STUDY_CARD = { id: "study", vi: "Ôn thi chứng chỉ", mark: "🎓" };
-  let entries = null, byKey = null, shown = [], at = -1, emptyMode = false, openEmpty = false, deps = null;
+  let entries = null, byKey = null, shown = [], at = -1, emptyMode = false, openEmpty = false, deps = null, qWasFocused = false;
+  const keepQ = btn => {
+    btn.addEventListener("pointerdown", () => { qWasFocused = document.activeElement === q; });
+    btn.addEventListener("mousedown", ev => { if (document.activeElement === q) ev.preventDefault(); });
+  };
+  const restoreQ = () => {
+    if (document.activeElement !== q && (!matchMedia("(pointer: coarse)").matches || qWasFocused)) q.focus({ preventScroll: true });
+    qWasFocused = false;
+  };
 
   // One Editor operations start from its share link format, on an empty temporary tab.
   const runHash = op => "#base64:" + btoa(JSON.stringify({ v: 1, views: [[{ n: "", t: "" }], []], run: op }));
@@ -3426,21 +3545,24 @@ const FeatureResults = (() => {
   function recordOp(e) {
     if (e.tool !== "study") deps.seen(e.tool);
     if (e.isTool || !deps.state) return;
+    ensureIndex();
     const k = FeatureSearch.opKey(e), now = Date.now();
     deps.state.update(s => {
-      const rest = (s.recentOps || []).filter(([x]) => x !== k);
+      const rest = (s.recentOps || []).filter(([x]) => x !== k && byKey.has(x));
       s.recentOps = [[k, now], ...rest].slice(0, HomeState.MAX_RECENT_OPS);
     });
   }
 
   function togglePinOp(e) {
     if (e.isTool || !deps.state) return;
+    ensureIndex();
     const k = FeatureSearch.opKey(e);
     deps.state.update(s => {
-      const list = s.pinOps || [];
+      const list = (s.pinOps || []).filter(x => byKey.has(x));
       s.pinOps = list.includes(k) ? list.filter(x => x !== k) : [...list, k].slice(-HomeState.MAX_PIN_OPS);
     });
     render(deps.state.read());
+    restoreQ();
   }
 
   function row(e, i, pinSet) {
@@ -3465,6 +3587,7 @@ const FeatureResults = (() => {
       const p = Object.assign(document.createElement("button"), { type: "button", className: "res-pin", textContent: pinned ? "★" : "☆", title: T("Ghim / bỏ ghim tác vụ") });
       p.setAttribute("aria-pressed", String(pinned));
       p.setAttribute("aria-label", T("Ghim / bỏ ghim tác vụ") + ": " + label(e));
+      keepQ(p);
       p.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); togglePinOp(e); };
       wrap.append(p);
     }
@@ -3508,7 +3631,8 @@ const FeatureResults = (() => {
       head.append(span("res-scope-note", T("Tác vụ đã ghim & vừa dùng")));
       if ((prefer.recentOps || []).length) {
         const clr = Object.assign(document.createElement("button"), { type: "button", className: "res-scope-btn", textContent: T("Xoá gần đây") });
-        clr.onclick = ev => { ev.stopPropagation(); deps.state.update(s => { delete s.recentOps; }); render(deps.state.read()); };
+        keepQ(clr);
+        clr.onclick = ev => { ev.stopPropagation(); deps.state.update(s => { delete s.recentOps; }); render(deps.state.read()); restoreQ(); };
         head.append(clr);
       }
       items.unshift(head);
@@ -3537,7 +3661,11 @@ const FeatureResults = (() => {
 
   function onKey(e) {
     if (!shown.length) return false;
-    if (e.key === "Escape" && emptyMode) { closeShortcuts(); e.preventDefault(); return true; }
+    if (e.key === "Escape") {
+      if (emptyMode) { closeShortcuts(); e.preventDefault(); return true; }
+      openEmpty = false;
+      return false;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const next = at < 0 ? (e.key === "ArrowDown" ? 0 : shown.length - 1) : (at + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
       mark(next);
@@ -3609,10 +3737,12 @@ const TodayStrip = (() => {
   }
 
   function render() {
-    const hidden = deps.state.read().today === false, now = new Date(), facts = hidden ? null : TodayFacts.of(now);
-    bar.hidden = !facts || !!document.getElementById("q").value.trim();
+    const hidden = deps.state.read().today === false, searching = !!document.getElementById("q").value.trim();
+    bar.hidden = hidden || searching;
     on.hidden = !hidden;
-    if (!facts) return;
+    if (hidden || searching) return;
+    const now = new Date(), facts = TodayFacts.of(now);
+    if (!facts) { bar.hidden = true; return; }
     const me = typeof TodayPersonal !== "undefined" ? TodayPersonal.collect(safeStore(), now) : null;
     const list = items(facts, me), key = JSON.stringify(list);
     if (key === shown) return;
@@ -3788,6 +3918,7 @@ const ContentPanel = (() => {
       nodes.push(link("one-editor", "tools/one-editor.html", oeCls));
     }
     if (info.hint) notes.push(T(info.hint));
+    if (info.dwXlsx && !oeSearch && dwSearch) notes.push(T("One Editor chưa chạy lần nào trên trình duyệt này — nếu chọn One Editor, hãy thả lại file vào đó."));
     if (oeSearch || dwSearch) notes.push(T("Công cụ có thể hỏi lại quyền đọc: bấm dòng thông báo trên trang đó."));
     else if (!info.dwXlsx) notes.push(T("Trình duyệt chưa chuyển thẳng được. Mở One Editor rồi thả lại vào đó."));
     paint(nodes, [...notes, extra]);
@@ -3957,6 +4088,8 @@ const BackupDialog = (() => {
   const button = (cls, text, onclick) => Object.assign(el("button", cls, text), { type: "button", onclick });
   const nameOf = id => T(STORAGE_GROUPS.find(g => g.id === id).name || deps.cards.find(c => c.id === id).vi);
   const kb = n => (n < 1048576 ? T("{n} KB", { n: I18n.num(Math.max(1, Math.round(n / 1024))) }) : T("{n} MB", { n: I18n.num(Math.round(n / 104857.6) / 10) }));
+  const fmtChars = n => (n < 1000 ? T("{n} ký tự", { n: I18n.num(n) }) : n < 1000000 ? T("{n}k ký tự", { n: I18n.num(Math.round(n / 100) / 10) }) : T("{n} triệu ký tự", { n: I18n.num(Math.round(n / 100000) / 10) }));
+  const clearPasswords = () => body.querySelectorAll('input[type="password"]').forEach(el => { el.value = ""; });
   const canCrypto = () => Boolean(typeof Crypt !== "undefined" && globalThis.crypto?.subtle);
   function paint(title, ...nodes) {
     const h = Object.assign(el("h2", "", title), { id: "backup-title", tabIndex: -1 });
@@ -3989,10 +4122,10 @@ const BackupDialog = (() => {
 
   function quotaBox(usage, idbBytes) {
     const box = el("div", "backup-quota"), cls = usage.pct >= 85 ? "bad" : usage.pct >= 70 ? "warn" : "";
-    const info = el("div", "backup-quota-text", T("Bộ nhớ trình duyệt (localStorage): ~{used} / 5 MB ({pct}%)", { used: kb(usage.totalBytes), pct: I18n.num(usage.pct) })
-      + (usage.cacheBytes >= 10240 ? " · " + T("cache: {n}", { n: kb(usage.cacheBytes) }) : ""));
+    const info = el("div", "backup-quota-text", T("Bộ nhớ trình duyệt (localStorage): ~{used} / 5,2 triệu ký tự ({pct}%)", { used: fmtChars(usage.totalChars), pct: I18n.num(usage.pct) })
+      + (usage.cacheChars >= 10240 ? " · " + T("cache: {n}", { n: fmtChars(usage.cacheChars) }) : ""));
     const track = el("div", "backup-meter"), fill = el("div", "backup-meter-fill " + cls);
-    fill.style.width = Math.max(usage.totalBytes ? 2 : 0, Math.min(100, usage.pct)) + "%";
+    fill.style.width = Math.max(usage.totalChars ? 2 : 0, Math.min(100, usage.pct)) + "%";
     track.append(fill);
     box.append(info, track);
     if (idbBytes > 0) box.append(el("div", "backup-quota-sub", T("Bộ nhớ IndexedDB trên trang này (One Editor…): ~{used}", { used: kb(idbBytes) })));
@@ -4039,7 +4172,7 @@ const BackupDialog = (() => {
     const quota = await est;
     if (quota && Number.isFinite(quota.usage)) idbBytes = quota.usage;
     if (n !== seq) return;
-    hasEditorDb = Boolean(editor);
+    hasEditorDb = HubBackup.hasEditorData(editor);
     const lines = STORAGE_GROUPS.filter(g => tools[g.id]).map(g => line(g.id, kb(HubBackup.size(tools[g.id])), g));
     if (editor) {
       lines.push(line("one-editor", T("{n} ghi chú", { n: I18n.num(editor.counts.notes) }) + " · " + kb(JSON.stringify(editor.profile).length), { own: true }), line("history", T("có thể rất lớn"), { checked: false, own: true }));
@@ -4083,7 +4216,8 @@ const BackupDialog = (() => {
     go.disabled = true;
     say(T(encOn ? "Đang mã hoá và tạo file…" : "Đang tạo file…"));
     try {
-      const tools = Object.fromEntries(Object.entries(HubBackup.collect(localStorage)).filter(([id]) => on.has(id)));
+      const allTools = HubBackup.collect(localStorage);
+      const tools = Object.fromEntries(Object.entries(allTools).filter(([id]) => on.has(id)));
       const editor = on.has("one-editor") ? await OneEditorReader.read({ history: on.has("history") }) : null;
       if (n !== seq) return;
       const payload = HubBackup.build({ tools, oneEditor: editor?.profile, origin: origin(), now });
@@ -4091,8 +4225,9 @@ const BackupDialog = (() => {
       if (n !== seq) return;
       const name = `web-tool-backup-${stamp(now)}${encOn ? ".enc" : ""}.json`;
       download(out, name);
-      if (encOn) { const p1 = body.querySelector("#backup-pw1"), p2 = body.querySelector("#backup-pw2"); if (p1) p1.value = ""; if (p2) p2.value = ""; }
-      deps.state?.update(s => { s.backupAt = now.getTime(); delete s.backupSnooze; });
+      if (encOn) clearPasswords();
+      const complete = HubBackup.isCompleteBackup({ tools: allTools, hasEditor: hasEditorDb, selected: on });
+      if (complete) deps.state?.update(s => { s.backupAt = now.getTime(); delete s.backupSnooze; });
       renderReminder();
       say(T("✔ Đã tạo file {name}.", { name }) + (editor?.lost ? " " + T("{n} bản lịch sử mất nội dung nên không có trong file.", { n: I18n.num(editor.lost) }) : ""), "good");
     } catch (e) { console.error(e); if (n === seq) say(T("✖ Chưa tạo được file: {msg}", { msg: e?.message || String(e) }), "bad"); }
@@ -4107,13 +4242,16 @@ const BackupDialog = (() => {
       if (!canCrypto()) { say("✖ " + T("Trình duyệt không hỗ trợ WebCrypto ở chế độ mở này nên không giải mã được."), "bad"); return; }
       const pass = pw.value;
       if (!pass) { say(T("Hãy nhập mật khẩu."), "bad"); pw.focus(); return; }
+      const n = ++seq;
       go.disabled = true;
       say(T("Đang giải mã…"));
       try {
         const data = await HubBackup.decrypt(envelope, pass);
+        if (n !== seq) return;
         pw.value = "";
         review(data, name);
       } catch (e) {
+        if (n !== seq) return;
         go.disabled = false;
         say("✖ " + (ERRORS[e.code] ? T(ERRORS[e.code]) : e.message), "bad");
         pw.focus(); pw.select();
@@ -4221,20 +4359,24 @@ const BackupDialog = (() => {
     remindBar.hidden = false;
   }
 
-  const close = () => { seq++; repaint = null; dlg.close(); };
+  const close = () => { seq++; repaint = null; clearPasswords(); dlg.close(); };
 
   function init(d) {
     deps = d;
     document.querySelectorAll("[data-backup]").forEach(b => { b.onclick = open; });
     input.onchange = () => { const f = input.files[0]; input.value = ""; if (f) read(f); };
-    dlg.addEventListener("cancel", () => { seq++; repaint = null; });
+    dlg.addEventListener("cancel", () => { seq++; repaint = null; clearPasswords(); });
+    dlg.addEventListener("close", clearPasswords);
     dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
     I18n.onChange(() => { renderReminder(); if (dlg.open && repaint) repaint(); });
-    if (typeof indexedDB !== "undefined" && typeof indexedDB.databases === "function") {
-      indexedDB.databases().then(dbs => { hasEditorDb = dbs.some(x => x.name === "web_tool.one-editor"); renderReminder(); }).catch(() => renderReminder());
-    } else {
-      renderReminder();
-    }
+    renderReminder();
+    // Inspect One Editor contents only after the page is idle; OneEditorReader never creates or upgrades its DB.
+    const checkEditor = () => {
+      if (typeof OneEditorReader === "undefined" || typeof indexedDB === "undefined") return;
+      OneEditorReader.read().then(ed => { hasEditorDb = HubBackup.hasEditorData(ed); renderReminder(); }).catch(() => {});
+    };
+    if (window.requestIdleCallback) requestIdleCallback(checkEditor, { timeout: 3000 });
+    else setTimeout(checkEditor, 1500);
   }
 
   return { init, open, take, renderReminder };

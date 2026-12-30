@@ -37,7 +37,7 @@ Mỗi mục là `[đuôi link, câu tiếng Việt, câu tiếng Anh, từ tìm 
 
 - Kết quả phải khớp nhiều từ nhất trong câu gõ. Từ nằm trong câu mô tả nặng điểm hơn từ tìm thêm. Từ dưới 3 ký tự chỉ khớp đầu từ. Tối đa 8 kết quả, tối đa 4 của mỗi tool khi còn tool khác. Khi đang chọn bộ lọc nhóm (`cat !== "all"`), đầu danh sách hiện chú thích “Kết quả trên tất cả công cụ” kèm nút “Hiện tất cả thẻ”.
 - Nhóm `study` chỉ có trong tìm kiếm (không thêm card vào lưới `<main>`, giữ đúng quy ước `AGENTS.md`).
-- **Lối tắt tác vụ:** mỗi kết quả có nút `☆`/`★` để ghim (tối đa 8) và tự ghi tối đa 6 tác vụ mở gần đây; focus vào ô tìm trống sẽ hiện danh sách này (không tự chọn dòng đầu nên nhấn `Enter` lúc ô trống vẫn không tự nhảy trang).
+- **Lối tắt tác vụ:** mỗi kết quả có nút `☆`/`★` để ghim (tối đa 8) và tự ghi tối đa 6 tác vụ mở gần đây; khoá lưu là `tool|go|vi` (tránh trùng khi nhiều việc chung `go`, khoá cũ không khớp được bỏ qua và không chiếm chỗ). Focus vào ô tìm trống sẽ hiện danh sách này (không tự chọn dòng đầu nên nhấn `Enter` lúc ô trống vẫn không tự nhảy trang). Bấm `☆`/`★` hoặc “Xoá gần đây” giữ/trả focus về `#q` trên desktop (không bật bàn phím ảo nếu trước đó `#q` không focus trên cảm ứng).
 - `tests/tool-link-targets.test.js` kiểm mọi `?tab=`, `?calc=`, `?mode=`, `?demo=`, `?panel=` và `run:` có thật trong mã nguồn.
 - Phép One Editor cần dữ liệu thì link mở mẫu, vì trên tab trống nó chỉ báo "không có dữ liệu". Danh sách phép chạy được trên tab trống là `READY` trong script sinh.
 
@@ -51,14 +51,14 @@ Mỗi mục là `[đuôi link, câu tiếng Việt, câu tiếng Anh, từ tìm 
 |---|---|
 | FIX · điện MT | FIX Parser · Điện MT. Log có cả hai thì mời cả hai, loại nhiều hơn đứng đầu |
 | JSON, XML, HTML · YAML, TOML, JSONL · CSV, TSV · SQL `INSERT` · bảng Markdown | Data Workbench: tab Format · Chuyển đổi · Bảng CSV |
-| Mermaid, PlantUML, draw.io, DBML, D2, Structurizr, Graphviz · SQL DDL (`CREATE TABLE`) | Diagram Editor (SQL DDL tự đổi sang DBML qua `fromSql: true`) |
-| File nhị phân `.xlsx`/`.xlsm` | Data Workbench (tab Bảng CSV qua IndexedDB `web_tool.dw-handoff`) + One Editor |
+| Mermaid, PlantUML, draw.io, DBML, D2, Structurizr, Graphviz · SQL DDL (`CREATE TABLE`) | Diagram Editor (SQL DDL tự đổi sang DBML qua `fromSql: true`, báo số bảng/quan hệ và danh sách mục bỏ qua bằng `holdFlash`; Markdown/Python nhắc `create table` không bị bắt nhầm) |
+| File nhị phân `.xlsx`/`.xlsm` | Data Workbench (tab Bảng CSV qua IndexedDB `web_tool.dw-handoff`) + One Editor (chưa từng chạy One Editor thì ghi rõ cần thả lại file nếu chọn One Editor) |
 | File nhị phân khác (`.pdf`, `.docx`, ảnh, `.sqlite`, nén, folder) · URL đơn · code/log | One Editor (URL chỉ mở tab text kèm gợi ý, không tự gọi mạng) |
 | Thả 2+ file cùng lúc (tối đa 20) | 2 file `.fin` → Điện MT Diff · 2 file CSV/JSON/XML → Data Workbench Diff · 2+ log FIX → FIX Parser · 2 file code → One Editor 2 cột so sánh · nhiều file nhị phân → One Editor nhiều tab qua `handles[]` |
 
 - Văn bản đi bằng link `#pako:` của tool đích. File nhị phân và folder đi bằng handle qua IndexedDB (`FileHandoff`: `web_tool.one-editor` cho One Editor và `web_tool.dw-handoff` cho `.xlsx` sang Data Workbench).
 - Chưa từng mở One Editor, hoặc nội dung quá dài cho link: chép vào clipboard, mở One Editor và nhắc `Ctrl+V`.
-- `.env`, HAR, khoá riêng (kể cả nằm trong JSON hoặc lẫn trong nhóm nhiều file) và dòng dạng `password=…`, `token=…` **không bao giờ vào link**, vì link nằm lại trong lịch sử trình duyệt. JWT và cURL vẫn đi bằng link.
+- `.env`, HAR, khoá riêng, dòng `KEY=…` nhạy cảm, URL đơn có tham số nhạy cảm sau `?`/`&`/`#` (`password`, `passwd`, `pwd`, `token`, `access_token`, `refresh_token`, `api_key`, `apikey`, `secret`, `client_secret`…), JSON có khoá nhạy cảm mang chuỗi khác rỗng, YAML `password: …` (chỉ khi nhận là YAML) và connection string `;Password=`/`;Pwd=` **không bao giờ vào link** (kể cả lẫn trong nhóm nhiều file), vì link nằm lại trong lịch sử trình duyệt. Không bắt nhầm giá trị rỗng/`null`, `${BIẾN}`, `{{biến}}`, toàn dấu `*`, tên cột CSV, `<input type="password">`, TypeScript hay schema OpenAPI. JWT và cURL vẫn đi bằng link theo luật cũ.
 - One Editor nhận mỗi file chuyển sang đúng một lần, trong 2 phút. Bảng gợi ý tự làm mới link khi còn mở.
 - File sao lưu của chính bộ công cụ thì mở màn hình nhập lại, không mời mở bằng Data Workbench.
 - Đuôi `.txt` không nói gì về nội dung nên bị bỏ qua khi nhận dạng.
@@ -76,9 +76,9 @@ Khi có dữ liệu cá nhân trong `localStorage`, `TodayPersonal.collect` hi�
 
 - `storage-registry.js` khai báo khoá nào thuộc tool nào, khoá có tiền tố dài nhất thắng. `tests/hub-backup.test.js` quét `src/` và `study/`, tool mới quên khai thì test đỏ.
 - Giá trị được chép nguyên chuỗi, không parse. Cache tải lại được thì bỏ qua (`skip`).
-- **Đồng hồ dung lượng:** hộp thoại hiển thị tổng dung lượng `localStorage` đang dùng (UTF-16 byte so với mức ~5 MB, tách rõ cache) và dung lượng IndexedDB ước tính qua `navigator.storage.estimate()`.
-- **Nhắc sao lưu định kỳ:** ghi mốc `backupAt` sau mỗi lần tải file; khi có dữ liệu cá nhân (`own: true` hoặc `study`, hoặc DB One Editor) mà chưa từng sao lưu hoặc đã ≥ 14 ngày, hiện thanh nhắc gọn có nút “⬇ Sao lưu ngay” và “Nhắc lại sau 7 ngày” (`backupSnooze`).
-- **Mã hoá mật khẩu (opt-in):** mặc định xuất JSON không mã hoá (có cảnh báo). Có tuỳ chọn đặt mật khẩu (≥ 8 ký tự) mã hoá AES-GCM 256 / PBKDF2-SHA-256 600.000 vòng (`Crypt` của One Editor) thành file `.enc.json` vẫn giữ `"app": "web_tool.hub"` ở vỏ để kéo-thả nhận ra ngay.
+- **Đồng hồ dung lượng:** hộp thoại hiển thị tổng dung lượng `localStorage` đang dùng theo **số ký tự** (`khoá + giá trị`, khớp cách đo ~5,2 triệu ký tự của Chrome — không nhân 2 UTF-16, tách rõ cache) và dung lượng IndexedDB ước tính qua `navigator.storage.estimate()`.
+- **Nhắc sao lưu định kỳ:** khi có dữ liệu cá nhân thật (bỏ qua khoá chỉ là cài đặt giao diện khai báo `prefs` trong `storage-registry.js`, giá trị rỗng, và DB One Editor chỉ có `prefs` — đọc sau khi trang rảnh, không tạo/nâng cấp DB) mà chưa từng sao lưu hoặc đã ≥ 14 ngày, hiện thanh nhắc gọn có nút “⬇ Sao lưu ngay” và “Nhắc lại sau 7 ngày” (`backupSnooze`). File sao lưu vẫn chứa đủ các khoá cài đặt như cũ. Chỉ cập nhật mốc `backupAt` và xoá `backupSnooze` khi chọn đủ mọi nhóm có dữ liệu cá nhân (không tính “Lịch sử file”); sao lưu một phần vẫn tải file bình thường.
+- **Mã hoá mật khẩu (opt-in):** mặc định xuất JSON không mã hoá (có cảnh báo). Có tuỳ chọn đặt mật khẩu (≥ 8 ký tự) mã hoá AES-GCM 256 / PBKDF2-SHA-256 600.000 vòng (`Crypt` của One Editor) thành file `.enc.json` vẫn giữ `"app": "web_tool.hub"` ở vỏ để kéo-thả nhận ra ngay. Mật khẩu được xoá khỏi mọi ô nhập ngay khi hộp thoại đóng (Esc, bấm nền, nút Đóng).
 - One Editor đi bằng file profile của chính nó, không kèm key Google Drive. Nhập lại phần này gồm 2 bước: tải profile từ hộp thoại, rồi mở bằng nút nhập trong One Editor.
 - Nhập: chọn từng nhóm, mặc định không ghi đè giá trị khác. Bộ nhớ đầy giữa chừng thì trả lại nguyên trạng: xoá hết khoá vừa đổi rồi mới ghi lại giá trị cũ. Giá trị nào vẫn không ghi lại được thì tải về thành file `web-tool-rescue-….json`. Có nút hoàn tác; khoá mà tool vừa sửa sau lúc nhập thì giữ giá trị mới.
 - Hộp thoại báo khi One Editor còn thay đổi chưa ghi xong, hoặc còn tab file chưa lưu: hai phần này không có trong file.

@@ -1,8 +1,7 @@
 // Giao diện 2 tab "Con số cần nhớ" và "Ma trận so sánh" trên study.html (nạp lười *-diagram.js).
 const StudyDiagramSearchView = (() => {
-  const S = StudyDiagramSearch;
+  const S = StudyDiagramSearch, R = StudyDiagramSearchRender;
   const KINDS = [["all", "Tất cả"], ["pct", "% Tỷ lệ"], ["time", "Thời hạn"], ["money", "Tiền / Vốn"], ["count", "Số lượng"]];
-  const KIND_LABEL = { pct: "%", time: "Thời hạn", money: "Tiền", count: "Số lượng" };
   const PAGE_SIZE = 60;
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -26,7 +25,7 @@ const StudyDiagramSearchView = (() => {
 
   function mount(cfg) {
     const { panel, status, errorBox, input, codes, paths = [] } = cfg;
-    let mode = "questions", loadPromise = null, numbers = null, matrices = null;
+    let mode = "questions", loadPromise = null, loadFailed = [], numbers = null, matrices = null;
     let kind = "all", codeFilter = "", codesFilter = null, masked = false, shown = 0, matches = [];
 
     const head = el("div", "ds-head");
@@ -74,7 +73,10 @@ const StudyDiagramSearchView = (() => {
       maskBtn.classList.toggle("is-on", masked);
       maskBtn.textContent = masked ? "👁 Hiện tất cả số" : "🙈 Che con số";
       list.classList.toggle("ds-masked", masked);
-      if (!masked) list.querySelectorAll(".ds-rev").forEach(n => n.classList.remove("ds-rev"));
+      list.querySelectorAll(".ds-num-row").forEach(row => {
+        if (!masked) row.classList.remove("ds-rev");
+        R.syncRowMask(row, masked);
+      });
     };
 
     tools.append(kindWrap, sel, maskBtn);
@@ -88,15 +90,20 @@ const StudyDiagramSearchView = (() => {
     moreWrap.append(moreBtn);
     panel.replaceChildren(head, list, moreWrap);
 
+    function syncError() {
+      errorBox.hidden = !loadFailed.length;
+      if (loadFailed.length) errorBox.textContent = `Không tải được sơ đồ: ${loadFailed.join(", ")}.`;
+    }
+
     function ensureLoaded() {
       if (numbers && matrices) return Promise.resolve();
-      if (loadPromise) return loadPromise;
-      status.hidden = false;
+      if (loadPromise) { if (mode !== "questions") status.hidden = false; return loadPromise; }
+      if (mode !== "questions") status.hidden = false;
       let done = 0;
-      status.textContent = `Đang tải dữ liệu sơ đồ 0/${codes.length} môn…`;
+      if (mode !== "questions") status.textContent = `Đang tải dữ liệu sơ đồ 0/${codes.length} môn…`;
       loadPromise = Promise.all(codes.map(c => loadOne(c).then(r => {
         done++;
-        status.textContent = `Đang tải dữ liệu sơ đồ ${done}/${codes.length} môn…`;
+        if (mode !== "questions") status.textContent = `Đang tải dữ liệu sơ đồ ${done}/${codes.length} môn…`;
         return r;
       }))).then(results => {
         const okMap = {}, failed = [];
@@ -106,84 +113,19 @@ const StudyDiagramSearchView = (() => {
         }
         numbers = S.buildNumbersIndex(okMap);
         matrices = S.buildMatricesIndex(okMap);
-        errorBox.hidden = !failed.length;
-        if (failed.length) errorBox.textContent = `Không tải được sơ đồ: ${failed.join(", ")}.`;
+        loadFailed = failed;
+        if (mode === "questions") return;
+        syncError();
         status.hidden = true;
         render();
       });
       return loadPromise;
     }
 
-    function renderNumItem(it) {
-      const row = el("div", "ds-num-row");
-      const val = el("span", "ds-num-val", it.value);
-      const body = el("div", "ds-num-body");
-      body.append(el("div", "ds-num-meaning", it.meaning));
-      const meta = el("div", "ds-num-meta");
-      meta.append(el("span", "gs-st is-new", KIND_LABEL[it.kind] || it.kind));
-      if (it.topic) meta.append(el("span", "ds-num-topic", it.topic));
-      it.codes.forEach(c => {
-        const a = el("a", "btn gs-chip", c);
-        const ref = it.q || it.kw;
-        a.href = ref ? `study/${c}.html#browse&q=${encodeURIComponent(ref)}` : `study/${c}-flowchart.html`;
-        a.title = ref ? `Xem câu gốc trong ${c}` : `Mở sơ đồ ${c}`;
-        meta.append(a);
-      });
-      body.append(meta);
-      row.append(val, body);
-      row.addEventListener("click", e => {
-        if (!masked || e.target.closest("a")) return;
-        row.classList.toggle("ds-rev");
-      });
-      return row;
-    }
-
-    function renderMatrixItem(m) {
-      const det = el("details", "ds-mat");
-      const sum = el("summary", "ds-mat-sum");
-      sum.append(el("span", "ds-mat-title", m.label), el("span", "btn gs-chip", m.code));
-      if (m.topic) sum.append(el("span", "ds-num-topic", m.topic));
-      const wrap = el("div", "ds-mat-wrap");
-      const tbl = el("table", "ds-mat-tbl");
-      const thead = document.createElement("thead"), htr = document.createElement("tr");
-      htr.append(el("th", "", m.rowHead), ...m.cols.map(c => el("th", "", c)));
-      thead.append(htr);
-      const tbody = document.createElement("tbody");
-      const notes = [];
-      for (const r of m.rows) {
-        const tr = document.createElement("tr");
-        tr.append(el("th", "", r.h || ""));
-        for (const cell of (r.cells || [])) {
-          const td = el("td", "", cell?.t || "");
-          if (Array.isArray(cell?.q) && cell.q[0]) {
-            const a = el("a", "ds-cell-ref", " ↗");
-            a.href = `study/${m.code}.html#browse&q=${encodeURIComponent(cell.q[0])}`;
-            a.title = "Xem câu căn cứ";
-            td.append(a);
-          }
-          tr.append(td);
-        }
-        if (r.note) notes.push(`${r.h ? r.h + ": " : ""}${r.note}`);
-        tbody.append(tr);
-      }
-      tbl.append(thead, tbody);
-      wrap.append(tbl);
-      const fcLink = el("a", "btn sm ds-fc-link", `Mở trong Flowchart ${m.code} →`);
-      fcLink.href = `study/${m.code}-flowchart.html`;
-      det.append(sum, wrap);
-      if (notes.length) {
-        const ul = el("ul", "ds-mat-notes");
-        notes.forEach(t => ul.append(el("li", "", t)));
-        det.append(ul);
-      }
-      det.append(fcLink);
-      return det;
-    }
-
     function appendMore() {
       const next = matches.slice(shown, shown + PAGE_SIZE);
       const frag = document.createDocumentFragment();
-      for (const it of next) frag.append(mode === "numbers" ? renderNumItem(it) : renderMatrixItem(it));
+      for (const it of next) frag.append(mode === "numbers" ? R.renderNumItem(it, () => masked) : R.renderMatrixItem(it));
       list.append(frag);
       shown += next.length;
       const rem = matches.length - shown;
@@ -197,6 +139,8 @@ const StudyDiagramSearchView = (() => {
       kindWrap.hidden = maskBtn.hidden = mode !== "numbers";
       list.classList.toggle("ds-masked", mode === "numbers" && masked);
       if (!numbers || !matrices) { ensureLoaded(); return; }
+      syncError();
+      status.hidden = true;
       const q = input.value.trim();
       const f = { code: codeFilter, codes: codesFilter, kind };
       matches = mode === "numbers" ? S.filterNumbers(numbers, q, f) : S.filterMatrices(matrices, q, f);
@@ -210,8 +154,8 @@ const StudyDiagramSearchView = (() => {
 
     function setMode(next) {
       mode = next;
-      if (mode === "questions") { panel.hidden = true; status.hidden = true; }
-      else render();
+      if (mode === "questions") { panel.hidden = true; return; }
+      render();
     }
 
     return { setMode, render, getMode: () => mode };

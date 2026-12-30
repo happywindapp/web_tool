@@ -1,6 +1,6 @@
 // Chế độ "Ôn nước rút" trước ngày thi (study/review.html?mode=sprint): gộp ưu tiên sai ≥ 2× → chưa chắc → đã đánh dấu, loại trùng qHash, hỗ trợ In PDF 1 tờ ôn tủ.
 const ReviewSprint = (() => {
-  const { el } = ReviewCommon, SP = StudyProgress;
+  const { el, readWrongOrHistory, codesForHash, answerKey } = ReviewCommon;
 
   function buildList(codes, now) {
     const byKey = new Map();
@@ -12,7 +12,7 @@ const ReviewSprint = (() => {
     };
     for (const slug of slugs) {
       const code = ReviewCommon.codeOf(slug);
-      const wmap = SP.readWrongMap(`study.${slug}.wrong`) || {};
+      const wmap = readWrongOrHistory(slug, now);
       for (const [k, v] of Object.entries(wmap)) {
         if (!v || !(Number(v.miss) > 0)) continue;
         if (v.miss >= 2 || v.unsure) {
@@ -22,13 +22,15 @@ const ReviewSprint = (() => {
           if (v.unsure) it.unsure = true;
         }
       }
-      if (typeof StudyBookmarks !== "undefined") {
-        for (const [k, v] of Object.entries(StudyBookmarks.read(slug))) {
-          const it = ensure(k);
-          if (!it.codes.includes(code)) it.codes.push(code);
-          it.bookmarked = true;
-          if (!it.note && v?.note) it.note = String(v.note);
-        }
+    }
+    if (typeof StudyBookmarks !== "undefined") {
+      for (const [k, v] of Object.entries(StudyBookmarks.readAll())) {
+        const bmCodes = codesForHash(k, v?.slug).filter(c => c !== "HUB" && (!allow || allow.has(c.toLowerCase())));
+        if (!bmCodes.length) continue;
+        const it = ensure(k);
+        for (const c of bmCodes) if (!it.codes.includes(c)) it.codes.push(c);
+        it.bookmarked = true;
+        if (!it.note && v?.note) it.note = String(v.note);
       }
     }
     const items = [...byKey.values()];
@@ -39,31 +41,36 @@ const ReviewSprint = (() => {
     return items;
   }
 
+  function showEmpty(root) {
+    const card = el("div", "card");
+    card.append(
+      el("h2", "", "🔥 Chưa có câu nào để ôn nước rút"),
+      el("p", "muted", "Khi bạn có câu sai ≥ 2×, câu đánh dấu Chưa chắc, hoặc câu ★ Đã lưu, chúng sẽ tự xuất hiện tại đây.")
+    );
+    const home = el("a", "btn main lg", "← Về trang Ôn tập");
+    home.href = "../study.html";
+    card.append(home);
+    root.replaceChildren(card);
+  }
+
   async function start(root, { codes = [] } = {}) {
     root.replaceChildren(el("p", "muted", "Đang tổng hợp bộ câu hỏi ôn nước rút…"));
     const allItems = buildList(codes, Date.now());
     let limit = 50, viewMode = "sheet";
 
-    if (!allItems.length) {
-      const card = el("div", "card");
-      card.append(
-        el("h2", "", "🔥 Chưa có câu nào để ôn nước rút"),
-        el("p", "muted", "Khi bạn có câu sai ≥ 2×, câu đánh dấu Chưa chắc, hoặc câu ★ Đã lưu, chúng sẽ tự xuất hiện tại đây.")
-      );
-      const home = el("a", "btn main lg", "← Về trang Ôn tập");
-      home.href = "../study.html";
-      card.append(home);
-      root.replaceChildren(card);
-      return;
-    }
+    if (!allItems.length) return showEmpty(root);
 
     const loadCodes = [...new Set(allItems.flatMap(it => it.codes))];
     const banks = {};
     await Promise.all(loadCodes.map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
     const resolved = allItems.map(it => {
       const q = it.codes.map(c => banks[c]?.get(it.key)).find(Boolean);
-      return q ? { ...it, q } : null;
+      if (!q) return null;
+      const ak = answerKey(q);
+      const matchCodes = it.codes.filter(c => { const cq = banks[c]?.get(it.key); return cq && answerKey(cq) === ak; });
+      return matchCodes.length ? { ...it, codes: matchCodes, q } : null;
     }).filter(Boolean);
+    if (!resolved.length) return showEmpty(root);
 
     const bar = el("div", "bm-bar no-print");
     const selN = el("select");

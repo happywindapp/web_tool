@@ -55,7 +55,7 @@ function LineEditor(textarea, { draftKey = "", onChange = null, highlight = null
   if (draftKey && !textarea.value) textarea.value = Store.get("draft." + draftKey, "");
   paint();
 
-  function set(text) { textarea.value = text; paint(); saveDraft(); }
+  function set(text, persist = true) { textarea.value = text; paint(); if (persist) saveDraft(); }
 
   function jump(line) {
     const lines = textarea.value.split("\n");

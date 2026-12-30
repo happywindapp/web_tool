@@ -54,7 +54,13 @@ const StudyExamResult = (() => {
         box.textContent = `Đã khắc phục ${info.cleared} câu` + (info.waiting ? ` · ${info.waiting} câu hẹn ôn lại từ ngày mai` : "") + ` · Còn lại ${info.remaining} câu cần ôn`;
         box.classList.toggle("done", info.remaining === 0);
       }
-      $("again").textContent = r.mode === "practice" ? "Luyện tiếp 20 câu" : r.mode === "drill" && wrongN > 0 ? "Luyện tiếp câu sai" : "Làm đề mới";
+      const nCustom = r.custom ? (Number(r.custom.count) || r.qs.length) : 0;
+      $("again").textContent = r.custom
+        ? (r.mode === "practice" ? `Luyện tiếp ${nCustom} câu` : `Làm lại đề tùy chỉnh (${nCustom} câu)`)
+        : r.mode === "custom" ? "Về màn bắt đầu"
+        : r.mode === "practice" ? "Luyện tiếp 20 câu"
+        : r.mode === "drill" && wrongN > 0 ? "Luyện tiếp câu sai"
+        : "Làm đề mới";
     }
 
     function topicRow([t, [ok, c]]) {

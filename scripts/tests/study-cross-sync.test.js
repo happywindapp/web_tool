@@ -51,6 +51,19 @@ describe("Phase 04 — StudyCrossSync & Unified StudyBookmarks", () => {
     assert.deepEqual({ ...env.StudyProgress.readWrongMap("study.ps.wrong") }, {}, "không tự thêm câu sai vào môn chưa theo dõi");
   });
 
+  it("M5: propagate hỗ trợ tham số excludeSlugs để tránh ghi đúp", () => {
+    const day1 = new Date(2026, 11, 20, 10).getTime();
+    const env = makeEnv({
+      "study.ps.wrong": JSON.stringify({ k1: { miss: 1, streak: 0, lastAt: day1, dueAt: 0 } }),
+      "study.qlq.wrong": JSON.stringify({ k1: { miss: 1, streak: 0, lastAt: day1, dueAt: 0 } }),
+      "study.mgck.wrong": JSON.stringify({ k1: { miss: 1, streak: 0, lastAt: day1, dueAt: 0 } })
+    });
+    env.StudyCrossSync.propagate("", [{ k: "k1", ok: false }], day1 + 1000, ["ps", "qlq"]);
+    assert.equal(env.StudyProgress.readWrongMap("study.ps.wrong").k1.miss, 1);
+    assert.equal(env.StudyProgress.readWrongMap("study.qlq.wrong").k1.miss, 1);
+    assert.equal(env.StudyProgress.readWrongMap("study.mgck.wrong").k1.miss, 2);
+  });
+
   it("StudyBookmarks tự gộp key cũ study.<slug>.bookmarks sang study.hub.bookmarks không mất ghi chú", () => {
     const env = makeEnv({
       "study.pl-ck-ttck.bookmarks": JSON.stringify({ "k1": { at: 100, note: "ghi chú cũ" } }),

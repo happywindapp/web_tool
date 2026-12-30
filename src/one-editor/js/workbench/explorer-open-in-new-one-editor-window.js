@@ -36,14 +36,21 @@ const NewWindow = (() => {
       if (perm !== "granted" && ask) perm = await it.handle.requestPermission(opts).catch(() => "denied");
       (perm === "granted" ? ok : need).push(it);
     }
+    const dirs = ok.filter(x => x.dir), dir = dirs[0], extraDirs = dirs.slice(1), files = [];
+    for (const x of ok.filter(x => !x.dir)) try { files.push({ file: await x.handle.getFile(), handle: x.handle }); } catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: x.handle.name, msg: e.message }), "bad"); }
+    if (dir) Explorer.setRoot(LocalFs.fromHandle(dir.handle));
+    if (files.length) await FileOpen.openMany(files, 0);
+    // Keep permission and extra-folder notices visible after openMany overwrites the status bar.
+    const extraNames = extraDirs.length ? extraDirs.slice(0, 3).map(x => x.handle.name).join(", ") + (extraDirs.length > 3 ? ` (+${extraDirs.length - 3})` : "") : "";
+    const extraNote = extraDirs.length ? T("Chỉ mở 1 folder gốc “{name}” — không mở: {rest}.", { name: dir.handle.name, rest: extraNames }) : "";
     if (need.length) {
       const msg = need.length === 1 ? T("Bấm vào đây để mở “{name}” (trình duyệt cần bạn cho phép).", { name: need[0].handle.name }) : T("Bấm vào đây để mở {n} mục (trình duyệt cần bạn cho phép).", { n: need.length });
-      StatusBar.msg(msg, "warn", () => adoptMany(need, true), T("Bấm để cho phép đọc"));
+      StatusBar.msg(extraNote ? msg + " " + extraNote : msg, "warn", () => adoptMany(need, true), T("Bấm để cho phép đọc"));
+    } else if (extraNote) {
+      StatusBar.msg(extraNote, "warn");
+    } else if (dir && !files.length) {
+      StatusBar.msg(T("Đã mở folder “{name}”.", { name: dir.handle.name }), "good");
     }
-    const dir = ok.find(x => x.dir), files = [];
-    for (const x of ok.filter(x => !x.dir)) try { files.push({ file: await x.handle.getFile(), handle: x.handle }); } catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: x.handle.name, msg: e.message }), "bad"); }
-    if (dir) { Explorer.setRoot(LocalFs.fromHandle(dir.handle)); if (!files.length) StatusBar.msg(T("Đã mở folder “{name}”.", { name: dir.handle.name }), "good"); }
-    if (files.length) await FileOpen.openMany(files, 0);
   }
 
   async function take() {

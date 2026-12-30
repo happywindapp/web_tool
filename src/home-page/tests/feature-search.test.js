@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT, load } = require("./load-home-modules.js");
+const { ROOT, load, plain } = require("./load-home-modules.js");
 const { ask, demoKeys } = require("./tool-link-targets.js");
 
 const { TOOL_CARDS, FEATURES_OTHER, FEATURES_GENERATED, FeatureSearch: F } = load(["js/data/tool-cards.js", "js/data/feature-list-other-tools.js", "js/data/feature-list-generated.js", "js/model/feature-search.js"], ["TOOL_CARDS", "FEATURES_OTHER", "FEATURES_GENERATED", "FeatureSearch"]);
@@ -124,4 +124,17 @@ test("study exams, flowcharts, review and games are searchable directly", () => 
   assert.equal(find("trò chơi ôn tập")[0]?.go, "study/game.html");
   assert.equal(find("ôn câu sai lặp lại ngắt quãng")[0]?.go, "study/review.html?mode=wrong");
   assert.equal(find("sơ đồ phái sinh")[0]?.go, "study/PS-flowchart.html");
+});
+
+test("H1: every feature entry has a unique opKey that survives HomeState.clean", () => {
+  const { HomeState } = load(["js/model/home-state.js"], ["HomeState"]);
+  const ops = entries.filter(e => !e.isTool);
+  const keys = ops.map(e => F.opKey(e));
+  assert.equal(new Set(keys).size, ops.length, "duplicate opKeys found");
+  const ids = Object.keys(TOOL_CARDS);
+  for (const k of keys) {
+    const cleaned = plain(HomeState.clean({ pinOps: [k], recentOps: [[k, 123]] }, ids));
+    assert.deepEqual(cleaned.pinOps || [], [k], `pinOp dropped: ${k} (${k.length})`);
+    assert.deepEqual((cleaned.recentOps || []).map(x => x[0]), [k], `recentOp dropped: ${k}`);
+  }
 });

@@ -99,7 +99,7 @@ test("the file handoff still matches One Editor's own code", () => {
   const dw = fs.readFileSync(path.join(ROOT, "../data-workbench/js/core/file-handoff-receiver.js"), "utf8");
   assert.ok(dw.includes(`DB = "${FileHandoff.DW_DB}"`) && dw.includes(`KEY = "${FileHandoff.KEY}"`) && dw.includes(`MAX_AGE = ${FileHandoff.MAX_AGE}`));
   const de = fs.readFileSync(path.join(ROOT, "../diagram-editor/js/ui/share-links.js"), "utf8");
-  assert.ok(de.includes("p.fromSql === true") && de.includes("DbmlSql.fromSql"));
+  assert.ok(de.includes("p.fromSql === true") && de.includes("DbmlSql.importSql"));
 });
 
 test("route: SQL DDL → DBML, SQL INSERT / Markdown table → Convert, plain URL → One Editor", () => {
@@ -162,4 +162,90 @@ test("routeMany chooses diff, merge or multi-tab, and keeps secrets out of links
 
   assert.match(R.routeManyFiles(["a.pdf", "b.pdf"]).label, /PDF/);
   assert.match(R.routeManyFiles(["a.png", "b.jpg"]).label, /hình ảnh/);
+});
+
+test("M1: blocks URL params, JSON keys, YAML keys and connection strings with real secrets without false positives", () => {
+  const blocked = [
+    "https://example.com/login?password=myRealPass",
+    "https://example.com/api?page=1&passwd=abc",
+    "https://example.com/api?page=1&pwd=abc",
+    "https://example.com/auth?token=tok_12345",
+    "https://example.com/cb#access_token=xyz987",
+    "https://example.com/cb#/login?refresh_token=ref123",
+    "https://example.com/api?api_key=k123",
+    "https://example.com/api?apikey=k456",
+    "https://example.com/api?client_secret=sec789",
+    "https://example.com/api?secret=s1",
+    '{"user": "demo", "password": "realPassword"}',
+    '{"auth": {"api_key": "sk-demo-12345"}}',
+    '{"access_token": "abc", "refresh_token": "def"}',
+    '{"client_secret": "s999"}',
+    "host: db.local\nport: 5432\npassword: myYamlPassword",
+    "service:\n  api_key: myKey123\n  enabled: true",
+    "Server=localhost;Database=app;User Id=sa;Password=MyPass123;",
+    "Data Source=host;Initial Catalog=db;Pwd=secret99",
+  ];
+  for (const text of blocked) {
+    const r = R.route(text);
+    assert.equal(r.secret, true, "expected secret: " + text);
+    assert.deepEqual(plain(r.targets.map(t => t.tool)), ["one-editor"], text);
+  }
+
+  const allowed = [
+    "https://example.com/login?password=",
+    "https://example.com/api?token=${API_TOKEN}",
+    "https://example.com/api?api_key={{API_KEY}}",
+    "https://example.com/api?password=****",
+    "https://example.com/api?token=null",
+    '{"password": "", "token": null, "api_key": "${KEY}", "secret": "{{SEC}}", "passwd": "****"}',
+    "host: db.local\npassword:\ntoken: null\napi_key: ${API_KEY}\nsecret: {{SECRET}}\npasswd: ******",
+    "Server=localhost;Database=app;Password=;\n",
+    "Server=localhost;Database=app;Password=${DB_PWD};",
+    "Server=localhost;Database=app;Pwd=****;",
+    "interface Login {\n  username: string;\n  password: string;\n  token: string;\n}",
+    "id,password,token,api_key\n1,demo,abc,xyz",
+    '<input type="password" name="pw">',
+    "openapi: 3.0.3\ninfo:\n  title: Demo\ncomponents:\n  schemas:\n    Login:\n      properties:\n        password:\n          type: string\n          example: sample-pass",
+    '{"openapi":"3.0.0","info":{"title":"Demo"},"components":{"schemas":{"Login":{"properties":{"password":{"type":"string","example":"sample"}}}}}}',
+    "curl -H 'Authorization: Bearer tok_demo' 'https://example.com/api?api_key=demo123'",
+    "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc",
+  ];
+  for (const text of allowed) {
+    assert.ok(!R.route(text).secret, "unexpected secret: " + text);
+  }
+
+  const manyUrl = R.routeMany([{ name: "a.txt", text: "hello" }, { name: "b.txt", text: "https://example.com/cb#access_token=abc123" }]);
+  assert.equal(manyUrl.secret, true);
+  assert.deepEqual(plain(manyUrl.targets.map(t => t.tool)), ["one-editor"]);
+
+  const manyJson = R.routeMany([{ name: "a.json", text: '{"a":1}' }, { name: "b.json", text: '{"password":"real"}' }]);
+  assert.equal(manyJson.secret, true);
+  assert.deepEqual(plain(manyJson.targets.map(t => t.tool)), ["one-editor"]);
+
+  // Performance check: 1.5 MB adversarial text finishes quickly (linear regex).
+  const big = '{"password":"' + "a".repeat(1.5 * 1024 * 1024) + "\n" + ';password='.repeat(1000);
+  const t0 = performance.now();
+  R.route(big);
+  assert.ok(performance.now() - t0 < 500, "route took too long on 1.5 MB text");
+});
+
+test("N2: Markdown/Python containing CREATE TABLE is not routed as SQL DDL, while real SQL scripts are", () => {
+  const md = "# Database guide\n\nExample:\n\n```sql\nCREATE TABLE users (\n  id INT PRIMARY KEY\n);\n```";
+  assert.notEqual(R.route(md).label, "SQL DDL (CREATE TABLE)");
+  assert.equal(R.route(md).targets[0].tool, "one-editor");
+
+  const py = "import sqlite3\nconn = sqlite3.connect(':memory:')\nconn.execute('CREATE TABLE users (id INT)')\n";
+  assert.notEqual(R.route(py).label, "SQL DDL (CREATE TABLE)");
+  assert.equal(R.route(py).targets[0].tool, "one-editor");
+
+  const mdNoFence = "Notes on schema design:\n\nCreate a table below:\nCREATE TABLE users (\n  id INT\n);";
+  assert.notEqual(R.route(mdNoFence).label, "SQL DDL (CREATE TABLE)");
+
+  const sqlWithComments = "-- migration 01\n/* create tables */\nCREATE TABLE users (\n  id INT PRIMARY KEY\n);";
+  assert.equal(R.route(sqlWithComments).label, "SQL DDL (CREATE TABLE)");
+  assert.equal(R.route(sqlWithComments).targets[0].tool, "diagram-editor");
+
+  const sqlInsertFirst = "-- seed then ddl\nINSERT INTO log (msg) VALUES ('start');\nCREATE TABLE users (\n  id INT PRIMARY KEY\n);";
+  assert.equal(R.route(sqlInsertFirst).label, "SQL DDL (CREATE TABLE)");
+  assert.equal(R.route(sqlInsertFirst).targets[0].tool, "diagram-editor");
 });

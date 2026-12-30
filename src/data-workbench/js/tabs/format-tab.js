@@ -124,23 +124,23 @@
   const showName = () => { $("fmt-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
 
   // New content drops the old result, so a write-back can never put the previous file over it.
-  function load(name, text) {
+  function load(name, text, persist = true) {
     fileName = name; logSeen.text = null;
     last = null; model = null; lastKind = "";
     out.show("", { key: "", reversible: false, lossy: true });
     paintTree(""); $("fmt-info").textContent = "";
-    ed.set(text);
+    ed.set(text, persist);
     showName();
     check();
   }
 
   const onFile = f => Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
 
-  function demo(name) {
+  function demo(name, persist = true) {
     const d = DEMOS.format[name];
     if (!d) return;
     if (name === "nested") $("fmt-nested").checked = true;
-    load(d.name, d.text);
+    load(d.name, d.text, persist);
     if (name === "schema") {
       $("fmt-schema-bar").hidden = false;
       $("fmt-sc-text").value = d.text;
@@ -216,7 +216,7 @@
     });
     $("fmt-demo").onchange = e => { Workbench.demo("format", e.target.value); e.target.value = ""; };
     Workbench.bindSendTo($("fmt-send"), "format", () => out.value ? { text: out.value, kind: lastKind } : null);
-    if (ed.value.trim()) check(); else demo("json");
+    if (ed.value.trim()) check(); else demo("json", false);
   }
 
   Workbench.register("format", {
