@@ -86,9 +86,9 @@ const SqlInsertReader = (() => {
         }
         toks.push({ t: "num", v: src.slice(start, i), start, end: i, line }); continue;
       }
-      if (/[A-Za-z_$]/.test(c)) {
+      if (/[\p{L}_$]/u.test(c)) {
         const start = i;
-        while (i < len && /[\w$]/.test(src[i])) i++;
+        while (i < len && /[\w$\p{L}\p{M}]/u.test(src[i])) i++;
         toks.push({ t: "word", v: src.slice(start, i), start, end: i, line }); continue;
       }
       toks.push({ t: "other", v: c, start: i, end: i + 1, line }); i++;

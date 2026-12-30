@@ -225,27 +225,37 @@ function tableCompareFactory() {
     if (!o.keys.length || missing.length) throw Object.assign(new Error(o.keys.length ? "missing key column: " + missing.join(", ") : "no key column"), { code: o.keys.length ? "missing" : "nokey", missing });
     return { kl, kr };
   }
+  // Right column of the left column l: a repeated name pairs with the same repeat on the right.
+  function rightOf(L, R, l, o) {
+    const name = L.cols[l], want = mapRightName(name, o.colMap), low = String(want).toLowerCase();
+    let nth = 0;
+    for (let i = 0; i < l; i++) if (L.cols[i] === name) nth++;
+    const at = test => R.cols.reduce((a, c, i) => { if (test(c)) a.push(i); return a; }, []), exact = at(c => c === want);
+    return (exact.length ? exact : at(c => String(c).toLowerCase() === low))[nth] ?? -1;
+  }
   // Columns compared: the picked ones, else every column in both tables (incl. colMap pairs) that is not a key.
-  function cmpCols(L, R, o) {
-    const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
-    const out = [], seenL = new Set();
+  function cmpCols(L, R, o, kl, kr) {
+    const out = [], seenL = new Set(kl);
     for (const [ln, rn] of (o.colMap || [])) {
-      if (isKey(ln)) continue;
       const l = idx(L.cols, ln), r = idx(R.cols, rn);
-      if (l >= 0 && r >= 0) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
+      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
     }
-    for (const name of (o.cols.length ? o.cols : L.cols)) {
-      if (isKey(name)) continue;
-      const l = idx(L.cols, name), r = idx(R.cols, mapRightName(name, o.colMap));
-      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name, key: name, l, r }); seenL.add(l); }
+    const wanted = o.cols.length ? o.cols.flatMap(n => { const c = L.cols[idx(L.cols, n)]; return L.cols.flatMap((x, i) => x === c ? [i] : []); }) : L.cols.map((_, i) => i);
+    for (const l of wanted) {
+      if (seenL.has(l)) continue;
+      const r = rightOf(L, R, l, o), name = L.cols[l];
+      if (r >= 0 && !kr.includes(r)) { out.push({ name, key: name, l, r }); seenL.add(l); }
     }
     return out;
   }
 
-  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings }.
+  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings, skipped }.
   function compare(L, R, o) {
     const ext = hasExt(o);
-    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o);
+    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o, kl, kr);
+    // Columns nobody compared; none when the user picked the columns.
+    const left = (cols, used) => o.cols.length ? [] : cols.filter((_, i) => !used.has(i));
+    const skipped = { L: left(L.cols, new Set([...kl, ...cmp.map(c => c.l)])), R: left(R.cols, new Set([...kr, ...cmp.map(c => c.r)])) };
     const warnings = [], warnSeen = new Set();
     const addWarn = (side, col, kind, sample) => {
       const k = `${side}|${col}|${kind}|${sample}`;
@@ -316,7 +326,7 @@ function tableCompareFactory() {
     const stats = ext
       ? { ...st, pairs: st.same + st.approx + st.diff, tolMatched, normMatched, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length }
       : { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
-    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings };
+    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings, skipped };
   }
 
   // Result rows of one filter (indexes into the result).

@@ -121,3 +121,41 @@ test("dbml-near: preserves original table node indices (t{i}) when filtered", ()
   const dot = DbmlToDot.build(db, { group: "near:1:orphan_log" });
   assert.match(dot, /\bt6 \[label=/);
 });
+
+test("dbml-near + diff: filters union graph so connected dropped tables stay visible while distant dropped tables are hidden", () => {
+  const db = parseDbml(SCHEMA);
+  const diff = {
+    tables: [
+      {
+        name: "old_order_notes",
+        state: "drop",
+        a: {
+          schema: "",
+          name: "old_order_notes",
+          cols: [{ name: "id", type: "int", notNull: true }, { name: "order_id", type: "int", notNull: true }],
+          fks: [{ cols: ["order_id"], toSchema: "", toTable: "orders", toCols: ["id"] }],
+        },
+      },
+      {
+        name: "far_deleted",
+        state: "drop",
+        a: {
+          schema: "",
+          name: "far_deleted",
+          cols: [{ name: "id", type: "int", notNull: true }],
+          fks: [],
+        },
+      },
+    ],
+  };
+  const vis = [...DbmlToDot.visibleTables(db, "near:1:orders", diff)].sort();
+  assert.deepEqual(vis, ["core.users", "public.items", "public.old_order_notes", "public.orders"]);
+
+  const dot = DbmlToDot.build(db, { group: "near:1:orders", diff });
+  assert.ok(dot.includes("− old_order_notes"), "connected dropped table should remain visible");
+  assert.ok(!dot.includes("far_deleted"), "distant dropped table should be filtered out");
+
+  // Filtering centered on a dropped table itself also works on the union graph.
+  const visDropped = [...DbmlToDot.visibleTables(db, "near:1:old_order_notes", diff)].sort();
+  assert.deepEqual(visDropped, ["public.old_order_notes", "public.orders"]);
+});

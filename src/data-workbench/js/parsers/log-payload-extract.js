@@ -1,10 +1,10 @@
 // Log lines → JSON / XML / escaped-JSON payloads with exact source line:col (text around a payload is blanked, not cut).
 const LogPayload = (() => {
   const MAX = 2e6, MAX_ITEMS = 500, MAX_TRIES = 500, MAX_FAIL_CHARS = 3e6;
-  const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
+  const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, SYSLOG = /^[A-Z][a-z]{2} {1,2}\d{1,2} \d{2}:\d{2}:\d{2}\b/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
   const WORD = /^(?!(?:true|false|null)\b)[A-Za-z_]/;
 
-  const opensLikeLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t); };
+  const opensLikeLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || SYSLOG.test(t) || EPOCH.test(t) || LABEL.test(t); };
   const looksLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t) || WORD.test(t); };
 
   function buildLineStarts(s) {

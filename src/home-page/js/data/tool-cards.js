@@ -9,6 +9,6 @@ const TOOL_CARDS = {
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message gop log nhieu nguon merge logs", demo: "bcgd" },
   "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
   "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv excel xlsx format validate convert diff log payload explode tach mang sql insert markdown pivot group by tong hop dung sai tolerance anonymize redact pii fake data schema", demo: "json" },
-  "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", demo: "flowchart" },
+  "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart paste ai autofix tu sua near loc quanh bang metadata database select schema diff so sanh alter script lint kiem tra data dictionary tu dien excel xlsx pdf vector html offline local file ctrl+s deployment dynamic boards", demo: "flowchart" },
 };
 const NET_LABELS = { off: "Offline", on: "Cần mạng", part: "Một phần cần mạng" };

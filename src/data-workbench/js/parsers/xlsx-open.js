@@ -34,7 +34,7 @@ const XlsxOpen = (() => {
   function timeOnlyText(serial, z) {
     const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean), shown = clean.replace(/\[[^\]]*\]/g, "");
     if (!elapsed && (/[yd]/i.test(shown) || !/[hs]/i.test(shown) || serial < 0)) return null;
-    const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400);
+    const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400) % (elapsed ? Infinity : 86400);
     return (serial < 0 ? "-" : "") + [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(pad2).join(":");
   }
 

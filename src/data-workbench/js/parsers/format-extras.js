@@ -1,9 +1,11 @@
 // Format tab extras: redact sensitive fields (JSON/XML/HTML), unescape JSON string payloads, and lightweight JSON Schema validation.
 const FormatExtras = (() => {
-  const DEFAULT_REDACT = "password,passwd,pwd,secret,token,accessToken,refreshToken,apiKey,authorization,auth,phone,mobile,email,idCard,cccd,cmnd,ssn,accountNo,accountNumber,cardNumber,cvv,pin";
+  const DEFAULT_REDACT = "password,passwd,pwd,secret,token,accessToken,refreshToken,apiKey,authorization,auth,phone,mobile,email,idCard,cccd,cmnd,ssn,accountNo,accountNumber,cardNumber,cvv,pin,passphrase,privateKey,private_key,matkhau,cookie";
 
   const parseKeys = raw => String(raw || "").split(/[,;\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
   const keyHits = (k, list) => { const low = String(k || "").toLowerCase(); return list.some(p => low === p || low.includes(p)); };
+  // "pass" is matched whole: as a part it would also hit "passenger".
+  const hitter = spec => { const list = parseKeys(spec); return k => keyHits(k, list) || (spec === DEFAULT_REDACT && /(?:^|[_-])pass$/i.test(k)); };
   const maskText = s => {
     const t = String(s ?? "");
     if (!t) return "***";
@@ -12,7 +14,7 @@ const FormatExtras = (() => {
   };
 
   function redactJson(root, keySpec = DEFAULT_REDACT) {
-    const keys = parseKeys(keySpec);
+    const hits = hitter(keySpec);
     let count = 0;
     const maskNode = n => {
       if (n.t === "str") { count++; return { t: "str", v: maskText(n.v) }; }
@@ -23,7 +25,7 @@ const FormatExtras = (() => {
       return n;
     };
     const walk = n => {
-      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: keyHits(it.k, keys) ? maskNode(it.v) : walk(it.v) })) };
+      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: hits(it.k) ? maskNode(it.v) : walk(it.v) })) };
       if (n.t === "arr") return { t: "arr", items: n.items.map(walk) };
       return n;
     };
@@ -31,12 +33,12 @@ const FormatExtras = (() => {
   }
 
   function redactMarkup(root, keySpec = DEFAULT_REDACT) {
-    const keys = parseKeys(keySpec);
+    const hits = hitter(keySpec);
     let count = 0;
     const walk = n => {
       if (n.text !== undefined || n.comment || n.cdata || n.pi || n.doctype) return { ...n };
-      const attrs = (n.attrs || []).map(a => a.v !== null && keyHits(a.n, keys) ? (count++, { n: a.n, v: maskText(a.v) }) : { ...a });
-      const hitTag = keyHits(n.name, keys);
+      const attrs = (n.attrs || []).map(a => a.v !== null && hits(a.n) ? (count++, { n: a.n, v: maskText(a.v) }) : { ...a });
+      const hitTag = hits(n.name);
       const children = (n.children || []).map(c => hitTag && c.text !== undefined && c.text.trim() ? (count++, { text: maskText(c.text.trim()) }) : walk(c));
       return { ...n, attrs, children };
     };

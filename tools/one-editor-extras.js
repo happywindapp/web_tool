@@ -15775,27 +15775,37 @@ function tableCompareFactory() {
     if (!o.keys.length || missing.length) throw Object.assign(new Error(o.keys.length ? "missing key column: " + missing.join(", ") : "no key column"), { code: o.keys.length ? "missing" : "nokey", missing });
     return { kl, kr };
   }
+  // Right column of the left column l: a repeated name pairs with the same repeat on the right.
+  function rightOf(L, R, l, o) {
+    const name = L.cols[l], want = mapRightName(name, o.colMap), low = String(want).toLowerCase();
+    let nth = 0;
+    for (let i = 0; i < l; i++) if (L.cols[i] === name) nth++;
+    const at = test => R.cols.reduce((a, c, i) => { if (test(c)) a.push(i); return a; }, []), exact = at(c => c === want);
+    return (exact.length ? exact : at(c => String(c).toLowerCase() === low))[nth] ?? -1;
+  }
   // Columns compared: the picked ones, else every column in both tables (incl. colMap pairs) that is not a key.
-  function cmpCols(L, R, o) {
-    const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
-    const out = [], seenL = new Set();
+  function cmpCols(L, R, o, kl, kr) {
+    const out = [], seenL = new Set(kl);
     for (const [ln, rn] of (o.colMap || [])) {
-      if (isKey(ln)) continue;
       const l = idx(L.cols, ln), r = idx(R.cols, rn);
-      if (l >= 0 && r >= 0) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
+      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
     }
-    for (const name of (o.cols.length ? o.cols : L.cols)) {
-      if (isKey(name)) continue;
-      const l = idx(L.cols, name), r = idx(R.cols, mapRightName(name, o.colMap));
-      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name, key: name, l, r }); seenL.add(l); }
+    const wanted = o.cols.length ? o.cols.flatMap(n => { const c = L.cols[idx(L.cols, n)]; return L.cols.flatMap((x, i) => x === c ? [i] : []); }) : L.cols.map((_, i) => i);
+    for (const l of wanted) {
+      if (seenL.has(l)) continue;
+      const r = rightOf(L, R, l, o), name = L.cols[l];
+      if (r >= 0 && !kr.includes(r)) { out.push({ name, key: name, l, r }); seenL.add(l); }
     }
     return out;
   }
 
-  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings }.
+  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings, skipped }.
   function compare(L, R, o) {
     const ext = hasExt(o);
-    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o);
+    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o, kl, kr);
+    // Columns nobody compared; none when the user picked the columns.
+    const left = (cols, used) => o.cols.length ? [] : cols.filter((_, i) => !used.has(i));
+    const skipped = { L: left(L.cols, new Set([...kl, ...cmp.map(c => c.l)])), R: left(R.cols, new Set([...kr, ...cmp.map(c => c.r)])) };
     const warnings = [], warnSeen = new Set();
     const addWarn = (side, col, kind, sample) => {
       const k = `${side}|${col}|${kind}|${sample}`;
@@ -15866,7 +15876,7 @@ function tableCompareFactory() {
     const stats = ext
       ? { ...st, pairs: st.same + st.approx + st.diff, tolMatched, normMatched, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length }
       : { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
-    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings };
+    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings, skipped };
   }
 
   // Result rows of one filter (indexes into the result).
@@ -16184,7 +16194,7 @@ function tableCompareWorkerHandlers() {
       ids.clear();
       try { res = C.compare(L, R, o); } catch (e) { if (!e.code) throw e; return { cols, keys: o.keys, error: { code: e.code, missing: e.missing || [] } }; }
       const t = C.csvTable(L, R, res, o, order(o.show).slice(0, d.textRows));
-      return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
+      return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, skipped: res.skipped, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
     },
     page(d) { need(); return page(d.show, d.from || 0, d.n); },
     csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return d.table ? JSON.stringify(t) : P.toCsv(t.cols, t.rows); },
@@ -16259,9 +16269,12 @@ const TableCmpOp = (() => {
     const notes = [T("Khớp {same} · khác {diff} · chỉ trái {left} · chỉ phải {right}.", { same: n(s.same), diff: n(s.diff), left: n(s.left), right: n(s.right) })];
     if (s.nullL || s.nullR) notes.push(T("Dòng có khoá rỗng (không khớp, như NULL trong SQL): {l} bên trái, {r} bên phải — đã tính vào chỉ trái / chỉ phải.", { l: n(s.nullL), r: n(s.nullR) }));
     if (s.dupL || s.dupR) notes.push(T("Khoá trùng: {l} khoá bên trái, {r} khoá bên phải (mỗi cặp được so riêng, như JOIN).", { l: n(s.dupL), r: n(s.dupR) }));
+    const sk = r.skipped, names = a => a.slice(0, 10).join(", ") + (a.length > 10 ? "…" : "");
+    if (sk.L.length) notes.push(T("Cột chỉ có ở bảng trái, không được so: {cols}", { cols: names(sk.L) }));
+    if (sk.R.length) notes.push(T("Cột chỉ có ở bảng phải, không được so: {cols}", { cols: names(sk.R) }));
     const ex = r.extra || {};
     if (ex.L || ex.R) notes.push(T("Dòng có nhiều ô hơn tiêu đề (ô thừa bị bỏ): {l} bên trái, {r} bên phải.", { l: n(ex.L || 0), r: n(ex.R || 0) }));
-    return { text: r.csv, view, notes, tone: s.diff || s.left || s.right || s.dupL || s.dupR || ex.L || ex.R ? "warn" : "good" };
+    return { text: r.csv, view, notes, tone: s.diff || s.left || s.right || s.dupL || s.dupR || ex.L || ex.R || sk.L.length || sk.R.length ? "warn" : "good" };
   }
 
   // Pane: new options ⇒ compare again; a filter only pages the kept result.
@@ -25734,17 +25747,19 @@ const SmartAnonPure = (() => {
   const BARE = "(?:[^\\s\"'\\\\<>,;&|\\x01]|\\\\(?![\"'nrt]))";
 
   // Key rules by how the value is wrapped: "…", \"…\", bare, <tag>…</tag>. long = also matches prefixed keys (newPassword); short = whole key only.
+  // Without quoted, ["a","b"] is masked as one value.
   // bare / quoted = value patterns; without quoted, everything up to the closing quote is the value.
-  function keyRules(kind, prefix, { long, short, bare, quoted, skip }) {
+  function keyRules(kind, prefix, { long, short, bare, quoted, skip, skipBare = skip }) {
     const names = [long && "[\\w-]{0,40}?(?:" + long + ")", short && "(?:[\\w-]{0,40}[_-])?(?:" + short + ")"].filter(Boolean).join("|");
     const key = "(?<![\\w-])(?:" + names + ")(?:\\\\*[\"'])?";
     const plain = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\.|(?!\\2)[^\\\\\\r\\n])+)(?=\\2|$)";
     const escaped = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\{3,}[\"']|(?!\\2)[^\\r\\n])+?)(?=\\2|$)";
-    const rule = (re, group) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(skip && skip(v)), re: new RegExp(re, "gim") });
+    const rule = (re, group, not = skip) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(not && not(v)), re: new RegExp(re, "gim") });
     return [
       rule("(" + key + "\\s*[:=]\\s*([\"'])" + SCHEME + ")" + plain, 3),
       rule("(" + key + "\\s*[:=]\\s*(\\\\+[\"'])" + SCHEME + ")" + escaped, 3),
-      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2),
+      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2, skipBare),
+      ...(quoted ? [] : [rule("(" + key + "\\s*[:=]\\s*\\[\\s*(\\\\*[\"']))([\\s\\S]{1,2000}?)(?=\\2\\s*\\])", 3)]),
       rule("(<(?:[A-Za-z_][\\w.-]*:)?(?:" + names + ")(?:\\s[^<>]*)?>\\s*(?:<!\\[CDATA\\[\\s*)?" + SCHEME + ")(" + (quoted || "[^<\\]]+?") + ")(?=\\s*(?:\\]\\]>\\s*)?<\\/)", 2),
     ];
   }
@@ -25755,9 +25770,12 @@ const SmartAnonPure = (() => {
   const RULES = [
     { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
     { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
-    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|client[_-]?secret|password|passwd|authorization|secret|token", short: "pwd", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|private[_-]?key|client[_-]?secret|password|passwd|passphrase|passcode|authorization|secret|token|m[a\u1ead]t[ _-]?kh[a\u1ea9]u", short: "pwd|jsessionid|phpsessid", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { short: "pass", bare: ANY_BARE, skipBare: v => /^(?:\d{1,5}|yes|no|ok)$/i.test(v) }),
+    { kind: "secret", prefix: "SECRET_", group: 2, re: /(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:\/?#@"'<>]{0,200}:)([^\s\/?#"'<>]{1,500})(?=@)/gi },
+    { kind: "secret", prefix: "SECRET_", group: 2, re: /((?<![\w-])(?:Set-)?Cookie(?:\\*["'])?\s*[:=]\s*(?:\\*["'])?)([^\s=;,"'\\]+=[^\s;,"'\\]*(?:;[ \t]*[^\s=;,"'\\]+(?:=[^\s;,"'\\]*)?)*)/gi },
     ...keyRules("secret", "SECRET_", { short: "pin|cvv|cvc|otp", bare: "\\d{3,8}\\b", quoted: "\\d{3,8}" }),
-    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
+    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
     { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
     ...keyRules("cccd", "ID_", { short: "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", bare: "[A-Z]?\\d{7,12}\\b", quoted: "[A-Z]?\\d{7,12}" }),
     ...keyRules("account", "ACCT_", { long: "account(?:no|number|id|_id|_no|_number)?|so[_-]?tai[_-]?khoan", short: "acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk", bare: "[A-Za-z0-9][\\w.-]{2,}\\w", skip: v => noDigit(v) || v.length < 3 }),
@@ -25767,7 +25785,7 @@ const SmartAnonPure = (() => {
   ];
 
   function createSession() {
-    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null };
+    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null, huge: [] };
     const alias = (value, kind, prefix, fmt) => {
       // A value may already hold an alias of an earlier rule: map the real text, so restore needs one pass.
       const raw = reverse.size ? value.replace(TOKEN, t => reverse.get(t) ?? t) : value;
@@ -25798,10 +25816,13 @@ const SmartAnonPure = (() => {
     });
   }
 
+  const HUGE = 5000; // V8 rejects a pattern holding one very long literal
   // Compiled once per change of the session: callers run this for every cell / JSON leaf.
   function knownMatchers(session) {
     if (session.known.list) return session.known.list;
     const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length), list = [];
+    session.known.huge = origs.filter(k => k.length > HUGE);
+    origs.splice(0, session.known.huge.length);
     for (let i = 0; i < origs.length; i += 10000) list.push(new RegExp(`(?<![A-Za-z0-9_])(?:${origs.slice(i, i + 10000).map(escRe).join("|")})(?![A-Za-z0-9_])`, "g"));
     return session.known.list = list;
   }
@@ -25815,7 +25836,10 @@ const SmartAnonPure = (() => {
       hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
       return info.token;
     };
-    return knownMatchers(session).reduce((out, rx) => out.replace(rx, swap), String(text || ""));
+    const list = knownMatchers(session);
+    let out = String(text || "");
+    for (const k of session.known.huge) if (out.length >= k.length) out = out.replaceAll(k, swap);
+    return list.reduce((s, rx) => s.replace(rx, swap), out);
   }
 
   function anonymize(text, opts = {}, session = createSession()) {
@@ -32699,6 +32723,8 @@ I18n.add({
   "Điểm đáng chú ý": "Points to look at", "Không có cờ nào.": "No flags.", "Node tốn nhất": "Most expensive nodes", "Riêng node": "Own share", "Cây plan": "Plan tree", "Số dòng dữ liệu": "Rows",
   "Index SQL Server gợi ý": "Indexes suggested by SQL Server", "dự kiến giảm {n}% chi phí": "expected to cut the cost by {n}%",
   "Xem lại trước khi tạo: index mới làm chậm lệnh ghi và có thể trùng index đang có.": "Check before creating: a new index slows writes and may repeat one you have.",
+  "Cột chỉ có ở bảng trái, không được so: {cols}": "Columns only in the left table, not compared: {cols}",
+  "Cột chỉ có ở bảng phải, không được so: {cols}": "Columns only in the right table, not compared: {cols}",
 });
 document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 30: execution plan and schema comparison panes. */\n  .pv-plan, .pv-schema2 { overflow:auto; background:var(--bg); color:var(--ink); }\n  .plan-flags, .plan-top { padding:0 0 4px; } .plan-top { display:flex; flex-wrap:wrap; gap:6px; padding:2px 12px 6px; } .plan-top button { text-align:left; }\n  .plan-flags .sqlck-n { min-width:1.4em; }\n  .plan-tree { padding:0 0 24px; }\n  .plan-line { display:flex; align-items:flex-start; } .plan-line:hover { background:var(--hover); }\n  .plan-tw { flex:none; width:26px; min-height:26px; padding:0; background:none; border:0; color:var(--muted); } .plan-tw:disabled { opacity:0; }\n  .plan-name { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:4px 8px 4px 0; background:none; border:0; border-radius:0; color:var(--ink); text-align:left; white-space:normal; overflow-wrap:anywhere; font-size:calc(13px * var(--ui-k, 1)); }\n  .plan-name small { color:var(--muted); } .plan-op.off { color:var(--muted); text-decoration:line-through; }\n  .plan-bar { flex:none; width:60px; height:8px; border-radius:4px; background:var(--line); overflow:hidden; } .plan-bar i { display:block; height:100%; background:var(--acc); }\n  .plan-pct { flex:none; min-width:3.2em; text-align:right; font-variant-numeric:tabular-nums; }\n  .plan-mark { color:var(--warn); font-weight:700; } .plan-mark.bad, .plan-flag.bad { color:var(--bad); } .plan-flag { padding:2px 0; font-weight:600; overflow-wrap:anywhere; }\n  .plan-detail { margin:2px 12px 8px 26px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); overflow:auto; font-size:calc(12.5px * var(--ui-k, 1)); }\n  .plan-detail th { text-align:left; vertical-align:top; font-weight:600; } .plan-detail td { overflow-wrap:anywhere; } .plan-code { font-family:Consolas, \"Cascadia Mono\", monospace; user-select:text; } .plan-diff td { font-weight:700; }\n  .sd-goal { padding:6px 12px 0; font-weight:700; overflow-wrap:anywhere; } .sd-name, .sd-tab { max-width:16em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .sd-name { align-self:center; font-weight:600; }\n  .sd-chips { display:flex; flex-wrap:wrap; gap:6px; padding:6px 12px; } .sd-chips:empty { display:none; } .sd-chips [aria-pressed=\"false\"] { opacity:.55; text-decoration:line-through; }\n  .sd-list { padding:0 0 24px; } .sd-row { display:flex; align-items:center; gap:6px; padding-right:12px; } .sd-row:hover { background:var(--hover); }\n  .sd-main { flex:1; min-width:0; display:flex; gap:8px; padding:4px 12px; background:none; border:0; border-radius:0; color:var(--ink); text-align:left; white-space:normal; font-size:calc(13px * var(--ui-k, 1)); }\n  .sd-mark { flex:none; width:1em; text-align:center; } .sd-row.add .sd-mark { color:var(--good); } .sd-row.drop .sd-mark, .sd-row.risk .sd-mark { color:var(--bad); } .sd-row.change .sd-mark { color:var(--warn); }\n  .sd-kind { flex:none; min-width:7.5em; color:var(--muted); } .sd-text { min-width:0; overflow-wrap:anywhere; font-family:Consolas, \"Cascadia Mono\", monospace; } .sd-other { flex:none; }\n  @media (max-width:640px) { .sd-kind { min-width:0; } .sd-main { flex-wrap:wrap; } .plan-bar { width:36px; } }\n  @media (pointer:coarse) { .plan-tw { width:36px; min-height:40px; } .plan-name, .sd-main { min-height:40px; } .plan-top button, .sd-chips button, .sd-other, .pv-plan .sql-actions button, .pv-schema2 .sql-actions button, .pv-plan select, .pv-schema2 select { min-height:36px; } }" }));
 // SQL Server ShowPlan XML (.sqlplan) → { engine, statements: [{ sql, type, root, missing, params, warnings, … }] } of raw nodes for SqlPlan. Needs MarkupTool; a file that MarkupTool has to repair is refused with its place.
@@ -38915,17 +38941,19 @@ const SmartAnonPure = (() => {
   const BARE = "(?:[^\\s\"'\\\\<>,;&|\\x01]|\\\\(?![\"'nrt]))";
 
   // Key rules by how the value is wrapped: "…", \"…\", bare, <tag>…</tag>. long = also matches prefixed keys (newPassword); short = whole key only.
+  // Without quoted, ["a","b"] is masked as one value.
   // bare / quoted = value patterns; without quoted, everything up to the closing quote is the value.
-  function keyRules(kind, prefix, { long, short, bare, quoted, skip }) {
+  function keyRules(kind, prefix, { long, short, bare, quoted, skip, skipBare = skip }) {
     const names = [long && "[\\w-]{0,40}?(?:" + long + ")", short && "(?:[\\w-]{0,40}[_-])?(?:" + short + ")"].filter(Boolean).join("|");
     const key = "(?<![\\w-])(?:" + names + ")(?:\\\\*[\"'])?";
     const plain = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\.|(?!\\2)[^\\\\\\r\\n])+)(?=\\2|$)";
     const escaped = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\{3,}[\"']|(?!\\2)[^\\r\\n])+?)(?=\\2|$)";
-    const rule = (re, group) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(skip && skip(v)), re: new RegExp(re, "gim") });
+    const rule = (re, group, not = skip) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(not && not(v)), re: new RegExp(re, "gim") });
     return [
       rule("(" + key + "\\s*[:=]\\s*([\"'])" + SCHEME + ")" + plain, 3),
       rule("(" + key + "\\s*[:=]\\s*(\\\\+[\"'])" + SCHEME + ")" + escaped, 3),
-      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2),
+      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2, skipBare),
+      ...(quoted ? [] : [rule("(" + key + "\\s*[:=]\\s*\\[\\s*(\\\\*[\"']))([\\s\\S]{1,2000}?)(?=\\2\\s*\\])", 3)]),
       rule("(<(?:[A-Za-z_][\\w.-]*:)?(?:" + names + ")(?:\\s[^<>]*)?>\\s*(?:<!\\[CDATA\\[\\s*)?" + SCHEME + ")(" + (quoted || "[^<\\]]+?") + ")(?=\\s*(?:\\]\\]>\\s*)?<\\/)", 2),
     ];
   }
@@ -38936,9 +38964,12 @@ const SmartAnonPure = (() => {
   const RULES = [
     { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
     { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
-    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|client[_-]?secret|password|passwd|authorization|secret|token", short: "pwd", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|private[_-]?key|client[_-]?secret|password|passwd|passphrase|passcode|authorization|secret|token|m[a\u1ead]t[ _-]?kh[a\u1ea9]u", short: "pwd|jsessionid|phpsessid", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { short: "pass", bare: ANY_BARE, skipBare: v => /^(?:\d{1,5}|yes|no|ok)$/i.test(v) }),
+    { kind: "secret", prefix: "SECRET_", group: 2, re: /(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:\/?#@"'<>]{0,200}:)([^\s\/?#"'<>]{1,500})(?=@)/gi },
+    { kind: "secret", prefix: "SECRET_", group: 2, re: /((?<![\w-])(?:Set-)?Cookie(?:\\*["'])?\s*[:=]\s*(?:\\*["'])?)([^\s=;,"'\\]+=[^\s;,"'\\]*(?:;[ \t]*[^\s=;,"'\\]+(?:=[^\s;,"'\\]*)?)*)/gi },
     ...keyRules("secret", "SECRET_", { short: "pin|cvv|cvc|otp", bare: "\\d{3,8}\\b", quoted: "\\d{3,8}" }),
-    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
+    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
     { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
     ...keyRules("cccd", "ID_", { short: "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", bare: "[A-Z]?\\d{7,12}\\b", quoted: "[A-Z]?\\d{7,12}" }),
     ...keyRules("account", "ACCT_", { long: "account(?:no|number|id|_id|_no|_number)?|so[_-]?tai[_-]?khoan", short: "acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk", bare: "[A-Za-z0-9][\\w.-]{2,}\\w", skip: v => noDigit(v) || v.length < 3 }),
@@ -38948,7 +38979,7 @@ const SmartAnonPure = (() => {
   ];
 
   function createSession() {
-    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null };
+    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null, huge: [] };
     const alias = (value, kind, prefix, fmt) => {
       // A value may already hold an alias of an earlier rule: map the real text, so restore needs one pass.
       const raw = reverse.size ? value.replace(TOKEN, t => reverse.get(t) ?? t) : value;
@@ -38979,10 +39010,13 @@ const SmartAnonPure = (() => {
     });
   }
 
+  const HUGE = 5000; // V8 rejects a pattern holding one very long literal
   // Compiled once per change of the session: callers run this for every cell / JSON leaf.
   function knownMatchers(session) {
     if (session.known.list) return session.known.list;
     const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length), list = [];
+    session.known.huge = origs.filter(k => k.length > HUGE);
+    origs.splice(0, session.known.huge.length);
     for (let i = 0; i < origs.length; i += 10000) list.push(new RegExp(`(?<![A-Za-z0-9_])(?:${origs.slice(i, i + 10000).map(escRe).join("|")})(?![A-Za-z0-9_])`, "g"));
     return session.known.list = list;
   }
@@ -38996,7 +39030,10 @@ const SmartAnonPure = (() => {
       hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
       return info.token;
     };
-    return knownMatchers(session).reduce((out, rx) => out.replace(rx, swap), String(text || ""));
+    const list = knownMatchers(session);
+    let out = String(text || "");
+    for (const k of session.known.huge) if (out.length >= k.length) out = out.replaceAll(k, swap);
+    return list.reduce((s, rx) => s.replace(rx, swap), out);
   }
 
   function anonymize(text, opts = {}, session = createSession()) {

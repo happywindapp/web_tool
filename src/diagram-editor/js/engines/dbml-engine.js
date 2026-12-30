@@ -36,17 +36,17 @@ const DbmlEngine = (() => {
 
   function resolveView(db, cfg) {
     const groups = db.tableGroups || [], warnings = [];
-    const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
+    const near = DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
     if (near) {
-      const set = DbmlToDot.visibleTables(db, cfg.group);
+      const set = DbmlToDot.visibleTables(db, cfg.group, activeDiff);
       if (set) {
         nearOpt = [`near:${near.hops}:${near.tableKey}`, T("Quanh {table} · {n} bước ({count} bảng)", { table: near.display, n: near.hops, count: set.size })];
       } else {
         warnings.push(T("Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.", { table: near.display }));
       }
     }
-    const opts = !activeDiff && (groups.length || nearOpt) ? [
+    const opts = (groups.length || nearOpt) ? [
       ["all", groups.length ? T("Mọi nhóm ({n} bảng)", { n: db.tables.length }) : T("Mọi bảng ({n} bảng)", { n: db.tables.length })],
       ...(nearOpt ? [nearOpt] : []),
       ...groups.flatMap(g => [

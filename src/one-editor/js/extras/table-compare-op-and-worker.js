@@ -22,7 +22,7 @@ function tableCompareWorkerHandlers() {
       ids.clear();
       try { res = C.compare(L, R, o); } catch (e) { if (!e.code) throw e; return { cols, keys: o.keys, error: { code: e.code, missing: e.missing || [] } }; }
       const t = C.csvTable(L, R, res, o, order(o.show).slice(0, d.textRows));
-      return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
+      return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, skipped: res.skipped, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
     },
     page(d) { need(); return page(d.show, d.from || 0, d.n); },
     csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return d.table ? JSON.stringify(t) : P.toCsv(t.cols, t.rows); },
@@ -97,9 +97,12 @@ const TableCmpOp = (() => {
     const notes = [T("Khớp {same} · khác {diff} · chỉ trái {left} · chỉ phải {right}.", { same: n(s.same), diff: n(s.diff), left: n(s.left), right: n(s.right) })];
     if (s.nullL || s.nullR) notes.push(T("Dòng có khoá rỗng (không khớp, như NULL trong SQL): {l} bên trái, {r} bên phải — đã tính vào chỉ trái / chỉ phải.", { l: n(s.nullL), r: n(s.nullR) }));
     if (s.dupL || s.dupR) notes.push(T("Khoá trùng: {l} khoá bên trái, {r} khoá bên phải (mỗi cặp được so riêng, như JOIN).", { l: n(s.dupL), r: n(s.dupR) }));
+    const sk = r.skipped, names = a => a.slice(0, 10).join(", ") + (a.length > 10 ? "…" : "");
+    if (sk.L.length) notes.push(T("Cột chỉ có ở bảng trái, không được so: {cols}", { cols: names(sk.L) }));
+    if (sk.R.length) notes.push(T("Cột chỉ có ở bảng phải, không được so: {cols}", { cols: names(sk.R) }));
     const ex = r.extra || {};
     if (ex.L || ex.R) notes.push(T("Dòng có nhiều ô hơn tiêu đề (ô thừa bị bỏ): {l} bên trái, {r} bên phải.", { l: n(ex.L || 0), r: n(ex.R || 0) }));
-    return { text: r.csv, view, notes, tone: s.diff || s.left || s.right || s.dupL || s.dupR || ex.L || ex.R ? "warn" : "good" };
+    return { text: r.csv, view, notes, tone: s.diff || s.left || s.right || s.dupL || s.dupR || ex.L || ex.R || sk.L.length || sk.R.length ? "warn" : "good" };
   }
 
   // Pane: new options ⇒ compare again; a filter only pages the kept result.

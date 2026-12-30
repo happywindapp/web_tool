@@ -40,6 +40,10 @@ const Detect = (() => {
     const sql = t.slice(0, 4000).replace(/^(?:(?:--[^\n]*|(?:SET|USE|GO|BEGIN|START|PRINT|LOCK)\b[^\n]*)\n\s*|\/\*[\s\S]*?\*\/;?\s*)+/i, "");
     // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
     if (/^INSERT\s+(?:INTO\s+)?[\w.$"`[\]]+(?:\s+[\w$"`[\]]+)?\s*(?:\([^)]*\)\s*)?VALUES?\s*\(/i.test(sql) || /^INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(sql)) return "sql";
+    // A script may create / clear the table first: SQL keyword at the top and an INSERT at the start of some line.
+    const top = t.replace(/^(?:--[^\n]*(?:\n|$)\s*|\/\*[\s\S]*?\*\/;?\s*)+/, "");
+    if (/^(?:CREATE|ALTER|DROP|DELETE|TRUNCATE|UPDATE|SET|USE|BEGIN|START|COMMIT|LOCK|IF|SELECT|DECLARE|EXEC|PRINT|GO|COMMENT)\b(?!\s*[:,;=|\t])/i.test(top)
+      && /^[ \t]*INSERT\s+(?:INTO\s+)?[^\s(,]+\s*(?:\(|VALUES?\b|SELECT\b)/im.test(t.slice(0, 500000))) return "sql";
     // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
     for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
       if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$|^\|\s*:?-+:?\s*\|$/.test(lines[i + 1])) return "markdown";

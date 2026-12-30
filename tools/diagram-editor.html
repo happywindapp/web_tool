@@ -395,58 +395,6 @@
   }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
-<dialog id="pdfDlg" class="exp-dlg">
-  <div class="bar"><b>Xuất PDF (vector)</b><button id="pdfClose" type="button">Đóng</button></div>
-  <div class="exp-body">
-    <p class="muted exp-hint">Trình duyệt sẽ mở hộp In: chọn <b>Lưu dưới dạng PDF</b> ở ô Máy in (bật <b>Đồ hoạ nền</b> nếu cần giữ màu nền).</p>
-    <label class="exp-row"><span>Tiêu đề</span><input id="pdfTitle" type="text"></label>
-    <label class="exp-row"><span>Khổ giấy</span><select id="pdfPaper">
-      <option value="fit" selected>Vừa sơ đồ</option>
-      <option value="a4-l">A4 ngang</option>
-      <option value="a4-p">A4 dọc</option>
-      <option value="a3-l">A3 ngang</option>
-      <option value="a3-p">A3 dọc</option>
-    </select></label>
-    <label class="chk" id="pdfAllWrap" hidden><input id="pdfAllViews" type="checkbox"> Xuất tất cả view (mỗi view 1 trang)</label>
-    <label class="chk"><input id="pdfNoShadow" type="checkbox" checked> Bỏ bóng đổ để giữ nét vector</label>
-    <div id="pdfNote" class="warn" hidden></div>
-    <pre id="pdfErr" class="bad" hidden></pre>
-    <div class="bar exp-foot"><span class="grow"></span><button id="pdfRun" type="button" class="main">Mở hộp In / Lưu PDF</button></div>
-  </div>
-</dialog>
-<dialog id="htmlDlg" class="exp-dlg">
-  <div class="bar"><b>Xuất HTML tương tác</b><button id="htmlClose" type="button">Đóng</button></div>
-  <div class="exp-body">
-    <p class="muted exp-hint">File HTML chạy độc lập offline (phóng to, tìm kiếm, cô lập, tooltip, chuyển view), không gọi mạng.</p>
-    <label class="exp-row"><span>Tiêu đề</span><input id="htmlTitle" type="text"></label>
-    <label class="chk" id="htmlAllWrap" hidden><input id="htmlAllViews" type="checkbox"> Xuất tất cả view</label>
-    <label class="chk"><input id="htmlIncludeSrc" type="checkbox"> Kèm mã nguồn (bỏ chọn khi gửi ra ngoài)</label>
-    <pre id="htmlErr" class="bad" hidden></pre>
-    <div class="bar exp-foot"><span class="grow"></span><button id="htmlRun" type="button" class="main">Tải .html</button></div>
-  </div>
-</dialog>
-<div id="exportBackdrop" class="export-backdrop" hidden></div>
-<div id="exportMenu" class="export-menu" role="menu" aria-label="Tuỳ chọn xuất" hidden>
-  <div class="export-head"><b>Xuất sơ đồ</b><button id="exportClose" type="button" title="Đóng (Esc)">✕</button></div>
-  <div class="export-opts">
-    <label class="export-opt-row"><span>Cỡ PNG</span><select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select></label>
-    <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
-    <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
-  </div>
-  <div class="export-sep" role="separator"></div>
-  <div class="export-list">
-    <button id="btnPngMenu" type="button" role="menuitem" title="Tải ảnh PNG">Tải PNG</button>
-    <button id="btnSvg" type="button" role="menuitem" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
-    <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
-    <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
-    <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
-    <button id="btnD2AnimSvg" type="button" role="menuitem" hidden title="Tải file SVG động chứa tất cả board D2">🎞 Tải SVG động</button>
-    <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
-    <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
-    <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
-    <button id="btnOpenDrawio" type="button" role="menuitem" hidden title="Chuyển sơ đồ sang tab draw.io (vẫn cần bấm đồng ý kết nối)">Mở ở tab draw.io</button>
-  </div>
-</div>
 <script>
 { const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!local) document.documentElement.classList.add("hosted");
@@ -773,6 +721,7 @@
     <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
     <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
     <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnD2AnimSvg" type="button" role="menuitem" hidden title="Tải file SVG động chứa tất cả board D2">🎞 Tải SVG động</button>
     <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
     <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
     <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
@@ -15123,7 +15072,36 @@ const DbmlToDot = (() => {
     return fks;
   }
 
-  const normKey = raw => raw.includes(".") ? raw : `public.${raw}`;
+  const normKey = raw => {
+    const s = String(raw || "").trim();
+    const idx = s.indexOf(".");
+    if (idx < 0) return `public.${s}`;
+    const sc = s.slice(0, idx), nm = s.slice(idx + 1);
+    return /^(?:|dbo|public)$/i.test(sc) ? `public.${nm}` : `${sc}.${nm}`;
+  };
+
+  function diffGraphExtras(db, diff) {
+    const droppedKeys = new Set();
+    const extraEdges = [];
+    if (!diff) return { droppedKeys, extraEdges };
+    const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
+    const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
+    for (const dt of diff.tables || []) {
+      if (dt.state === "drop" && dt.a) {
+        const k = toKey(dt.a.schema, dt.a.name);
+        droppedKeys.add(k);
+        for (const f of dt.a.fks || []) extraEdges.push([k, toKey(f.toSchema, f.toTable)]);
+      } else if (dt.state === "change" && dt.a) {
+        const k = toKey(dt.a.schema, dt.a.name);
+        for (const dk of dt.keys || []) {
+          if (dk.kind === "fk" && dk.state === "drop" && dk.a) {
+            extraEdges.push([k, toKey(dk.a.toSchema, dk.a.toTable)]);
+          }
+        }
+      }
+    }
+    return { droppedKeys, extraEdges };
+  }
 
   function parseNear(group) {
     const m = /^near:(\d+):(.+)$/.exec(String(group || ""));
@@ -15133,13 +15111,16 @@ const DbmlToDot = (() => {
     return { hops, tableKey: normKey(raw), display: raw.replace(/^public\./, "") };
   }
 
-  function hiddenCounts(db, allowed) {
+  function hiddenCounts(db, allowed, diff = null) {
     const counts = new Map();
     if (!allowed) return counts;
     const bump = k => counts.set(k, (counts.get(k) || 0) + 1);
+    const edges = [];
     for (const r of db.refs || []) {
-      const ka = keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName);
-      const kb = keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName);
+      edges.push([keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName), keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName)]);
+    }
+    if (diff) edges.push(...diffGraphExtras(db, diff).extraEdges);
+    for (const [ka, kb] of edges) {
       if (ka === kb) continue;
       if (allowed.has(ka) && !allowed.has(kb)) bump(ka);
       if (allowed.has(kb) && !allowed.has(ka)) bump(kb);
@@ -15147,17 +15128,21 @@ const DbmlToDot = (() => {
     return counts;
   }
 
-  function visibleTables(db, group) {
+  function visibleTables(db, group, diff = null) {
     if (!group || group === "all") return null;
+    const extras = diffGraphExtras(db, diff);
     const near = parseNear(group);
     if (near) {
-      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey);
+      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.droppedKeys.has(near.tableKey);
       if (!exists) return null;
       const adj = new Map();
       const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
       for (const r of db.refs || []) {
         const ka = keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName);
         const kb = keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName);
+        if (ka !== kb) { link(ka, kb); link(kb, ka); }
+      }
+      for (const [ka, kb] of extras.extraEdges) {
         if (ka !== kb) { link(ka, kb); link(kb, ka); }
       }
       const seen = new Set([near.tableKey]), q = [[near.tableKey, 0]];
@@ -15180,12 +15165,16 @@ const DbmlToDot = (() => {
         if (base.has(ka)) set.add(kb);
         if (base.has(kb)) set.add(ka);
       }
+      for (const [ka, kb] of extras.extraEdges) {
+        if (base.has(ka)) set.add(kb);
+        if (base.has(kb)) set.add(ka);
+      }
     }
     return set;
   }
 
   function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all", diff = null, diffOnly = false } = {}) {
-    const allowed = diff ? null : visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+    const allowed = visibleTables(db, group, diff), hidden = hiddenCounts(db, allowed, diff);
     const diffMap = diff ? new Map((diff.tables || []).map(dt => [diffEntryKey(dt.name), dt])) : null;
     const ids = new Map(), fks = foreignKeys(db), opts = { fields };
     db.tables.forEach((t, i) => {
@@ -15208,8 +15197,12 @@ const DbmlToDot = (() => {
 
     if (diff) {
       let di = 0;
+      const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
+      const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
       for (const dt of diff.tables || []) {
         if (dt.state !== "drop" || !dt.a) continue;
+        const dk = toKey(dt.a.schema, dt.a.name);
+        if (allowed && !allowed.has(dk)) continue;
         lines.push(droppedTableNode(dt, `tdrop${di++}`));
       }
     }
@@ -15283,17 +15276,17 @@ const DbmlEngine = (() => {
 
   function resolveView(db, cfg) {
     const groups = db.tableGroups || [], warnings = [];
-    const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
+    const near = DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
     if (near) {
-      const set = DbmlToDot.visibleTables(db, cfg.group);
+      const set = DbmlToDot.visibleTables(db, cfg.group, activeDiff);
       if (set) {
         nearOpt = [`near:${near.hops}:${near.tableKey}`, T("Quanh {table} · {n} bước ({count} bảng)", { table: near.display, n: near.hops, count: set.size })];
       } else {
         warnings.push(T("Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.", { table: near.display }));
       }
     }
-    const opts = !activeDiff && (groups.length || nearOpt) ? [
+    const opts = (groups.length || nearOpt) ? [
       ["all", groups.length ? T("Mọi nhóm ({n} bảng)", { n: db.tables.length }) : T("Mọi bảng ({n} bảng)", { n: db.tables.length })],
       ...(nearOpt ? [nearOpt] : []),
       ...groups.flatMap(g => [
@@ -18460,7 +18453,7 @@ const ExportDialogs = (() => {
       if (!$("pdfAllWrap").hidden && $("pdfAllViews").checked && typeof engine.renderAllViews === "function") {
         const all = await engine.renderAllViews($("src").value, readConfig());
         if (!all.length) throw new Error(T("Không có view nào để xuất."));
-        pages = all.map(v => ({ title: v.label, svg: v.svg, bg: "#ffffff" }));
+        pages = all.map(v => ({ title: v.label, svg: v.svg, bg: v.bg || "#ffffff" }));
       } else {
         pages = [{ title, svg: currentPlainSvg(s), bg: lastBg, showTitle: false }];
       }
@@ -18499,7 +18492,7 @@ const ExportDialogs = (() => {
       if (!$("htmlAllWrap").hidden && $("htmlAllViews").checked && typeof engine.renderAllViews === "function") {
         const all = await engine.renderAllViews($("src").value, readConfig());
         if (!all.length) throw new Error(T("Không có view nào để xuất."));
-        views = all.map(v => ({ id: v.id, label: v.label, svg: v.svg, bg: "#ffffff", drillMap: v.drillMap || {} }));
+        views = all.map(v => ({ id: v.id, label: v.label, svg: v.svg, bg: v.bg || "#ffffff", drillMap: v.drillMap || {} }));
       } else {
         views = [{ id: "main", label: title, svg: currentPlainSvg(s), bg: lastBg, drillMap: {} }];
       }

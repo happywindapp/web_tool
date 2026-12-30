@@ -87,7 +87,7 @@ const DiffTableView = (() => {
       const tbl = TableCmp.csvTable(L, R, res, o, ids);
       return CsvTool.stringify([tbl.cols, ...tbl.rows.map(r => r.map(v => v ?? ""))], ",");
     };
-    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], unknownCols, csv };
+    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], skipped: res.skipped, unknownCols, csv };
   }
 
   return { run, parseTolSpec, parseColMap };

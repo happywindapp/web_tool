@@ -94,20 +94,43 @@ const Convert = (() => {
     return !(rows.length > 1 && width > 1 && !/[{<]/.test(rows[0].join("")) && rows.every(r => r.length >= width));
   }
 
+  // "Request: {json}" lines look like YAML: when that fails and payloads make up most of the lines, it was a log.
+  function logInstead(text, kind) {
+    if (kind !== "yaml" && kind !== "toml") return null;
+    const lh = LogPayload.extract(text, { limit: LOG_MAX_ITEMS });
+    if (!lh || lh.broken) return null;
+    const s = TextUtil.stripBom(text);
+    let rest = "", at = 0;
+    for (const it of lh.items) { rest += s.slice(at, it.start) + "·"; at = it.end; }
+    const lines = (rest + s.slice(at)).split(/\r?\n/).filter(l => l.trim());
+    return lh.items.length * 2 >= lines.length && !lines.some(l => /^(?:[ \t]|- |---)/.test(l)) ? lh : null;
+  }
+
   function run(text, from, to, opts = {}) {
     const o = { ...DEFAULTS, ...opts }, notes = [];
     let input = text, fromLog = false, kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
-    if (from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "")) {
+    const mayBeLog = from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "");
+    const useLog = lh => {
+      input = lh.text; kind = lh.kind; fromLog = true;
+      notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+        : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
+        + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
+        + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
+    };
+    if (mayBeLog) {
       const lh = /\.log$/i.test(o.fileName || "") || isLog(text, kind) ? LogPayload.extract(text, { limit: LOG_MAX_ITEMS }) : null;
-      if (lh) {
-        input = lh.text; kind = lh.kind; fromLog = true;
-        notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
-          : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
-          + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
-          + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
-      }
+      if (lh) useLog(lh);
     }
-    const { value, fixes } = read(input, kind, o, notes);
+    let parsed;
+    try { parsed = read(input, kind, o, notes); }
+    catch (e) {
+      const lh = mayBeLog && !fromLog ? logInstead(text, kind) : null;
+      if (!lh) throw e;
+      notes.push(T("Không đọc được theo {k} ({msg}) → coi là log", { k: kind.toUpperCase(), msg: e.message }));
+      useLog(lh);
+      parsed = read(input, kind, o, notes);
+    }
+    const { value, fixes } = parsed;
     const w = write(value, to, o, notes);
     return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }

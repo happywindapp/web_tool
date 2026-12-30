@@ -47,7 +47,7 @@ const ExportDialogs = (() => {
       if (!$("pdfAllWrap").hidden && $("pdfAllViews").checked && typeof engine.renderAllViews === "function") {
         const all = await engine.renderAllViews($("src").value, readConfig());
         if (!all.length) throw new Error(T("Không có view nào để xuất."));
-        pages = all.map(v => ({ title: v.label, svg: v.svg, bg: "#ffffff" }));
+        pages = all.map(v => ({ title: v.label, svg: v.svg, bg: v.bg || "#ffffff" }));
       } else {
         pages = [{ title, svg: currentPlainSvg(s), bg: lastBg, showTitle: false }];
       }
@@ -86,7 +86,7 @@ const ExportDialogs = (() => {
       if (!$("htmlAllWrap").hidden && $("htmlAllViews").checked && typeof engine.renderAllViews === "function") {
         const all = await engine.renderAllViews($("src").value, readConfig());
         if (!all.length) throw new Error(T("Không có view nào để xuất."));
-        views = all.map(v => ({ id: v.id, label: v.label, svg: v.svg, bg: "#ffffff", drillMap: v.drillMap || {} }));
+        views = all.map(v => ({ id: v.id, label: v.label, svg: v.svg, bg: v.bg || "#ffffff", drillMap: v.drillMap || {} }));
       } else {
         views = [{ id: "main", label: title, svg: currentPlainSvg(s), bg: lastBg, drillMap: {} }];
       }

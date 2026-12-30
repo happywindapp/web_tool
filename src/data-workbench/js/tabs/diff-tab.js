@@ -85,10 +85,14 @@
           ? T("Ngày mơ hồ ({side}, cột {col}): “{sample}” — hãy chọn rõ kiểu ngày thay vì tự đoán", w)
           : T("Số mơ hồ ({side}, cột {col}): “{sample}” — đang tạm đọc theo kiểu EN, hãy kiểm tra lại", w) }));
         for (const c of t.unknownCols) warnItems.push({ line: 0, msg: T("Không có cột “{c}” trong bảng — dung sai / ghép cột này bị bỏ qua", { c }) });
+        const names = a => a.slice(0, 10).join(", ") + (a.length > 10 ? "…" : ""), sk = t.skipped;
+        if (sk.L.length) warnItems.push({ line: 0, msg: T("Cột chỉ có ở bảng trái, không được so: {cols}", { cols: names(sk.L) }) });
+        if (sk.R.length) warnItems.push({ line: 0, msg: T("Cột chỉ có ở bảng phải, không được so: {cols}", { cols: names(sk.R) }) });
         const items = [...xlsxNotes.a, ...xlsxNotes.b, ...warnItems, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
         const approxMsg = approx ? " · " + T("{n} khớp nhờ chuẩn hoá/dung sai ({tol} do dung sai)", { n: approx, tol: s.tolMatched || 0 }) : "";
         return report.show((changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
+          : sk.L.length || sk.R.length ? T("≈ Các cột đã so giống nhau theo khóa ({keys}) · {same} hàng — nhưng có cột không được so.", { keys: t.keys.join(", "), same: s.same })
           : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same })) + approxMsg,
           changed || approx || warnItems.length || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }

@@ -1534,6 +1534,10 @@ I18n.add({
   "Cùng seed cho cùng dữ liệu": "Same seed produces the same data",
   "Sinh dữ liệu giả từ JSON Schema, danh sách cột hoặc schema suy ra từ nguồn (không lấy lại giá trị thật)": "Generate fake data from JSON Schema, a column list, or a schema inferred from source (never reuses real values)",
   "Dán JSON Schema, danh sách cột (vd: id:uuid, name:name, price:price) hoặc để trống để suy schema từ nguồn…": "Paste a JSON Schema, a column list (e.g. id:uuid, name:name, price:price), or leave blank to infer from source…",
+  "Cột chỉ có ở bảng trái, không được so: {cols}": "Columns only in the left table, not compared: {cols}",
+  "Cột chỉ có ở bảng phải, không được so: {cols}": "Columns only in the right table, not compared: {cols}",
+  "≈ Các cột đã so giống nhau theo khóa ({keys}) · {same} hàng — nhưng có cột không được so.": "≈ The compared columns match by key ({keys}) · {same} rows — but some columns were not compared.",
+  "Không đọc được theo {k} ({msg}) → coi là log": "Not readable as {k} ({msg}) → treated as a log",
 });
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -2791,6 +2795,10 @@ const Detect = (() => {
     const sql = t.slice(0, 4000).replace(/^(?:(?:--[^\n]*|(?:SET|USE|GO|BEGIN|START|PRINT|LOCK)\b[^\n]*)\n\s*|\/\*[\s\S]*?\*\/;?\s*)+/i, "");
     // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
     if (/^INSERT\s+(?:INTO\s+)?[\w.$"`[\]]+(?:\s+[\w$"`[\]]+)?\s*(?:\([^)]*\)\s*)?VALUES?\s*\(/i.test(sql) || /^INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(sql)) return "sql";
+    // A script may create / clear the table first: SQL keyword at the top and an INSERT at the start of some line.
+    const top = t.replace(/^(?:--[^\n]*(?:\n|$)\s*|\/\*[\s\S]*?\*\/;?\s*)+/, "");
+    if (/^(?:CREATE|ALTER|DROP|DELETE|TRUNCATE|UPDATE|SET|USE|BEGIN|START|COMMIT|LOCK|IF|SELECT|DECLARE|EXEC|PRINT|GO|COMMENT)\b(?!\s*[:,;=|\t])/i.test(top)
+      && /^[ \t]*INSERT\s+(?:INTO\s+)?[^\s(,]+\s*(?:\(|VALUES?\b|SELECT\b)/im.test(t.slice(0, 500000))) return "sql";
     // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
     for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
       if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$|^\|\s*:?-+:?\s*\|$/.test(lines[i + 1])) return "markdown";
@@ -3059,17 +3067,19 @@ const SmartAnonPure = (() => {
   const BARE = "(?:[^\\s\"'\\\\<>,;&|\\x01]|\\\\(?![\"'nrt]))";
 
   // Key rules by how the value is wrapped: "…", \"…\", bare, <tag>…</tag>. long = also matches prefixed keys (newPassword); short = whole key only.
+  // Without quoted, ["a","b"] is masked as one value.
   // bare / quoted = value patterns; without quoted, everything up to the closing quote is the value.
-  function keyRules(kind, prefix, { long, short, bare, quoted, skip }) {
+  function keyRules(kind, prefix, { long, short, bare, quoted, skip, skipBare = skip }) {
     const names = [long && "[\\w-]{0,40}?(?:" + long + ")", short && "(?:[\\w-]{0,40}[_-])?(?:" + short + ")"].filter(Boolean).join("|");
     const key = "(?<![\\w-])(?:" + names + ")(?:\\\\*[\"'])?";
     const plain = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\.|(?!\\2)[^\\\\\\r\\n])+)(?=\\2|$)";
     const escaped = quoted ? "(" + quoted + ")(?=\\2)" : "((?:\\\\{3,}[\"']|(?!\\2)[^\\r\\n])+?)(?=\\2|$)";
-    const rule = (re, group) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(skip && skip(v)), re: new RegExp(re, "gim") });
+    const rule = (re, group, not = skip) => ({ kind, prefix, group, skip: v => EMPTY.test(v) || !!(not && not(v)), re: new RegExp(re, "gim") });
     return [
       rule("(" + key + "\\s*[:=]\\s*([\"'])" + SCHEME + ")" + plain, 3),
       rule("(" + key + "\\s*[:=]\\s*(\\\\+[\"'])" + SCHEME + ")" + escaped, 3),
-      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2),
+      rule("(" + key + "[ \\t]*[:=][ \\t]*" + SCHEME + ")(" + bare + ")", 2, skipBare),
+      ...(quoted ? [] : [rule("(" + key + "\\s*[:=]\\s*\\[\\s*(\\\\*[\"']))([\\s\\S]{1,2000}?)(?=\\2\\s*\\])", 3)]),
       rule("(<(?:[A-Za-z_][\\w.-]*:)?(?:" + names + ")(?:\\s[^<>]*)?>\\s*(?:<!\\[CDATA\\[\\s*)?" + SCHEME + ")(" + (quoted || "[^<\\]]+?") + ")(?=\\s*(?:\\]\\]>\\s*)?<\\/)", 2),
     ];
   }
@@ -3080,9 +3090,12 @@ const SmartAnonPure = (() => {
   const RULES = [
     { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
     { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
-    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|client[_-]?secret|password|passwd|authorization|secret|token", short: "pwd", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { long: "api[_-]?key|private[_-]?key|client[_-]?secret|password|passwd|passphrase|passcode|authorization|secret|token|m[a\u1ead]t[ _-]?kh[a\u1ea9]u", short: "pwd|jsessionid|phpsessid", bare: ANY_BARE }),
+    ...keyRules("secret", "SECRET_", { short: "pass", bare: ANY_BARE, skipBare: v => /^(?:\d{1,5}|yes|no|ok)$/i.test(v) }),
+    { kind: "secret", prefix: "SECRET_", group: 2, re: /(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:\/?#@"'<>]{0,200}:)([^\s\/?#"'<>]{1,500})(?=@)/gi },
+    { kind: "secret", prefix: "SECRET_", group: 2, re: /((?<![\w-])(?:Set-)?Cookie(?:\\*["'])?\s*[:=]\s*(?:\\*["'])?)([^\s=;,"'\\]+=[^\s;,"'\\]*(?:;[ \t]*[^\s=;,"'\\]+(?:=[^\s;,"'\\]*)?)*)/gi },
     ...keyRules("secret", "SECRET_", { short: "pin|cvv|cvc|otp", bare: "\\d{3,8}\\b", quoted: "\\d{3,8}" }),
-    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
+    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
     { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
     ...keyRules("cccd", "ID_", { short: "cccd|cmnd|id[_-]?no|id[_-]?card|citizen[_-]?id|passport|ssn", bare: "[A-Z]?\\d{7,12}\\b", quoted: "[A-Z]?\\d{7,12}" }),
     ...keyRules("account", "ACCT_", { long: "account(?:no|number|id|_id|_no|_number)?|so[_-]?tai[_-]?khoan", short: "acct(?:no|id|_id|_no)?|card(?:no|number|_no|_number)?|stk", bare: "[A-Za-z0-9][\\w.-]{2,}\\w", skip: v => noDigit(v) || v.length < 3 }),
@@ -3092,7 +3105,7 @@ const SmartAnonPure = (() => {
   ];
 
   function createSession() {
-    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null };
+    const forward = new Map(), reverse = new Map(), counts = new Map(), known = { list: null, huge: [] };
     const alias = (value, kind, prefix, fmt) => {
       // A value may already hold an alias of an earlier rule: map the real text, so restore needs one pass.
       const raw = reverse.size ? value.replace(TOKEN, t => reverse.get(t) ?? t) : value;
@@ -3123,10 +3136,13 @@ const SmartAnonPure = (() => {
     });
   }
 
+  const HUGE = 5000; // V8 rejects a pattern holding one very long literal
   // Compiled once per change of the session: callers run this for every cell / JSON leaf.
   function knownMatchers(session) {
     if (session.known.list) return session.known.list;
     const origs = [...session.forward.keys()].filter(k => k.length >= 6 && !ALREADY.test(k)).sort((a, b) => b.length - a.length), list = [];
+    session.known.huge = origs.filter(k => k.length > HUGE);
+    origs.splice(0, session.known.huge.length);
     for (let i = 0; i < origs.length; i += 10000) list.push(new RegExp(`(?<![A-Za-z0-9_])(?:${origs.slice(i, i + 10000).map(escRe).join("|")})(?![A-Za-z0-9_])`, "g"));
     return session.known.list = list;
   }
@@ -3140,7 +3156,10 @@ const SmartAnonPure = (() => {
       hitCount[info.kind] = (hitCount[info.kind] || 0) + 1;
       return info.token;
     };
-    return knownMatchers(session).reduce((out, rx) => out.replace(rx, swap), String(text || ""));
+    const list = knownMatchers(session);
+    let out = String(text || "");
+    for (const k of session.known.huge) if (out.length >= k.length) out = out.replaceAll(k, swap);
+    return list.reduce((s, rx) => s.replace(rx, swap), out);
   }
 
   function anonymize(text, opts = {}, session = createSession()) {
@@ -3376,10 +3395,12 @@ function fakeDataFactory() {
 const FakeData = fakeDataFactory();
 // Format tab extras: redact sensitive fields (JSON/XML/HTML), unescape JSON string payloads, and lightweight JSON Schema validation.
 const FormatExtras = (() => {
-  const DEFAULT_REDACT = "password,passwd,pwd,secret,token,accessToken,refreshToken,apiKey,authorization,auth,phone,mobile,email,idCard,cccd,cmnd,ssn,accountNo,accountNumber,cardNumber,cvv,pin";
+  const DEFAULT_REDACT = "password,passwd,pwd,secret,token,accessToken,refreshToken,apiKey,authorization,auth,phone,mobile,email,idCard,cccd,cmnd,ssn,accountNo,accountNumber,cardNumber,cvv,pin,passphrase,privateKey,private_key,matkhau,cookie";
 
   const parseKeys = raw => String(raw || "").split(/[,;\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
   const keyHits = (k, list) => { const low = String(k || "").toLowerCase(); return list.some(p => low === p || low.includes(p)); };
+  // "pass" is matched whole: as a part it would also hit "passenger".
+  const hitter = spec => { const list = parseKeys(spec); return k => keyHits(k, list) || (spec === DEFAULT_REDACT && /(?:^|[_-])pass$/i.test(k)); };
   const maskText = s => {
     const t = String(s ?? "");
     if (!t) return "***";
@@ -3388,7 +3409,7 @@ const FormatExtras = (() => {
   };
 
   function redactJson(root, keySpec = DEFAULT_REDACT) {
-    const keys = parseKeys(keySpec);
+    const hits = hitter(keySpec);
     let count = 0;
     const maskNode = n => {
       if (n.t === "str") { count++; return { t: "str", v: maskText(n.v) }; }
@@ -3399,7 +3420,7 @@ const FormatExtras = (() => {
       return n;
     };
     const walk = n => {
-      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: keyHits(it.k, keys) ? maskNode(it.v) : walk(it.v) })) };
+      if (n.t === "obj") return { t: "obj", items: n.items.map(it => ({ k: it.k, v: hits(it.k) ? maskNode(it.v) : walk(it.v) })) };
       if (n.t === "arr") return { t: "arr", items: n.items.map(walk) };
       return n;
     };
@@ -3407,12 +3428,12 @@ const FormatExtras = (() => {
   }
 
   function redactMarkup(root, keySpec = DEFAULT_REDACT) {
-    const keys = parseKeys(keySpec);
+    const hits = hitter(keySpec);
     let count = 0;
     const walk = n => {
       if (n.text !== undefined || n.comment || n.cdata || n.pi || n.doctype) return { ...n };
-      const attrs = (n.attrs || []).map(a => a.v !== null && keyHits(a.n, keys) ? (count++, { n: a.n, v: maskText(a.v) }) : { ...a });
-      const hitTag = keyHits(n.name, keys);
+      const attrs = (n.attrs || []).map(a => a.v !== null && hits(a.n) ? (count++, { n: a.n, v: maskText(a.v) }) : { ...a });
+      const hitTag = hits(n.name);
       const children = (n.children || []).map(c => hitTag && c.text !== undefined && c.text.trim() ? (count++, { text: maskText(c.text.trim()) }) : walk(c));
       return { ...n, attrs, children };
     };
@@ -3638,12 +3659,12 @@ const AnonTool = (() => {
   const PHONE_KEYS = ["phone", "mobile", "tel", "sdt", "telephone"];
   const IP_KEYS = ["ip", "clientip", "remoteaddr", "sourceip", "ipaddress"];
   const JWT_KEYS = ["jwt", "idtoken"];
-  const SECRET_KEYS = ["password", "passwd", "pwd", "secret", "token", "accesstoken", "refreshtoken", "apikey", "authorization", "auth", "clientsecret", "pin", "cvv"];
+  const SECRET_KEYS = ["password", "passwd", "pwd", "secret", "token", "accesstoken", "refreshtoken", "apikey", "authorization", "auth", "clientsecret", "pin", "cvv", "pass", "passphrase", "passcode", "privatekey", "matkhau", "cookie", "setcookie", "jsessionid", "phpsessid"];
   const CCCD_KEYS = ["cccd", "cmnd", "idno", "idcard", "citizenid", "passport", "ssn"];
   const ACCOUNT_KEYS = ["account", "accountno", "accountnumber", "accountid", "acct", "acctno", "acctid", "cardno", "cardnumber", "stk", "sotaikhoan"];
-  const SHORT_EXACT = new Set(["ip", "pin", "cvv", "ssn", "pwd", "stk", "tel", "sdt", "auth", "jwt", "mail", "idno", "acct"]);
+  const SHORT_EXACT = new Set(["ip", "pin", "cvv", "ssn", "pwd", "stk", "tel", "sdt", "auth", "jwt", "mail", "idno", "acct", "pass", "cookie", "setcookie"]);
 
-  const normKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normKey = s => String(s || "").toLowerCase().normalize("NFD").replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
   const parseKeys = raw => String(raw || "").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
 
   function segHit(rawKey, target) {
@@ -3822,6 +3843,8 @@ const AnonTool = (() => {
     return { text: out, count: r.total };
   }
 
+  // {json}, <tag>…, [..] or k=v right at the start.
+  const HAS_FIELDS = /^\s*(?:[{\[]|<[A-Za-z_][^<>@]*>|[\w.-]+\s*=\s*[^\s=])/;
   function redactCsvColumns(head, rows, colIndices, opts = {}, session = SmartAnonPure.createSession()) {
     const cfg = normalizeOpts(opts), picked = new Set(colIndices), hits = {};
     const pass1 = rows.map(r => r.map((cell, c) => {
@@ -3830,7 +3853,7 @@ const AnonTool = (() => {
       if (!picked.has(c)) return s;
       const inline = SmartAnonPure.anonymize(s, { ...cfg, secondPass: false }, session);
       // A picked column is masked whole; only a cell with its own fields (JSON, k=v, XML) keeps the rest readable.
-      if (inline.total > 0 && (/[{<=]/.test(s) || SmartAnonPure.ALREADY.test(inline.text.trim()))) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
+      if (inline.total > 0 && (HAS_FIELDS.test(s) || SmartAnonPure.ALREADY.test(inline.text.trim()))) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
       const meta = matchBuiltIn(head[c]) || { kind: "extra", prefix: "KEY_" };
       return aliasValue(s.trim(), meta, session, hits);
     }));
@@ -3846,10 +3869,10 @@ const AnonTool = (() => {
 // Log lines → JSON / XML / escaped-JSON payloads with exact source line:col (text around a payload is blanked, not cut).
 const LogPayload = (() => {
   const MAX = 2e6, MAX_ITEMS = 500, MAX_TRIES = 500, MAX_FAIL_CHARS = 3e6;
-  const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
+  const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, SYSLOG = /^[A-Z][a-z]{2} {1,2}\d{1,2} \d{2}:\d{2}:\d{2}\b/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
   const WORD = /^(?!(?:true|false|null)\b)[A-Za-z_]/;
 
-  const opensLikeLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t); };
+  const opensLikeLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || SYSLOG.test(t) || EPOCH.test(t) || LABEL.test(t); };
   const looksLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t) || WORD.test(t); };
 
   function buildLineStarts(s) {
@@ -4644,7 +4667,7 @@ const XlsxOpen = (() => {
   function timeOnlyText(serial, z) {
     const clean = z.replace(/"[^"]*"/g, "").replace(/[\\_*]./g, ""), elapsed = /\[(?:h+|m+|s+)\]/i.test(clean), shown = clean.replace(/\[[^\]]*\]/g, "");
     if (!elapsed && (/[yd]/i.test(shown) || !/[hs]/i.test(shown) || serial < 0)) return null;
-    const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400);
+    const sec = Math.round(Math.abs(elapsed ? serial : serial - Math.floor(serial)) * 86400) % (elapsed ? Infinity : 86400);
     return (serial < 0 ? "-" : "") + [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(pad2).join(":");
   }
 
@@ -5950,9 +5973,9 @@ const SqlInsertReader = (() => {
         }
         toks.push({ t: "num", v: src.slice(start, i), start, end: i, line }); continue;
       }
-      if (/[A-Za-z_$]/.test(c)) {
+      if (/[\p{L}_$]/u.test(c)) {
         const start = i;
-        while (i < len && /[\w$]/.test(src[i])) i++;
+        while (i < len && /[\w$\p{L}\p{M}]/u.test(src[i])) i++;
         toks.push({ t: "word", v: src.slice(start, i), start, end: i, line }); continue;
       }
       toks.push({ t: "other", v: c, start: i, end: i + 1, line }); i++;
@@ -6440,20 +6463,43 @@ const Convert = (() => {
     return !(rows.length > 1 && width > 1 && !/[{<]/.test(rows[0].join("")) && rows.every(r => r.length >= width));
   }
 
+  // "Request: {json}" lines look like YAML: when that fails and payloads make up most of the lines, it was a log.
+  function logInstead(text, kind) {
+    if (kind !== "yaml" && kind !== "toml") return null;
+    const lh = LogPayload.extract(text, { limit: LOG_MAX_ITEMS });
+    if (!lh || lh.broken) return null;
+    const s = TextUtil.stripBom(text);
+    let rest = "", at = 0;
+    for (const it of lh.items) { rest += s.slice(at, it.start) + "·"; at = it.end; }
+    const lines = (rest + s.slice(at)).split(/\r?\n/).filter(l => l.trim());
+    return lh.items.length * 2 >= lines.length && !lines.some(l => /^(?:[ \t]|- |---)/.test(l)) ? lh : null;
+  }
+
   function run(text, from, to, opts = {}) {
     const o = { ...DEFAULTS, ...opts }, notes = [];
     let input = text, fromLog = false, kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
-    if (from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "")) {
+    const mayBeLog = from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "");
+    const useLog = lh => {
+      input = lh.text; kind = lh.kind; fromLog = true;
+      notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+        : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
+        + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
+        + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
+    };
+    if (mayBeLog) {
       const lh = /\.log$/i.test(o.fileName || "") || isLog(text, kind) ? LogPayload.extract(text, { limit: LOG_MAX_ITEMS }) : null;
-      if (lh) {
-        input = lh.text; kind = lh.kind; fromLog = true;
-        notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
-          : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
-          + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
-          + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
-      }
+      if (lh) useLog(lh);
     }
-    const { value, fixes } = read(input, kind, o, notes);
+    let parsed;
+    try { parsed = read(input, kind, o, notes); }
+    catch (e) {
+      const lh = mayBeLog && !fromLog ? logInstead(text, kind) : null;
+      if (!lh) throw e;
+      notes.push(T("Không đọc được theo {k} ({msg}) → coi là log", { k: kind.toUpperCase(), msg: e.message }));
+      useLog(lh);
+      parsed = read(input, kind, o, notes);
+    }
+    const { value, fixes } = parsed;
     const w = write(value, to, o, notes);
     return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }
@@ -6874,27 +6920,37 @@ function tableCompareFactory() {
     if (!o.keys.length || missing.length) throw Object.assign(new Error(o.keys.length ? "missing key column: " + missing.join(", ") : "no key column"), { code: o.keys.length ? "missing" : "nokey", missing });
     return { kl, kr };
   }
+  // Right column of the left column l: a repeated name pairs with the same repeat on the right.
+  function rightOf(L, R, l, o) {
+    const name = L.cols[l], want = mapRightName(name, o.colMap), low = String(want).toLowerCase();
+    let nth = 0;
+    for (let i = 0; i < l; i++) if (L.cols[i] === name) nth++;
+    const at = test => R.cols.reduce((a, c, i) => { if (test(c)) a.push(i); return a; }, []), exact = at(c => c === want);
+    return (exact.length ? exact : at(c => String(c).toLowerCase() === low))[nth] ?? -1;
+  }
   // Columns compared: the picked ones, else every column in both tables (incl. colMap pairs) that is not a key.
-  function cmpCols(L, R, o) {
-    const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
-    const out = [], seenL = new Set();
+  function cmpCols(L, R, o, kl, kr) {
+    const out = [], seenL = new Set(kl);
     for (const [ln, rn] of (o.colMap || [])) {
-      if (isKey(ln)) continue;
       const l = idx(L.cols, ln), r = idx(R.cols, rn);
-      if (l >= 0 && r >= 0) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
+      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name: ln === rn ? ln : `${ln}=${rn}`, key: ln, l, r }); seenL.add(l); }
     }
-    for (const name of (o.cols.length ? o.cols : L.cols)) {
-      if (isKey(name)) continue;
-      const l = idx(L.cols, name), r = idx(R.cols, mapRightName(name, o.colMap));
-      if (l >= 0 && r >= 0 && !seenL.has(l)) { out.push({ name, key: name, l, r }); seenL.add(l); }
+    const wanted = o.cols.length ? o.cols.flatMap(n => { const c = L.cols[idx(L.cols, n)]; return L.cols.flatMap((x, i) => x === c ? [i] : []); }) : L.cols.map((_, i) => i);
+    for (const l of wanted) {
+      if (seenL.has(l)) continue;
+      const r = rightOf(L, R, l, o), name = L.cols[l];
+      if (r >= 0 && !kr.includes(r)) { out.push({ name, key: name, l, r }); seenL.add(l); }
     }
     return out;
   }
 
-  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings }.
+  // → { kind: [0 same | 1 diff | 2 left | 3 right | 4 approx], li, ri (-1 = none), diff, approxCells, dupRow, stats, dups, cmp, warnings, skipped }.
   function compare(L, R, o) {
     const ext = hasExt(o);
-    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o);
+    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o, kl, kr);
+    // Columns nobody compared; none when the user picked the columns.
+    const left = (cols, used) => o.cols.length ? [] : cols.filter((_, i) => !used.has(i));
+    const skipped = { L: left(L.cols, new Set([...kl, ...cmp.map(c => c.l)])), R: left(R.cols, new Set([...kr, ...cmp.map(c => c.r)])) };
     const warnings = [], warnSeen = new Set();
     const addWarn = (side, col, kind, sample) => {
       const k = `${side}|${col}|${kind}|${sample}`;
@@ -6965,7 +7021,7 @@ function tableCompareFactory() {
     const stats = ext
       ? { ...st, pairs: st.same + st.approx + st.diff, tolMatched, normMatched, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length }
       : { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
-    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings };
+    return { kind, li, ri, diff, approxCells, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr, warnings, skipped };
   }
 
   // Result rows of one filter (indexes into the result).
@@ -8823,7 +8879,7 @@ const DiffTableView = (() => {
       const tbl = TableCmp.csvTable(L, R, res, o, ids);
       return CsvTool.stringify([tbl.cols, ...tbl.rows.map(r => r.map(v => v ?? ""))], ",");
     };
-    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], unknownCols, csv };
+    return { html, stats: res.stats, keys, dups: res.dups, warnings: res.warnings || [], skipped: res.skipped, unknownCols, csv };
   }
 
   return { run, parseTolSpec, parseColMap };
@@ -8915,10 +8971,14 @@ const DiffTableView = (() => {
           ? T("Ngày mơ hồ ({side}, cột {col}): “{sample}” — hãy chọn rõ kiểu ngày thay vì tự đoán", w)
           : T("Số mơ hồ ({side}, cột {col}): “{sample}” — đang tạm đọc theo kiểu EN, hãy kiểm tra lại", w) }));
         for (const c of t.unknownCols) warnItems.push({ line: 0, msg: T("Không có cột “{c}” trong bảng — dung sai / ghép cột này bị bỏ qua", { c }) });
+        const names = a => a.slice(0, 10).join(", ") + (a.length > 10 ? "…" : ""), sk = t.skipped;
+        if (sk.L.length) warnItems.push({ line: 0, msg: T("Cột chỉ có ở bảng trái, không được so: {cols}", { cols: names(sk.L) }) });
+        if (sk.R.length) warnItems.push({ line: 0, msg: T("Cột chỉ có ở bảng phải, không được so: {cols}", { cols: names(sk.R) }) });
         const items = [...xlsxNotes.a, ...xlsxNotes.b, ...warnItems, ...t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }))];
         const approxMsg = approx ? " · " + T("{n} khớp nhờ chuẩn hoá/dung sai ({tol} do dung sai)", { n: approx, tol: s.tolMatched || 0 }) : "";
         return report.show((changed
           ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
+          : sk.L.length || sk.R.length ? T("≈ Các cột đã so giống nhau theo khóa ({keys}) · {same} hàng — nhưng có cột không được so.", { keys: t.keys.join(", "), same: s.same })
           : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same })) + approxMsg,
           changed || approx || warnItems.length || xlsxNotes.a.length || xlsxNotes.b.length ? "warn" : "good", items);
       } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }

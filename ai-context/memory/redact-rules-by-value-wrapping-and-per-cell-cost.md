@@ -16,3 +16,8 @@ tags: [data-workbench, one-editor, redact, regex, performance, log, i18n]
   - Phần dựng từ cả phiên phải cache theo phiên hoặc tính khi đọc (getter). Test tốc độ dùng 5.000 dòng giá trị khác nhau.
   - Nhận diện định dạng có cấu trúc **trước** khi coi là log.
 - **Khi sửa module dùng chung** (`Detect`, `SmartAnonPure`, `TableCmp`): chạy `-Check` không kèm `-Tool`; `index.html` cũng nhúng `Detect` nên bị STALE theo.
+- **Đợt rà thứ hai (cùng ngày):**
+  - Công cụ so sánh phải nói cả phần **không** được so: hai bảng chỉ chung cột khóa từng báo "giống nhau".
+  - V8 từ chối regex chứa một chuỗi rất dài (đã gặp ở 100.000 ký tự): giá trị > 5.000 ký tự thay bằng `replaceAll`.
+  - `\b[...]+@` chậm bậc hai trên chuỗi dài có dấu `-`: chặn độ dài phần trước `@` (`{1,64}`).
+  - Mẫu regex chứa chữ tiếng Việt trong chuỗi bị test i18n coi là nhãn giao diện: viết bằng `\uXXXX`.

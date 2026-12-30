@@ -382,4 +382,8 @@ I18n.add({
   "Cùng seed cho cùng dữ liệu": "Same seed produces the same data",
   "Sinh dữ liệu giả từ JSON Schema, danh sách cột hoặc schema suy ra từ nguồn (không lấy lại giá trị thật)": "Generate fake data from JSON Schema, a column list, or a schema inferred from source (never reuses real values)",
   "Dán JSON Schema, danh sách cột (vd: id:uuid, name:name, price:price) hoặc để trống để suy schema từ nguồn…": "Paste a JSON Schema, a column list (e.g. id:uuid, name:name, price:price), or leave blank to infer from source…",
+  "Cột chỉ có ở bảng trái, không được so: {cols}": "Columns only in the left table, not compared: {cols}",
+  "Cột chỉ có ở bảng phải, không được so: {cols}": "Columns only in the right table, not compared: {cols}",
+  "≈ Các cột đã so giống nhau theo khóa ({keys}) · {same} hàng — nhưng có cột không được so.": "≈ The compared columns match by key ({keys}) · {same} rows — but some columns were not compared.",
+  "Không đọc được theo {k} ({msg}) → coi là log": "Not readable as {k} ({msg}) → treated as a log",
 });

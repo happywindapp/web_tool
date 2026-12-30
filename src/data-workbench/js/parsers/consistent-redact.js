@@ -15,12 +15,12 @@ const AnonTool = (() => {
   const PHONE_KEYS = ["phone", "mobile", "tel", "sdt", "telephone"];
   const IP_KEYS = ["ip", "clientip", "remoteaddr", "sourceip", "ipaddress"];
   const JWT_KEYS = ["jwt", "idtoken"];
-  const SECRET_KEYS = ["password", "passwd", "pwd", "secret", "token", "accesstoken", "refreshtoken", "apikey", "authorization", "auth", "clientsecret", "pin", "cvv"];
+  const SECRET_KEYS = ["password", "passwd", "pwd", "secret", "token", "accesstoken", "refreshtoken", "apikey", "authorization", "auth", "clientsecret", "pin", "cvv", "pass", "passphrase", "passcode", "privatekey", "matkhau", "cookie", "setcookie", "jsessionid", "phpsessid"];
   const CCCD_KEYS = ["cccd", "cmnd", "idno", "idcard", "citizenid", "passport", "ssn"];
   const ACCOUNT_KEYS = ["account", "accountno", "accountnumber", "accountid", "acct", "acctno", "acctid", "cardno", "cardnumber", "stk", "sotaikhoan"];
-  const SHORT_EXACT = new Set(["ip", "pin", "cvv", "ssn", "pwd", "stk", "tel", "sdt", "auth", "jwt", "mail", "idno", "acct"]);
+  const SHORT_EXACT = new Set(["ip", "pin", "cvv", "ssn", "pwd", "stk", "tel", "sdt", "auth", "jwt", "mail", "idno", "acct", "pass", "cookie", "setcookie"]);
 
-  const normKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normKey = s => String(s || "").toLowerCase().normalize("NFD").replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
   const parseKeys = raw => String(raw || "").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
 
   function segHit(rawKey, target) {
@@ -199,6 +199,8 @@ const AnonTool = (() => {
     return { text: out, count: r.total };
   }
 
+  // {json}, <tag>…, [..] or k=v right at the start.
+  const HAS_FIELDS = /^\s*(?:[{\[]|<[A-Za-z_][^<>@]*>|[\w.-]+\s*=\s*[^\s=])/;
   function redactCsvColumns(head, rows, colIndices, opts = {}, session = SmartAnonPure.createSession()) {
     const cfg = normalizeOpts(opts), picked = new Set(colIndices), hits = {};
     const pass1 = rows.map(r => r.map((cell, c) => {
@@ -207,7 +209,7 @@ const AnonTool = (() => {
       if (!picked.has(c)) return s;
       const inline = SmartAnonPure.anonymize(s, { ...cfg, secondPass: false }, session);
       // A picked column is masked whole; only a cell with its own fields (JSON, k=v, XML) keeps the rest readable.
-      if (inline.total > 0 && (/[{<=]/.test(s) || SmartAnonPure.ALREADY.test(inline.text.trim()))) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
+      if (inline.total > 0 && (HAS_FIELDS.test(s) || SmartAnonPure.ALREADY.test(inline.text.trim()))) { for (const [k, v] of Object.entries(inline.hitCount)) hits[k] = (hits[k] || 0) + v; return inline.text; }
       const meta = matchBuiltIn(head[c]) || { kind: "extra", prefix: "KEY_" };
       return aliasValue(s.trim(), meta, session, hits);
     }));

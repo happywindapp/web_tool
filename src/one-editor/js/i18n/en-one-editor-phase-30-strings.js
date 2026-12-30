@@ -92,4 +92,6 @@ I18n.add({
   "Điểm đáng chú ý": "Points to look at", "Không có cờ nào.": "No flags.", "Node tốn nhất": "Most expensive nodes", "Riêng node": "Own share", "Cây plan": "Plan tree", "Số dòng dữ liệu": "Rows",
   "Index SQL Server gợi ý": "Indexes suggested by SQL Server", "dự kiến giảm {n}% chi phí": "expected to cut the cost by {n}%",
   "Xem lại trước khi tạo: index mới làm chậm lệnh ghi và có thể trùng index đang có.": "Check before creating: a new index slows writes and may repeat one you have.",
+  "Cột chỉ có ở bảng trái, không được so: {cols}": "Columns only in the left table, not compared: {cols}",
+  "Cột chỉ có ở bảng phải, không được so: {cols}": "Columns only in the right table, not compared: {cols}",
 });

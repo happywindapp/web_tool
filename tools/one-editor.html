@@ -5262,6 +5262,10 @@ const Detect = (() => {
     const sql = t.slice(0, 4000).replace(/^(?:(?:--[^\n]*|(?:SET|USE|GO|BEGIN|START|PRINT|LOCK)\b[^\n]*)\n\s*|\/\*[\s\S]*?\*\/;?\s*)+/i, "");
     // SQL INSERT check runs before CSV/YAML; requires leading INSERT (optionally after SQL comments).
     if (/^INSERT\s+(?:INTO\s+)?[\w.$"`[\]]+(?:\s+[\w$"`[\]]+)?\s*(?:\([^)]*\)\s*)?VALUES?\s*\(/i.test(sql) || /^INSERT\s+(?:OR\s+(?:REPLACE|IGNORE)\s+|IGNORE\s+|LOW_PRIORITY\s+|HIGH_PRIORITY\s+|DELAYED\s+)?INTO\s+/i.test(sql)) return "sql";
+    // A script may create / clear the table first: SQL keyword at the top and an INSERT at the start of some line.
+    const top = t.replace(/^(?:--[^\n]*(?:\n|$)\s*|\/\*[\s\S]*?\*\/;?\s*)+/, "");
+    if (/^(?:CREATE|ALTER|DROP|DELETE|TRUNCATE|UPDATE|SET|USE|BEGIN|START|COMMIT|LOCK|IF|SELECT|DECLARE|EXEC|PRINT|GO|COMMENT)\b(?!\s*[:,;=|\t])/i.test(top)
+      && /^[ \t]*INSERT\s+(?:INTO\s+)?[^\s(,]+\s*(?:\(|VALUES?\b|SELECT\b)/im.test(t.slice(0, 500000))) return "sql";
     // GFM Markdown table requires a header containing "|" immediately followed by a |---| separator row.
     for (let i = 0; i < Math.min(lines.length - 1, 20); i++) {
       if (lines[i].includes("|") && /^\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?$|^\|\s*:?-+:?\s*\|$/.test(lines[i + 1])) return "markdown";
@@ -6184,9 +6188,9 @@ const SqlInsertReader = (() => {
         }
         toks.push({ t: "num", v: src.slice(start, i), start, end: i, line }); continue;
       }
-      if (/[A-Za-z_$]/.test(c)) {
+      if (/[\p{L}_$]/u.test(c)) {
         const start = i;
-        while (i < len && /[\w$]/.test(src[i])) i++;
+        while (i < len && /[\w$\p{L}\p{M}]/u.test(src[i])) i++;
         toks.push({ t: "word", v: src.slice(start, i), start, end: i, line }); continue;
       }
       toks.push({ t: "other", v: c, start: i, end: i + 1, line }); i++;
@@ -6492,20 +6496,43 @@ const Convert = (() => {
     return !(rows.length > 1 && width > 1 && !/[{<]/.test(rows[0].join("")) && rows.every(r => r.length >= width));
   }
 
+  // "Request: {json}" lines look like YAML: when that fails and payloads make up most of the lines, it was a log.
+  function logInstead(text, kind) {
+    if (kind !== "yaml" && kind !== "toml") return null;
+    const lh = LogPayload.extract(text, { limit: LOG_MAX_ITEMS });
+    if (!lh || lh.broken) return null;
+    const s = TextUtil.stripBom(text);
+    let rest = "", at = 0;
+    for (const it of lh.items) { rest += s.slice(at, it.start) + "·"; at = it.end; }
+    const lines = (rest + s.slice(at)).split(/\r?\n/).filter(l => l.trim());
+    return lh.items.length * 2 >= lines.length && !lines.some(l => /^(?:[ \t]|- |---)/.test(l)) ? lh : null;
+  }
+
   function run(text, from, to, opts = {}) {
     const o = { ...DEFAULTS, ...opts }, notes = [];
     let input = text, fromLog = false, kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
-    if (from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "")) {
+    const mayBeLog = from === "auto" && typeof LogPayload !== "undefined" && !/\.(?!(?:log|txt|out)$)\w+$/i.test(o.fileName || "");
+    const useLog = lh => {
+      input = lh.text; kind = lh.kind; fromLog = true;
+      notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+        : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
+        + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
+        + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
+    };
+    if (mayBeLog) {
       const lh = /\.log$/i.test(o.fileName || "") || isLog(text, kind) ? LogPayload.extract(text, { limit: LOG_MAX_ITEMS }) : null;
-      if (lh) {
-        input = lh.text; kind = lh.kind; fromLog = true;
-        notes.push((lh.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
-          : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: lh.count, k: lh.kind.toUpperCase() }))
-          + (lh.other ? " · " + T("bỏ qua {n} payload khác loại", { n: lh.other }) : "")
-          + (lh.truncated ? " · " + T("log quá nhiều payload — chỉ đọc {max} mục đầu", { max: LOG_MAX_ITEMS }) : ""));
-      }
+      if (lh) useLog(lh);
     }
-    const { value, fixes } = read(input, kind, o, notes);
+    let parsed;
+    try { parsed = read(input, kind, o, notes); }
+    catch (e) {
+      const lh = mayBeLog && !fromLog ? logInstead(text, kind) : null;
+      if (!lh) throw e;
+      notes.push(T("Không đọc được theo {k} ({msg}) → coi là log", { k: kind.toUpperCase(), msg: e.message }));
+      useLog(lh);
+      parsed = read(input, kind, o, notes);
+    }
+    const { value, fixes } = parsed;
     const w = write(value, to, o, notes);
     return { out: w.out, cols: w.cols || null, arrayPaths: w.arrayPaths || [], exploded: !!w.exploded, from: kind, fromLog, fixes, notes };
   }

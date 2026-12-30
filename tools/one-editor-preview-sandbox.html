@@ -1024,7 +1024,36 @@ const DbmlToDot = (() => {
     return fks;
   }
 
-  const normKey = raw => raw.includes(".") ? raw : `public.${raw}`;
+  const normKey = raw => {
+    const s = String(raw || "").trim();
+    const idx = s.indexOf(".");
+    if (idx < 0) return `public.${s}`;
+    const sc = s.slice(0, idx), nm = s.slice(idx + 1);
+    return /^(?:|dbo|public)$/i.test(sc) ? `public.${nm}` : `${sc}.${nm}`;
+  };
+
+  function diffGraphExtras(db, diff) {
+    const droppedKeys = new Set();
+    const extraEdges = [];
+    if (!diff) return { droppedKeys, extraEdges };
+    const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
+    const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
+    for (const dt of diff.tables || []) {
+      if (dt.state === "drop" && dt.a) {
+        const k = toKey(dt.a.schema, dt.a.name);
+        droppedKeys.add(k);
+        for (const f of dt.a.fks || []) extraEdges.push([k, toKey(f.toSchema, f.toTable)]);
+      } else if (dt.state === "change" && dt.a) {
+        const k = toKey(dt.a.schema, dt.a.name);
+        for (const dk of dt.keys || []) {
+          if (dk.kind === "fk" && dk.state === "drop" && dk.a) {
+            extraEdges.push([k, toKey(dk.a.toSchema, dk.a.toTable)]);
+          }
+        }
+      }
+    }
+    return { droppedKeys, extraEdges };
+  }
 
   function parseNear(group) {
     const m = /^near:(\d+):(.+)$/.exec(String(group || ""));
@@ -1034,13 +1063,16 @@ const DbmlToDot = (() => {
     return { hops, tableKey: normKey(raw), display: raw.replace(/^public\./, "") };
   }
 
-  function hiddenCounts(db, allowed) {
+  function hiddenCounts(db, allowed, diff = null) {
     const counts = new Map();
     if (!allowed) return counts;
     const bump = k => counts.set(k, (counts.get(k) || 0) + 1);
+    const edges = [];
     for (const r of db.refs || []) {
-      const ka = keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName);
-      const kb = keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName);
+      edges.push([keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName), keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName)]);
+    }
+    if (diff) edges.push(...diffGraphExtras(db, diff).extraEdges);
+    for (const [ka, kb] of edges) {
       if (ka === kb) continue;
       if (allowed.has(ka) && !allowed.has(kb)) bump(ka);
       if (allowed.has(kb) && !allowed.has(ka)) bump(kb);
@@ -1048,17 +1080,21 @@ const DbmlToDot = (() => {
     return counts;
   }
 
-  function visibleTables(db, group) {
+  function visibleTables(db, group, diff = null) {
     if (!group || group === "all") return null;
+    const extras = diffGraphExtras(db, diff);
     const near = parseNear(group);
     if (near) {
-      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey);
+      const exists = (db.tables || []).some(t => keyOf(t.schemaName, t.name) === near.tableKey) || extras.droppedKeys.has(near.tableKey);
       if (!exists) return null;
       const adj = new Map();
       const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
       for (const r of db.refs || []) {
         const ka = keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName);
         const kb = keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName);
+        if (ka !== kb) { link(ka, kb); link(kb, ka); }
+      }
+      for (const [ka, kb] of extras.extraEdges) {
         if (ka !== kb) { link(ka, kb); link(kb, ka); }
       }
       const seen = new Set([near.tableKey]), q = [[near.tableKey, 0]];
@@ -1081,12 +1117,16 @@ const DbmlToDot = (() => {
         if (base.has(ka)) set.add(kb);
         if (base.has(kb)) set.add(ka);
       }
+      for (const [ka, kb] of extras.extraEdges) {
+        if (base.has(ka)) set.add(kb);
+        if (base.has(kb)) set.add(ka);
+      }
     }
     return set;
   }
 
   function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all", diff = null, diffOnly = false } = {}) {
-    const allowed = diff ? null : visibleTables(db, group), hidden = hiddenCounts(db, allowed);
+    const allowed = visibleTables(db, group, diff), hidden = hiddenCounts(db, allowed, diff);
     const diffMap = diff ? new Map((diff.tables || []).map(dt => [diffEntryKey(dt.name), dt])) : null;
     const ids = new Map(), fks = foreignKeys(db), opts = { fields };
     db.tables.forEach((t, i) => {
@@ -1109,8 +1149,12 @@ const DbmlToDot = (() => {
 
     if (diff) {
       let di = 0;
+      const canon = new Map((db.tables || []).map(t => [diffKey(t.schemaName, t.name), keyOf(t.schemaName, t.name)]));
+      const toKey = (schema, name) => canon.get(diffKey(schema, name)) || normKey(plainSchema(schema) ? `${schema}.${name}` : name);
       for (const dt of diff.tables || []) {
         if (dt.state !== "drop" || !dt.a) continue;
+        const dk = toKey(dt.a.schema, dt.a.name);
+        if (allowed && !allowed.has(dk)) continue;
         lines.push(droppedTableNode(dt, `tdrop${di++}`));
       }
     }
@@ -1184,17 +1228,17 @@ const DbmlEngine = (() => {
 
   function resolveView(db, cfg) {
     const groups = db.tableGroups || [], warnings = [];
-    const near = activeDiff ? null : DbmlToDot.parseNear(cfg.group);
+    const near = DbmlToDot.parseNear(cfg.group);
     let nearOpt = null;
     if (near) {
-      const set = DbmlToDot.visibleTables(db, cfg.group);
+      const set = DbmlToDot.visibleTables(db, cfg.group, activeDiff);
       if (set) {
         nearOpt = [`near:${near.hops}:${near.tableKey}`, T("Quanh {table} · {n} bước ({count} bảng)", { table: near.display, n: near.hops, count: set.size })];
       } else {
         warnings.push(T("Không tìm thấy bảng “{table}” — đang hiện toàn bộ sơ đồ.", { table: near.display }));
       }
     }
-    const opts = !activeDiff && (groups.length || nearOpt) ? [
+    const opts = (groups.length || nearOpt) ? [
       ["all", groups.length ? T("Mọi nhóm ({n} bảng)", { n: db.tables.length }) : T("Mọi bảng ({n} bảng)", { n: db.tables.length })],
       ...(nearOpt ? [nearOpt] : []),
       ...groups.flatMap(g => [
