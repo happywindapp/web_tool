@@ -56,10 +56,12 @@ function applyEngineUi() {
   $("file").accept = engine.accept + ",.svg,.png";
   $("src").placeholder = T(engine.placeholder);
   $("pickSel").hidden = true;
+  if ($("stepNav")) $("stepNav").hidden = true;
   $("btnSqlTool").hidden = engine.id !== "dbml";
   $("btnCompare").hidden = engine.id !== "dbml";
   $("btnSchemaCheck").hidden = engine.id !== "dbml" || (typeof SchemaCheckPanel !== "undefined" && !SchemaCheckPanel.hasSchema());
   $("btnExportZip").hidden = true;
+  if ($("btnD2AnimSvg")) $("btnD2AnimSvg").hidden = true;
   const canDrawio = typeof engine.exportDrawio === "function";
   if ($("btnDrawio")) $("btnDrawio").hidden = !canDrawio;
   if ($("btnOpenDrawio")) $("btnOpenDrawio").hidden = !canDrawio;

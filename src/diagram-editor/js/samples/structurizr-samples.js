@@ -73,6 +73,83 @@ const STRUCTURIZR_SAMPLES = {
         shop.orders -> pay "Charges cards"
     }
 }`],
+  deployment: ["Deployment (Live, UAT) & Dynamic", `workspace "Order Platform Deployment" "Sample deployment and dynamic views" {
+
+    model {
+        customer = person "Customer" "Places orders online"
+
+        shop = softwareSystem "Order platform" "Handles online orders" {
+            web = container "Web app" "Storefront UI" "React"
+            api = container "Order API" "Processes checkout and orders" "Go"
+            db = container "Orders DB" "Stores order records" "PostgreSQL" "Database"
+        }
+
+        payment = softwareSystem "Payment gateway" "Charges cards" "External"
+
+        customer -> web "Uses" "HTTPS"
+        web -> api "Submits order" "JSON/HTTPS"
+        api -> db "Reads and writes" "SQL"
+        api -> payment "Authorizes payment" "HTTPS"
+
+        deploymentEnvironment "Live" {
+            deploymentNode "Cloud Region A" "Primary production region" "Cloud" {
+                lb = infrastructureNode "Load Balancer" "TLS termination and routing" "Nginx"
+                deploymentNode "App Cluster" "Auto-scaled containers" "Kubernetes" {
+                    instances "3"
+                    w = containerInstance web
+                    containerInstance api
+                }
+                lb -> w "Routes traffic" "HTTPS"
+                deploymentNode "Primary RDS" "Multi-AZ database" "PostgreSQL 16" {
+                    instances "2"
+                    containerInstance db
+                }
+            }
+            deploymentNode "External Services" "" "SaaS" {
+                softwareSystemInstance payment
+            }
+        }
+
+        deploymentEnvironment "UAT" {
+            deploymentNode "Staging VM" "Single-node test environment" "Linux" {
+                containerInstance web
+                containerInstance api
+                containerInstance db
+            }
+            deploymentNode "Sandbox" "" "SaaS" {
+                softwareSystemInstance payment
+            }
+        }
+    }
+
+    views {
+        deployment shop "Live" "live-deploy" {
+            include *
+            autoLayout lr
+        }
+        deployment shop "UAT" "uat-deploy" {
+            include *
+            autoLayout tb
+        }
+        dynamic shop "checkout-flow" "Checkout flow" {
+            title "Dynamic: Checkout flow"
+            customer -> web "Clicks checkout"
+            web -> api "POST /orders"
+            api -> payment "Authorizes card"
+            api -> db "Inserts paid order"
+            autoLayout lr
+        }
+        styles {
+            element "External" {
+                background #8a8a8a
+                color #ffffff
+            }
+            element "Database" {
+                shape Cylinder
+            }
+        }
+    }
+}`],
   broken: ["Mã lỗi — thử báo lỗi", `workspace {
     model {
         user = person "User"

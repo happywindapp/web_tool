@@ -70,6 +70,8 @@
   #stage svg.pv-focus-active .pv-focus-on, #stage svg.pv-focus-active .pv-focus-on .edgeLabel { opacity:1 !important; }
   #stage g.sz-drillable { cursor:pointer; }
   #stage g.sz-drillable:hover { filter:brightness(1.06) drop-shadow(0 0 4px rgba(14, 116, 144, .5)); }
+  #stage .d2-board-link { cursor:pointer; }
+  #stage .d2-board-link:hover { filter:brightness(0.95) drop-shadow(0 0 3px rgba(14, 116, 144, .4)); }
   #lblEdit.on, #btnFocus.on, #btnMinimap.on, #btnWrap.on { background:var(--acc); border-color:var(--acc); color:#fff; }
 
   #dioFrame { min-height:0; }

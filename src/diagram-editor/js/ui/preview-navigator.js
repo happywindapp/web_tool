@@ -129,6 +129,16 @@ const PreviewNav = (() => {
   view.addEventListener("click", e => {
     if (sBar.contains(e.target) || PreviewMinimap.contains(e.target)) return;
     if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+    if (engine.id === "d2" && !e.altKey) {
+      const boardEl = document.elementsFromPoint(e.clientX, e.clientY).map(n => stage.contains(n) && n.closest?.("[data-d2-board]")).find(Boolean);
+      if (boardEl) {
+        const target = boardEl.getAttribute("data-d2-board") || "";
+        e.stopImmediatePropagation(); e.preventDefault();
+        patchConfig({ key: "board", dflt: "" }, target);
+        flash(T("Đã chuyển sang board “{board}”.", { board: target || T("Gốc") }));
+        return;
+      }
+    }
     const nodeG = document.elementsFromPoint(e.clientX, e.clientY).map(n => stage.contains(n) && n.closest?.("g.node")).find(Boolean);
     if (e.ctrlKey && nodeG && /^sz_/.test(nodeG.id) && drillInto(nodeG.id.slice(3))) { e.stopImmediatePropagation(); return; }
     if (focusMode || e.altKey) {

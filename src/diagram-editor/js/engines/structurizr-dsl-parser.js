@@ -1,11 +1,11 @@
-// Subset of the Structurizr DSL (no !include, scripts, deployment or dynamic views): statements → { model, views, styles, errors, warnings }. Messages are Vietnamese T() keys.
+// Subset of the Structurizr DSL (no !include, scripts, filtered views or deploymentGroup): statements → { model, views, styles, errors, warnings }. Messages are Vietnamese T() keys.
 const StructurizrParser = (() => {
   const LEVELS = { person: "person", softwaresystem: "softwareSystem", container: "container", component: "component" };
   const PARENT = { person: null, softwareSystem: null, container: "softwareSystem", component: "container" };
   const BASE_TAG = { person: "Person", softwareSystem: "Software System", container: "Container", component: "Component" };
   const VIEW_KINDS = { systemlandscape: "systemLandscape", systemcontext: "systemContext", container: "container", component: "component" };
   const SKIPPED = /^(?:configuration|properties|perspectives|docs|adrs|terminology|branding|animation|users|scope|visibility)$/;
-  const UNSUPPORTED_VIEW = /^(?:deployment|dynamic|filtered|custom|image)$/;
+  const UNSUPPORTED_VIEW = /^(?:filtered|custom|image)$/;
 
   const stripBlockComments = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
 
@@ -57,6 +57,7 @@ const StructurizrParser = (() => {
     const skip = s => { if (opens(s)) block(x => skip(x), s.line); };
 
     const tagList = v => (v || "").split(",").map(t => t.trim()).filter(Boolean);
+    const depCtx = { ws, errors, warnings, block, skip, opens, words, tagList, warnOnce, findElement, nextUid: () => `n${seq++}`, peekIsEnd: () => i < st.length && isEnd(st[i]) };
 
     function addElement(kind, id, name, parent, line) {
       const el = { uid: `n${seq++}`, kind, id, name, description: "", technology: "", tags: ["Element", BASE_TAG[kind]], parent, line };
@@ -110,7 +111,10 @@ const StructurizrParser = (() => {
         if (opens(s)) block(x => elementBody(x, el), s.line);
         return;
       }
-      if (/^deployment/.test(kw) || /instance$/.test(kw)) { warnOnce("Chưa hỗ trợ deployment — đã bỏ qua", {}, s.line); return skip(s); }
+      if (/^deployment/.test(kw) || /instance$/.test(kw)) {
+        if (typeof StructurizrDeployment !== "undefined") return StructurizrDeployment.parseModel(s, id, w, depCtx);
+        warnOnce("Chưa hỗ trợ deployment — đã bỏ qua", {}, s.line); return skip(s);
+      }
       if (kw === "!identifiers" || kw.startsWith("!") || SKIPPED.test(kw)) { if (kw !== "!identifiers") warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); return skip(s); }
       warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line);
       skip(s);
@@ -150,6 +154,8 @@ const StructurizrParser = (() => {
       block(x => {
         const kw = words(x)[0].toLowerCase();
         if (VIEW_KINDS[kw]) viewStatement(x, kw);
+        else if (kw === "deployment" && typeof StructurizrDeployment !== "undefined") StructurizrDeployment.parseView(x, depCtx);
+        else if (kw === "dynamic" && typeof StructurizrDynamic !== "undefined") StructurizrDynamic.parseView(x, depCtx);
         else if (kw === "styles") stylesBlock(x);
         else if (kw === "theme" || kw === "themes") { warnOnce("Bỏ qua theme ngoài (tool không gọi mạng)", {}, x.line); skip(x); }
         else if (UNSUPPORTED_VIEW.test(kw)) { warnOnce("Chưa hỗ trợ view “{kw}” — đã bỏ qua", { kw }, x.line); skip(x); }
@@ -189,6 +195,8 @@ const StructurizrParser = (() => {
       if (!v.scope) errors.push({ line: v.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: v.scopeRef } });
     }
     ws.find = id => findElement(id, null);
+    if (typeof StructurizrDeployment !== "undefined") StructurizrDeployment.finalize(ws, depCtx);
+    if (typeof StructurizrDynamic !== "undefined") StructurizrDynamic.finalize(ws, depCtx);
     return ws;
   }
 

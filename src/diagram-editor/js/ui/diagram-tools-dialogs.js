@@ -64,23 +64,33 @@ const DiagramTools = (() => {
     };
   }
 
-  // Structurizr: export every view in the workspace as a single .zip of SVGs
-  async function exportAllStructurizrViews() {
-    if (engine.id !== "structurizr") return;
+  // Export every view/board of the active engine (Structurizr, D2) as a single .zip of SVGs.
+  async function exportAllViews() {
+    if (typeof engine.renderAllViews !== "function") return;
     try {
-      const cfg = readConfig(), views = await StructurizrEngine.renderAllViews($("src").value, cfg);
+      const cfg = readConfig(), views = await engine.renderAllViews($("src").value, cfg);
       if (!views.length) return flash(T("Không có view nào để xuất."), true);
       const enc = new TextEncoder(), transparent = $("chkTrans").checked;
       const entries = views.map((v, i) => {
         const slug = v.id.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || `view-${i + 1}`;
         const node = SvgSanitizer.clean(v.svg);
-        const text = Exporter.svgText(node, "#ffffff", { transparent });
+        const text = Exporter.svgText(node, v.bg || "#ffffff", { transparent });
         return { name: `${String(i + 1).padStart(2, "0")}-${slug}.svg`, data: enc.encode(text) };
       });
       const blob = await Zip.create(entries);
       download(`${baseName()}-views.zip`, blob);
       flash(T("✔ Đã xuất {n} view vào file ZIP.", { n: views.length }), "good");
     } catch (e) { flash(T("✖ Không xuất được gói ZIP: {msg}", { msg: e.message }), true); }
+  }
+
+  async function exportD2AnimatedSvg() {
+    if (engine.id !== "d2") return;
+    try {
+      if (!await ensureReady(engine, renderSeq)) return;
+      const res = await D2Engine.renderAnimated($("src").value, readConfig(), 1500);
+      download(`${baseName()}-animated.svg`, new Blob([res.svg], { type: "image/svg+xml" }));
+      flash(T("Đã tải SVG động."), "good");
+    } catch (e) { flash(T("✖ Không xuất được SVG động: {msg}", { msg: e.message }), true); }
   }
 
   // Markdown multi-block picker
@@ -107,7 +117,8 @@ const DiagramTools = (() => {
     DbImportDialog.bind();
     SchemaCompareView.bind();
     SchemaCheckPanel.bind();
-    $("btnExportZip").onclick = exportAllStructurizrViews;
+    $("btnExportZip").onclick = exportAllViews;
+    if ($("btnD2AnimSvg")) $("btnD2AnimSvg").onclick = exportD2AnimatedSvg;
   }
 
   return { bind, pickMarkdownBlock };

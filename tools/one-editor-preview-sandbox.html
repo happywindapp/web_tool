@@ -726,6 +726,24 @@ I18n.add({
   "Ghi đè vào file đang mở (Ctrl+S)": "Overwrite the linked file (Ctrl+S)",
   "Lưu sang file mới": "Save to a new file",
   "Bỏ gắn file (giữ nguyên mã đang soạn)": "Unlink file (keep editor content)",
+  "“{id}” không phải là {kind}": "“{id}” is not a {kind}",
+  "View deployment cần phạm vi (* hoặc softwareSystem) và tên môi trường": "A deployment view needs a scope (* or softwareSystem) and an environment name",
+  "Không tìm thấy môi trường triển khai “{id}”": "Deployment environment “{id}” was not found",
+  "View dynamic cần phạm vi (*, softwareSystem hoặc container)": "A dynamic view needs a scope (*, softwareSystem or container)",
+  "Khối song song { } trong dynamic view — đánh số tiếp theo thứ tự": "Parallel block { } in dynamic view — numbered sequentially",
+  "Không có quan hệ từ “{from}” tới “{to}” trong model": "No relationship from “{from}” to “{to}” in the model",
+  "Không tìm thấy board “{name}” — đang hiện board gốc.": "Board “{name}” was not found — showing the root board.",
+  "Chọn board D2 cần vẽ": "Choose the D2 board to render",
+  "Gốc": "Root",
+  "Đã chuyển sang board “{board}”.": "Switched to board “{board}”.",
+  "Đã tải SVG động.": "Animated SVG downloaded.",
+  "✖ Không xuất được SVG động: {msg}": "✖ Could not export animated SVG: {msg}",
+  "Bước trước": "Previous step",
+  "Bước tiếp": "Next step",
+  "🎞 Tải SVG động": "🎞 Download animated SVG",
+  "Tải file SVG động chứa tất cả board D2": "Download animated SVG containing all D2 boards",
+  "Deployment (Live, UAT) & Dynamic": "Deployment (Live, UAT) & Dynamic",
+  "Nhiều board — layers / scenarios / steps": "Multi-board — layers / scenarios / steps",
 });
 // Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A dropped download is retried twice, then the next call starts over.
 const VendorScripts = (() => {
@@ -1266,29 +1284,131 @@ const D2Engine = (() => {
 
   const boardNames = d => ["layers", "scenarios", "steps"].flatMap(k => (d?.[k] || []).flatMap(b => [b.name, ...boardNames(b)]));
 
-  // The worker keeps a single pending promise, so overlapping calls must wait their turn.
-  function render(code, cfg) {
+  function boardList(d, prefix = "") {
+    const out = [];
+    for (const k of ["layers", "scenarios", "steps"]) {
+      for (const b of d?.[k] || []) {
+        const p = prefix ? `${prefix}.${k}.${b.name}` : `${k}.${b.name}`;
+        out.push({ path: p, kind: k, name: b.name });
+        out.push(...boardList(b, p));
+      }
+    }
+    return out;
+  }
+
+  function stepNavOf(boards, active) {
+    const parent = active.includes(".steps.")
+      ? active.slice(0, active.lastIndexOf(".steps."))
+      : active.startsWith("steps.") ? "" : active;
+    const prefix = parent ? `${parent}.steps.` : "steps.";
+    const steps = boards.filter(b => b.path.startsWith(prefix) && !b.path.slice(prefix.length).includes("."));
+    if (!steps.length) return null;
+    const seq = [parent, ...steps.map(s => s.path)];
+    const idx = seq.indexOf(active);
+    return { seq, idx: idx >= 0 ? idx : 0 };
+  }
+
+  const escAttr = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // Rewrite internal D2 board links (root / root.layers.x / layers.x) to data-d2-board; external URLs stay untouched so SvgSanitizer strips them.
+  function rewriteBoardLinks(svg, boards) {
+    if (!boards.length) return svg;
+    const valid = new Set(["", ...boards.map(b => b.path)]);
+    return svg.replace(/<a\b([^>]*)>/gi, (whole, attrs) => {
+      const m = /\bhref="([^"]*)"/i.exec(attrs);
+      if (!m) return whole;
+      const raw = m[1].trim();
+      const target = raw === "root" ? "" : raw.startsWith("root.") ? raw.slice(5) : raw;
+      if (!valid.has(target)) return whole;
+      const cleaned = attrs.replace(/\s+(?:xlink:)?href="[^"]*"/gi, "");
+      return `<a${cleaned} data-d2-board="${escAttr(target)}" class="d2-board-link">`;
+    });
+  }
+
+  const enqueue = fn => {
     const job = queue.then(async () => {
       if (!d2) { d2 = new D2(); await d2.ready; }
-      const themeID = Number(cfg.themeID) || 0;
-      const opts = { layout: cfg.layout === "elk" ? "elk" : "dagre", sketch: cfg.sketch === true, themeID, noXMLTag: true };
+      return fn();
+    });
+    queue = job.catch(() => {});
+    return job;
+  };
+
+  const makeOpts = cfg => {
+    const themeID = Number(cfg.themeID) || 0;
+    return { themeID, opts: { layout: cfg.layout === "elk" ? "elk" : "dagre", sketch: cfg.sketch === true, themeID, noXMLTag: true } };
+  };
+
+  // The worker keeps a single pending promise, so overlapping calls must wait their turn.
+  function render(code, cfg = {}) {
+    return enqueue(async () => {
+      const { themeID, opts } = makeOpts(cfg);
       try {
         const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
-        const svg = await withTimeout(d2.render(res.diagram, res.renderOptions), TIMEOUT_MS);
-        const boards = boardNames(res.diagram);
-        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff", warnings: boards.length ? [T("Chưa vẽ {n} board con (layers / scenarios / steps): {list}", { n: boards.length, list: boards.slice(0, 5).join(", ") })] : [] };
+        const boards = boardList(res.diagram);
+        const warnings = [];
+        let active = typeof cfg.board === "string" ? cfg.board : "";
+        if (active && !boards.some(b => b.path === active)) {
+          warnings.push(T("Không tìm thấy board “{name}” — đang hiện board gốc.", { name: active }));
+          active = "";
+        }
+        const renderOpts = active ? { ...res.renderOptions, target: active } : res.renderOptions;
+        const rawSvg = await withTimeout(d2.render(res.diagram, renderOpts), TIMEOUT_MS);
+        const svg = rewriteBoardLinks(rawSvg, boards);
+        const pick = boards.length ? {
+          key: "board", value: active, title: T("Chọn board D2 cần vẽ"),
+          options: [["", T("Gốc")], ...boards.map(b => [b.path, b.path])],
+        } : null;
+        return {
+          svg, type: active ? `${opts.layout} · ${active}` : opts.layout, bg: DARK[themeID] || "#ffffff",
+          warnings, pick, stepNav: boards.length ? stepNavOf(boards, active) : null,
+          boardCount: boards.length, viewCount: boards.length ? boards.length + 1 : 1,
+        };
       } catch (e) {
         if (e instanceof DiagramError) throw e;
         throw errorOf(String(e?.message || e));
       }
     });
-    queue = job.catch(() => {});
-    return job;
+  }
+
+  function renderAllViews(code, cfg = {}) {
+    return enqueue(async () => {
+      const { themeID, opts } = makeOpts(cfg);
+      try {
+        const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
+        const boards = boardList(res.diagram), bg = DARK[themeID] || "#ffffff";
+        const targets = [{ id: "root", label: T("Gốc"), target: "" }, ...boards.map(b => ({ id: b.path, label: b.path, target: b.path }))];
+        const items = [];
+        for (const t of targets) {
+          const ro = t.target ? { ...res.renderOptions, target: t.target } : res.renderOptions;
+          const svg = rewriteBoardLinks(await withTimeout(d2.render(res.diagram, ro), TIMEOUT_MS), boards);
+          items.push({ id: t.id, label: t.label, svg, bg });
+        }
+        return items;
+      } catch (e) {
+        if (e instanceof DiagramError) throw e;
+        throw errorOf(String(e?.message || e));
+      }
+    });
+  }
+
+  function renderAnimated(code, cfg = {}, animateInterval = 1500) {
+    return enqueue(async () => {
+      const { themeID, opts } = makeOpts(cfg);
+      try {
+        const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
+        const svg = await withTimeout(d2.render(res.diagram, { ...res.renderOptions, target: "*", animateInterval }), TIMEOUT_MS);
+        return { svg, bg: DARK[themeID] || "#ffffff" };
+      } catch (e) {
+        if (e instanceof DiagramError) throw e;
+        throw errorOf(String(e?.message || e));
+      }
+    });
   }
 
   return {
     id: "d2", label: "D2", lib: "D2", ext: ".d2", accept: ".d2,.md,.txt", fence: "d2",
-    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, boardNames, resetWorker,
+    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, boardNames, boardList, stepNavOf, rewriteBoardLinks, resetWorker,
     placeholder: "Gõ mã D2, ví dụ: web -> api: HTTPS",
     get samples() { return D2_SAMPLES; },
     firstSample: "architecture",
@@ -1297,18 +1417,482 @@ const D2Engine = (() => {
       { key: "themeID", title: "Theme", dflt: "0", options: [["0", "Theme: Neutral"], ["1", "Theme: Neutral grey"], ["3", "Theme: Terrastruct"], ["4", "Theme: Cool classics"], ["8", "Theme: Colorblind clear"], ["100", "Theme: Vanilla nitro"], ["103", "Theme: Earth tones"], ["200", "Theme: Dark mauve"], ["300", "Theme: Terminal"]] },
       { key: "sketch", title: "Kiểu nét", dflt: false, options: [[false, "Nét chuẩn"], [true, "Vẽ tay"]] },
     ],
-    ready, render,
+    ready, render, renderAllViews, renderAnimated,
   };
 })();
 if (typeof module !== "undefined") module.exports = { D2Engine };
-// Subset of the Structurizr DSL (no !include, scripts, deployment or dynamic views): statements → { model, views, styles, errors, warnings }. Messages are Vietnamese T() keys.
+// Parses Structurizr DSL deployment blocks/views and builds Graphviz DOT with nested deploymentNode clusters.
+const StructurizrDeployment = (() => {
+  const BASE_TAG = {
+    deploymentNode: "Deployment Node",
+    infrastructureNode: "Infrastructure Node",
+    softwareSystemInstance: "Software System Instance",
+    containerInstance: "Container Instance",
+  };
+  const SKIPPED = /^(?:properties|perspectives|url|healthcheck|docs|adrs)$/;
+
+  function listEnvs(ws) { return ws.deployments || (ws.deployments = []); }
+
+  function addDepEl(ws, env, kind, id, name, parent, line, ctx) {
+    const el = {
+      uid: ctx.nextUid(), kind, id, name, description: "", technology: "", instances: "",
+      tags: ["Element", BASE_TAG[kind]], parent: parent || null, env, line, instanceOfRef: null, instanceOf: null,
+    };
+    const scoped = parent?.path ? `${parent.path}.${id}` : id;
+    if (id) {
+      el.path = scoped;
+      if (!env.byId.has(id)) env.byId.set(id, el);
+      env.byId.set(scoped, el);
+    }
+    env.elements.push(el);
+    ws.deploymentElements ??= [];
+    ws.deploymentElements.push(el);
+    return el;
+  }
+
+  function findInEnv(env, ref, scope) {
+    if (!env) return null;
+    if (ref === "this") return scope;
+    for (let p = scope; p; p = p.parent) {
+      const hit = p.path && env.byId.get(`${p.path}.${ref}`);
+      if (hit) return hit;
+    }
+    return env.byId.get(ref) || null;
+  }
+
+  function addDepRel(s, w, arrow, env, parent, ctx) {
+    const rel = {
+      line: s.line, from: arrow ? w[arrow - 1] : "this", to: w[arrow + 1],
+      description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "",
+      tags: ["Relationship", ...ctx.tagList(w[arrow + 4])], scope: parent, env,
+    };
+    (ctx.pendingDepRels ??= []).push(rel);
+    if (ctx.opens(s)) ctx.block(x => {
+      const y = ctx.words(x), k = (y[0] || "").toLowerCase();
+      if (k === "tags" || k === "tag") y.slice(1).forEach(t => rel.tags.push(...ctx.tagList(t)));
+      else if (k === "description") rel.description = y[1] ?? "";
+      else if (k === "technology") rel.technology = y[1] ?? "";
+      else ctx.skip(x);
+    }, s.line);
+  }
+
+  function parseBody(s, el, env, ctx) {
+    const w = ctx.words(s), kw = (w[0] || "").toLowerCase();
+    if (kw === "description") el.description = w[1] ?? "";
+    else if (kw === "technology") el.technology = w[1] ?? "";
+    else if (kw === "instances" && el.kind === "deploymentNode") el.instances = w[1] ?? "";
+    else if (kw === "tags" || kw === "tag") w.slice(1).forEach(t => el.tags.push(...ctx.tagList(t)));
+    else if (kw === "deploymentgroup") ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line), ctx.skip(s);
+    else if (kw.startsWith("!") || SKIPPED.test(kw)) ctx.skip(s);
+    else parseStatement(s, env, el, ctx);
+  }
+
+  function parseStatement(s, env, parent, ctx) {
+    let w = ctx.words(s), id = null;
+    if (w[1] === "=" && !s.toks[0].q) { id = w[0]; w = w.slice(2); }
+    const kw = (w[0] || "").toLowerCase(), arrow = w.indexOf("->");
+    if (w.includes("-/>")) { ctx.warnOnce("Bỏ qua cú pháp -/> (xoá quan hệ)", {}, s.line); return ctx.skip(s); }
+    if (arrow >= 0) return addDepRel(s, w, arrow, env, parent, ctx);
+    if (kw === "group") return ctx.opens(s) ? ctx.block(x => parseStatement(x, env, parent, ctx), s.line) : undefined;
+    if (kw === "deploymentgroup") { ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); return ctx.skip(s); }
+    if (kw === "deploymentnode") {
+      if (parent && parent.kind !== "deploymentNode") ctx.errors.push({ line: s.line, msg: "“{kw}” không được đặt ở đây", args: { kw: w[0] } });
+      if (!w[1]) { ctx.errors.push({ line: s.line, msg: "“{kw}” thiếu tên", args: { kw: w[0] } }); return ctx.skip(s); }
+      const el = addDepEl(ctx.ws, env, "deploymentNode", id, w[1], parent, s.line, ctx);
+      el.description = w[2] ?? "";
+      el.technology = w[3] ?? "";
+      el.tags.push(...ctx.tagList(w[4]));
+      if (w[5] !== undefined) el.instances = w[5];
+      if (ctx.opens(s)) ctx.block(x => parseBody(x, el, env, ctx), s.line);
+      return;
+    }
+    if (kw === "infrastructurenode") {
+      if (!parent || parent.kind !== "deploymentNode") ctx.errors.push({ line: s.line, msg: "“{kw}” không được đặt ở đây", args: { kw: w[0] } });
+      if (!w[1]) { ctx.errors.push({ line: s.line, msg: "“{kw}” thiếu tên", args: { kw: w[0] } }); return ctx.skip(s); }
+      const el = addDepEl(ctx.ws, env, "infrastructureNode", id, w[1], parent, s.line, ctx);
+      el.description = w[2] ?? "";
+      el.technology = w[3] ?? "";
+      el.tags.push(...ctx.tagList(w[4]));
+      if (ctx.opens(s)) ctx.block(x => parseBody(x, el, env, ctx), s.line);
+      return;
+    }
+    if (kw === "softwaresysteminstance" || kw === "containerinstance") {
+      const kind = kw === "softwaresysteminstance" ? "softwareSystemInstance" : "containerInstance";
+      if (!parent || parent.kind !== "deploymentNode") ctx.errors.push({ line: s.line, msg: "“{kw}” không được đặt ở đây", args: { kw: w[0] } });
+      if (!w[1]) { ctx.errors.push({ line: s.line, msg: "“{kw}” thiếu tên", args: { kw: w[0] } }); return ctx.skip(s); }
+      const el = addDepEl(ctx.ws, env, kind, id, w[1], parent, s.line, ctx);
+      el.instanceOfRef = w[1];
+      if (w[2]) ctx.warnOnce("Bỏ qua “{kw}”", { kw: "deploymentGroup" }, s.line);
+      if (w[3]) el.tags.push(...ctx.tagList(w[3]));
+      if (ctx.opens(s)) ctx.block(x => parseBody(x, el, env, ctx), s.line);
+      return;
+    }
+    ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line);
+    ctx.skip(s);
+  }
+
+  function parseModel(s, id, w, ctx) {
+    const kw = (w[0] || "").toLowerCase();
+    if (kw === "deploymentenvironment") {
+      if (!w[1]) { ctx.errors.push({ line: s.line, msg: "“{kw}” thiếu tên", args: { kw: w[0] } }); return ctx.skip(s); }
+      const env = { id: id || null, name: w[1], line: s.line, elements: [], byId: new Map() };
+      listEnvs(ctx.ws).push(env);
+      if (ctx.opens(s)) ctx.block(x => parseStatement(x, env, null, ctx), s.line);
+      return;
+    }
+    if (kw === "deploymentgroup") { ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); return ctx.skip(s); }
+    ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line);
+    ctx.skip(s);
+  }
+
+  function parseView(s, ctx) {
+    const w = ctx.words(s);
+    if (!w[1] || !w[2]) {
+      ctx.errors.push({ line: s.line, msg: "View deployment cần phạm vi (* hoặc softwareSystem) và tên môi trường", args: {} });
+      return ctx.skip(s);
+    }
+    const isStar = w[1] === "*";
+    const view = {
+      kind: "deployment", line: s.line, isStar, scopeRef: isStar ? null : w[1], envRef: w[2],
+      key: w[3] ?? "", description: w[4] ?? "", title: "", include: [], exclude: [], direction: "tb",
+    };
+    ctx.ws.views.push(view);
+    if (ctx.opens(s)) ctx.block(x => {
+      const y = ctx.words(x), k = (y[0] || "").toLowerCase();
+      if (k === "include") view.include.push(...y.slice(1).map(v => ({ v, line: x.line })));
+      else if (k === "exclude") view.exclude.push(...y.slice(1).map(v => ({ v, line: x.line })));
+      else if (k === "autolayout") view.direction = (y[1] || "tb").toLowerCase();
+      else if (k === "title") view.title = y[1] ?? "";
+      else if (k === "description") view.description = y[1] ?? "";
+      else ctx.skip(x);
+    }, s.line);
+  }
+
+  function finalize(ws, ctx) {
+    const envs = listEnvs(ws);
+    ws.deploymentRelationships = [];
+    for (const env of envs) {
+      for (const el of env.elements) {
+        if (!el.instanceOfRef) continue;
+        const target = ctx.findElement(el.instanceOfRef, null);
+        const want = el.kind === "softwareSystemInstance" ? "softwareSystem" : "container";
+        if (!target) { ctx.errors.push({ line: el.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: el.instanceOfRef } }); continue; }
+        if (target.kind !== want) { ctx.errors.push({ line: el.line, msg: "“{id}” không phải là {kind}", args: { id: el.instanceOfRef, kind: want } }); continue; }
+        el.instanceOf = target;
+        el.name = target.name;
+        if (!el.description) el.description = target.description;
+        if (!el.technology) el.technology = target.technology;
+      }
+    }
+    for (const r of ctx.pendingDepRels || []) {
+      const a = findInEnv(r.env, r.from, r.scope), b = findInEnv(r.env, r.to, r.scope);
+      if (!a || !b) { ctx.errors.push({ line: r.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? r.to : r.from } }); continue; }
+      ws.deploymentRelationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags, env: r.env, inferred: false });
+    }
+    // Infer relationships between instances inside the same environment from static model relationships.
+    for (const env of envs) {
+      const explicit = new Set(ws.deploymentRelationships.filter(r => r.env === env).map(r => `${r.from.uid}>${r.to.uid}`));
+      const instances = env.elements.filter(e => e.instanceOf);
+      const byTarget = new Map();
+      for (const inst of instances) {
+        if (!byTarget.has(inst.instanceOf)) byTarget.set(inst.instanceOf, []);
+        byTarget.get(inst.instanceOf).push(inst);
+      }
+      for (const r of ws.relationships) {
+        const srcs = byTarget.get(r.from), dsts = byTarget.get(r.to);
+        if (!srcs || !dsts) continue;
+        for (const a of srcs) for (const b of dsts) {
+          if (a === b) continue;
+          const k = `${a.uid}>${b.uid}`;
+          if (explicit.has(k)) continue;
+          explicit.add(k);
+          ws.deploymentRelationships.push({ from: a, to: b, description: r.description, technology: r.technology, tags: r.tags, env, inferred: true });
+        }
+      }
+    }
+    for (const v of ws.views) {
+      if (v.kind !== "deployment") continue;
+      v.env = envs.find(e => e.name === v.envRef || (e.id && e.id === v.envRef)) || null;
+      if (!v.env) ctx.errors.push({ line: v.line, msg: "Không tìm thấy môi trường triển khai “{id}”", args: { id: v.envRef } });
+      if (!v.isStar && v.scopeRef) {
+        v.scope = ctx.findElement(v.scopeRef, null);
+        if (!v.scope) ctx.errors.push({ line: v.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: v.scopeRef } });
+      }
+    }
+  }
+
+  const tagsOf = el => el.instanceOf ? [...el.instanceOf.tags, ...el.tags] : el.tags;
+  const isInstanceOfScope = (el, scope) => {
+    if (!el.instanceOf) return false;
+    for (let p = el.instanceOf; p; p = p.parent) if (p === scope) return true;
+    return false;
+  };
+  const addAncestors = (set, el) => { for (let p = el.parent; p; p = p.parent) set.add(p); };
+
+  function resolve(ws, view, warnings) {
+    const env = view.env, set = new Set();
+    const envRels = (ws.deploymentRelationships || []).filter(r => r.env === env);
+    const matchExpr = ({ v, line }) => {
+      const tag = /^element\.tag(?:!=|==)(.+)$/.exec(v);
+      if (tag) return env.elements.filter(e => tagsOf(e).includes(tag[1]) === v.includes("=="));
+      const direct = findInEnv(env, v, null);
+      if (direct) return [direct];
+      const staticEl = ws.find(v);
+      if (staticEl) {
+        const hits = env.elements.filter(e => e.instanceOf === staticEl);
+        if (hits.length) return hits;
+      }
+      warnings.push({ line, msg: "Bỏ qua biểu thức “{kw}”", args: { kw: v } });
+      return [];
+    };
+    const inc = view.include.length ? view.include : [{ v: "*" }];
+    for (const item of inc) {
+      if (item.v === "*") {
+        if (view.isStar) env.elements.forEach(e => set.add(e));
+        else {
+          for (const e of env.elements) if (isInstanceOfScope(e, view.scope)) set.add(e);
+          const seed = new Set(set);
+          for (const r of envRels) {
+            if (seed.has(r.from)) set.add(r.to);
+            if (seed.has(r.to)) set.add(r.from);
+          }
+          for (const e of [...set]) addAncestors(set, e);
+        }
+      } else {
+        for (const e of matchExpr(item)) { set.add(e); addAncestors(set, e); }
+      }
+    }
+    for (const item of view.exclude) {
+      for (const e of matchExpr(item)) {
+        set.delete(e);
+        for (const c of env.elements) for (let p = c.parent; p; p = p.parent) if (p === e) set.delete(c);
+      }
+    }
+    return { set, envRels };
+  }
+
+  function dot(ws, view, h) {
+    const warnings = [], { set: shown, envRels } = resolve(ws, view, warnings);
+    const childrenOf = p => [...shown].filter(e => e.parent === p);
+    const isCluster = el => el.kind === "deploymentNode" && childrenOf(el).length > 0;
+    const proxyMap = new Map();
+
+    function firstLeaf(el) {
+      if (proxyMap.has(el.uid)) return proxyMap.get(el.uid);
+      if (!isCluster(el)) { proxyMap.set(el.uid, el.uid); return el.uid; }
+      for (const c of childrenOf(el)) {
+        const hit = firstLeaf(c);
+        if (hit) { proxyMap.set(el.uid, hit); return hit; }
+      }
+      return null;
+    }
+
+    function renderLeaf(el, indent) {
+      if (el.kind === "softwareSystemInstance" || el.kind === "containerInstance") {
+        const st = h.styleOf(tagsOf(el), ws.styles.element);
+        const [bg, fg] = h.DEFAULTS[el.instanceOf.kind];
+        const fill = h.color(st.background, bg), ink = h.color(st.color, fg);
+        const kind = `[${h.KIND_LABEL[el.instanceOf.kind]}${el.technology ? `: ${h.esc(el.technology)}` : ""}]`;
+        const font = t => `<FONT COLOR="${ink}" POINT-SIZE="${t}">`;
+        const rows = [
+          `<TR><TD>${font(13)}<B>${h.esc(el.name)}</B></FONT></TD></TR>`,
+          `<TR><TD>${font(9)}${kind}</FONT></TD></TR>`,
+          ...h.wrap(el.description).map(l => `<TR><TD>${font(10)}${h.esc(l)}</FONT></TD></TR>`),
+        ];
+        const shape = ({ cylinder: "cylinder", hexagon: "hexagon", ellipse: "ellipse", circle: "ellipse", folder: "folder", component: "component" })[(st.shape || "").toLowerCase()] || "box";
+        return `${indent}${el.uid} [id="sz_${el.uid}", shape=${shape}, style="${shape === "box" ? "rounded,filled" : "filled"}", fillcolor="${fill}", color="${fill}", margin="0.18,0.12", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">${rows.join("")}</TABLE>>];`;
+      }
+      const st = h.styleOf(el.tags, ws.styles.element);
+      const isInfra = el.kind === "infrastructureNode";
+      const fill = h.color(st.background, isInfra ? "#f1f5f9" : "#ffffff");
+      const border = h.color(st.stroke, isInfra ? "#64748b" : "#94a3b8");
+      const ink = h.color(st.color, "#0f172a");
+      const badge = !isInfra && el.instances ? ` ×${el.instances}` : "";
+      const kind = `[${isInfra ? "Infrastructure Node" : "Deployment Node"}${el.technology ? `: ${h.esc(el.technology)}` : ""}]`;
+      const font = t => `<FONT COLOR="${ink}" POINT-SIZE="${t}">`;
+      const rows = [
+        `<TR><TD>${font(12)}<B>${h.esc(el.name + badge)}</B></FONT></TD></TR>`,
+        `<TR><TD>${font(9)}${kind}</FONT></TD></TR>`,
+        ...h.wrap(el.description).map(l => `<TR><TD>${font(10)}${h.esc(l)}</FONT></TD></TR>`),
+      ];
+      return `${indent}${el.uid} [id="sz_${el.uid}", shape=box3d, style="filled", fillcolor="${fill}", color="${border}", margin="0.18,0.12", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">${rows.join("")}</TABLE>>];`;
+    }
+
+    function renderNode(el, indent) {
+      if (!isCluster(el)) return [renderLeaf(el, indent)];
+      const st = h.styleOf(el.tags, ws.styles.element);
+      const fill = h.color(st.background, "#f8fafc");
+      const border = h.color(st.stroke, "#94a3b8");
+      const badge = el.instances ? ` ×${el.instances}` : "";
+      const tech = el.technology ? ` [${h.esc(el.technology)}]` : "";
+      const desc = el.description ? `<BR/><FONT POINT-SIZE="9" COLOR="#64748b">${h.esc(el.description)}</FONT>` : "";
+      const lines = [
+        `${indent}subgraph cluster_${el.uid} {`,
+        `${indent}  label=<<B>${h.esc(el.name + badge)}</B>${tech}${desc}>; labeljust=l; labelloc=t; style="rounded,filled"; fillcolor="${fill}"; color="${border}"; fontcolor="#0f172a"; fontsize=11; margin=16;`,
+      ];
+      for (const c of childrenOf(el)) lines.push(...renderNode(c, indent + "  "));
+      lines.push(`${indent}}`);
+      return lines;
+    }
+
+    const body = [];
+    for (const top of childrenOf(null)) body.push(...renderNode(top, "  "));
+
+    let needCompound = false;
+    const seen = new Set();
+    for (const r of envRels) {
+      if (!shown.has(r.from) || !shown.has(r.to)) continue;
+      const k = `${r.from.uid}>${r.to.uid}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const fc = isCluster(r.from), tc = isCluster(r.to);
+      if (fc || tc) needCompound = true;
+      const fu = fc ? firstLeaf(r.from) : r.from.uid;
+      const tu = tc ? firstLeaf(r.to) : r.to.uid;
+      if (!fu || !tu) continue;
+      const st = h.styleOf(r.tags, ws.styles.relationship), c = h.color(st.color, "#707070");
+      const label = [...h.wrap(r.description, 28), ...(r.technology ? [`[${r.technology}]`] : [])].map(h.esc).join("<BR/>");
+      const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
+      const extra = `${fc ? `, ltail="cluster_${r.from.uid}"` : ""}${tc ? `, lhead="cluster_${r.to.uid}"` : ""}`;
+      body.push(`  ${fu} -> ${tu} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}${extra}];`);
+    }
+    if (h.legend === "show") body.push(h.legendBlock());
+    const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");
+    return {
+      warnings, count: shown.size,
+      text: `digraph view {\n  graph [rankdir=${dir}${needCompound ? ", compound=true" : ""}, nodesep=0.7, ranksep=1, fontname="Arial", fontsize=12, labelloc=b, labeljust=l, label=<${h.esc(view.label)}>];\n  node [fontname="Arial"];\n  edge [fontname="Arial", fontsize=9, arrowsize=0.8];\n${body.join("\n")}\n}\n`,
+    };
+  }
+
+  return { parseModel, parseView, finalize, dot };
+})();
+if (typeof module !== "undefined") module.exports = { StructurizrDeployment };
+// Parses Structurizr DSL dynamic views (numbered interaction steps) and builds Graphviz DOT.
+const StructurizrDynamic = (() => {
+  const isUnder = (el, top) => { for (; el; el = el.parent) if (el === top) return true; return false; };
+
+  function parseStepLine(s, words, view, seqRef, ctx) {
+    let w = words, explicitOrder = null;
+    if (w[0] && !s.toks[0].q && /^\d+(?:\.\d+)*:$/.test(w[0])) {
+      explicitOrder = w[0].slice(0, -1);
+      w = w.slice(1);
+    }
+    const arrow = w.indexOf("->");
+    if (arrow < 1 || !w[arrow + 1]) {
+      ctx.warnOnce("Bỏ qua “{kw}”", { kw: words[0] }, s.line);
+      return ctx.skip(s);
+    }
+    const order = explicitOrder ?? String(++seqRef.n);
+    if (explicitOrder && /^\d+$/.test(explicitOrder)) seqRef.n = Math.max(seqRef.n, Number(explicitOrder));
+    view.steps.push({
+      line: s.line, order, fromRef: w[arrow - 1], toRef: w[arrow + 1],
+      description: w[arrow + 2] ?? "", technology: w[arrow + 3] ?? "",
+      from: null, to: null, rel: null,
+    });
+    if (ctx.opens(s)) {
+      ctx.warnOnce("Khối song song { } trong dynamic view — đánh số tiếp theo thứ tự", {}, s.line);
+      ctx.block(x => parseEntry(x, view, seqRef, ctx), s.line);
+    }
+  }
+
+  function parseEntry(s, view, seqRef, ctx) {
+    // Handle standalone or single-line parallel block `{ ... }` inside a dynamic view.
+    if (!s.toks[0].q && s.toks[0].v === "{") {
+      ctx.warnOnce("Khối song song { } trong dynamic view — đánh số tiếp theo thứ tự", {}, s.line);
+      if (s.toks.length === 1) { ctx.block(x => parseEntry(x, view, seqRef, ctx), s.line); return; }
+      parseEntry({ line: s.line, toks: s.toks.slice(1) }, view, seqRef, ctx);
+      if (ctx.peekIsEnd?.()) ctx.block(() => {}, s.line);
+      return;
+    }
+    const w = ctx.words(s), k = (w[0] || "").toLowerCase();
+    if (k === "autolayout") view.direction = (w[1] || "tb").toLowerCase();
+    else if (k === "title") view.title = w[1] ?? "";
+    else if (k === "description") view.description = w[1] ?? "";
+    else if (w.includes("->")) parseStepLine(s, w, view, seqRef, ctx);
+    else { ctx.warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); ctx.skip(s); }
+  }
+
+  function parseView(s, ctx) {
+    const w = ctx.words(s);
+    if (!w[1]) {
+      ctx.errors.push({ line: s.line, msg: "View dynamic cần phạm vi (*, softwareSystem hoặc container)", args: {} });
+      return ctx.skip(s);
+    }
+    const isStar = w[1] === "*";
+    const view = {
+      kind: "dynamic", line: s.line, isStar, scopeRef: isStar ? null : w[1],
+      key: w[2] ?? "", description: w[3] ?? "", title: "", steps: [], direction: "tb",
+    };
+    ctx.ws.views.push(view);
+    const seqRef = { n: 0 };
+    if (ctx.opens(s)) ctx.block(x => parseEntry(x, view, seqRef, ctx), s.line);
+  }
+
+  function findRelationship(ws, a, b) {
+    const exact = ws.relationships.find(r => r.from === a && r.to === b);
+    if (exact) return exact;
+    if (a === b || isUnder(a, b) || isUnder(b, a)) return null;
+    return ws.relationships.find(r => isUnder(r.from, a) && isUnder(r.to, b)) || null;
+  }
+
+  function finalize(ws, ctx) {
+    for (const v of ws.views) {
+      if (v.kind !== "dynamic") continue;
+      if (!v.isStar && v.scopeRef) {
+        v.scope = ctx.findElement(v.scopeRef, null);
+        if (!v.scope) { ctx.errors.push({ line: v.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: v.scopeRef } }); continue; }
+      }
+      for (const st of v.steps) {
+        const a = ctx.findElement(st.fromRef, v.scope || null);
+        const b = ctx.findElement(st.toRef, v.scope || null);
+        if (!a || !b) {
+          ctx.errors.push({ line: st.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: a ? st.toRef : st.fromRef } });
+          continue;
+        }
+        const rel = findRelationship(ws, a, b);
+        if (!rel) {
+          ctx.errors.push({ line: st.line, msg: "Không có quan hệ từ “{from}” tới “{to}” trong model", args: { from: st.fromRef, to: st.toRef } });
+          continue;
+        }
+        st.from = a; st.to = b; st.rel = rel;
+        if (!st.description) st.description = rel.description;
+        if (!st.technology) st.technology = rel.technology;
+      }
+    }
+  }
+
+  function dot(ws, view, h) {
+    const shown = new Set();
+    const valid = view.steps.filter(s => s.from && s.to);
+    for (const s of valid) { shown.add(s.from); shown.add(s.to); }
+    const body = [...shown].map(e => "  " + h.nodeLine(e, ws, null));
+    for (const s of valid) {
+      const st = h.styleOf(s.rel?.tags || ["Relationship"], ws.styles.relationship);
+      const c = h.color(st.color, "#707070");
+      const head = s.description ? `${s.order}: ${s.description}` : `${s.order}`;
+      const label = [...h.wrap(head, 30), ...(s.technology ? [`[${s.technology}]`] : [])].map(h.esc).join("<BR/>");
+      const dashed = String(st.dashed ?? "true").toLowerCase() !== "false";
+      body.push(`  ${s.from.uid} -> ${s.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}, label=<${label}>];`);
+    }
+    if (h.legend === "show") body.push(h.legendBlock());
+    const dir = h.rankdir === "TB" || h.rankdir === "LR" ? h.rankdir : (h.RANK[view.direction] || "TB");
+    return {
+      warnings: [], count: shown.size,
+      text: `digraph view {\n  graph [rankdir=${dir}, nodesep=0.7, ranksep=1, fontname="Arial", fontsize=12, labelloc=b, labeljust=l, label=<${h.esc(view.label)}>];\n  node [fontname="Arial"];\n  edge [fontname="Arial", fontsize=9, arrowsize=0.8];\n${body.join("\n")}\n}\n`,
+    };
+  }
+
+  return { parseView, finalize, dot };
+})();
+if (typeof module !== "undefined") module.exports = { StructurizrDynamic };
+// Subset of the Structurizr DSL (no !include, scripts, filtered views or deploymentGroup): statements → { model, views, styles, errors, warnings }. Messages are Vietnamese T() keys.
 const StructurizrParser = (() => {
   const LEVELS = { person: "person", softwaresystem: "softwareSystem", container: "container", component: "component" };
   const PARENT = { person: null, softwareSystem: null, container: "softwareSystem", component: "container" };
   const BASE_TAG = { person: "Person", softwareSystem: "Software System", container: "Container", component: "Component" };
   const VIEW_KINDS = { systemlandscape: "systemLandscape", systemcontext: "systemContext", container: "container", component: "component" };
   const SKIPPED = /^(?:configuration|properties|perspectives|docs|adrs|terminology|branding|animation|users|scope|visibility)$/;
-  const UNSUPPORTED_VIEW = /^(?:deployment|dynamic|filtered|custom|image)$/;
+  const UNSUPPORTED_VIEW = /^(?:filtered|custom|image)$/;
 
   const stripBlockComments = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
 
@@ -1360,6 +1944,7 @@ const StructurizrParser = (() => {
     const skip = s => { if (opens(s)) block(x => skip(x), s.line); };
 
     const tagList = v => (v || "").split(",").map(t => t.trim()).filter(Boolean);
+    const depCtx = { ws, errors, warnings, block, skip, opens, words, tagList, warnOnce, findElement, nextUid: () => `n${seq++}`, peekIsEnd: () => i < st.length && isEnd(st[i]) };
 
     function addElement(kind, id, name, parent, line) {
       const el = { uid: `n${seq++}`, kind, id, name, description: "", technology: "", tags: ["Element", BASE_TAG[kind]], parent, line };
@@ -1413,7 +1998,10 @@ const StructurizrParser = (() => {
         if (opens(s)) block(x => elementBody(x, el), s.line);
         return;
       }
-      if (/^deployment/.test(kw) || /instance$/.test(kw)) { warnOnce("Chưa hỗ trợ deployment — đã bỏ qua", {}, s.line); return skip(s); }
+      if (/^deployment/.test(kw) || /instance$/.test(kw)) {
+        if (typeof StructurizrDeployment !== "undefined") return StructurizrDeployment.parseModel(s, id, w, depCtx);
+        warnOnce("Chưa hỗ trợ deployment — đã bỏ qua", {}, s.line); return skip(s);
+      }
       if (kw === "!identifiers" || kw.startsWith("!") || SKIPPED.test(kw)) { if (kw !== "!identifiers") warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line); return skip(s); }
       warnOnce("Bỏ qua “{kw}”", { kw: w[0] }, s.line);
       skip(s);
@@ -1453,6 +2041,8 @@ const StructurizrParser = (() => {
       block(x => {
         const kw = words(x)[0].toLowerCase();
         if (VIEW_KINDS[kw]) viewStatement(x, kw);
+        else if (kw === "deployment" && typeof StructurizrDeployment !== "undefined") StructurizrDeployment.parseView(x, depCtx);
+        else if (kw === "dynamic" && typeof StructurizrDynamic !== "undefined") StructurizrDynamic.parseView(x, depCtx);
         else if (kw === "styles") stylesBlock(x);
         else if (kw === "theme" || kw === "themes") { warnOnce("Bỏ qua theme ngoài (tool không gọi mạng)", {}, x.line); skip(x); }
         else if (UNSUPPORTED_VIEW.test(kw)) { warnOnce("Chưa hỗ trợ view “{kw}” — đã bỏ qua", { kw }, x.line); skip(x); }
@@ -1492,6 +2082,8 @@ const StructurizrParser = (() => {
       if (!v.scope) errors.push({ line: v.line, msg: "Không tìm thấy phần tử “{id}”", args: { id: v.scopeRef } });
     }
     ws.find = id => findElement(id, null);
+    if (typeof StructurizrDeployment !== "undefined") StructurizrDeployment.finalize(ws, depCtx);
+    if (typeof StructurizrDynamic !== "undefined") StructurizrDynamic.finalize(ws, depCtx);
     return ws;
   }
 
@@ -1504,7 +2096,7 @@ const StructurizrViews = (() => {
   const color = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : d;
   const DEFAULTS = { person: ["#08427b", "#ffffff"], softwareSystem: ["#1168bd", "#ffffff"], container: ["#438dd5", "#ffffff"], component: ["#85bbf0", "#000000"] };
   const KIND_LABEL = { person: "Person", softwareSystem: "Software System", container: "Container", component: "Component" };
-  const VIEW_LABEL = { systemLandscape: "System Landscape", systemContext: "System Context", container: "Container", component: "Component" };
+  const VIEW_LABEL = { systemLandscape: "System Landscape", systemContext: "System Context", container: "Container", component: "Component", deployment: "Deployment", dynamic: "Dynamic" };
   const SHAPES = { cylinder: "cylinder", hexagon: "hexagon", ellipse: "ellipse", circle: "ellipse", folder: "folder", component: "component" };
   const RANK = { tb: "TB", bt: "BT", lr: "LR", rl: "RL" };
 
@@ -1522,7 +2114,12 @@ const StructurizrViews = (() => {
 
   // Views the DSL declares, or the standard set when it declares none.
   function list(ws) {
-    const declared = ws.views.filter(v => v.kind === "systemLandscape" || v.scope);
+    const declared = ws.views.filter(v => {
+      if (v.kind === "systemLandscape") return true;
+      if (v.kind === "deployment") return !!v.env && (v.isStar || !!v.scope);
+      if (v.kind === "dynamic") return v.isStar || !!v.scope;
+      return !!v.scope;
+    });
     const made = declared.length ? declared : [
       { kind: "systemLandscape", key: "", include: [], exclude: [], direction: "tb" },
       ...ws.elements.filter(e => e.kind === "softwareSystem").flatMap(scope => [
@@ -1530,7 +2127,10 @@ const StructurizrViews = (() => {
         ...(ws.elements.some(e => e.parent === scope) ? [{ kind: "container", scope, key: "", include: [], exclude: [], direction: "tb" }] : []),
       ]),
     ];
-    return made.map((v, i) => ({ ...v, id: v.key || `view-${i}`, label: v.title || `${VIEW_LABEL[v.kind]}${v.scope ? `: ${v.scope.name}` : ""}` }));
+    return made.map((v, i) => {
+      const envPart = v.kind === "deployment" && v.env ? ` (${v.env.name})` : "";
+      return { ...v, id: v.key || `view-${i}`, label: v.title || `${VIEW_LABEL[v.kind]}${v.scope ? `: ${v.scope.name}` : ""}${envPart}` };
+    });
   }
 
   function starElements(ws, view) {
@@ -1619,6 +2219,9 @@ const StructurizrViews = (() => {
   }
 
   function dot(ws, view, opts = {}) {
+    const shared = { ...opts, nodeLine, edgeLine, wrap, esc, color, styleOf, DEFAULTS, KIND_LABEL, RANK, legendBlock };
+    if (view.kind === "deployment" && typeof StructurizrDeployment !== "undefined") return StructurizrDeployment.dot(ws, view, shared);
+    if (view.kind === "dynamic" && typeof StructurizrDynamic !== "undefined") return StructurizrDynamic.dot(ws, view, shared);
     const warnings = [], shown = resolve(ws, view, warnings), scope = view.kind === "systemContext" ? null : view.scope;
     const drills = opts.drillMap || {};
     const inside = scope ? [...shown].filter(e => e.parent === scope) : [], rest = [...shown].filter(e => !inside.includes(e));
@@ -1637,7 +2240,7 @@ const StructurizrViews = (() => {
 })();
 if (typeof module !== "undefined") module.exports = { StructurizrViews };
 const StructurizrEngine = (() => {
-  const keywords = new Set("workspace model views styles person softwareSystem softwaresystem container component group tags description technology include exclude autoLayout autolayout systemLandscape systemContext element relationship background color shape this title !identifiers".split(" "));
+  const keywords = new Set("workspace model views styles person softwareSystem softwaresystem container component group deploymentEnvironment deploymentenvironment deploymentNode deploymentnode infrastructureNode infrastructurenode softwareSystemInstance softwaresysteminstance containerInstance containerinstance instances deployment dynamic tags description technology include exclude autoLayout autolayout systemLandscape systemContext element relationship background color shape this title !identifiers".split(" "));
 
   const message = i => `${i.line}: ${T(i.msg, i.args)}`;
 

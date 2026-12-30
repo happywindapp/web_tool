@@ -1,5 +1,5 @@
 const StructurizrEngine = (() => {
-  const keywords = new Set("workspace model views styles person softwareSystem softwaresystem container component group tags description technology include exclude autoLayout autolayout systemLandscape systemContext element relationship background color shape this title !identifiers".split(" "));
+  const keywords = new Set("workspace model views styles person softwareSystem softwaresystem container component group deploymentEnvironment deploymentenvironment deploymentNode deploymentnode infrastructureNode infrastructurenode softwareSystemInstance softwaresysteminstance containerInstance containerinstance instances deployment dynamic tags description technology include exclude autoLayout autolayout systemLandscape systemContext element relationship background color shape this title !identifiers".split(" "));
 
   const message = i => `${i.line}: ${T(i.msg, i.args)}`;
 

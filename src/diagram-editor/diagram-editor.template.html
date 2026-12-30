@@ -58,6 +58,7 @@
     <button id="btnCopySvg" type="button" role="menuitem" title="Chép mã SVG vào clipboard">Chép SVG</button>
     <button id="btnCopyPng" type="button" role="menuitem" title="Chép ảnh PNG vào clipboard">Chép ảnh</button>
     <button id="btnExportZip" type="button" role="menuitem" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
+    <button id="btnD2AnimSvg" type="button" role="menuitem" hidden title="Tải file SVG động chứa tất cả board D2">🎞 Tải SVG động</button>
     <button id="btnPdf" type="button" role="menuitem" title="In hoặc lưu thành file PDF giữ nét vector">Xuất PDF…</button>
     <button id="btnHtml" type="button" role="menuitem" title="Tải file HTML tương tác mở offline (mặc định không kèm mã nguồn)">Xuất HTML tương tác…</button>
     <button id="btnDrawio" type="button" role="menuitem" hidden title="Tải file .drawio có ô và đường nối chỉnh sửa được offline">Tải .drawio</button>
@@ -109,6 +110,7 @@
   <span class="sep"></span>
   <span id="engineOpts" class="opts"></span>
   <select id="pickSel" hidden></select>
+  <span id="stepNav" class="seg" hidden><button id="btnStepPrev" type="button" title="Bước trước">◀</button><button id="btnStepNext" type="button" title="Bước tiếp">▶</button></span>
   <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
   <button id="btnCompare" hidden title="So sánh 2 phiên bản schema và tô màu khác biệt trên ERD">⚖ So schema</button>
   <button id="btnSchemaCheck" hidden aria-expanded="false" title="Kiểm tra chất lượng schema và xuất từ điển dữ liệu">Kiểm tra (0)</button>
@@ -488,6 +490,8 @@ const $ = id => document.getElementById(id);
 // @include js/engines/dbml-schema-to-dot.js
 // @include js/engines/dbml-engine.js
 // @include js/engines/d2-engine.js
+// @include js/engines/structurizr-deployment-parser.js
+// @include js/engines/structurizr-dynamic-view.js
 // @include js/engines/structurizr-dsl-parser.js
 // @include js/engines/structurizr-view-to-dot.js
 // @include js/engines/structurizr-engine.js

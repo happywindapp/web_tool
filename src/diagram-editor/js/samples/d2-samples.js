@@ -73,6 +73,58 @@ Load
 Monitor
 Alert
 Report`],
+  boards: ["Nhiều board — layers / scenarios / steps", `direction: right
+
+gateway: API Gateway {
+  link: layers.checkout
+}
+orders: Order Service
+db: Orders DB {
+  shape: cylinder
+}
+gateway -> orders: HTTPS
+orders -> db: SQL
+
+layers: {
+  checkout: {
+    label: Checkout detail
+    cart: Cart API {
+      link: scenarios.fallback
+    }
+    pay: Payment Client
+    cart -> pay: Authorize
+    layers: {
+      retries: {
+        worker: Retry Worker
+        queue: Dead Letter Queue { shape: queue }
+        worker -> queue: Store failed
+      }
+    }
+  }
+}
+
+scenarios: {
+  fallback: {
+    cache: Redis Cache {
+      shape: cylinder
+    }
+    orders -> cache: Fallback read
+  }
+}
+
+steps: {
+  step1: {
+    gateway.style.fill: "#dbeafe"
+    orders.style.stroke: "#0284c7"
+  }
+  step2: {
+    audit: Audit Log {
+      shape: stored_data
+    }
+    orders -> audit: Write event
+    db.style.fill: "#dcfce7"
+  }
+}`],
   broken: ["Mã lỗi — thử báo lỗi", `web -> api: Request
 api -> {
 db: [`],

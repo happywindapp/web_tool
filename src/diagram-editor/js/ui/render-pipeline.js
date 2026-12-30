@@ -148,7 +148,18 @@ async function render() {
     clearErrTools();
     mountSvg(res);
     fillPick(res.pick);
-    $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
+    const stepNav = $("stepNav");
+    if (stepNav) {
+      stepNav.hidden = !res.stepNav;
+      if (res.stepNav) {
+        stepNav.dataset.seq = JSON.stringify(res.stepNav.seq);
+        stepNav.dataset.idx = String(res.stepNav.idx);
+        $("btnStepPrev").disabled = res.stepNav.idx <= 0;
+        $("btnStepNext").disabled = res.stepNav.idx >= res.stepNav.seq.length - 1;
+      }
+    }
+    $("btnExportZip").hidden = typeof eng.renderAllViews !== "function" || (res.viewCount || 0) < 2;
+    if ($("btnD2AnimSvg")) $("btnD2AnimSvg").hidden = eng.id !== "d2" || (res.boardCount || 0) < 1;
     if (typeof SchemaCheckPanel !== "undefined") SchemaCheckPanel.afterRender(eng.id === "dbml" ? DbmlEngine.lastDb() : null, cfg);
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
     const warnings = [...(res.warnings || [])];

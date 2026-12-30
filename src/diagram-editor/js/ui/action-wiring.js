@@ -122,7 +122,16 @@ function bindActions() {
   document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => showEditorTab(b.dataset.tab); });
   $("btnRender").onclick = () => { saveDraft(); render(); };
   $("auto").onchange = () => { EngineStore.ui.set("auto", $("auto").checked); if ($("auto").checked) render(); };
-  $("pickSel").onchange = e => patchConfig({ key: e.target.dataset.key }, e.target.value);
+  $("pickSel").onchange = e => patchConfig({ key: e.target.dataset.key, dflt: e.target.dataset.key === "board" ? "" : undefined }, e.target.value);
+  const stepMove = delta => {
+    const nav = $("stepNav");
+    if (!nav || nav.hidden) return;
+    const seq = JSON.parse(nav.dataset.seq || "[]"), idx = Number(nav.dataset.idx) + delta;
+    if (idx < 0 || idx >= seq.length) return;
+    patchConfig({ key: "board", dflt: "" }, seq[idx]);
+  };
+  if ($("btnStepPrev")) $("btnStepPrev").onclick = () => stepMove(-1);
+  if ($("btnStepNext")) $("btnStepNext").onclick = () => stepMove(1);
   $("err").onclick = jumpToError;
   $("btnAutoFix").onclick = applyAutoFix;
   $("btnFixList").onclick = () => {

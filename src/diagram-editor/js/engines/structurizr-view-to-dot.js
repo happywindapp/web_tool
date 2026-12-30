@@ -4,7 +4,7 @@ const StructurizrViews = (() => {
   const color = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : d;
   const DEFAULTS = { person: ["#08427b", "#ffffff"], softwareSystem: ["#1168bd", "#ffffff"], container: ["#438dd5", "#ffffff"], component: ["#85bbf0", "#000000"] };
   const KIND_LABEL = { person: "Person", softwareSystem: "Software System", container: "Container", component: "Component" };
-  const VIEW_LABEL = { systemLandscape: "System Landscape", systemContext: "System Context", container: "Container", component: "Component" };
+  const VIEW_LABEL = { systemLandscape: "System Landscape", systemContext: "System Context", container: "Container", component: "Component", deployment: "Deployment", dynamic: "Dynamic" };
   const SHAPES = { cylinder: "cylinder", hexagon: "hexagon", ellipse: "ellipse", circle: "ellipse", folder: "folder", component: "component" };
   const RANK = { tb: "TB", bt: "BT", lr: "LR", rl: "RL" };
 
@@ -22,7 +22,12 @@ const StructurizrViews = (() => {
 
   // Views the DSL declares, or the standard set when it declares none.
   function list(ws) {
-    const declared = ws.views.filter(v => v.kind === "systemLandscape" || v.scope);
+    const declared = ws.views.filter(v => {
+      if (v.kind === "systemLandscape") return true;
+      if (v.kind === "deployment") return !!v.env && (v.isStar || !!v.scope);
+      if (v.kind === "dynamic") return v.isStar || !!v.scope;
+      return !!v.scope;
+    });
     const made = declared.length ? declared : [
       { kind: "systemLandscape", key: "", include: [], exclude: [], direction: "tb" },
       ...ws.elements.filter(e => e.kind === "softwareSystem").flatMap(scope => [
@@ -30,7 +35,10 @@ const StructurizrViews = (() => {
         ...(ws.elements.some(e => e.parent === scope) ? [{ kind: "container", scope, key: "", include: [], exclude: [], direction: "tb" }] : []),
       ]),
     ];
-    return made.map((v, i) => ({ ...v, id: v.key || `view-${i}`, label: v.title || `${VIEW_LABEL[v.kind]}${v.scope ? `: ${v.scope.name}` : ""}` }));
+    return made.map((v, i) => {
+      const envPart = v.kind === "deployment" && v.env ? ` (${v.env.name})` : "";
+      return { ...v, id: v.key || `view-${i}`, label: v.title || `${VIEW_LABEL[v.kind]}${v.scope ? `: ${v.scope.name}` : ""}${envPart}` };
+    });
   }
 
   function starElements(ws, view) {
@@ -119,6 +127,9 @@ const StructurizrViews = (() => {
   }
 
   function dot(ws, view, opts = {}) {
+    const shared = { ...opts, nodeLine, edgeLine, wrap, esc, color, styleOf, DEFAULTS, KIND_LABEL, RANK, legendBlock };
+    if (view.kind === "deployment" && typeof StructurizrDeployment !== "undefined") return StructurizrDeployment.dot(ws, view, shared);
+    if (view.kind === "dynamic" && typeof StructurizrDynamic !== "undefined") return StructurizrDynamic.dot(ws, view, shared);
     const warnings = [], shown = resolve(ws, view, warnings), scope = view.kind === "systemContext" ? null : view.scope;
     const drills = opts.drillMap || {};
     const inside = scope ? [...shown].filter(e => e.parent === scope) : [], rest = [...shown].filter(e => !inside.includes(e));
