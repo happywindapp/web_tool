@@ -63,13 +63,19 @@ const AnnualEventsView = (() => {
 
   function exportIcs() {
     const years = parseInt($("aeIcsYears").value, 10) || 3;
+    const alarmDays = parseInt($("aeIcsAlarm").value, 10) || 0;
     const includeHolidays = $("aeIcsHol").checked;
-    if (!list.length && !includeHolidays) {
-      $("aeErr").textContent = "✖ " + T("Chưa có sự kiện nào để xuất (hãy thêm sự kiện hoặc chọn kèm ngày lễ âm lịch).");
+    const includeMoon = $("aeIcsMoon").checked;
+    const includeTerms = $("aeIcsTerms").checked;
+    const includeNotes = $("aeIcsNotes").checked;
+    const includeTrading = $("aeIcsTrading").checked;
+    const dayNotes = includeNotes && typeof DayNotes !== "undefined" ? DayNotes.all() : [];
+    if (!list.length && !includeHolidays && !includeMoon && !includeTerms && !includeTrading && !dayNotes.length) {
+      $("aeErr").textContent = "✖ " + T("Chưa có dữ liệu nào được chọn để xuất (thêm sự kiện hoặc tick kèm lễ/Rằm/tiết khí/ghi chú/lịch sàn).");
       return;
     }
     const y0 = LunarCal.jdToDate(o.today).y;
-    const content = AnnualEvents.toIcs(list, y0, years, { includeHolidays });
+    const content = IcsExport.build(list, y0, years, { alarmDays, includeHolidays, includeMoon, includeTerms, includeTrading, dayNotes });
     const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -136,5 +142,5 @@ const AnnualEventsView = (() => {
   function reload() { load(); renderDialog(); }
   function relabel() { if ($("aeDlg").open) { fillKindSelect(); renderDialog(); } }
 
-  return { init, open, section, yearMap, reload, relabel, all: () => list };
+  return { init, open, section, yearMap, onJd: jd => AnnualEvents.onJd(list, jd), reload, relabel, all: () => list };
 })();

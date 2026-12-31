@@ -77,7 +77,9 @@ const DailyReads = (() => {
     const starred = isFav(tab, cur), cnt = favs[tab].length;
     const starTip = starred ? T("Bỏ khỏi yêu thích") : T("Lưu vào yêu thích");
     const tabs = KINDS.map(k => `<button type="button" role="tab" data-dr-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}">${esc(T(TAB[k]))}</button>`).join("");
+    const fcBtn = tab === "english" ? `<button type="button" data-dr-flash title="${esc(T("Ôn từ vựng English bằng flashcard"))}">🃏</button>` : "";
     return `<section class="reads"><div class="reads-bar"><div class="seg reads-tabs" role="tablist">${tabs}<a class="btn study-link" href="../study.html" target="_blank" rel="noopener" title="${esc(T("Mở trang bài thi trắc nghiệm ôn tập"))}">🎓 Study</a></div><span class="dr-act">`
+      + `<button type="button" data-dr-search title="${esc(T("Tìm kiếm trong tab này"))}">🔎</button>${fcBtn}`
       + `<button type="button" data-dr-star="${cur ? esc(itemKey(tab, cur)) : ""}" class="${starred ? "starred" : ""}" title="${esc(starTip)}">${starred ? "★" : "☆"}</button>`
       + `<button type="button" data-dr-favs aria-expanded="${showFavs}" title="${esc(T("Xem danh sách đã lưu"))}">📑${cnt ? ` <small>${cnt}</small>` : ""}</button>`
       + `<button type="button" data-dr-set title="${esc(T(SET[tab]))}" aria-expanded="${open}">⚙</button><button type="button" data-dr-next title="${esc(T(NEXT[tab]))}">🔄</button></span></div>`
@@ -103,8 +105,10 @@ const DailyReads = (() => {
     $("detail").addEventListener("click", e => {
       const sp = e.target.closest("[data-say]");
       if (sp) return speak(sp.dataset.say);
-      const t = e.target.closest("[data-dr-tab],[data-dr-next],[data-dr-set],[data-dr-all],[data-dr-close],[data-dr-star],[data-dr-favs],[data-dr-fav-close],[data-dr-unfav]");
+      const t = e.target.closest("[data-dr-tab],[data-dr-next],[data-dr-set],[data-dr-all],[data-dr-close],[data-dr-star],[data-dr-favs],[data-dr-fav-close],[data-dr-unfav],[data-dr-search],[data-dr-flash]");
       if (!t) return;
+      if (t.hasAttribute("data-dr-search")) return DailyReadsSearch.open(tab, "browse");
+      if (t.hasAttribute("data-dr-flash")) return DailyReadsSearch.open("english", "flash");
       if (t.dataset.drTab) { tab = t.dataset.drTab; open = false; showFavs = false; o.store.set("readsTab", tab); }
       else if (t.hasAttribute("data-dr-next")) extra[tab]++;
       else if (t.hasAttribute("data-dr-set")) { open = !open; if (open) showFavs = false; }
@@ -134,5 +138,11 @@ const DailyReads = (() => {
     });
   }
 
-  return { init, html, reload: loadStorage };
+  function toggleFav(k, key) {
+    if (!KINDS.includes(k) || !key) return;
+    favs[k] = favs[k].includes(key) ? favs[k].filter(x => x !== key) : [key, ...favs[k]].slice(0, 200);
+    saveFavs();
+  }
+
+  return { init, html, speak, isFav: (k, key) => (favs[k] || []).includes(key), getFavs: k => favs[k] || [], toggleFav, reload: loadStorage };
 })();

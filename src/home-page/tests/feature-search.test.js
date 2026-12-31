@@ -42,7 +42,7 @@ const TABS = {
 };
 const MODES = { "fix-message-parser": ["orders", "diff", "compose", "stats", "ref"], "fin-message-workbench": ["compose", "stats", "reconcile", "diff", "ref"] };
 const VIEWS = { "fin-message-workbench": { compose: ["scenario"], diff: ["folders"] } };
-const PANELS = ["conv", "calc", "find", "annual", "year", "alarm"];
+const PANELS = ["conv", "calc", "find", "annual", "year", "alarm", "search", "terms", "holidays", "ritual", "profiles", "folk"];
 
 test("every link of the catalogue points at something the tool accepts", () => {
   const calcs = { "securities-exam-calculator": ask("securities-exam-calculator", "Calc.all.map(c => c.id)"), "vn-securities-calculator": ask("vn-securities-calculator", "SecApp.tabs().flatMap(t => t.calcs.map(c => c.id))") };

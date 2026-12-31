@@ -4,7 +4,7 @@ const TradingView = (() => {
   const pad = n => String(n).padStart(2, "0");
   const WD_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
   const MIN_N = -365, MAX_N = 365;
-  let o, active = false, customN = "5", toText = "";
+  let o, active = false, showEvents = false, customN = "5", toText = "", revMode = "t2", revText = "";
 
   const dmy = jd => { const s = LunarCal.jdToDate(jd); return `${pad(s.d)}/${pad(s.m)}/${s.y}`; };
   const wdOf = jd => T(WD_SHORT[LunarCal.weekday(jd)]);
@@ -85,6 +85,38 @@ const TradingView = (() => {
     return `<b>${esc(T("{s}{n} phiên", { s: sign, n: I18n.num(Math.abs(n)) }))}${est}</b> <small class="muted">(${esc(T("{n} ngày lịch", { n: I18n.num(calDiff) }))})</small>`;
   }
 
+  function liveLine() {
+    const s = MarketSchedule.sessionStatus(Date.now());
+    const dot = s.open ? "🟢 " : s.phase === "lunch" ? "🟡 " : "⚪ ";
+    const tail = s.countdown ? " · " + T("còn {t} → {next}", { t: s.countdown, next: T(s.nextLabel) }) : (s.nextJd !== null ? " · " + T(s.nextLabel) + ": " + dmy(s.nextJd) : "");
+    return dot + T(s.label) + tail;
+  }
+
+  function tickLive() {
+    const el = $("trdLiveText");
+    if (!el || !active) return;
+    const text = liveLine();
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function renderRevOut(jd) {
+    const parsed = revText.trim() ? DateText.parse(revText) : { jd };
+    if (parsed.error) return `<span class="bad">${esc(T(parsed.error, parsed.params))}</span>`;
+    if (revMode === "t2") {
+      const r = MarketSchedule.latestTradeToSettleBy(parsed.jd, 2);
+      if (!r) return `<span class="bad">${esc(T("Vượt phạm vi năm hỗ trợ."))}</span>`;
+      return `${esc(T("Bán chậm nhất ngày"))} <button type="button" class="lnk" data-jd="${r.tradeJd}"><b>${esc(dmy(r.tradeJd))}</b> (${esc(wdOf(r.tradeJd))})</button> → ${esc(T("tiền về"))} ${esc(dmy(r.settleJd))}`;
+    }
+    if (revMode === "rec2ex") {
+      const r = MarketSchedule.exDateFromRecord(parsed.jd);
+      if (!r) return `<span class="bad">${esc(T("Vượt phạm vi năm hỗ trợ."))}</span>`;
+      return `${esc(T("Ngày GDKHQ"))} <button type="button" class="lnk" data-jd="${r.exJd}"><b>${esc(dmy(r.exJd))}</b> (${esc(wdOf(r.exJd))})</button>` + (r.warnHoliday ? ` <small class="bad">${esc(T("(ngày nhập là ngày nghỉ)"))}</small>` : "");
+    }
+    const r = MarketSchedule.recordDateFromEx(parsed.jd);
+    if (!r) return `<span class="bad">${esc(T("Vượt phạm vi năm hỗ trợ."))}</span>`;
+    return `${esc(T("Ngày ĐKCC"))} <button type="button" class="lnk" data-jd="${r.recordJd}"><b>${esc(dmy(r.recordJd))}</b> (${esc(wdOf(r.recordJd))})</button>` + (r.warnHoliday ? ` <small class="bad">${esc(T("(ngày nhập là ngày nghỉ)"))}</small>` : "");
+  }
+
   function section(jd) {
     if (!active) return "";
     const info = TradingDays.isTradingDay(jd);
@@ -113,13 +145,29 @@ const TradingView = (() => {
       : nextExp
         ? `<p class="trd-near"><span class="muted">${esc(T("Đáo hạn phái sinh kế tiếp:"))}</span> <button type="button" class="lnk" data-jd="${nextExp.jd}">${esc(nextExp.contract)} · ${esc(dmy(nextExp.jd))}</button></p>`
         : "";
+    const mktEvs = showEvents ? MarketSchedule.eventsOnJd(jd) : [];
+    const nextEtf = showEvents ? MarketSchedule.nextEtfEvent(jd) : null;
+    const mktLbl = e => e.kind === "etf" ? T("Cơ cấu ETF Q{q}/{y}", { q: e.q, y: e.y }) : T(e.label);
+    const mktHtml = showEvents
+      ? (mktEvs.map(e => `<p class="trd-exp"><span class="tag term">${e.code} · ${esc(mktLbl(e))}</span></p>`).join("")
+        + (nextEtf && !mktEvs.some(e => e.kind === "etf") ? `<p class="trd-near"><span class="muted">${esc(T("Cơ cấu ETF kế tiếp:"))}</span> <button type="button" class="lnk" data-jd="${nextEtf.jd}">${esc(mktLbl(nextEtf))} · ${esc(dmy(nextEtf.jd))}</button></p>` : ""))
+      : "";
+    const todayVn = MarketSchedule.vnNowParts(Date.now()).jd;
+    const liveHtml = jd === todayVn ? `<p class="trd-live" id="trdLiveText">${esc(liveLine())}</p>` : "";
+    const revHtml = `<details class="trd-rev"><summary>${esc(T("Tính ngược T−2 & ĐKCC ↔ GDKHQ"))}</summary>`
+      + `<div class="trd-row"><label for="trdRevMode">${esc(T("Chế độ"))}</label><select id="trdRevMode">`
+      + `<option value="t2"${revMode === "t2" ? " selected" : ""}>${esc(T("Bán để tiền về trước ngày X (T−2)"))}</option>`
+      + `<option value="rec2ex"${revMode === "rec2ex" ? " selected" : ""}>${esc(T("ĐKCC → GDKHQ (T−1 phiên)"))}</option>`
+      + `<option value="ex2rec"${revMode === "ex2rec" ? " selected" : ""}>${esc(T("GDKHQ → ĐKCC (T+1 phiên)"))}</option></select></div>`
+      + `<div class="trd-row"><input type="text" id="trdRevDate" class="date-in" placeholder="dd/mm/yyyy" value="${esc(revText || dmy(jd))}">`
+      + `<span id="trdRevOut" class="trd-out">${renderRevOut(jd)}</span></div></details>`;
     const note = T("Lịch nghỉ chính thức: HOSE/HNX {from}–{to}. Năm khác tính dự kiến theo luật (*) — đối chiếu thông báo Sở.", {
       from: TradingDays.OFFICIAL_YEARS[0], to: TradingDays.LAST_OFFICIAL_YEAR,
-    });
+    }) + (showEvents ? " " + T("Mốc ETF/BCTC mang tính tham khảo theo quy chế & TT 96/2020 — đối chiếu thông báo cụ thể.") : "");
     const nBad = !!customError(), toBad = !!(toText.trim() && DateText.parse(toText).error);
     return `<section class="trd-sec${info.ok ? "" : " closed"}">`
-      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3><span>${badge} <button type="button" class="wx-more" data-trd-calc title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp với ngày giao dịch này"))}">${esc(T("🧮 Máy tính CK"))}</button></span></div>`
-      + `<p class="trd-why">${esc(reasonText(info))}</p>${near}${expHtml}`
+      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3><span>${badge} <label class="chk trd-ev-chk"><input type="checkbox" id="trdEvChk"${showEvents ? " checked" : ""}>${esc(T("Mốc ETF & BCTC"))}</label> <button type="button" class="wx-more" data-trd-calc title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp với ngày giao dịch này"))}">${esc(T("🧮 Máy tính CK"))}</button></span></div>`
+      + liveHtml + `<p class="trd-why">${esc(reasonText(info))}</p>${near}${expHtml}${mktHtml}`
       + `<div class="trd-chips">${chips}</div>`
       + `<div class="trd-row"><label for="trdN">${esc(T("T ± n"))}</label>`
       + `<input type="number" id="trdN" class="trd-n${nBad ? " bad" : ""}" min="${MIN_N}" max="${MAX_N}" step="1" value="${esc(customN)}" title="${esc(T("Số ngày giao dịch cộng thêm (âm = lùi lại)"))}">`
@@ -128,7 +176,7 @@ const TradingView = (() => {
       + `<span class="trd-date"><input type="text" id="trdTo" class="${toBad ? "bad" : ""}" autocomplete="off" placeholder="dd/mm/yyyy" value="${esc(toText)}" title="${esc(T("Ngày đích (dd/mm/yyyy) để đếm số ngày giao dịch"))}">`
       + `<span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="trdToPick" min="${LunarCal.MIN_YEAR}-01-01" max="${LunarCal.MAX_YEAR}-12-31" title="${esc(T("Chọn ngày đích trên lịch"))}"></span></span>`
       + `<span id="trdToOut" class="trd-out">${renderToOut(jd)}</span></div>`
-      + `<p class="muted trd-note">${esc(note)}</p></section>`;
+      + revHtml + `<p class="muted trd-note">${esc(note)}</p></section>`;
   }
 
   async function openProCalc(jd) {
@@ -146,6 +194,7 @@ const TradingView = (() => {
   function init(opts) {
     o = opts;
     active = !!o.store.get("trading", false);
+    showEvents = !!o.store.get("trdEvents", false);
     syncBtn();
     $("trdBtn").onclick = () => set(!active, true);
     const box = $("detail");
@@ -159,6 +208,9 @@ const TradingView = (() => {
         const parsed = toText.trim() ? DateText.parse(toText) : null;
         e.target.classList.toggle("bad", !!(parsed && parsed.error));
         const out = $("trdToOut"); if (out) out.innerHTML = renderToOut(o.sel());
+      } else if (e.target.id === "trdRevDate") {
+        revText = e.target.value;
+        const out = $("trdRevOut"); if (out) out.innerHTML = renderRevOut(o.sel());
       }
     });
     box.addEventListener("pointerdown", e => {
@@ -171,6 +223,17 @@ const TradingView = (() => {
       if (e.target.closest("[data-trd-calc]")) openProCalc(o.sel());
     });
     box.addEventListener("change", e => {
+      if (e.target.id === "trdEvChk") {
+        showEvents = e.target.checked;
+        o.store.set("trdEvents", showEvents);
+        o.onChange();
+        return;
+      }
+      if (e.target.id === "trdRevMode") {
+        revMode = e.target.value;
+        const out = $("trdRevOut"); if (out) out.innerHTML = renderRevOut(o.sel());
+        return;
+      }
       if (e.target.id !== "trdToPick") return;
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
       if (!m) return;
@@ -181,5 +244,11 @@ const TradingView = (() => {
     });
   }
 
-  return { init, set, on: () => active, section, reasonText, shortReason };
+  function reload() {
+    active = !!o.store.get("trading", false);
+    showEvents = !!o.store.get("trdEvents", false);
+    syncBtn();
+  }
+
+  return { init, set, reload, on: () => active, showEvents: () => showEvents, tickLive, section, reasonText, shortReason };
 })();

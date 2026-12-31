@@ -101,5 +101,11 @@ const Me = (() => {
 
   function reload() { set(valid(o.store.get("me", null))); }
 
-  return { init, mark, section, has: () => !!pf, profile: () => pf, reload };
+  function applyMe(raw) {
+    const v = valid(raw);
+    if (!v) return false;
+    o.store.set("me", v); set(v); o.onChange(); return true;
+  }
+
+  return { init, mark, section, has: () => !!pf, profile: () => pf, reload, setMe: applyMe };
 })();

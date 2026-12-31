@@ -4,6 +4,19 @@ const SimCompare = (() => {
   const MAX_ITEMS = 50;
   let o, items = [], lastOwner = null;
 
+  function sanitize(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set(), out = [];
+    for (const s of raw) {
+      if (typeof s !== "string") continue;
+      const p = SimNumber.parse(s);
+      if (!p.error && !seen.has(p.text) && out.length < MAX_ITEMS) { seen.add(p.text); out.push(p.text); }
+    }
+    return out;
+  }
+  function load() { items = o && o.store ? sanitize(o.store.get("simCompare", [])) : []; }
+  function save() { if (o && o.store) o.store.set("simCompare", items); }
+
   const parseMany = text => {
     const seen = new Set(items), added = [], bad = [];
     for (const raw of String(text || "").split(/[\r\n,;]+/)) {
@@ -68,6 +81,7 @@ const SimCompare = (() => {
   function addText() {
     const { added, bad } = parseMany($("scInput").value);
     items = [...items, ...added];
+    save();
     $("scInput").value = "";
     $("scErr").textContent = bad.length ? "✖ " + T("Bỏ qua {n} số không hợp lệ: {list}", { n: bad.length, list: bad.slice(0, 5).join(", ") }) : "";
     render();
@@ -89,7 +103,7 @@ const SimCompare = (() => {
   function pinCurrent(sim) {
     const p = SimNumber.parse(sim);
     if (p.error) return false;
-    if (!items.includes(p.text) && items.length < MAX_ITEMS) items.push(p.text);
+    if (!items.includes(p.text) && items.length < MAX_ITEMS) { items.push(p.text); save(); }
     return true;
   }
 
@@ -101,22 +115,24 @@ const SimCompare = (() => {
     render();
   }
 
-  // opts: { today, snapshot, onPick: sim => void }
+  // opts: { store, today, snapshot, onPick: sim => void }
   function init(opts) {
     o = opts;
+    load();
     $("scClose").onclick = () => $("scDlg").close();
     $("scAdd").onclick = addText;
-    $("scClear").onclick = () => { items = []; $("scErr").textContent = ""; render(); };
+    $("scClear").onclick = () => { items = []; save(); $("scErr").textContent = ""; render(); };
     $("scCsv").onclick = exportCsv;
     $("scDlg").addEventListener("click", e => {
       const del = e.target.closest("[data-sc-del]");
-      if (del) { items = items.filter(x => x !== del.dataset.scDel); return render(); }
+      if (del) { items = items.filter(x => x !== del.dataset.scDel); save(); return render(); }
       const pick = e.target.closest("[data-sc-pick]");
       if (pick) { $("scDlg").close(); o.onPick(pick.dataset.scPick); }
     });
   }
 
+  function reload() { load(); render(); }
   function relabel() { if ($("scDlg").open) render(); }
 
-  return { init, open, pinCurrent, relabel };
+  return { init, open, pinCurrent, reload, relabel, sanitize };
 })();

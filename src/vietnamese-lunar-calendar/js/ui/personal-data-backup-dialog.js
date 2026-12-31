@@ -1,7 +1,7 @@
 // Sao lưu & khôi phục dữ liệu cá nhân (hồ sơ Tôi, ghi chú, sự kiện hằng năm, báo thức, yêu thích, cấu hình) dưới dạng file JSON offline.
 const BackupData = (() => {
   const esc = s => Dom.esc(s);
-  const KEYS = ["me", "notes", "dayNotes", "annualEvents", "alarms", "alarmOpts", "topics", "favorites", "wxPlace", "wxHere", "cc", "moon", "wx", "trading", "readsTab"];
+  const KEYS = ["me", "profiles", "notes", "dayNotes", "annualEvents", "alarms", "alarmOpts", "topics", "favorites", "simCompare", "remindDays", "remindMoon", "wxPlace", "wxHere", "cc", "moon", "wx", "trading", "trdEvents", "horoView", "readsTab"];
   let o, pending = null;
 
   function collect() {
@@ -19,11 +19,13 @@ const BackupData = (() => {
       ? Object.values(d.favorites).reduce((sum, x) => sum + (Array.isArray(x) ? x.length : 0), 0) : 0;
     return [
       d.me ? T("Hồ sơ Tôi: có") : T("Hồ sơ Tôi: chưa có"),
+      T("{n} hồ sơ gia đình", { n: arr("profiles") }),
       T("{n} ghi chú chung", { n: arr("notes") }),
       T("{n} ghi chú theo ngày", { n: arr("dayNotes") }),
       T("{n} sự kiện hằng năm", { n: arr("annualEvents") }),
       T("{n} báo thức", { n: arr("alarms") }),
       T("{n} mục yêu thích", { n: favCount }),
+      T("{n} số SIM so sánh", { n: arr("simCompare") }),
     ];
   }
 
@@ -56,8 +58,13 @@ const BackupData = (() => {
         else if (o.store.remove) o.store.remove(k);
       }
     } else {
-      for (const k of ["notes", "dayNotes", "annualEvents", "alarms"]) {
-        if (Array.isArray(d[k])) o.store.set(k, mergeArraysById(o.store.get(k, []), d[k]));
+      for (const k of ["profiles", "notes", "dayNotes", "annualEvents", "alarms"]) {
+        if (Array.isArray(d[k])) o.store.set(k, mergeArraysById(o.store.get(k, []), d[k]).slice(0, k === "profiles" ? 50 : 10000));
+      }
+      if (Array.isArray(d.simCompare)) {
+        const cur = Array.isArray(o.store.get("simCompare", [])) ? o.store.get("simCompare", []) : [];
+        const merged = [...new Set([...cur, ...d.simCompare].filter(x => typeof x === "string"))].slice(0, 50);
+        o.store.set("simCompare", merged);
       }
       if (d.favorites && typeof d.favorites === "object") {
         const cur = o.store.get("favorites", {}) || {}, next = { ...cur };
@@ -66,7 +73,7 @@ const BackupData = (() => {
         }
         o.store.set("favorites", next);
       }
-      for (const k of ["me", "alarmOpts", "topics", "wxPlace", "wxHere", "cc", "moon", "wx", "trading", "readsTab"]) {
+      for (const k of ["me", "alarmOpts", "topics", "remindDays", "remindMoon", "wxPlace", "wxHere", "cc", "moon", "wx", "trading", "trdEvents", "horoView", "readsTab"]) {
         if (d[k] !== undefined && d[k] !== null) o.store.set(k, d[k]);
       }
     }

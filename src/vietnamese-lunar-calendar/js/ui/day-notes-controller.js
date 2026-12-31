@@ -57,7 +57,28 @@ const DayNotes = (() => {
     $("detail").addEventListener("click", onClick);
     // Keep the draft across re-renders (weather refresh, language switch).
     $("detail").addEventListener("input", e => { if (editing && e.target.matches(".dn-text")) editing.text = e.target.value; });
+    $("detail").addEventListener("keydown", e => {
+      if (!editing || !e.target.matches(".dn-text")) return;
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        const text = clean(editing.text);
+        if (!text) return e.target.focus();
+        const old = editing.id && notes.find(x => x.id === editing.id);
+        if (old) Object.assign(old, { text, at: old.at });
+        else notes.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), jd: editing.jd, text, at: Date.now() });
+        save();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        editing = null; o.onChange();
+      }
+    });
   }
 
-  return { init, section, days: () => new Set(notes.map(n => n.jd)), reload: load };
+  function summaryMap() {
+    const m = new Map();
+    for (const n of notes) if (!m.has(n.jd)) m.set(n.jd, n.text.split("\n")[0].slice(0, 40));
+    return m;
+  }
+
+  return { init, section, days: () => new Set(notes.map(n => n.jd)), all: () => notes, summaryMap, reload: load };
 })();

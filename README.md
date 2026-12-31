@@ -35,7 +35,7 @@ Click a name to open the tool. **Offline** tools need no connection, **Partly** 
 
 | Tool | What it does | Network | Docs |
 | --- | --- | --- | --- |
-| [Vietnamese Lunar Calendar](https://onebox.page/tools/vietnamese-lunar-calendar) | Solar and lunar calendar for 1800–2199, date conversion, holidays, good days and hours, horoscopes, weather and exchange trading days. | Partly (weather) | [Docs](docs/tools/vietnamese-lunar-calendar.md) |
+| [Vietnamese Lunar Calendar](https://onebox.page/tools/vietnamese-lunar-calendar) | Solar and lunar calendar for 1800–2199, conversion, auspicious day/two-age finder, annual memorials (`.ics` + `VALARM`), ritual prayers, 24 solar terms & PTO planner, horoscopes & 12-palace Tu Vi chart, folk feng shui, SIM pattern finder, hourly weather/AQI and VN trading days. | Partly (weather/AQI) | [Docs](docs/tools/vietnamese-lunar-calendar.md) |
 
 The price boards and calculators are for reference only. They do not place orders and are not investment advice.
 

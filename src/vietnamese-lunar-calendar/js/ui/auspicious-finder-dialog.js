@@ -16,6 +16,19 @@ const AuspiciousFinderView = (() => {
       + `<option value="weekend">${esc(T("Chỉ Thứ 7 · Chủ Nhật"))}</option>`
       + `<option value="weekday">${esc(T("Chỉ Thứ 2 – Thứ 6"))}</option>`;
     dSel.value = curD;
+    if (typeof FamilyProfilesView !== "undefined") {
+      const extra1 = Me.has() ? [["__me__", "👤 Tôi"]] : [];
+      FamilyProfilesView.fillQuickSelect($("afAge1"), "Không lọc", extra1);
+      FamilyProfilesView.fillQuickSelect($("afAge2"), "Không lọc", []);
+    }
+  }
+
+  function resolveProfile(val) {
+    if (!val) return null;
+    if (val === "__me__") return Me.has() ? Me.profile() : null;
+    if (typeof FamilyProfilesView === "undefined") return null;
+    const p = FamilyProfilesView.byId(val);
+    return p ? PersonalDay.profile(p) : null;
   }
 
   function applyRangePreset(days) {
@@ -32,10 +45,11 @@ const AuspiciousFinderView = (() => {
     if (a.error) { err.textContent = "✖ " + T(a.error, a.params); out.innerHTML = ""; return; }
     if (b.error) { err.textContent = "✖ " + T(b.error, b.params); out.innerHTML = ""; return; }
     if (b.jd < a.jd) { err.textContent = "✖ " + T("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu."); out.innerHTML = ""; return; }
-    const useMe = $("afUseMe").checked && Me.has();
+    const pf1 = resolveProfile($("afAge1").value);
+    const pf2 = resolveProfile($("afAge2").value);
     const res = AuspiciousFinder.search({
       fromJd: a.jd, toJd: b.jd, purpose: $("afPurpose").value, dayFilter: $("afDayFilter").value,
-      avoidTaboo: $("afAvoidTaboo").checked, avoidClash: useMe, profile: useMe ? Me.profile() : null, limit: 30,
+      avoidTaboo: $("afAvoidTaboo").checked, avoidClash: !!(pf1 || pf2), profile: pf1 || pf2, profile2: pf1 && pf2 ? pf2 : null, limit: 30,
     });
     const capped = b.jd - a.jd > AuspiciousFinder.MAX_SPAN
       ? ` <small class="muted">${esc(T("(giới hạn tối đa {n} ngày)", { n: AuspiciousFinder.MAX_SPAN }))}</small>` : "";
@@ -61,10 +75,7 @@ const AuspiciousFinderView = (() => {
 
   function open() {
     fillSelects();
-    const hasMe = Me.has();
-    $("afUseMe").disabled = !hasMe;
-    $("afUseMe").checked = hasMe;
-    $("afMeHint").hidden = hasMe;
+    if (Me.has() && !$("afAge1").value) $("afAge1").value = "__me__";
     if (!$("afFrom").value.trim()) {
       $("afFrom").value = dmy(o.sel());
       $("afTo").value = dmy(o.sel() + 60);
@@ -78,8 +89,10 @@ const AuspiciousFinderView = (() => {
     o = opts;
     $("afClose").onclick = () => $("afDlg").close();
     $("afSearch").onclick = run;
-    for (const id of ["afPurpose", "afDayFilter", "afAvoidTaboo", "afUseMe"]) $(id).onchange = run;
+    for (const id of ["afPurpose", "afDayFilter", "afAvoidTaboo", "afAge1", "afAge2"]) $(id).onchange = run;
     for (const id of ["afFrom", "afTo"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };
+    BirthPickers.attach({ text: "afFrom", pick: "afFromPick" }, null, run);
+    BirthPickers.attach({ text: "afTo", pick: "afToPick" }, null, run);
     $("afDlg").addEventListener("click", e => {
       const p = e.target.closest("[data-af-span]");
       if (p) return applyRangePreset(+p.dataset.afSpan);

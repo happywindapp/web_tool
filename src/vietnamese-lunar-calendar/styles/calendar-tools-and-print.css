@@ -70,10 +70,22 @@ dialog.tool-dialog::backdrop { background:rgba(15, 23, 42, .55); }
 .ym-d.ntrd { opacity:.55; text-decoration:line-through; }
 .ym-d.fexp { box-shadow:inset 0 0 0 1.5px var(--acc); font-weight:700; }
 .ym-d.today { outline:2px solid var(--acc); font-weight:700; }
+.ym-d.me-great { background:color-mix(in srgb, var(--good) 22%, transparent); }
+.ym-d.me-careful { background:color-mix(in srgb, var(--bad) 16%, transparent); }
 .ym-d.sel { background:var(--acc); color:#fff !important; font-weight:700; }
+#yoTabs button.on, #fkTabs button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
 @media (hover: hover) { .ym-d:not(.sel):hover { background:var(--hover); } }
 
-/* Yêu thích Đọc mỗi ngày */
+/* Yêu thích, Tìm kiếm & Flashcard Đọc mỗi ngày + Thời tiết theo giờ + Preset báo thức */
+.wx-hourly { display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px; scrollbar-width:thin; }
+.wx-hr { flex:0 0 auto; min-width:3.8em; display:grid; justify-items:center; gap:1px; padding:5px 6px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:calc(11.5px * var(--ui-k, 1)); }
+.wx-hr .wi { font-size:calc(18px * var(--ui-k, 1)); }
+.fc-card { padding:22px 18px; border:1px solid var(--line); border-radius:12px; background:var(--gut); text-align:center; cursor:pointer; min-height:140px; display:grid; align-content:center; gap:8px; }
+.fc-word { font-size:calc(28px * var(--ui-k, 1)); color:var(--acc-ink); }
+.fc-back { border-top:1px dashed var(--line); padding-top:10px; }
+.fc-hint { margin:6px 0 0; font-size:calc(12.5px * var(--ui-k, 1)); }
+.al-presets { display:inline-flex; flex-wrap:wrap; gap:4px; width:100%; }
+.al-presets button { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); }
 #detail .dr-act button.starred { color:#d97706; border-color:#d97706; }
 #detail .dr-act button[aria-expanded="true"] { color:#fff; }
 .dr-fav-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; max-height:260px; overflow:auto; }
@@ -87,18 +99,62 @@ dialog.tool-dialog::backdrop { background:rgba(15, 23, 42, .55); }
   .tools-menu { right:0; left:auto; }
 }
 
-/* Chế độ In / Lưu PDF gọn cho lịch tháng hoặc hộp thoại Xem cả năm */
+/* Hồ sơ gia đình */
+.fp-pick { max-width:11em; text-overflow:ellipsis; }
+.fp-act { display:flex; gap:2px; flex:none; }
+.fp-act button { padding:2px 5px; border:0; background:none; cursor:pointer; }
+
+/* Văn khấn & checklist */
+#detail .rt-sec { margin-top:8px; padding:6px 10px; border:1px dashed color-mix(in srgb, var(--first) 55%, var(--line)); border-radius:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:color-mix(in srgb, var(--first) 6%, var(--panel)); }
+.rt-lbl { font-weight:600; color:var(--first); font-size:calc(12.5px * var(--ui-k, 1)); }
+.rt-chip { padding:2px 10px; border-radius:999px; border:1px solid var(--first); background:var(--panel); color:var(--first); font-size:calc(12px * var(--ui-k, 1)); }
+.rt-check { list-style:none; margin:0; padding:0; display:grid; gap:4px; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); }
+.rt-text { margin:0; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font-family:Georgia, "Times New Roman", serif; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; max-height:52vh; overflow:auto; }
+@media (hover: hover) { .rt-chip:hover { background:color-mix(in srgb, var(--first) 14%, var(--panel)); } }
+
+/* Ngày này năm xưa gọn trong Chi tiết ngày */
+#detail .hist-day { margin-top:10px; padding:8px 12px; border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:10px; background:color-mix(in srgb, var(--acc) 5%, var(--panel)); }
+#detail .hist-day h3 { margin:0 0 4px; }
+#detail .hist-day ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:calc(13px * var(--ui-k, 1)); }
+#detail .hist-day li b { color:var(--acc-ink); margin-right:4px; }
+
+/* Dải nhắc sớm & Tìm nhanh */
+.up-strip { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; margin-bottom:8px; padding:6px 10px; border:1px solid var(--line); border-left:4px solid var(--first); border-radius:8px; background:color-mix(in srgb, var(--first) 7%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+.up-strip[hidden] { display:none; }
+.up-label { font-weight:700; color:var(--first); }
+.up-chip { padding:2px 8px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--ink); font-size:calc(12px * var(--ui-k, 1)); max-width:22em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.up-chip.more { border-style:dashed; color:var(--acc-ink); }
+.up-cfg { margin-left:auto; border:0; background:none; padding:2px 6px; cursor:pointer; color:var(--muted); }
+.cs-kinds { flex-wrap:wrap; }
+.cs-kinds button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.cs-meta { margin:0 0 4px; font-size:calc(12px * var(--ui-k, 1)); }
+.cs-list { list-style:none; margin:0; padding:0; display:grid; gap:5px; max-height:52vh; overflow:auto; }
+.cs-item button { width:100%; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 10px; padding:7px 10px; text-align:left; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
+@media (hover: hover) { .up-chip:hover, .cs-item button:hover { background:var(--hover); } }
+.events button.annual { color:var(--first); }
+.events button.daynote { color:var(--ink); }
+
+/* Chế độ In / Lưu PDF gọn cho lịch tháng, cả năm, Tử vi và SIM */
 @media print {
   header.top, .toolbar, .pane-switch, footer.status, .below, #history, #calWork .day-pane, dialog:not([open]) { display:none !important; }
-  body, html { height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
+  body, html { height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; --panel:#fff; --gut:#f8fafc; --ink:#0f172a; --muted:#475569; --line:#cbd5e1; }
   #calWork { display:block !important; overflow:visible !important; }
   #calWork .month-pane { display:block !important; border:0 !important; }
   #calWork .scroll { overflow:visible !important; padding:0 !important; }
   .bar.monthnav button { display:none !important; }
   .day { min-height:68px; break-inside:avoid; border-color:#bbb !important; }
-  body.print-year #calWork { display:none !important; }
+  body.print-year #calWork, body.print-horo #calWork, body.print-sim #calWork { display:none !important; }
   body.print-year #yoDlg { position:static !important; width:100% !important; max-width:none !important; max-height:none !important; border:0 !important; box-shadow:none !important; }
   body.print-year #yoDlg .wxc-head button, body.print-year #yoDlg .wxc-bar button { display:none !important; }
   body.print-year .yo-grid { grid-template-columns:repeat(3, 1fr) !important; gap:6px !important; }
   body.print-year .ym-card { break-inside:avoid; padding:4px !important; }
+  body.print-horo #horoWork, body.print-sim #simWork { display:block !important; height:auto !important; overflow:visible !important; }
+  body.print-horo #horoWork .pane, body.print-sim #simWork .pane { display:block !important; border:0 !important; margin-bottom:12px; break-inside:auto; }
+  body.print-horo #horoWork .scroll, body.print-sim #simWork .scroll { overflow:visible !important; padding:4px 0 !important; }
+  body.print-horo details.sec, body.print-sim details.sec { break-inside:avoid; }
+  body.print-horo .horo-hero, body.print-sim .horo-hero, body.print-horo .year-card, body.print-sim .crit { break-inside:avoid; }
+  body.print-ritual #calWork, body.print-ritual #horoWork, body.print-ritual #simWork { display:none !important; }
+  body.print-ritual #rtDlg { position:static !important; width:100% !important; max-width:none !important; max-height:none !important; border:0 !important; box-shadow:none !important; }
+  body.print-ritual #rtDlg .wxc-head button, body.print-ritual #rtDlg .td-row, body.print-ritual #rtDlg .td-card { display:none !important; }
+  body.print-ritual #rtText { max-height:none !important; border:0 !important; overflow:visible !important; padding:0 !important; }
 }

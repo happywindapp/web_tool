@@ -15,7 +15,7 @@ const AuspiciousFinder = (() => {
   const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
   const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
 
-  function evaluateDay(jd, purposeId, pf) {
+  function evaluateDay(jd, purposeId, pf, pf2 = null) {
     const pur = PURPOSES.find(x => x.id === purposeId) || PURPOSES[0];
     const l = LunarCal.fromJd(jd), p = CanChi.day(jd), term = CanChi.solarTerm(jd);
     const god = Almanac.dayGod(l.m, p.chi), truc = Almanac.truc(p.chi, term.idx);
@@ -35,11 +35,28 @@ const AuspiciousFinder = (() => {
       score -= 2.5 * taboo.length;
       notes.push({ good: false, text: T("Phạm {list}", { list: taboo.map(t => T(t)).join(", ") }) });
     }
-    let personal = null, hours = [];
-    if (pf) {
+    let personal = null, personal2 = null, hours = [];
+    const clashOf = x => Almanac.clashes(p).some(q => q.idx === x.chart.pillars.year.idx);
+    if (pf && pf2) {
+      personal = PersonalDay.day(pf, jd);
+      personal2 = PersonalDay.day(pf2, jd);
+      score += (personal.score + personal2.score) / 2;
+      const c1 = clashOf(pf), c2 = clashOf(pf2);
+      if (c1) notes.push({ good: false, text: T("Xung tuổi người 1") });
+      if (c2) notes.push({ good: false, text: T("Xung tuổi người 2") });
+      if (!c1 && !c2 && (personal.verdict === "great" || personal.verdict === "good") && (personal2.verdict === "great" || personal2.verdict === "good")) {
+        notes.push({ good: true, text: T("Hợp cả hai tuổi") });
+      } else {
+        if (!c1 && (personal.verdict === "great" || personal.verdict === "good")) notes.push({ good: true, text: T("Hợp tuổi người 1") });
+        if (!c2 && (personal2.verdict === "great" || personal2.verdict === "good")) notes.push({ good: true, text: T("Hợp tuổi người 2") });
+      }
+      const ok2 = new Set(personal2.hours.map(h => h.chi));
+      const star2 = new Set(personal2.hours.filter(h => h.star).map(h => h.chi));
+      hours = personal.hours.filter(h => ok2.has(h.chi)).map(h => ({ chi: h.chi, range: HOURS[h.chi], star: h.star || star2.has(h.chi) }));
+    } else if (pf) {
       personal = PersonalDay.day(pf, jd);
       score += personal.score;
-      const cl = Almanac.clashes(p).some(q => q.idx === pf.chart.pillars.year.idx);
+      const cl = clashOf(pf);
       if (cl) notes.push({ good: false, text: T("Xung tuổi của bạn") });
       else if (personal.verdict === "great") notes.push({ good: true, text: T("Rất hợp tuổi của bạn") });
       else if (personal.verdict === "good") notes.push({ good: true, text: T("Hợp tuổi của bạn") });
@@ -49,22 +66,23 @@ const AuspiciousFinder = (() => {
     }
     score = Math.round(score * 10) / 10;
     const tier = score >= (pf ? 7 : 5) ? "great" : score >= (pf ? 4 : 3) ? "good" : "fair";
-    return { jd, lunar: l, pair: p, god, truc, star, km, taboo, personal, score, tier, notes, hours };
+    return { jd, lunar: l, pair: p, god, truc, star, km, taboo, personal, personal2, score, tier, notes, hours };
   }
 
-  // opts: { fromJd, toJd, purpose, dayFilter: 'all'|'weekend'|'weekday', avoidTaboo: bool, avoidClash: bool, profile: pf|null, limit: 30 }
+  // opts: { fromJd, toJd, purpose, dayFilter: 'all'|'weekend'|'weekday', avoidTaboo: bool, avoidClash: bool, profile: pf|null, profile2: pf|null, limit: 30 }
   function search(opts) {
     const fromJd = Math.max(MIN_JD, Math.min(MAX_JD, opts.fromJd));
     const toJd = Math.max(fromJd, Math.min(MAX_JD, opts.toJd, fromJd + MAX_SPAN));
     const dayFilter = opts.dayFilter || "all", avoidTaboo = opts.avoidTaboo !== false, avoidClash = opts.avoidClash !== false;
-    const pf = opts.profile || null, limit = opts.limit || 30, out = [];
+    const pf = opts.profile || null, pf2 = opts.profile2 || null, limit = opts.limit || 30, out = [];
     for (let jd = fromJd; jd <= toJd; jd++) {
       const wd = LunarCal.weekday(jd), isWe = wd === 0 || wd === 6;
       if (dayFilter === "weekend" && !isWe) continue;
       if (dayFilter === "weekday" && isWe) continue;
-      const ev = evaluateDay(jd, opts.purpose, pf);
+      const ev = evaluateDay(jd, opts.purpose, pf, pf2);
       if (avoidTaboo && ev.taboo.length) continue;
-      if (pf && avoidClash && Almanac.clashes(ev.pair).some(q => q.idx === pf.chart.pillars.year.idx)) continue;
+      if (avoidClash && pf && Almanac.clashes(ev.pair).some(q => q.idx === pf.chart.pillars.year.idx)) continue;
+      if (avoidClash && pf2 && Almanac.clashes(ev.pair).some(q => q.idx === pf2.chart.pillars.year.idx)) continue;
       if (ev.score < 2) continue;
       out.push(ev);
     }

@@ -44,7 +44,7 @@ const DayDetail = (() => {
     return html + "</tbody></table>";
   }
 
-  // add: { me, notes, weather, sun } — notes/weather HTML, sun = today's { rise, set } for the clock; — notes above the quote, weather after the knowledge link.
+  // add: { me, notes, history, weather, sun } — notes/history/weather HTML, sun = today's { rise, set } for the clock.
   function render(box, jd, today, add = {}) {
     const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd), p = CanChi.day(jd), mp = CanChi.month(l.m, l.y), yp = CanChi.year(l.y);
     const god = Almanac.dayGod(l.m, p.chi), term = CanChi.solarTerm(jd), truc = Almanac.truc(p.chi, term.idx), star = Almanac.mansion(jd);
@@ -56,7 +56,7 @@ const DayDetail = (() => {
     const tet = nextTet(jd, l);
     const hoang = [...Array(12).keys()].filter(h => Almanac.hourGod(p.chi, h).good).map(h => `${esc(T(CanChi.CHI[h]))} <small>(${HOURS[h]}h)</small>`).join(", ");
 
-    box.innerHTML = hero(jd, s, l, add.sun) + `<div class="tags">${tags.join("")}</div>` + (add.trading || "") + (add.annual || "") + (add.notes || "") + DailyReads.html(jd) + (add.weather || "") + (add.me || "")
+    box.innerHTML = hero(jd, s, l, add.sun) + `<div class="tags">${tags.join("")}</div>` + (add.trading || "") + (add.annual || "") + (add.ritual || "") + (add.notes || "") + DailyReads.html(jd) + (add.history || "") + (add.weather || "") + (add.me || "")
       + `<section><h3>${esc(T("Can chi & ngũ hành"))}</h3><dl>`
       + row("Năm", na(yp)) + row("Tháng", na(mp)) + row("Ngày", na(p)) + row("Giờ đầu ngày", esc(cc(CanChi.hour(jd, 0))))
       + row("Ngũ hành ngày", esc(T(rel.rule) + " (" + T(rel.canEl) + " – " + T(rel.chiEl) + "): " + T(rel.label)))

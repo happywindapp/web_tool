@@ -124,6 +124,10 @@ const DateCalcDialog = (() => {
     for (const id of ["dcLD", "dcLM", "dcLY"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runLunarToSolar(); } };
     for (const id of ["dcFrom", "dcTo"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runDiff(); } };
     for (const id of ["dcBase", "dcDelta"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runOffset(); } };
+    BirthPickers.attach({ text: "dcSolarIn", pick: "dcSolarPick" }, null, runSolarToLunar);
+    BirthPickers.attach({ text: "dcFrom", pick: "dcFromPick" }, null, runDiff);
+    BirthPickers.attach({ text: "dcTo", pick: "dcToPick" }, null, runDiff);
+    BirthPickers.attach({ text: "dcBase", pick: "dcBasePick" }, null, runOffset);
     $("dcDlg").addEventListener("click", e => {
       const go = e.target.closest("[data-dc-jd]");
       if (go) { $("dcDlg").close(); o.onJump(+go.dataset.dcJd); return; }

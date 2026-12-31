@@ -1,7 +1,7 @@
 // Thời tiết tab Lịch: checkbox bật/tắt (mặc định bật), chọn tỉnh/thành hoặc 📍 vị trí trình duyệt, tải Open-Meteo rồi gọi onChange để vẽ lại.
 const WeatherApp = (() => {
   const HERE = "here";
-  const st = { on: true, id: "ho-chi-minh", here: null, place: "", data: null, error: "", loading: true, more: false };
+  const st = { on: true, id: "ho-chi-minh", here: null, place: "", data: null, aqi: null, error: "", loading: true, more: false, showHourly: false };
   let o, seq = 0;
   const label = p => T(p.name) + (p.seat ? " (" + p.seat + ")" : "");
   const hereName = () => (st.here && st.here.name ? "📍 " + st.here.name : T("📍 Vị trí của tôi"));
@@ -24,14 +24,19 @@ const WeatherApp = (() => {
   function load() {
     const my = ++seq;
     fill();
-    if (!st.on) { st.data = null; return o.onChange(); }
+    if (!st.on) { st.data = null; st.aqi = null; return o.onChange(); }
     const at = current();
-    st.loading = true; st.error = "";
+    st.loading = true; st.error = ""; st.aqi = null;
     o.onChange();
     Weather.load(at.lat, at.lon)
       .then(d => { if (my === seq) st.data = d; })
       .catch(e => { if (my === seq) { st.data = null; st.error = e.message || String(e); } })
       .finally(() => { if (my === seq) { st.loading = false; o.onChange(); } });
+    if (typeof WeatherHourly !== "undefined") {
+      WeatherHourly.loadAqi(at.lat, at.lon)
+        .then(a => { if (my === seq) { st.aqi = a; o.onChange(); } })
+        .catch(() => { if (my === seq) st.aqi = null; });
+    }
   }
 
   function locate() {
@@ -62,6 +67,7 @@ const WeatherApp = (() => {
     $("wxHere").onclick = locate;
     $("detail").addEventListener("click", e => {
       if (e.target.closest("[data-wx-more]")) { st.more = !st.more; o.onChange(); }
+      else if (e.target.closest("[data-wx-hourly]")) { st.showHourly = !st.showHourly; o.onChange(); }
       else if (e.target.closest("[data-wx-charts]")) WeatherCharts.open(current());
     });
     WeatherCharts.init();
@@ -70,6 +76,15 @@ const WeatherApp = (() => {
 
   function set(on) { st.on = !!on; $("wx").checked = st.on; o.store.set("wx", st.on); load(); }
 
-  return { init, set, relabel: fill, sun: jd => (st.on && st.data && st.data.days[jd] ? { rise: st.data.days[jd].rise, set: st.data.days[jd].set } : null), on: () => st.on, days: () => (st.on && st.data ? st.data.days : null),
+  function reload() {
+    st.on = o.store.get("wx", true);
+    st.here = validHere(o.store.get("wxHere", null));
+    st.id = o.store.get("wxPlace", "ho-chi-minh");
+    $("wx").checked = st.on;
+    st.data = null;
+    load();
+  }
+
+  return { init, set, reload, relabel: fill, sun: jd => (st.on && st.data && st.data.days[jd] ? { rise: st.data.days[jd].rise, set: st.data.days[jd].set } : null), on: () => st.on, days: () => (st.on && st.data ? st.data.days : null),
     section: (sel, today) => (st.on ? WeatherView.section(st, sel, today) : "") };
 })();

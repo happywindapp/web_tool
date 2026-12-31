@@ -152,7 +152,24 @@ test("TradingDays.futuresExpiry: 3rd Thursday normally, shifts to preceding trad
 test("BackupData.parseBackup: validates schema and strips unknown keys", () => {
   assert.ok(BackupData.parseBackup("{bad json").error);
   assert.ok(BackupData.parseBackup(JSON.stringify({ app: "other", data: {} })).error);
-  const ok = BackupData.parseBackup(JSON.stringify({ app: "vietnamese-lunar-calendar", version: 1, data: { notes: [{ id: "1", text: "Hi" }], evil: "drop" } }));
+  const ok = BackupData.parseBackup(JSON.stringify({ app: "vietnamese-lunar-calendar", version: 1, data: { notes: [{ id: "1", text: "Hi" }], simCompare: ["0912345678"], evil: "drop" } }));
   assert.equal(ok.error, undefined);
-  assert.deepEqual(Object.keys(ok.data), ["notes"]);
+  assert.deepEqual(Object.keys(ok.data), ["notes", "simCompare"]);
+});
+
+test("HistoryView.onDay: renders matching events for 2/9 and empty for unmatched day", () => {
+  const hctx = vm.createContext({
+    I18n: { add() {}, lang: "vi" },
+    T: (s, p) => p ? s.replace(/\{(\w+)\}/g, (_, k) => p[k] ?? "") : s,
+    Dom: { esc: s => String(s ?? "") },
+  });
+  vm.runInContext([
+    fs.readFileSync(path.join(root, "js/i18n/vietnam-history-events-by-month-vi-en.js"), "utf8"),
+    fs.readFileSync(path.join(root, "js/i18n/world-history-events-by-month-vi-en.js"), "utf8"),
+    fs.readFileSync(path.join(root, "js/ui/history-this-month-view.js"), "utf8"),
+  ].join("\n;\n") + "\n;globalThis.HV = HistoryView;", hctx);
+  const html = hctx.HV.onDay(2, 9);
+  assert.ok(html.includes("hist-day"));
+  assert.ok(html.includes("1945"));
+  assert.equal(hctx.HV.onDay(31, 2), "");
 });

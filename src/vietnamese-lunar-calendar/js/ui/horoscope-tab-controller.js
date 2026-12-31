@@ -1,6 +1,6 @@
 // Tab Tử vi: đọc ô nhập (tên, giới tính, ngày/giờ sinh, năm xem), kiểm lỗi, dựng 2 pane; snapshot/open cho link chia sẻ.
 const HoroApp = (() => {
-  let deps, ctx = null;
+  let deps, ctx = null, viewMode = "overview";
   const MAX_NAME = 80;
 
   // "7:30", "07h30", "7h", "19.05" → { hour, minute }; "" → null; otherwise { error }.
@@ -23,10 +23,20 @@ const HoroApp = (() => {
     return { name, male, year, birth: s, time, input: { name, male, d: s.d, m: s.m, y: s.y, hour: t?.hour, minute: t?.minute } };
   }
 
+  function syncViewMode() {
+    const isChart = viewMode === "chart";
+    $("horoModeOverview")?.classList.toggle("on", !isChart);
+    $("horoModeChart")?.classList.toggle("on", isChart);
+    $("horoSwitch").hidden = isChart || document.querySelector("#tabs .on")?.dataset.tab !== "horo";
+    $("horoWork").hidden = isChart || document.querySelector("#tabs .on")?.dataset.tab !== "horo";
+    $("horoChartWork").hidden = !isChart || document.querySelector("#tabs .on")?.dataset.tab !== "horo";
+  }
+
   function render() {
-    if (!ctx) { HoroView.empty($("hProfile")); $("hFortune").innerHTML = ""; return; }
+    if (!ctx) { HoroView.empty($("hProfile")); $("hFortune").innerHTML = ""; TuViView.render($("horoChartWork"), null, deps.note); return; }
     HoroProfile.render($("hProfile"), ctx);
     HoroView.fortune($("hFortune"), ctx);
+    if (viewMode === "chart") TuViView.render($("horoChartWork"), ctx, deps.note);
   }
 
   function run() {
@@ -89,11 +99,16 @@ const HoroApp = (() => {
     for (const id of ["hName", "hBirth", "hTime"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };
     $("hYear").onchange = () => { if (ctx) run(); };
     for (const id of ["hSolar", "hLunar"]) $(id).onchange = () => { if ($("hBirth").value.trim()) run(); };
+    if (d.store) viewMode = d.store.get("horoView", "overview") === "chart" ? "chart" : "overview";
+    $("horoModeOverview").onclick = () => { viewMode = "overview"; d.store?.set("horoView", viewMode); syncViewMode(); render(); };
+    $("horoModeChart").onclick = () => { viewMode = "chart"; d.store?.set("horoView", viewMode); syncViewMode(); render(); };
+    syncViewMode();
     render();
     $("horoDemo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) demo(k); };
   }
 
   function relabel() { const sex = $("hSex").value; fillSelects(); $("hSex").value = sex; render(); }
+  function reload() { if (deps.store) viewMode = deps.store.get("horoView", "overview") === "chart" ? "chart" : "overview"; syncViewMode(); render(); }
 
-  return { init, open, demo, snapshot, relabel, parseTime, useBirth };
+  return { init, open, demo, snapshot, relabel, reload, syncViewMode, parseTime, useBirth };
 })();

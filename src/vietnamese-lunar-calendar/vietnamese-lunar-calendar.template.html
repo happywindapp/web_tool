@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://quan111.goatcounter.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.bigdatacloud.net">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://quan111.goatcounter.com https://api.open-meteo.com https://archive-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.bigdatacloud.net">
 <title>Lịch vạn niên</title>
 <style>
 /* @include ../data-workbench/styles/base.css */
@@ -13,6 +13,7 @@
 /* @include styles/sim-feng-shui-score-and-hexagram.css */
 /* @include styles/trading-calendar-layer.css */
 /* @include styles/calendar-tools-and-print.css */
+/* @include styles/tu-vi-dau-so-chart.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -54,14 +55,18 @@
     <span class="tools-wrap">
       <button id="toolsMenuBtn" type="button" aria-expanded="false" aria-haspopup="menu" title="Tìm ngày tốt, ngày giỗ lặp âm lịch, đổi/tính ngày, xem cả năm, in lịch và sao lưu">🧰 Tiện ích ▾</button>
       <div id="toolsMenu" class="tools-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-tool="search">🔍 Tìm ghi chú &amp; sự kiện (/)</button>
         <button type="button" role="menuitem" data-tool="find">🔍 Tìm ngày tốt theo việc</button>
         <button type="button" role="menuitem" data-tool="annual">🕯️ Ngày giỗ &amp; Kỷ niệm (.ics)</button>
+        <button type="button" role="menuitem" data-tool="ritual">🙏 Văn khấn &amp; Lễ cúng mẫu</button>
+        <button type="button" role="menuitem" data-tool="folk">🏠 Phong thủy dân gian</button>
         <button type="button" role="menuitem" data-tool="conv">⇄ Đổi ngày Âm ↔ Dương</button>
         <button type="button" role="menuitem" data-tool="calc">🧮 Tính khoảng cách / ± ngày</button>
         <hr>
         <button type="button" role="menuitem" data-tool="year">📅 Xem lịch cả năm</button>
         <button type="button" role="menuitem" data-tool="print">🖨️ In lịch tháng / Lưu PDF</button>
         <hr>
+        <button type="button" role="menuitem" data-tool="profiles">👨‍👩‍👧‍👦 Sổ hồ sơ gia đình</button>
         <button type="button" role="menuitem" data-tool="backup">💾 Sao lưu / Khôi phục JSON</button>
       </div>
     </span>
@@ -71,6 +76,7 @@
 </div>
 <div class="toolbar" id="horoBar" hidden>
   <select id="horoDemo" class="demo-picker" title="Nạp hồ sơ mẫu rồi xem ngay"></select>
+  <select id="hProfilePick" class="fp-pick" title="Chọn nhanh hồ sơ đã lưu" hidden></select>
   <input type="text" id="hName" class="name" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Họ và tên" title="Họ và tên (dùng cho thần số học; có dấu hay không đều được)">
   <select id="hSex" title="Giới tính (ảnh hưởng cung mệnh, sao chiếu mệnh)"></select>
   <input type="text" id="hBirth" class="date" autocomplete="off" placeholder="Ngày sinh 15/08/1990" title="Ngày sinh (dd/mm/yyyy) theo lịch chọn bên cạnh; tháng nhuận âm lịch thêm “n” (15/6n/2025)">
@@ -80,11 +86,14 @@
   <label class="chk" title="Năm âm lịch cần xem vận hạn (năm sau = năm này + 1)">Năm xem <select id="hYear"></select></label>
   <button id="hGo" class="main" title="Xem bản mệnh và vận hạn (Enter)">Xem tử vi</button>
   <button id="hCompat" type="button" title="So hợp tuổi 2 người theo ngũ hành, can chi, bát trạch và thần số học">💑 So tuổi</button>
+  <button id="hFolk" type="button" title="Xem tuổi làm nhà, mượn tuổi, xông đất đầu năm và năm sinh con hợp bố mẹ">🏠 Phong thủy</button>
+  <button id="hPrint" type="button" title="In hoặc lưu PDF bản luận giải tử vi">🖨️ In / PDF</button>
   <button id="hToSim" title="Mở tab SIM phong thủy với ngày giờ sinh, giới tính đang nhập ở đây">📱 Xem SIM</button>
   <span class="muted hint">Nhập ngày sinh (thêm giờ sinh, họ tên nếu có) → xem tứ trụ, mệnh, hướng hợp, thần số học và vận hạn từng năm</span>
 </div>
 <div class="toolbar" id="simBar" hidden>
   <select id="simDemo" class="demo-picker" title="Nạp SIM mẫu rồi chấm ngay"></select>
+  <select id="sProfilePick" class="fp-pick" title="Chọn nhanh hồ sơ đã lưu" hidden></select>
   <input type="text" id="sNum" inputmode="tel" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Số SIM 0912 345 678" title="Số di động 10 chữ số (0… hoặc +84…); được có dấu cách, chấm, gạch">
   <select id="sSex" title="Giới tính chủ SIM (dùng cho tứ trụ, cung mệnh)"></select>
   <input type="text" id="sBirth" class="date" autocomplete="off" placeholder="Ngày sinh 15/08/1990" title="Ngày sinh chủ SIM (dd/mm/yyyy) theo lịch chọn bên cạnh; để trống thì chỉ chấm riêng dãy số">
@@ -93,6 +102,8 @@
   <span class="cal-kind" title="Ngày sinh nhập theo dương lịch hay âm lịch"><label class="chk"><input type="radio" name="sCal" id="sSolar" checked>Dương lịch</label><label class="chk"><input type="radio" name="sCal" id="sLunar">Âm lịch</label></span>
   <button id="sGo" class="main" title="Chấm điểm và luận giải SIM (Enter)">Chấm điểm SIM</button>
   <button id="sCompare" type="button" title="So sánh nhiều số SIM song song và xếp hạng theo điểm">⚖️ So sánh SIM</button>
+  <button id="sPattern" type="button" title="Tìm dãy số SIM đẹp theo mẫu (vd: 0912 xxx 688)">✨ Tìm dãy số</button>
+  <button id="sPrint" type="button" title="In hoặc lưu PDF kết quả chấm SIM">🖨️ In / PDF</button>
   <button id="sToHoro" title="Mở tab Tử vi với ngày giờ sinh, giới tính của chủ SIM">🔮 Xem tử vi</button>
   <span class="muted hint">Âm dương · ngũ hành · tứ trụ · quẻ Kinh Dịch · cửu tinh · dân gian — tham khảo, giải trí</span>
 </div>
@@ -109,6 +120,7 @@
       <time id="clock" class="clock" title="Giờ hiện tại trên máy bạn"></time>
     </div>
     <div class="scroll">
+      <div id="upStrip" class="up-strip" data-i18n-skip hidden></div>
       <div id="grid" class="month"></div>
       <div class="legend muted"><span><i class="dot"></i> Ngày hoàng đạo</span><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1/10</b> Mùng 1 âm</span><span id="trdLegend" hidden><span class="sw ntrd"></span> Nghỉ giao dịch · * Dự kiến · <b>F</b> Đáo hạn phái sinh</span><span id="meLegend" hidden>★ Hợp với bạn · ⚠ Cẩn trọng · 🎂 Sinh nhật</span></div>
       <div class="below">
@@ -127,6 +139,7 @@
     <div class="scroll" id="detail" data-i18n-skip></div>
   </section>
 </main>
+<div class="horo-mode-bar" id="horoModeBar" hidden><span class="seg"><button type="button" id="horoModeOverview" class="on">📋 Tổng quan &amp; Vận hạn</button><button type="button" id="horoModeChart">🌌 Lá số 12 cung</button></span></div>
 <div class="seg pane-switch" id="horoSwitch" hidden><button>Bản mệnh</button><button>Vận hạn</button></div>
 <main class="work pane-scroller" id="horoWork" hidden>
   <section class="pane">
@@ -138,6 +151,7 @@
     <div class="scroll horo" id="hFortune" data-i18n-skip></div>
   </section>
 </main>
+<section id="horoChartWork" data-i18n-skip hidden></section>
 <div class="seg pane-switch" id="simSwitch" hidden><button>Chấm điểm</button><button>Luận giải</button></div>
 <main class="work pane-scroller" id="simWork" hidden>
   <section class="pane">
@@ -153,8 +167,8 @@
   <div class="wxc-head"><b>⏰ Báo thức / Đếm ngược</b><button id="alClose" title="Đóng (Esc)">✕</button></div>
   <div class="me-form">
     <span class="cal-kind"><label class="chk"><input type="radio" name="alMode" id="alModeAl" checked>Báo thức</label><label class="chk"><input type="radio" name="alMode" id="alModeCd">Đếm ngược</label></span>
-    <div id="alAlarmBox" class="al-row"><b id="alDay"></b><select id="alH" title="Giờ"></select>:<select id="alM" title="Phút"></select><select id="alAmPm" title="Sáng (AM) / chiều tối (PM)"><option>AM</option><option>PM</option></select></div>
-    <div id="alCdBox" class="al-row" hidden><label><input type="number" id="alCdH" min="0" max="99" value="0">giờ</label><label><input type="number" id="alCdM" min="0" max="59" value="25">phút</label><label><input type="number" id="alCdS" min="0" max="59" value="0">giây</label></div>
+    <div id="alAlarmBox" class="al-row"><b id="alDay"></b><select id="alH" title="Giờ"></select>:<select id="alM" title="Phút"></select><select id="alAmPm" title="Sáng (AM) / chiều tối (PM)"><option>AM</option><option>PM</option></select><label class="chk">Lặp lại <select id="alRepeat"><option value="once">Một lần</option><option value="daily">Hằng ngày</option><option value="weekdays">Thứ 2 – Thứ 6</option></select></label></div>
+    <div id="alCdBox" class="al-row" hidden><label><input type="number" id="alCdH" min="0" max="99" value="0">giờ</label><label><input type="number" id="alCdM" min="0" max="59" value="25">phút</label><label><input type="number" id="alCdS" min="0" max="59" value="0">giây</label><span class="al-presets" title="Cài nhanh thời gian đếm ngược"><button type="button" data-al-pre="5">5p</button><button type="button" data-al-pre="15">15p</button><button type="button" data-al-pre="25">25p</button><button type="button" data-al-pre="45">45p</button><button type="button" data-al-pre="60">60p</button></span></div>
     <input type="text" id="alNote" maxlength="200" placeholder="Ghi chú (vd: Họp nhóm, uống thuốc…)">
     <div class="al-row">
       <label class="chk">Âm báo <select id="alTone" title="Kiểu âm báo thức"><option value="standard">Chuông chuẩn</option><option value="gentle">Dịu nhẹ</option><option value="urgent">Nhịp nhanh</option></select></label>
@@ -171,6 +185,23 @@
   <div class="wxc-head"><b>⏰ Tới giờ!</b></div>
   <div class="me-form"><div id="alFireText" data-i18n-skip></div><div class="nb-row"><button type="button" data-al-snooze="5">+5 phút</button><button type="button" data-al-snooze="10">+10 phút</button><button id="alStop" class="main">Tắt báo thức</button></div></div>
 </dialog>
+<dialog id="csDlg" class="tool-dialog">
+  <div class="wxc-head"><b>🔍 Tìm nhanh ghi chú &amp; sự kiện</b><button id="csClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="td-row">
+      <input type="text" id="csInput" placeholder="Gõ từ khóa (không cần dấu)…" style="flex:1 1 14em">
+      <button type="button" id="csToggleCfg" title="Cài đặt nhắc sớm">⚙ Nhắc</button>
+    </div>
+    <div id="csCfgBox" class="td-card" hidden>
+      <div class="td-row">
+        <label class="chk">Nhắc trước <select id="csRemindDays"><option value="0">Tắt dải nhắc</option><option value="3">3 ngày</option><option value="7">7 ngày</option><option value="14">14 ngày</option></select></label>
+        <label class="chk"><input type="checkbox" id="csRemindMoon">Nhắc Rằm / Mùng 1</label>
+      </div>
+    </div>
+    <div id="csKinds" class="seg cs-kinds"></div>
+    <div id="csResults" data-i18n-skip></div>
+  </div>
+</dialog>
 <dialog id="afDlg" class="tool-dialog">
   <div class="wxc-head"><b>🔍 Tìm ngày tốt theo việc</b><button id="afClose" title="Đóng (Esc)">✕</button></div>
   <div class="td-body">
@@ -179,16 +210,16 @@
       <label class="chk">Ngày trong tuần <select id="afDayFilter"></select></label>
     </div>
     <div class="td-row">
-      <label class="chk">Từ <input type="text" id="afFrom" class="date-in" placeholder="dd/mm/yyyy"></label>
-      <label class="chk">Đến <input type="text" id="afTo" class="date-in" placeholder="dd/mm/yyyy"></label>
+      <label class="chk">Từ <input type="text" id="afFrom" class="date-in" placeholder="dd/mm/yyyy"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="afFromPick" title="Chọn ngày bắt đầu trên lịch"></span></label>
+      <label class="chk">Đến <input type="text" id="afTo" class="date-in" placeholder="dd/mm/yyyy"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="afToPick" title="Chọn ngày kết thúc trên lịch"></span></label>
       <button type="button" data-af-span="30">30 ngày</button>
       <button type="button" data-af-span="90">3 tháng</button>
       <button type="button" data-af-span="180">6 tháng</button>
     </div>
     <div class="td-row">
       <label class="chk"><input type="checkbox" id="afAvoidTaboo" checked>Tránh ngày kỵ (Nguyệt kỵ, Tam nương, Dương công)</label>
-      <label class="chk"><input type="checkbox" id="afUseMe">Lọc hợp tuổi 👤 Tôi</label>
-      <small id="afMeHint" class="muted" hidden>(nhập ngày sinh ở nút 👤 Tôi để bật)</small>
+      <label class="chk">Tuổi 1 <select id="afAge1"></select></label>
+      <label class="chk">Tuổi 2 (tùy chọn) <select id="afAge2"></select></label>
       <button type="button" id="afSearch" class="main">Tìm ngày tốt</button>
     </div>
     <p id="afErr" class="td-err"></p>
@@ -225,11 +256,38 @@
       <ul id="aeList" class="ae-list" data-i18n-skip></ul>
       <div class="td-row">
         <label class="chk">Xuất .ics <select id="aeIcsYears"><option value="1">1 năm</option><option value="3" selected>3 năm</option><option value="5">5 năm</option></select></label>
+        <label class="chk">Nhắc trước <select id="aeIcsAlarm"><option value="0">Không nhắc</option><option value="1" selected>1 ngày</option><option value="3">3 ngày</option><option value="7">7 ngày</option></select></label>
+      </div>
+      <div class="td-row">
         <label class="chk"><input type="checkbox" id="aeIcsHol">Kèm ngày lễ âm lịch Việt Nam</label>
+        <label class="chk"><input type="checkbox" id="aeIcsMoon">Rằm &amp; Mùng 1 âm lịch</label>
+        <label class="chk"><input type="checkbox" id="aeIcsTerms">24 Tiết khí trong năm</label>
+        <label class="chk"><input type="checkbox" id="aeIcsNotes">Ghi chú theo ngày</label>
+        <label class="chk"><input type="checkbox" id="aeIcsTrading">Nghỉ sàn &amp; Đáo hạn PS</label>
         <button type="button" id="aeExportIcs">📥 Xuất file .ics</button>
       </div>
       <small class="muted">File .ics nhập được vào Google Calendar, Apple Calendar, Outlook. Lưu trên trình duyệt này.</small>
     </div>
+  </div>
+</dialog>
+<dialog id="rtDlg" class="tool-dialog">
+  <div class="wxc-head"><b>🙏 Văn khấn &amp; Lễ cúng mẫu</b><button id="rtClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="td-row">
+      <label class="chk" style="flex:1 1 16em">Chọn bài văn khấn <select id="rtPick" style="flex:1 1 auto;min-width:0"></select></label>
+      <button type="button" id="rtFontDown" title="Giảm cỡ chữ">A−</button>
+      <button type="button" id="rtFontUp" title="Tăng cỡ chữ">A+</button>
+      <button type="button" id="rtCopy">📋 Chép văn khấn</button>
+      <button type="button" id="rtPrint" class="main">🖨️ In bài khấn</button>
+    </div>
+    <div class="td-row">
+      <label class="chk" style="flex:1 1 12em">Tín chủ (họ tên) <input type="text" id="rtOwner" maxlength="80" placeholder="Vd: Nguyễn Văn A" style="flex:1 1 auto;min-width:0"></label>
+      <label class="chk" style="flex:1 1 14em">Địa chỉ <input type="text" id="rtAddr" maxlength="160" placeholder="Vd: Số nhà, phường/xã, tỉnh/thành" style="flex:1 1 auto;min-width:0"></label>
+      <label class="chk" id="rtHonoreeWrap" hidden>Người được cúng <input type="text" id="rtHonoree" maxlength="80" placeholder="Vd: Ông nội"></label>
+    </div>
+    <p id="rtTitleNote" class="muted" style="margin:0" data-i18n-skip></p>
+    <div class="td-card"><h4>Checklist lễ vật gợi ý</h4><ul id="rtChecklist" class="rt-check" data-i18n-skip></ul></div>
+    <pre id="rtText" class="rt-text" data-i18n-skip></pre>
   </div>
 </dialog>
 <dialog id="dcDlg" class="tool-dialog">
@@ -241,6 +299,7 @@
         <h4>Dương lịch → Âm lịch</h4>
         <div class="td-row">
           <input type="text" id="dcSolarIn" class="date-in" placeholder="dd/mm/yyyy">
+          <span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="dcSolarPick" title="Chọn ngày dương trên lịch"></span>
           <button type="button" id="dcS2LBtn" class="main">Đổi sang Âm lịch</button>
         </div>
       </div>
@@ -261,8 +320,8 @@
       <div class="td-card">
         <h4>Đếm số ngày giữa 2 mốc</h4>
         <div class="td-row">
-          <label class="chk">Từ ngày <input type="text" id="dcFrom" class="date-in" placeholder="dd/mm/yyyy"></label>
-          <label class="chk">Đến ngày <input type="text" id="dcTo" class="date-in" placeholder="dd/mm/yyyy"></label>
+          <label class="chk">Từ ngày <input type="text" id="dcFrom" class="date-in" placeholder="dd/mm/yyyy"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="dcFromPick" title="Chọn ngày bắt đầu trên lịch"></span></label>
+          <label class="chk">Đến ngày <input type="text" id="dcTo" class="date-in" placeholder="dd/mm/yyyy"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="dcToPick" title="Chọn ngày kết thúc trên lịch"></span></label>
           <button type="button" id="dcDiffBtn" class="main">Tính khoảng cách</button>
         </div>
         <div id="dcDiffOut" data-i18n-skip></div>
@@ -270,7 +329,7 @@
       <div class="td-card">
         <h4>Cộng / trừ ngày từ 1 mốc</h4>
         <div class="td-row">
-          <label class="chk">Ngày gốc <input type="text" id="dcBase" class="date-in" placeholder="dd/mm/yyyy"></label>
+          <label class="chk">Ngày gốc <input type="text" id="dcBase" class="date-in" placeholder="dd/mm/yyyy"><span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="dcBasePick" title="Chọn ngày gốc trên lịch"></span></label>
           <label class="chk">± Ngày <input type="number" id="dcDelta" class="num-yr" value="49"></label>
           <button type="button" id="dcOffBtn" class="main">Tính ngày đích</button>
         </div>
@@ -287,6 +346,30 @@
     </div>
   </div>
 </dialog>
+<dialog id="spDlg" class="tool-dialog wide">
+  <div class="wxc-head"><b>✨ Tìm dãy SIM đẹp theo mẫu (x = chữ số bất kỳ)</b><button id="spClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <p id="spOwner" class="muted" style="margin:0" data-i18n-skip></p>
+    <div class="td-row">
+      <label class="chk">Mẫu số <input type="text" id="spInput" placeholder="0912 xxx 688" maxlength="20" style="width:12em"></label>
+      <button type="button" data-sp-pre="0912 xxx 688">Đuôi 688</button>
+      <button type="button" data-sp-pre="0988 xxx 868">Đuôi 868</button>
+      <button type="button" data-sp-pre="0909 xxxx 79">Đuôi 79</button>
+    </div>
+    <div class="td-row">
+      <label class="chk">Điểm tối thiểu <select id="spMinScore"><option value="6.5">≥ 6.5</option><option value="7" selected>≥ 7.0</option><option value="7.5">≥ 7.5</option><option value="8">≥ 8.0</option></select></label>
+      <label class="chk"><input type="checkbox" id="spNoHung" checked>Loại Quẻ chủ Hung</label>
+      <label class="chk"><input type="checkbox" id="spNoBadTail" checked>Loại đuôi 49/53</label>
+      <label class="chk"><input type="checkbox" id="spUseful">Hợp Dụng/Hỷ thần</label>
+      <button type="button" id="spRun" class="main">✨ Tìm số đẹp</button>
+      <button type="button" id="spStop" hidden>■ Dừng</button>
+      <button type="button" id="spPinTop" hidden>📌 Ghim top 10 vào So sánh</button>
+    </div>
+    <p id="spErr" class="td-err"></p>
+    <p id="spProg" class="muted" style="margin:0" data-i18n-skip></p>
+    <div id="spOut" data-i18n-skip></div>
+  </div>
+</dialog>
 <dialog id="scDlg" class="tool-dialog wide">
   <div class="wxc-head"><b>⚖️ So sánh nhiều số SIM</b><button id="scClose" title="Đóng (Esc)">✕</button></div>
   <div class="td-body">
@@ -301,23 +384,62 @@
     <div id="scTable" data-i18n-skip></div>
   </div>
 </dialog>
+<dialog id="fkDlg" class="tool-dialog wide">
+  <div class="wxc-head"><b>🏠 Phong thủy dân gian</b><button id="fkClose" title="Đóng (Esc)">✕</button></div>
+  <div class="wxc-bar"><span class="seg" id="fkTabs"><button type="button" data-fk-tab="house" class="on">🏗️ Làm nhà &amp; Mượn tuổi</button><button type="button" data-fk-tab="xong">🧧 Xông đất đầu năm</button><button type="button" data-fk-tab="baby">👶 Sinh con hợp tuổi</button></span></div>
+  <div class="td-body">
+    <div id="fkHousePane" class="td-body" style="padding:0">
+      <div class="td-row">
+        <select id="fkHousePick" class="fp-pick" hidden></select>
+        <label class="chk">Năm sinh âm <input type="number" id="fkHouseBy" class="num-yr" min="1800" max="2199"></label>
+        <select id="fkHouseSex"><option value="m">Nam giới</option><option value="f">Nữ giới</option></select>
+        <label class="chk">Năm xây <input type="number" id="fkHouseTy" class="num-yr" min="1800" max="2199"></label>
+        <button type="button" id="fkHouseGo" class="main">Xem kết quả</button>
+      </div>
+      <div id="fkHouseOut" data-i18n-skip></div>
+    </div>
+    <div id="fkXongPane" class="td-body" style="padding:0" hidden>
+      <div class="td-row">
+        <select id="fkXongPick" class="fp-pick" hidden></select>
+        <label class="chk">Năm sinh âm <input type="number" id="fkXongBy" class="num-yr" min="1800" max="2199"></label>
+        <label class="chk">Năm Tết <input type="number" id="fkXongTy" class="num-yr" min="1800" max="2199"></label>
+        <button type="button" id="fkXongGo" class="main">Xem kết quả</button>
+      </div>
+      <div id="fkXongOut" data-i18n-skip></div>
+    </div>
+    <div id="fkBabyPane" class="td-body" style="padding:0" hidden>
+      <div class="td-row">
+        <select id="fkDadPick" class="fp-pick" hidden></select>
+        <label class="chk">Năm bố (âm) <input type="number" id="fkDadBy" class="num-yr" min="1800" max="2199"></label>
+        <select id="fkMomPick" class="fp-pick" hidden></select>
+        <label class="chk">Năm mẹ (âm) <input type="number" id="fkMomBy" class="num-yr" min="1800" max="2199"></label>
+        <label class="chk">Từ năm <input type="number" id="fkBabyFrom" class="num-yr" min="1800" max="2199"></label>
+        <button type="button" id="fkBabyGo" class="main">Xem kết quả</button>
+      </div>
+      <div id="fkBabyOut" data-i18n-skip></div>
+    </div>
+    <small class="muted">Kết quả mang tính tham khảo theo phong tục dân gian Việt Nam.</small>
+  </div>
+</dialog>
 <dialog id="cpDlg" class="tool-dialog wide">
   <div class="wxc-head"><b>💑 So hợp tuổi 2 người</b><button id="cpClose" title="Đóng (Esc)">✕</button></div>
   <div class="td-body">
     <div class="cp-inputs">
       <div class="td-card">
         <h4>Người 1</h4>
-        <div class="td-row"><input type="text" id="cpName1" maxlength="60" placeholder="Họ tên (tùy chọn)" style="flex:1 1 8em"><select id="cpSex1"></select></div>
+        <div class="td-row"><select id="cpPick1" class="fp-pick" hidden></select><input type="text" id="cpName1" maxlength="60" placeholder="Họ tên (tùy chọn)" style="flex:1 1 8em"><select id="cpSex1"></select></div>
         <div class="td-row">
           <input type="text" id="cpBirth1" class="date-in" placeholder="dd/mm/yyyy">
+          <span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="cpBirth1Pick" title="Chọn ngày sinh trên lịch (ghi vào ô theo dương/âm lịch đang chọn)"></span>
           <span class="cal-kind"><label class="chk"><input type="radio" name="cpCal1" id="cpSolar1" checked>Dương lịch</label><label class="chk"><input type="radio" name="cpCal1" id="cpLunar1">Âm lịch</label></span>
         </div>
       </div>
       <div class="td-card">
         <h4>Người 2</h4>
-        <div class="td-row"><input type="text" id="cpName2" maxlength="60" placeholder="Họ tên (tùy chọn)" style="flex:1 1 8em"><select id="cpSex2"></select></div>
+        <div class="td-row"><select id="cpPick2" class="fp-pick" hidden></select><input type="text" id="cpName2" maxlength="60" placeholder="Họ tên (tùy chọn)" style="flex:1 1 8em"><select id="cpSex2"></select></div>
         <div class="td-row">
           <input type="text" id="cpBirth2" class="date-in" placeholder="dd/mm/yyyy">
+          <span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="cpBirth2Pick" title="Chọn ngày sinh trên lịch (ghi vào ô theo dương/âm lịch đang chọn)"></span>
           <span class="cal-kind"><label class="chk"><input type="radio" name="cpCal2" id="cpSolar2" checked>Dương lịch</label><label class="chk"><input type="radio" name="cpCal2" id="cpLunar2">Âm lịch</label></span>
         </div>
       </div>
@@ -331,12 +453,18 @@
   <div class="wxc-bar">
     <button type="button" id="yoPrev" title="Năm trước">◀</button>
     <button type="button" id="yoNext" title="Năm sau">▶</button>
+    <span class="seg" id="yoTabs"><button type="button" data-yo-tab="grid" class="on">📅 Lưới 12 tháng</button><button type="button" data-yo-tab="terms">🌿 24 Tiết khí</button><button type="button" data-yo-tab="holidays">🏖️ Kỳ nghỉ &amp; Nghỉ phép</button></span>
     <span id="yoSummary" class="muted" style="flex:1 1 auto" data-i18n-skip></span>
+    <label class="chk"><input type="checkbox" id="yoShowMe">👤 Hiện ★/⚠ hợp tuổi</label>
     <button type="button" id="yoPrint">🖨️ In năm này</button>
   </div>
   <div class="td-body">
-    <div class="legend muted" style="margin:0"><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1</b> Mùng 1 âm</span><span><span class="sw" style="border-style:dashed;border-color:var(--first)"></span> Sự kiện hằng năm</span><span><span class="sw" style="border-color:var(--acc)"></span> Đáo hạn phái sinh</span></div>
-    <div id="yoGrid" class="yo-grid" data-i18n-skip></div>
+    <div id="yoGridWrap">
+      <div class="legend muted" style="margin:0 0 8px"><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1</b> Mùng 1 âm</span><span><span class="sw" style="border-style:dashed;border-color:var(--first)"></span> Sự kiện hằng năm</span><span><span class="sw" style="border-color:var(--acc)"></span> Đáo hạn phái sinh</span></div>
+      <div id="yoGrid" class="yo-grid" data-i18n-skip></div>
+    </div>
+    <div id="yoTermsBox" data-i18n-skip hidden></div>
+    <div id="yoHolidaysBox" data-i18n-skip hidden></div>
   </div>
 </dialog>
 <dialog id="bkDlg" class="tool-dialog">
@@ -368,7 +496,55 @@
     <p id="mePreview" class="me-preview"></p>
     <span class="cal-kind"><label class="chk"><input type="radio" name="meSex" id="meMale" checked>Nam giới</label><label class="chk"><input type="radio" name="meSex" id="meFemale">Nữ giới</label></span>
     <p class="muted">Chỉ lưu trên trình duyệt này, không gửi đi đâu, không nằm trong link chia sẻ.</p>
-    <div class="nb-row"><button id="meClear">Xóa</button><button id="meCancel">Hủy</button><button id="meSave" class="main">Lưu</button></div>
+    <div class="nb-row"><button type="button" id="meManageProfiles" style="margin-right:auto">👨‍👩‍👧‍👦 Sổ hồ sơ</button><button id="meClear">Xóa</button><button id="meCancel">Hủy</button><button id="meSave" class="main">Lưu</button></div>
+  </div>
+</dialog>
+<dialog id="fpDlg" class="tool-dialog">
+  <div class="wxc-head"><b>👨‍👩‍👧‍👦 Sổ hồ sơ gia đình</b><button id="fpClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="td-card">
+      <h4>Thêm / Sửa hồ sơ</h4>
+      <div class="td-row">
+        <input type="text" id="fpName" maxlength="60" placeholder="Tên hồ sơ (vd: Vợ, Bé An, Đối tác B…)" style="flex:1 1 12em">
+        <label class="chk">Quan hệ <select id="fpRel"></select></label>
+        <select id="fpSex"></select>
+      </div>
+      <div class="td-row">
+        <input type="text" id="fpBirth" class="date-in" placeholder="dd/mm/yyyy">
+        <span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="fpBirthPick" title="Chọn ngày sinh trên lịch (ghi vào ô theo dương/âm lịch đang chọn)"></span>
+        <input type="text" id="fpTime" class="time" list="birthHours" placeholder="Giờ 07:30" style="width:7em">
+        <span class="cal-kind"><label class="chk"><input type="radio" name="fpCal" id="fpSolar" checked>Dương lịch</label><label class="chk"><input type="radio" name="fpCal" id="fpLunar">Âm lịch</label></span>
+      </div>
+      <p id="fpPreview" class="me-preview"></p>
+      <div class="td-row"><button type="button" id="fpCancel" hidden>Hủy sửa</button><button type="button" id="fpSave" class="main">+ Thêm hồ sơ</button><p id="fpErr" class="td-err"></p></div>
+    </div>
+    <ul id="fpList" class="ae-list" data-i18n-skip></ul>
+    <small class="muted">Chỉ lưu trên trình duyệt này, không gửi đi đâu, không nằm trong link chia sẻ.</small>
+  </div>
+</dialog>
+<dialog id="drDlg" class="tool-dialog">
+  <div class="wxc-head"><b id="drTitle" data-i18n-skip>🔎 Duyệt &amp; Tìm</b><button id="drClose" title="Đóng (Esc)">✕</button></div>
+  <div class="wxc-bar"><span class="seg"><button type="button" id="drBrowseTab" class="on">Duyệt &amp; Tìm</button><button type="button" id="drFcTab" hidden>🃏 Flashcard</button></span></div>
+  <div class="td-body">
+    <div id="drBrowsePane" class="td-body" style="padding:0">
+      <div class="td-row">
+        <input type="text" id="drQuery" placeholder="Gõ từ khóa (không cần dấu)…" style="flex:1 1 12em">
+        <select id="drTopic"></select>
+      </div>
+      <p id="drMeta" class="muted cs-meta" data-i18n-skip></p>
+      <ul id="drList" class="dr-fav-list" style="max-height:54vh" data-i18n-skip></ul>
+    </div>
+    <div id="drFcPane" class="td-body" style="padding:0" hidden>
+      <div class="td-row">
+        <label class="chk">Nguồn ôn <select id="drFcSource"><option value="fav">Từ đã lưu ★</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2</option><option value="C1">C1</option><option value="all">Tất cả (60 từ đầu)</option></select></label>
+        <span id="drFcProg" class="muted" style="margin-left:auto" data-i18n-skip></span>
+      </div>
+      <div id="drFcCard" class="fc-card" data-i18n-skip></div>
+      <div id="drFcActions" class="td-row" style="justify-content:center">
+        <button type="button" id="drFcAgain">Ôn lại ↻</button>
+        <button type="button" id="drFcKnow" class="main">Biết rồi ✓</button>
+      </div>
+    </div>
   </div>
 </dialog>
 <dialog id="wxCharts" class="wx-dialog">
@@ -385,13 +561,24 @@
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
 // @include js/i18n/en-lunar-calendar-ui-strings.js
 // @include js/i18n/en-trading-calendar-ui-strings.js
+// @include js/i18n/en-market-schedule-strings.js
+// @include js/i18n/en-hourly-reads-alarms-strings.js
+// @include js/i18n/tu-vi-palace-and-star-texts-vi-en.js
+// @include js/i18n/en-tu-vi-dau-so-strings.js
 // @include js/i18n/en-calendar-tools-ui-strings.js
+// @include js/i18n/en-search-and-reminders-strings.js
+// @include js/i18n/en-ics-and-year-analytics-strings.js
+// @include js/i18n/vietnamese-ritual-prayers-data-vi-en.js
+// @include js/i18n/en-ritual-prayers-ui-strings.js
+// @include js/i18n/en-family-profiles-strings.js
+// @include js/i18n/en-folk-feng-shui-strings.js
 // @include js/i18n/en-almanac-terms.js
 // @include js/i18n/en-horoscope-texts.js
 // @include js/i18n/horoscope-detail-texts-vi-en.js
 // @include js/i18n/natal-profile-explanations-vi-en.js
 // @include js/i18n/sim-feng-shui-texts-vi-en.js
 // @include js/i18n/en-sim-feng-shui-ui-strings.js
+// @include js/i18n/en-sim-pattern-strings.js
 // @include js/i18n/weather-codes-and-vn-provinces-vi-en.js
 // @include js/i18n/personal-day-advice-vi-en.js
 // @include js/i18n/daily-quotes-vietnamese-proverbs-and-figures-vi-en.js
@@ -423,12 +610,19 @@
 // @include js/calendar/auspicious-days-hours-almanac.js
 // @include js/calendar/vietnam-solar-lunar-holidays.js
 // @include js/calendar/trading-days-vn.js
+// @include js/calendar/vn-market-schedule-and-session.js
 // @include js/calendar/moon-phase-from-new-moon.js
 // @include js/calendar/date-text-parser.js
 // @include js/calendar/auspicious-day-finder.js
 // @include js/calendar/annual-recurring-events.js
+// @include js/calendar/ics-calendar-export.js
+// @include js/calendar/year-solar-terms-and-long-weekends.js
+// @include js/calendar/ritual-prayer-renderer.js
+// @include js/calendar/family-profiles-store.js
+// @include js/calendar/calendar-global-search.js
 // @include js/calendar/date-converter-and-calculator.js
 // @include js/weather/open-meteo-daily-weather-client.js
+// @include js/weather/open-meteo-hourly-and-aqi.js
 // @include js/weather/open-meteo-history-and-statistics.js
 // @include js/samples/demo-dates-registry.js
 // @include js/samples/horoscope-demo-profiles.js
@@ -438,9 +632,13 @@
 // @include js/horoscope/horoscope-interpretation-texts.js
 // @include js/horoscope/western-zodiac-and-element-balance.js
 // @include js/horoscope/two-person-compatibility.js
+// @include js/horoscope/folk-feng-shui-calculators.js
+// @include js/horoscope/tu-vi-palaces-and-main-stars.js
+// @include js/horoscope/tu-vi-aux-stars-and-cycles.js
 // @include js/ui/weather-cell-and-forecast-view.js
 // @include js/ui/daily-quote-and-book-pickers.js
 // @include js/ui/daily-reads-view.js
+// @include js/ui/daily-reads-search-and-flashcard.js
 // @include js/ui/month-grid-view.js
 // @include js/ui/history-this-month-view.js
 // @include js/ui/analog-clock-face.js
@@ -449,6 +647,7 @@
 // @include js/ui/day-detail-pane.js
 // @include js/ui/horoscope-tab-view.js
 // @include js/ui/horoscope-natal-profile-view.js
+// @include js/ui/tu-vi-chart-view.js
 // @include js/ui/birth-date-time-pickers.js
 // @include js/ui/horoscope-tab-controller.js
 // @include js/samples/sim-demo-profiles.js
@@ -456,6 +655,7 @@
 // @include js/sim/plum-blossom-hexagram-casting.js
 // @include js/sim/bazi-day-master-strength-useful-element.js
 // @include js/sim/sim-feng-shui-scoring.js
+// @include js/sim/sim-pattern-generator.js
 // @include js/ui/sim-score-explanations.js
 // @include js/ui/sim-score-pane-view.js
 // @include js/ui/sim-analysis-pane-view.js
@@ -466,14 +666,19 @@
 // @include js/ui/weather-location-controller.js
 // @include js/calendar/personal-day-evaluation.js
 // @include js/ui/personal-profile-and-advice-view.js
+// @include js/ui/family-profiles-dialog.js
 // @include js/ui/note-board-controller.js
 // @include js/ui/day-notes-controller.js
 // @include js/ui/trading-calendar-view.js
 // @include js/ui/auspicious-finder-dialog.js
 // @include js/ui/annual-events-dialog.js
+// @include js/ui/ritual-prayers-dialog.js
+// @include js/ui/calendar-search-and-reminders-view.js
 // @include js/ui/date-converter-calculator-dialog.js
 // @include js/ui/sim-compare-dialog.js
+// @include js/ui/sim-pattern-finder-dialog.js
 // @include js/ui/horoscope-compat-dialog.js
+// @include js/ui/folk-feng-shui-dialog.js
 // @include js/ui/year-overview-dialog.js
 // @include js/ui/personal-data-backup-dialog.js
 // @include js/ui/lunar-calendar-app.js

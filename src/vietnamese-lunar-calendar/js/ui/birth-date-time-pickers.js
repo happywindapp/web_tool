@@ -9,23 +9,26 @@ const BirthPickers = (() => {
       `<option value="${pad(h)}:00">${Dom.esc(T("giờ {chi}", { chi: T(CanChi.CHI[Math.floor((h + 1) / 2) % 12]) }))}</option>`).join("");
   }
 
-  // ids: { text, pick, lunar } (element ids); today: jd; onPick(): called after the text box is filled.
-  function attach({ text, pick, lunar }, today, onPick) {
+  // ids: { text, pick, lunar? } (element ids); maxJd: optional jd ceiling; onPick(): called after the text box is filled.
+  function attach({ text, pick, lunar }, maxJd, onPick) {
     const box = $(text), picker = $(pick);
+    if (!box || !picker) return;
     fillHours();
+    const isLunar = () => !!(lunar && $(lunar)?.checked);
+    const maxLim = Number.isInteger(maxJd) ? maxJd : LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
     picker.min = `${LunarCal.MIN_YEAR}-01-01`;
-    picker.max = iso(today);
-    // Opens on the date already typed (read with the selected calendar), else on today.
-    const sync = () => { const r = DateText.parse(box.value, { lunar: $(lunar).checked }); picker.value = r.jd && r.jd <= today ? iso(r.jd) : ""; };
+    picker.max = iso(maxLim);
+    // Opens on the date already typed (read with the selected calendar), else empty.
+    const sync = () => { const r = DateText.parse(box.value, { lunar: isLunar() }); picker.value = r.jd && r.jd <= maxLim ? iso(r.jd) : ""; };
     picker.addEventListener("pointerdown", sync);
     picker.addEventListener("click", () => { try { picker.showPicker(); } catch { /* the native tap already opens it */ } });
     picker.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { sync(); try { picker.showPicker(); } catch { /* unsupported */ } } });
     picker.addEventListener("change", () => {
       if (!picker.value) return;
       const [y, m, d] = picker.value.split("-").map(Number), jd = LunarCal.jdFromDate(d, m, y);
-      box.value = $(lunar).checked ? lunarText(jd) : `${pad(d)}/${pad(m)}/${y}`;
+      box.value = isLunar() ? lunarText(jd) : `${pad(d)}/${pad(m)}/${y}`;
       box.classList.remove("bad");
-      onPick();
+      if (onPick) onPick();
     });
   }
 

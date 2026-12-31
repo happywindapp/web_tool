@@ -14,9 +14,29 @@ const Alarms = (() => {
   const save = () => { list.sort((a, b) => a.at - b.at); o.store.set("alarms", list); o.onChange(); renderList(); };
   const saveOpts = () => o.store.set("alarmOpts", opts);
 
+  const REPEATS = new Set(["once", "daily", "weekdays"]);
+  function nextOccurrence(atMs, repeat, nowMs = Date.now()) {
+    if (!REPEATS.has(repeat) || repeat === "once") return null;
+    const d = new Date(atMs);
+    let guard = 0;
+    while (d.getTime() <= nowMs && guard < 4000) {
+      d.setDate(d.getDate() + 1);
+      guard++;
+      if (repeat === "weekdays") {
+        const wd = d.getDay();
+        if (wd === 0 || wd === 6) continue;
+      }
+      if (d.getTime() > nowMs) return d.getTime();
+    }
+    if (repeat === "weekdays") {
+      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+    }
+    return d.getTime() > nowMs ? d.getTime() : null;
+  }
+
   function loadStorage() {
     const raw = o.store.get("alarms", []);
-    list = Array.isArray(raw) ? raw.filter(a => a && typeof a.id === "string" && Number.isFinite(a.at)).map(a => ({ id: a.id, at: a.at, note: String(a.note || "").slice(0, MAX_NOTE) })) : [];
+    list = Array.isArray(raw) ? raw.filter(a => a && typeof a.id === "string" && Number.isFinite(a.at)).map(a => ({ id: a.id, at: a.at, note: String(a.note || "").slice(0, MAX_NOTE), repeat: REPEATS.has(a.repeat) ? a.repeat : "once" })) : [];
     list.sort((a, b) => a.at - b.at);
     const ro = o.store.get("alarmOpts", null);
     opts = { tone: ro && TONES[ro.tone] ? ro.tone : "standard", notify: !!(ro && ro.notify) };
@@ -29,7 +49,10 @@ const Alarms = (() => {
   }
 
   function renderList() {
-    $("alList").innerHTML = list.length ? list.map(a => `<li><span><b>${esc(when(a.at))}</b> ${esc(a.note || T("(không ghi chú)"))}</span><button type="button" data-al-del="${esc(a.id)}" title="${esc(T("Xóa báo thức"))}">✕</button></li>`).join("")
+    $("alList").innerHTML = list.length ? list.map(a => {
+      const rep = a.repeat === "daily" ? " · 🔁 " + T("Hằng ngày") : a.repeat === "weekdays" ? " · 🔁 " + T("T2–T6") : "";
+      return `<li><span><b>${esc(when(a.at))}</b>${esc(rep)} ${esc(a.note || T("(không ghi chú)"))}</span><button type="button" data-al-del="${esc(a.id)}" title="${esc(T("Xóa báo thức"))}">✕</button></li>`;
+    }).join("")
       : `<li class="muted">${esc(T("Chưa có báo thức nào."))}</li>`;
   }
 
@@ -62,7 +85,8 @@ const Alarms = (() => {
       at = new Date(s.y, s.m - 1, s.d, (h12 % 12) + (pm ? 12 : 0), +$("alM").value).getTime();
       if (at <= now) { $("alErr").textContent = T("Giờ này đã qua — chọn giờ khác hoặc ngày khác trên lịch."); return; }
     }
-    list.push({ id: now.toString(36) + Math.random().toString(36).slice(2, 5), at, note: $("alNote").value.trim().slice(0, MAX_NOTE) });
+    const repeat = countdown ? "once" : (REPEATS.has($("alRepeat")?.value) ? $("alRepeat").value : "once");
+    list.push({ id: now.toString(36) + Math.random().toString(36).slice(2, 5), at, note: $("alNote").value.trim().slice(0, MAX_NOTE), repeat });
     $("alNote").value = ""; $("alErr").textContent = "";
     save();
   }
@@ -110,7 +134,17 @@ const Alarms = (() => {
   // Called every second: fires due alarms; returns the clock label (countdown to the nearest alarm) or null.
   function tick() {
     const now = Date.now(), due = list.filter(a => a.at <= now);
-    if (due.length) { list = list.filter(a => a.at > now); save(); ring(due); }
+    if (due.length) {
+      const kept = list.filter(a => a.at > now);
+      for (const a of due) {
+        if (a.repeat && a.repeat !== "once") {
+          const next = nextOccurrence(a.at, a.repeat, now);
+          if (next) kept.push({ ...a, at: next });
+        }
+      }
+      list = kept;
+      save(); ring(due);
+    }
     return list.length ? { text: "⏰ " + left(list[0].at - now), title: when(list[0].at) + (list[0].note ? " · " + list[0].note : "") } : null;
   }
 
@@ -127,6 +161,14 @@ const Alarms = (() => {
     $("alClose").onclick = () => $("alDlg").close();
     $("alList").addEventListener("click", e => { const b = e.target.closest("[data-al-del]"); if (b) { list = list.filter(a => a.id !== b.dataset.alDel); save(); } });
     document.querySelectorAll("[name=alMode]").forEach(r => { r.onchange = () => { $("alAlarmBox").hidden = $("alModeCd").checked; $("alCdBox").hidden = !$("alModeCd").checked; }; });
+    $("alCdBox").addEventListener("click", e => {
+      const pre = e.target.closest("[data-al-pre]");
+      if (!pre) return;
+      const mins = +pre.dataset.alPre;
+      $("alCdH").value = String(Math.floor(mins / 60));
+      $("alCdM").value = String(mins % 60);
+      $("alCdS").value = "0";
+    });
     $("alTone").onchange = () => { opts.tone = $("alTone").value; saveOpts(); };
     $("alToneTest").onclick = () => beep($("alTone").value);
     $("alNotify").onchange = async () => {
@@ -142,5 +184,5 @@ const Alarms = (() => {
     $("alFire").addEventListener("click", e => { const s = e.target.closest("[data-al-snooze]"); if (s) snooze(+s.dataset.alSnooze); });
   }
 
-  return { init, open, tick, days: () => new Set(list.map(a => jdOf(a.at))), reload: loadStorage };
+  return { init, open, tick, nextOccurrence, days: () => new Set(list.map(a => jdOf(a.at))), reload: loadStorage };
 })();

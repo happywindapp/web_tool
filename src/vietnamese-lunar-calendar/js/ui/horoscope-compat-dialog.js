@@ -85,6 +85,21 @@ const CompatView = (() => {
     $("cpClose").onclick = () => $("cpDlg").close();
     $("cpGo").onclick = run;
     for (const id of ["cpName1", "cpBirth1", "cpName2", "cpBirth2"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };
+    const maybeRun = () => { if ($("cpBirth1").value.trim() && $("cpBirth2").value.trim()) run(); };
+    for (const idx of [1, 2]) {
+      $("cpPick" + idx).onchange = e => {
+        const p = FamilyProfilesView.byId(e.target.value);
+        e.target.value = "";
+        if (!p) return;
+        $("cpName" + idx).value = p.name;
+        $("cpSex" + idx).value = p.male ? "m" : "f";
+        $("cpBirth" + idx).value = `${pad(p.d)}/${pad(p.m)}/${p.y}`;
+        $("cpSolar" + idx).checked = true;
+        maybeRun();
+      };
+    }
+    BirthPickers.attach({ text: "cpBirth1", pick: "cpBirth1Pick", lunar: "cpLunar1" }, o.today, maybeRun);
+    BirthPickers.attach({ text: "cpBirth2", pick: "cpBirth2Pick", lunar: "cpLunar2" }, o.today, maybeRun);
   }
 
   function relabel() { if ($("cpDlg").open) { fillSex(); if ($("cpBirth1").value.trim() && $("cpBirth2").value.trim()) run(); } }

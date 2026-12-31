@@ -26,6 +26,14 @@
 #detail .trd-out { min-width:0; }
 #detail .trd-out .bad { color:var(--bad); }
 #detail .trd-note { margin:6px 0 0; font-size:calc(11.5px * var(--ui-k, 1)); }
+.trd-live { margin:4px 0 0; font-size:calc(12.5px * var(--ui-k, 1)); font-weight:600; color:var(--acc-ink); }
+.trd-ev-chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(11.5px * var(--ui-k, 1)); margin:0 4px; }
+.trd-rev { margin-top:8px; border-top:1px dashed var(--line); padding-top:6px; }
+.trd-rev > summary { cursor:pointer; font-weight:600; font-size:calc(12.5px * var(--ui-k, 1)); color:var(--acc-ink); }
+.trd-rev .date-in { width:9em; }
+.day .trd-mkt { font-style:normal; display:inline-grid; place-items:center; width:1.3em; height:1.3em; margin-left:2px; border-radius:4px; font-size:calc(9.5px * var(--ui-k, 1)); font-weight:700; color:#fff; vertical-align:3px; }
+.day .trd-mkt.etf { background:#7c3aed; }
+.day .trd-mkt.bctc { background:#0284c7; }
 @media (max-width: 640px) {
   #detail .trd-row label { min-width:4.5em; }
   #detail .trd-n, #detail .trd-date input[type=text] { font-size:16px; }

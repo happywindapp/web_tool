@@ -71,5 +71,5 @@ const NoteBoard = (() => {
     render();
   }
 
-  return { init, render, reload: () => { load(); render(); } };
+  return { init, render, all: () => notes, reload: () => { load(); render(); } };
 })();

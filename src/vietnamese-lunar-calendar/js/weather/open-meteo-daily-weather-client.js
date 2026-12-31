@@ -1,12 +1,13 @@
 // Open-Meteo (chỉ GET, gửi tọa độ làm tròn 0,01°): thời tiết theo ngày ~92 ngày qua + 16 ngày tới và hiện tại; cache sessionStorage 30 phút.
 const Weather = (() => {
-  const API = "https://api.open-meteo.com/v1/forecast", TTL = 30 * 60e3, KEY = "web_tool.vietnamese-lunar-calendar.wx2.";
+  const API = "https://api.open-meteo.com/v1/forecast", TTL = 30 * 60e3, KEY = "web_tool.vietnamese-lunar-calendar.wx3.";
   const DAILY = "weather_code,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset";
+  const HOURLY = "weather_code,temperature_2m,precipitation_probability,precipitation,uv_index";
   const CURRENT = "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code";
   const fix = v => Number(v).toFixed(2);
   const hm = t => (typeof t === "string" ? t.slice(11, 16) : null);
 
-  const url = (lat, lon) => API + "?" + new URLSearchParams({ latitude: fix(lat), longitude: fix(lon), daily: DAILY, current: CURRENT,
+  const url = (lat, lon) => API + "?" + new URLSearchParams({ latitude: fix(lat), longitude: fix(lon), daily: DAILY, hourly: HOURLY, current: CURRENT,
     timezone: "Asia/Ho_Chi_Minh", past_days: 92, forecast_days: 16 });
 
   // Open-Meteo JSON → { days: { [jd]: { code, tmax, tmin, rh, pop, rain, wind, uv, rise, set } }, current }; days without a weather code are skipped.
@@ -22,7 +23,16 @@ const Weather = (() => {
         uv: at("uv_index_max", i), rise: hm(at("sunrise", i)), set: hm(at("sunset", i)) };
     });
     const c = j.current;
-    return { days, current: c && c.weather_code != null ? { code: c.weather_code, temp: c.temperature_2m, feels: c.apparent_temperature, rh: c.relative_humidity_2m, time: c.time } : null };
+    const h = j.hourly && Array.isArray(j.hourly.time) ? j.hourly : null;
+    const hourly = h ? h.time.map((t, i) => ({
+      time: t,
+      code: (h.weather_code || [])[i] ?? null,
+      temp: (h.temperature_2m || [])[i] ?? null,
+      pop: (h.precipitation_probability || [])[i] ?? null,
+      rain: (h.precipitation || [])[i] ?? null,
+      uv: (h.uv_index || [])[i] ?? null,
+    })) : [];
+    return { days, hourly, current: c && c.weather_code != null ? { code: c.weather_code, temp: c.temperature_2m, feels: c.apparent_temperature, rh: c.relative_humidity_2m, time: c.time } : null };
   }
 
   async function load(lat, lon) {
